@@ -11,6 +11,8 @@
  * 2026_08_27_130000_add_module_and_ip_address_to_audit_log).
  */
 
+import type { ProfileAvatar } from "@/modules/auth/types/profile.types";
+
 export type AuditAction =
   | "CREATE"
   | "UPDATE"
@@ -50,6 +52,7 @@ export interface AuditActor {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  avatar?: ProfileAvatar | null;
 }
 
 export interface AuditLog {

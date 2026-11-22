@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import dayjs from "dayjs";
 import { renderWithProviders } from "@/test/test-utils";
 import { cleanupTestState } from "@/test/setup";
+import { http } from "@/shared/api/http";
 
 vi.mock("@/modules/audit-logs/services/audit-logs.service", () => ({
   auditLogService: { getAuditLogs: vi.fn() },
@@ -79,6 +80,49 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
 
   afterEach(() => {
     cleanupTestState();
+    vi.restoreAllMocks();
+  });
+
+  it("hiển thị ảnh người thực hiện và giữ biểu tượng khi ảnh lỗi hoặc không có", async () => {
+    const avatar = {
+      mime_type: "image/png",
+      size: 1,
+      updated_at: "2026-08-27T10:00:00Z",
+      url: "/api/v1/audit-logs/log-1/actor-avatar",
+    };
+    const download = vi
+      .spyOn(http, "downloadBlob")
+      .mockResolvedValue(new Blob());
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:audit-actor");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const entry = LOGS[0];
+    vi.mocked(auditLogService.getAuditLogs).mockResolvedValue({
+      data: [{ ...entry, actor: { ...entry.actor, avatar } }, LOGS[1]],
+      meta: { current_page: 1, per_page: 10, total: 2, last_page: 1 },
+    } as never);
+
+    const { unmount } = renderWithProviders(<AuditLogsPage />);
+    const row = (await screen.findByText("Administrator")).closest("tr");
+    await waitFor(() => {
+      expect(row?.querySelector("img")).toHaveAttribute(
+        "src",
+        "blob:audit-actor",
+      );
+    });
+    expect(download).toHaveBeenCalledExactlyOnceWith(
+      "/audit-logs/log-1/actor-avatar",
+    );
+    const systemRow = screen
+      .getByText("Hệ thống", { selector: "strong" })
+      .closest("tr");
+    expect(
+      systemRow?.querySelector(".hn-audit-actor-icon i"),
+    ).toBeInTheDocument();
+
+    fireEvent.error(row!.querySelector("img")!);
+    expect(row?.querySelector("img")).toBeNull();
+    expect(row?.querySelector(".hn-audit-actor-icon i")).toBeInTheDocument();
+    unmount();
   });
 
   it("giữ lọc/phân trang/chọn xuất, cột chi tiết chỉ dùng mũi tên và không có tiêu đề thao tác", async () => {
