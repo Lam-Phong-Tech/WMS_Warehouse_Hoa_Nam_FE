@@ -42,6 +42,7 @@ describe("WMS route access contract", () => {
       // nên để chúng ở đây cho người vào màn rồi 403 cả ba tab.
       [ROUTES.SCAN]: ["inventory.trace", "inventory.view"],
       [ROUTES.NFC]: ["outbound.view"],
+      [ROUTES.INBOUND_QR_LABELS]: ["inbound.view"],
       [ROUTES.INBOUND]: [
         "inbound.view",
         "inbound.create",

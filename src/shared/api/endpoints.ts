@@ -61,6 +61,7 @@ export const API_ENDPOINTS = {
   DASHBOARD_ALERTS: "/safe-stock-alerts",
 
   INBOUND_DOCUMENTS: "/inbound-documents",
+  INBOUND_QR_LABELS: "/inbound-qr-labels",
   INBOUND_DOCUMENT: "/inbound-documents/:id",
   INBOUND_LINES: "/inbound-documents/:id",
   INBOUND_CANCEL: "/inbound-documents/:id/cancel",

@@ -36,6 +36,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[] | undefined> =
     [ROUTES.SCAN]: [P.INVENTORY_TRACE, P.INVENTORY_VIEW],
     [ROUTES.NFC]: [P.OUTBOUND_VIEW], // legacy URL redirects to outbound products
 
+    [ROUTES.INBOUND_QR_LABELS]: [P.INBOUND_VIEW],
     [ROUTES.INBOUND]: [
       P.INBOUND_VIEW,
       P.INBOUND_CREATE,

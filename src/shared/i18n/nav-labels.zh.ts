@@ -17,6 +17,7 @@ export const NAV_LABELS_ZH = {
   "AGY-01": "代理商/收货方",
   "DEF-01": "缺陷目录",
   "IN-01": "入库单据",
+  "IN-QR-01": "创建二维码",
   "PTW-00": "待上架配件",
   "OUT-01": "出库单据",
   "WAR-01": "保修工单",
@@ -86,6 +87,10 @@ export const SCREEN_META_ZH = {
   "IN-01": {
     title: "入库单据",
     description: "入库单据列表。",
+  },
+  "IN-QR-01": {
+    title: "创建二维码",
+    description: "创建和打印入库商品二维码标签。",
   },
   "PTW-00": {
     title: "待上架配件",

@@ -124,6 +124,12 @@ export const NAV_GROUPS: NavGroupData[] = [
         label: "Danh sách linh kiện chờ xếp khay",
         icon: "swap",
       },
+      {
+        screen: "IN-QR-01",
+        path: ROUTES.INBOUND_QR_LABELS,
+        label: "Tạo mã QR",
+        icon: "qrcode",
+      },
     ],
   },
   {
@@ -305,6 +311,7 @@ export const DEFAULT_SCREEN_BY_PATH: Record<string, string> = {
   [ROUTES.AGENCIES]: "AGY-01",
   [ROUTES.DEFECTS]: "DEF-01",
   [ROUTES.INBOUND]: "IN-01",
+  [ROUTES.INBOUND_QR_LABELS]: "IN-QR-01",
   [ROUTES.PUTAWAY]: "PTW-00",
   [ROUTES.OUTBOUND]: "OUT-01",
   [ROUTES.WARRANTY]: "WAR-01",
@@ -474,6 +481,10 @@ export const SCREEN_META: Record<
   "PTW-00": {
     title: "Danh sách linh kiện chờ xếp khay",
     description: "Danh sách linh kiện chờ xếp khay để chọn hộp cần xử lý.",
+  },
+  "IN-QR-01": {
+    title: "Tạo mã QR",
+    description: "Tạo và in tem QR cho hàng nhập kho.",
   },
   "OUT-01": {
     title: "Danh sách phiếu xuất",

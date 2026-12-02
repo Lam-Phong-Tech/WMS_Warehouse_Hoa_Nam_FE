@@ -114,6 +114,9 @@ export const PvProductCatalogPage = lazyRoute(() =>
 export const PhysicalCodesPage = lazyRoute(
   () => import("@/modules/scan/pages/PhysicalCodesPage"),
 );
+export const InboundQrLabelsPage = lazyRoute(
+  () => import("@/modules/inbound/pages/InboundQrLabelsPage"),
+);
 export const InboundPage = lazyRoute(
   () => import("@/modules/inbound/pages/InboundPage"),
 );

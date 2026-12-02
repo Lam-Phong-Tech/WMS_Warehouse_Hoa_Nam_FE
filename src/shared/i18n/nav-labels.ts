@@ -41,6 +41,7 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "AGY-01": "Agencies / recipients",
   "DEF-01": "Defect catalog",
   "IN-01": "Inbound documents",
+  "IN-QR-01": "Create QR labels",
   "PTW-00": "Components awaiting putaway",
   "OUT-01": "Outbound documents",
   "WAR-01": "Warranty cases",
@@ -169,6 +170,10 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
   "IN-01": {
     title: "Inbound documents",
     description: "List of inbound documents.",
+  },
+  "IN-QR-01": {
+    title: "Create QR labels",
+    description: "Create and print labels for incoming stock.",
   },
   "PTW-00": {
     title: "Components awaiting putaway",
