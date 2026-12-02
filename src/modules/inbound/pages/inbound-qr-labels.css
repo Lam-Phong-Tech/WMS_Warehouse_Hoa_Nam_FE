@@ -80,6 +80,18 @@
   min-height: 100%;
 }
 
+.hn-inbound-qr-drawer [data-ui-drawer-body] > .hn-loading-boundary {
+  min-height: 100%;
+}
+
+.hn-inbound-qr-drawer .hn-loading-boundary:not([data-loading-blocked="true"]) {
+  display: flex;
+}
+
+.hn-inbound-qr-drawer .hn-loading-boundary__content {
+  flex: 1;
+}
+
 .hn-inbound-qr-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
@@ -144,12 +156,12 @@
 }
 
 .hn-inbound-qr-paper {
+  position: relative;
   container-type: inline-size;
   width: min(100%, 325px, 32vh);
   min-width: min(100%, 210px);
   aspect-ratio: 210 / 297;
   box-sizing: border-box;
-  padding: 3.81%;
   background: #fff;
   color: #111;
   border: 1px solid #bcc7cf;
@@ -157,10 +169,11 @@
 }
 
 .hn-inbound-qr-sheet {
+  position: absolute;
+  inset: 2.69% 3.81%;
   display: grid;
-  height: 100%;
   align-items: stretch;
-  gap: 1.55% 2.1%;
+  gap: 1.42% 2.06%;
 }
 
 .hn-inbound-qr-sticker {

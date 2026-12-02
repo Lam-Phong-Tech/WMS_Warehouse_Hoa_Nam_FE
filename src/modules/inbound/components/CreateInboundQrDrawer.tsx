@@ -85,6 +85,7 @@ export function CreateInboundQrDrawer({
   return (
     <UiDrawer
       open
+      className="hn-inbound-qr-drawer"
       width={800}
       onClose={close}
       title={t("inboundQr.create")}
