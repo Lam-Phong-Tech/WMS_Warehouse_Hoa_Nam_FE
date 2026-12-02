@@ -5,8 +5,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppThemeProvider } from "@/shared/ui/theme/AppThemeProvider";
 import { initializeTheme } from "@/shared/ui/theme/theme.store";
 import { useAuthStore } from "@/shared/store/auth.store";
+import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { http } from "@/shared/api/http";
 import { BalanceDetailModal } from "@/modules/inventory/components/BalanceDetailModal";
+import InventoryPage from "@/modules/inventory/pages/InventoryPage";
 import type { InventoryBalanceRow } from "@/modules/inventory/services/inventoryService";
 import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 import "@/shared/ui/tokens/css-vars.css";
@@ -16,6 +18,9 @@ import "@/index.css";
 
 initializeTheme();
 useAuthStore.setState({ isSuperAdmin: true });
+const showMovementTable = new URLSearchParams(window.location.search).has(
+  "movements",
+);
 
 const balance: InventoryBalanceRow = {
   id: "bal-long",
@@ -98,21 +103,25 @@ http.get = async (url) => {
   throw new Error(`Unexpected inventory fixture GET: ${url}`);
 };
 http.getPage = async (url) => {
-  if (url === "/stock-movements")
+  if (showMovementTable && url === API_ENDPOINTS.INVENTORY_BALANCES) {
     return {
-      data: [
-        {
-          id: "movement-1",
-          movement_no: "MV-20261104-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789",
-          occurred_at: "2026-11-04T08:06:00+07:00",
-          movement_type: "RECEIPT",
-          qty_delta: 29,
-          document_code: "PN-20261104-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789",
-          document_type: "INBOUND",
-          sku_code: balance.sku,
-        },
-      ],
-      meta: { total: 1, current_page: 1, last_page: 1 },
+      data: [],
+      meta: { total: 0, current_page: 1, last_page: 1 },
+    } as never;
+  }
+  if (url === API_ENDPOINTS.STOCK_MOVEMENTS)
+    return {
+      data: Array.from({ length: showMovementTable ? 2 : 1 }, (_, index) => ({
+        id: `movement-${index + 1}`,
+        movement_no: `MV-20261104-ABCDEFGHIJKLMNOPQRSTUVWXYZ-012345678${9 - index}`,
+        occurred_at: "2026-11-04T08:06:00+07:00",
+        movement_type: "RECEIPT",
+        qty_delta: 29,
+        document_code: "PN-20261104-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789",
+        document_type: "INBOUND",
+        sku_code: balance.sku,
+      })),
+      meta: { total: showMovementTable ? 2 : 1, current_page: 1, last_page: 1 },
     } as never;
   throw new Error(`Unexpected inventory fixture page GET: ${url}`);
 };
@@ -152,7 +161,13 @@ createRoot(document.getElementById("root")!).render(
   <AppThemeProvider>
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <InventoryDetailFixture />
+        {showMovementTable ? (
+          <main style={{ width: 1040 }}>
+            <InventoryPage />
+          </main>
+        ) : (
+          <InventoryDetailFixture />
+        )}
       </MemoryRouter>
     </QueryClientProvider>
   </AppThemeProvider>,

@@ -128,15 +128,7 @@ export const ZH_TERMINOLOGY: Record<string, string> = {
   "outbound.intake.statusConsumed": "出库单已创建",
   "outbound.intake.errRequestNo": "输入出库请求代码。",
   "outbound.intake.errComponentSku": "配件 SKU 只能通过保修配件出库单出库。",
-  "outbound.intake.manualValid":
-    "出库申请数据有效，可接收。扫描和出库过账时将再次核查库存。",
-  "outbound.intake.manualInvalid":
-    "仍然存在必填字段错误 - 在创建出库单之前逐行修复它们。",
   "outbound.intake.manualError": "确认出库请求失败。",
-  "outbound.intake.excelValid":
-    "Excel 数据有效，可接收。扫描和出库过账时将再次核查库存。",
-  "outbound.intake.excelInvalid":
-    "文件中的行包含必填字段错误。在解决之前，不会为该批次创建任何出库单。",
   "outbound.intake.created":
     "创建了 {requests} 出库请求和 {documents} 草稿出库单。",
   "outbound.intake.createError": "无法创建出库单。",

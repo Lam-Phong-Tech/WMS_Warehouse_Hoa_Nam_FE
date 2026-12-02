@@ -30,6 +30,7 @@ import {
   UiAppShell,
   useMediaQuery,
 } from "@/shared/ui";
+import { OPERATIONS_COLORS } from "@/shared/ui/tokens";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { ROUTES } from "@/shared/constants/routes";
 import { queryClient } from "@/app/providers/query-client";
@@ -188,6 +189,7 @@ export function MainLayout() {
     "--map-muted": "var(--ops-muted)",
     "--map-surface": "var(--ops-canvas)",
     "--map-success": "var(--ops-success)",
+    "--map-sidebar-success": OPERATIONS_COLORS.dark.successText,
     "--map-warning": "var(--ops-warning)",
     "--map-danger": "var(--ops-danger)",
     "--map-white": AUTH_BASELINE.white,

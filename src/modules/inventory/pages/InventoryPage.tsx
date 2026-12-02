@@ -455,8 +455,6 @@ export default function InventoryPage() {
       header: t("inventory.movement.colQtyChange"),
       width: "12%",
       align: "right",
-      sortType: "value",
-      sortAccessor: (row) => row.qty,
       render: (row) => (
         <Box
           component="span"

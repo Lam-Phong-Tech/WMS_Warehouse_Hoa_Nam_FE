@@ -942,8 +942,6 @@ export const MESSAGES_VI = {
       rowLabel: "dòng {row}",
       genericError: "Dòng dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại.",
       statusUploaded: "Đã tải lên",
-      statusValidated: "Dữ liệu hợp lệ",
-      statusRejected: "Có lỗi dữ liệu",
       statusConsumed: "Đã tạo phiếu",
       statusUnknown: "Chưa xác định",
       errRequestNo: "Nhập mã phiếu yêu cầu xuất.",
@@ -963,16 +961,8 @@ export const MESSAGES_VI = {
       errFileType: "Chỉ nhận tệp Excel (.xlsx/.xls).",
       errFileSize: "Tệp vượt quá {max} MB.",
       errOverrideQty: "Số lượng ghi đè ở dòng {row} không hợp lệ: {message}",
-      manualValid:
-        "Dữ liệu yêu cầu xuất hợp lệ để tiếp nhận. Tồn kho sẽ được kiểm tra lại khi quét và khi hoàn tất xuất kho.",
-      manualInvalid:
-        "Dữ liệu còn lỗi bắt buộc — sửa theo từng dòng trước khi tạo phiếu xuất.",
       manualError: "Xác nhận yêu cầu xuất kho thất bại.",
       needFile: "Chọn tệp Excel (.xlsx/.xls) trước khi kiểm tra.",
-      excelValid:
-        "Dữ liệu Excel hợp lệ để tiếp nhận. Tồn kho sẽ được kiểm tra lại khi quét và khi hoàn tất xuất kho.",
-      excelInvalid:
-        "Tệp có dòng lỗi bắt buộc. Cả lô chưa được tạo phiếu cho tới khi các lỗi được xử lý.",
       excelError: "Kiểm tra tệp thất bại.",
       needPreview: "Chưa có dữ liệu nhập để xác nhận.",
       created: "Đã tạo {requests} yêu cầu xuất và {documents} phiếu xuất nháp.",
@@ -995,11 +985,9 @@ export const MESSAGES_VI = {
       requiredQtyAria: "SL yêu cầu dòng {row}",
       colAvailable: "Khả dụng hiện tại",
       noAvailability: "Chưa có dữ liệu",
-      enoughNow: "Đủ hiện tại",
-      shortNow: "Thiếu hiện tại",
-      colCheckResult: "Kết quả kiểm tra",
-      validButShort: "Dữ liệu hợp lệ · Thiếu tồn hiện tại",
-      valid: "Dữ liệu hợp lệ",
+      stockShortage:
+        "Thiếu {shortBy} sản phẩm (có {available}, cần {required})",
+      colDataErrors: "Lỗi dữ liệu",
       tabManual: "Nhập tay",
       tabExcel: "Nhập từ Excel",
       fieldRequestNo: "Mã phiếu yêu cầu xuất",
@@ -1053,9 +1041,9 @@ export const MESSAGES_VI = {
         "Điền thông tin phiếu (nhập tay hoặc từ Excel), rồi bấm “Kiểm tra & xem trước” ở chân cửa sổ — kết quả kiểm tra sẽ hiện ở đây.",
       backToForm: "Quay lại Phiếu Toa hàng",
       uploadErrorTitle: "Không kiểm tra được tệp Excel",
-      previewTotal: "Tổng: {count}",
-      previewValid: "Hợp lệ dữ liệu: {count}",
-      previewErrors: "Lỗi dữ liệu: {count}",
+      previewValid: "{count} dòng hợp lệ",
+      previewErrors: "{count} dòng lỗi dữ liệu",
+      previewShort: "{count} dòng thiếu tồn",
       previewEmpty: "Không có dòng dữ liệu nào trong kết quả xem trước.",
       confirming: "Đang xử lý...",
       confirm: "Xác nhận & tạo phiếu xuất nháp",
@@ -1063,7 +1051,7 @@ export const MESSAGES_VI = {
       stillInvalid:
         "Còn dòng lỗi — gán SKU/số lượng hoặc sửa người nhận rồi xác nhận lại.",
       shortStockBlock:
-        "Tồn không đủ ở ít nhất một dòng — giảm số lượng hoặc bổ sung tồn rồi kiểm tra lại trước khi tạo phiếu nháp.",
+        "Giảm số lượng yêu cầu hoặc bổ sung tồn, rồi kiểm tra lại.",
       confirmErrorTitle: "Không xác nhận được yêu cầu xuất",
     },
     edit: {
@@ -1725,7 +1713,7 @@ export const MESSAGES_VI = {
     movement: {
       colTime: "Thời gian",
       colType: "Loại biến động",
-      colQtyChange: "Số lượng thay đổi",
+      colQtyChange: "Số lượng",
       colSourceDocument: "Chứng từ nguồn",
       searchPlaceholder: "Mã biến động, chứng từ, SKU...",
       searchAria: "Tìm biến động tồn kho",

@@ -708,7 +708,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--map-success);
+  color: var(--map-sidebar-success);
   font-size: 9px;
   line-height: 11px;
   font-weight: 600;
@@ -719,8 +719,8 @@
   height: 6px;
   flex: 0 0 6px;
   border-radius: 50%;
-  background: var(--map-success);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--map-success) 18%, transparent);
+  background: currentColor;
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 18%, transparent);
 }
 
 :is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-version {

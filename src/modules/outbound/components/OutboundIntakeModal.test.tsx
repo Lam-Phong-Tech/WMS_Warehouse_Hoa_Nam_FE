@@ -17,7 +17,27 @@ const data = vi.hoisted(() => {
   return {
     skuRows,
     skuQuery: { data: { data: skuRows }, isFetching: false },
-    agencyQuery: { data: { data: [] }, isFetching: false },
+    agencyQuery: {
+      data: {
+        data: [
+          {
+            agency_id: "AGENCY-1",
+            agency_code: "DAILY-01",
+            agency_name: "Đại lý A",
+            phone: "090-123-4567",
+            status: "ACTIVE",
+          },
+          {
+            agency_id: "AGENCY-2",
+            agency_code: "DAILY-02",
+            agency_name: "Đại lý B",
+            phone: null,
+            status: "ACTIVE",
+          },
+        ],
+      },
+      isFetching: false,
+    },
   };
 });
 vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
@@ -40,6 +60,8 @@ vi.mock("@/shared/api/documentAttachmentService", () => ({
 
 import {
   consumeOutboundImport,
+  fetchAvailableQtyBySku,
+  uploadOutboundRequestFile,
   validateOutboundRequestRows,
 } from "@/modules/outbound/services/mvpOutboundService";
 import { uploadDocumentAttachment } from "@/shared/api/documentAttachmentService";
@@ -95,6 +117,43 @@ afterEach(() => {
 });
 
 describe("OUT-01 request intake drawer", () => {
+  it("fills the selected recipient's phone and includes it in the request", async () => {
+    renderIntake();
+    const agency = await screen.findByRole("combobox", {
+      name: "Đại lý / nơi nhận (tùy chọn)",
+    });
+    const phone = screen.getByRole("textbox", { name: "SĐT liên hệ" });
+
+    async function selectAgency(code: RegExp) {
+      fireEvent.mouseDown(agency);
+      fireEvent.click(await screen.findByRole("option", { name: code }));
+    }
+
+    await selectAgency(/DAILY-01/);
+    expect(phone).toHaveValue("0901234567");
+
+    await selectAgency(/DAILY-02/);
+    expect(phone).toHaveValue("");
+
+    await selectAgency(/DAILY-01/);
+    const sku = screen.getByRole("combobox", {
+      name: new RegExp(translate("vi", "outbound.intake.fieldSku")),
+    });
+    fireEvent.mouseDown(sku);
+    fireEvent.click(await screen.findByRole("option", { name: /SKU-001/ }));
+    fireEvent.click(screen.getByRole("button", { name: validateLabel }));
+
+    await waitFor(() =>
+      expect(validateOutboundRequestRows).toHaveBeenCalledWith([
+        expect.objectContaining({
+          agency_id: "AGENCY-1",
+          customer_name: "Đại lý A",
+          recipient_contact_phone: "0901234567",
+        }),
+      ]),
+    );
+  });
+
   it("uses Vietnamese file controls and keeps technical headers collapsed", async () => {
     renderIntake();
     fireEvent.click(
@@ -281,26 +340,27 @@ describe("OUT-01 request intake drawer", () => {
     ).toBeNull();
   });
 
-  it("renders preview rows as labeled blocks without a horizontally scrolling table", async () => {    vi.mocked(validateOutboundRequestRows).mockResolvedValueOnce({
+  it("renders preview rows and their data errors without a horizontally scrolling table", async () => {
+    vi.mocked(validateOutboundRequestRows).mockResolvedValueOnce({
       id: "IMPORT-PREVIEW",
       importNo: "OBI-20261109122754-X4WZ",
-      status: "VALIDATED",
+      status: "REJECTED",
       totalRows: 1,
-      validRows: 1,
-      errorRows: 0,
+      validRows: 0,
+      errorRows: 1,
       version: 1,
       rows: [
         {
           id: "ROW-2",
           rowNo: 2,
-          status: "VALID",
+          status: "INVALID",
           normalized: {
             request_no: "TOA-20261109-122754",
             recipient_name: "Dự án nhà máy xử lý nước thải tỉnh Bình Định",
             sku_code: "CLMP-DON-S01",
-            required_qty: 5,
+            required_qty: 0,
           },
-          errors: [],
+          errors: [{ field: "required_qty", error_code: "INVALID_QUANTITY" }],
         },
       ],
     } as unknown as Awaited<ReturnType<typeof validateOutboundRequestRows>>);
@@ -327,8 +387,109 @@ describe("OUT-01 request intake drawer", () => {
     ).toBeInTheDocument();
     expect(within(preview).getByText("SL yêu cầu")).toBeInTheDocument();
     expect(within(preview).getByText("Khả dụng hiện tại")).toBeInTheDocument();
-    expect(within(preview).getByText("Kết quả kiểm tra")).toBeInTheDocument();
+    expect(screen.getByText("1 dòng lỗi dữ liệu")).toBeInTheDocument();
+    expect(within(preview).getByText("Lỗi dữ liệu")).toBeInTheDocument();
+    expect(
+      within(preview).getByText("Số lượng phải là số nguyên dương."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Có lỗi dữ liệu")).not.toBeInTheDocument();
   });
+
+  it.each(["manual", "excel"] as const)(
+    "shows a single shortage per row and updates the summary and draft action (%s)",
+    async (mode) => {
+      const validate =
+        mode === "manual"
+          ? validateOutboundRequestRows
+          : uploadOutboundRequestFile;
+      vi.mocked(validate).mockResolvedValueOnce({
+        id: "IMPORT-STOCK",
+        importNo: "OBI-STOCK",
+        status: "VALIDATED",
+        totalRows: 4,
+        validRows: 4,
+        errorRows: 0,
+        version: 1,
+        rows: [10, 4, 5, 3].map((qty, index) => ({
+          id: `ROW-${index + 2}`,
+          rowNo: index + 2,
+          status: "VALID",
+          normalized: { sku_id: `SKU-${index + 1}`, required_qty: qty },
+          errors: [],
+        })),
+      });
+      vi.mocked(fetchAvailableQtyBySku).mockResolvedValueOnce({
+        "SKU-1": 1,
+        "SKU-2": 2,
+        "SKU-3": 5,
+      });
+
+      renderIntake();
+      if (mode === "manual") {
+        await fillRequiredFields();
+        fireEvent.click(screen.getByRole("button", { name: validateLabel }));
+      } else {
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Nhập từ Excel" }),
+        );
+        const upload = await screen.findByRole("button", {
+          name: "Tải lên & xem trước",
+        });
+        fireEvent.change(screen.getByLabelText("Chọn tệp Excel yêu cầu xuất"), {
+          target: {
+            files: [
+              new File(["sheet"], "yeu-cau.xlsx", {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+              }),
+            ],
+          },
+        });
+        fireEvent.click(upload);
+      }
+
+      expect(
+        await screen.findByText("Thiếu 9 sản phẩm (có 1, cần 10)"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Thiếu 2 sản phẩm (có 2, cần 4)"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("4 dòng hợp lệ")).toBeInTheDocument();
+      expect(screen.getByText("0 dòng lỗi dữ liệu")).toBeInTheDocument();
+      expect(screen.getByText("2 dòng thiếu tồn")).toBeInTheDocument();
+      expect(screen.getByText("Chưa có dữ liệu")).toBeInTheDocument();
+      expect(screen.getAllByText(/^Thiếu \d+ sản phẩm/)).toHaveLength(2);
+      expect(screen.queryByText(/^Dữ liệu hợp lệ/)).not.toBeInTheDocument();
+      expect(screen.queryByText("Thiếu hiện tại")).not.toBeInTheDocument();
+      expect(screen.queryByText("Kết quả kiểm tra")).not.toBeInTheDocument();
+      const confirm = screen.getByRole("button", { name: confirmLabel });
+      expect(confirm).toBeDisabled();
+
+      fireEvent.change(
+        screen.getByRole("textbox", { name: "SL yêu cầu dòng 2" }),
+        {
+          target: { value: "1" },
+        },
+      );
+      expect(
+        screen.queryByText("Thiếu 9 sản phẩm (có 1, cần 10)"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("1 dòng thiếu tồn")).toBeInTheDocument();
+      expect(confirm).toBeDisabled();
+
+      const secondQty = screen.getByRole("textbox", {
+        name: "SL yêu cầu dòng 3",
+      });
+      fireEvent.change(secondQty, { target: { value: "3" } });
+      expect(
+        screen.getByText("Thiếu 1 sản phẩm (có 2, cần 3)"),
+      ).toBeInTheDocument();
+
+      fireEvent.change(secondQty, { target: { value: "2" } });
+      expect(screen.queryByText(/dòng thiếu tồn/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Thiếu \d+ sản phẩm/)).not.toBeInTheDocument();
+      expect(confirm).toBeEnabled();
+    },
+  );
 });
 
 describe("OUT-01 attachments during intake", () => {

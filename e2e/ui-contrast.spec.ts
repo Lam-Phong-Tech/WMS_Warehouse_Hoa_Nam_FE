@@ -132,6 +132,32 @@ async function contrast(node: Locator, property = "color") {
 }
 
 for (const theme of ["light", "dark"]) {
+  for (const width of [1440, 390]) {
+    test(`${theme} ${width}px: warehouse status is readable on the sidebar`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.addInitScript(
+        (mode) => localStorage.setItem("hoa-nam-theme", mode),
+        theme,
+      );
+      await page.goto("/e2e/fixtures/ui-contrast.html?sidebar", {
+        waitUntil: "domcontentloaded",
+      });
+      if (width === 390) await page.getByTestId("mobile-nav-toggle").click();
+
+      const card = page.getByRole("button", {
+        name: "Mở cấu hình Kho Hoa Nam",
+      });
+      const status = card.getByText("Đang hoạt động", { exact: true });
+      await expect(status).toHaveCSS("color", "rgb(104, 213, 164)");
+      await card.hover();
+      expect(await contrast(status)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+}
+
+for (const theme of ["light", "dark"]) {
   for (const width of [1440, 1024, 768, 390, 320]) {
     test(`${theme} ${width}px: table and hover arrows remain readable`, async ({
       page,

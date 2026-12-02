@@ -21,9 +21,14 @@ import "@/shared/ui/operations-ui.css";
 
 initializeTheme();
 useAuthStore.setState({ isSuperAdmin: true, isProfileLoaded: true });
-const topbarOnly = new URLSearchParams(location.search).has("topbar");
+const fixtureParams = new URLSearchParams(location.search);
+const topbarOnly = fixtureParams.has("topbar");
+const showSidebar = fixtureParams.has("sidebar");
+const SidebarLayout = showSidebar
+  ? (await import("@/app/layouts/MainLayout")).MainLayout
+  : null;
+if (topbarOnly || showSidebar) await import("@/app/layouts/system-shell.css");
 if (topbarOnly) {
-  await import("@/app/layouts/system-shell.css");
   useAuthStore.setState({
     isAuthenticated: false,
     user: { name: "Nguyễn Khoa" } as never,
@@ -93,26 +98,34 @@ function SharedDrawerFixture() {
 createRoot(document.getElementById("root")!).render(
   <AppThemeProvider>
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/master-data/skus?screen=MST-01"]}>
-        <div
-          className="hn-system-shell"
-          style={topbarOnly ? shellStyle : undefined}
-        >
-          {topbarOnly ? (
-            <AppTopbar showMenuButton={false} onOpenMenu={() => {}} />
-          ) : null}
-          <main style={{ padding: 16, minHeight: "100vh" }}>
-            {!topbarOnly ? (
-              <>
-                <div className="hn-mvp-screen">
-                  <SkuMasterScreen />
-                </div>
-                <RowActionButton kind="view" label="Mũi tên dùng chung" />
-                <SharedDrawerFixture />
-              </>
+      <MemoryRouter
+        initialEntries={[
+          showSidebar ? "/profile" : "/master-data/skus?screen=MST-01",
+        ]}
+      >
+        {SidebarLayout ? (
+          <SidebarLayout />
+        ) : (
+          <div
+            className="hn-system-shell"
+            style={topbarOnly ? shellStyle : undefined}
+          >
+            {topbarOnly ? (
+              <AppTopbar showMenuButton={false} onOpenMenu={() => {}} />
             ) : null}
-          </main>
-        </div>
+            <main style={{ padding: 16, minHeight: "100vh" }}>
+              {!topbarOnly ? (
+                <>
+                  <div className="hn-mvp-screen">
+                    <SkuMasterScreen />
+                  </div>
+                  <RowActionButton kind="view" label="Mũi tên dùng chung" />
+                  <SharedDrawerFixture />
+                </>
+              ) : null}
+            </main>
+          </div>
+        )}
       </MemoryRouter>
     </QueryClientProvider>
   </AppThemeProvider>,

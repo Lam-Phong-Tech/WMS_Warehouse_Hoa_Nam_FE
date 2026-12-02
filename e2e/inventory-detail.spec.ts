@@ -97,3 +97,71 @@ for (const { mode, width } of cases) {
     await expect(opener).toBeFocused();
   });
 }
+
+for (const mode of ["light", "dark"]) {
+  test(`Inventory movement row and sticky action share hover during row changes (${mode})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (theme) => localStorage.setItem("hoa-nam-theme", theme),
+      mode,
+    );
+    await page.goto("/e2e/fixtures/inventory-detail.html?movements", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+    await page.getByRole("tab", { name: "Lịch sử biến động" }).click();
+    const table = page.locator(".hn-inventory-table table");
+    const rows = table.locator("tbody > tr");
+    await expect(rows).toHaveCount(2);
+    await page.addStyleTag({
+      // Slow the row transition so the test can sample it before it finishes.
+      content:
+        ".hn-inventory-table table tbody tr { transition-duration: 10s !important; }",
+    });
+    const first = rows.nth(0);
+    const second = rows.nth(1);
+    await first.getByRole("cell").first().hover();
+    await first.evaluate((row) => {
+      getComputedStyle(row).backgroundColor;
+      for (const animation of row.getAnimations()) animation.finish();
+    });
+
+    const scrolled = await table.evaluate((element) => {
+      const scroll = element.parentElement!;
+      scroll.scrollLeft = 120;
+      return scroll.scrollLeft;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+    await second.getByRole("button", { name: "Truy vết" }).hover();
+
+    const colors = await table.evaluate((element) =>
+      Array.from(element.querySelectorAll("tbody > tr"), (row) => {
+        getComputedStyle(row).backgroundColor;
+        const transition = row
+          .getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              animation.transitionProperty === "background-color",
+          );
+        if (transition) {
+          transition.pause();
+          transition.currentTime = 5000;
+        }
+        return {
+          hovered: row.matches(":hover"),
+          transitioning: Boolean(transition),
+          row: getComputedStyle(row).backgroundColor,
+          action: getComputedStyle(row.lastElementChild!).backgroundColor,
+        };
+      }),
+    );
+    expect(colors.map(({ hovered }) => hovered)).toEqual([false, true]);
+    for (const color of colors) {
+      expect(color.transitioning).toBe(true);
+      expect(color.row).toBe(color.action);
+    }
+  });
+}

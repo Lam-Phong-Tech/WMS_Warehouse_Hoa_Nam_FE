@@ -285,14 +285,16 @@
 }
 .hn-reversal-create-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
+  width: 100%;
   min-width: 0;
 }
 .hn-reversal-create-footer > div {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
 }
 .hn-reversal-create-footer span {
@@ -301,6 +303,7 @@
   line-height: 20px;
 }
 .hn-reversal-create-footer strong {
+  flex: none;
   color: var(--ops-heading);
   font-size: 24px;
   line-height: 30px;
@@ -308,6 +311,7 @@
 }
 .hn-reversal-create-footer > button {
   flex: none;
+  margin-inline-start: auto;
 }
 .hn-reversal-create-empty {
   margin: 0;
@@ -345,12 +349,6 @@
   .hn-reversal-create-footer {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
-  }
-  .hn-reversal-create-footer > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 12px;
   }
   .hn-reversal-create-footer > button {

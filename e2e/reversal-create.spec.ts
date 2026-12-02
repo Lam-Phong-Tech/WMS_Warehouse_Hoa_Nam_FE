@@ -23,6 +23,7 @@ const cases = [
   { mode: "light", width: 1440 },
   { mode: "light", width: 1024 },
   { mode: "light", width: 768 },
+  { mode: "light", width: 430 },
   { mode: "light", width: 390 },
   { mode: "light", width: 320 },
   { mode: "dark", width: 390 },
@@ -137,9 +138,40 @@ for (const { mode, width } of cases) {
     await serial.click();
     await page.getByRole("menuitem").filter({ hasText: serialOne }).click();
     await page.keyboard.press("Escape");
-    await expect(
-      drawer.getByRole("button", { name: "Tạo phiếu điều chỉnh", exact: true }),
-    ).toBeEnabled();
+    const footer = drawer.locator("[data-ui-drawer-actions]");
+    const create = footer.getByRole("button", {
+      name: "Tạo phiếu điều chỉnh",
+      exact: true,
+    });
+    await expect(create).toBeEnabled();
+    const totalLabel = footer.getByText("Tổng số lượng điều chỉnh", {
+      exact: true,
+    });
+    const [label, quantity, button, footerEdges] = await Promise.all([
+      totalLabel.boundingBox(),
+      footer.locator("strong").boundingBox(),
+      create.boundingBox(),
+      footer.evaluate((node) => {
+        const { left, right } = node.getBoundingClientRect();
+        const { paddingLeft, paddingRight } = getComputedStyle(node);
+        return {
+          left: left + parseFloat(paddingLeft),
+          right: right - parseFloat(paddingRight),
+        };
+      }),
+    ]);
+    expect(label!.x).toBeCloseTo(footerEdges.left, 0);
+    expect(button!.x + button!.width).toBeCloseTo(footerEdges.right, 0);
+    const gap = quantity!.x - (label!.x + label!.width);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(24);
+    expect(quantity!.y).toBeLessThan(label!.y + label!.height);
+    expect(label!.y).toBeLessThan(quantity!.y + quantity!.height);
+    if (width >= 768) {
+      expect(button!.x).toBeGreaterThan(quantity!.x + quantity!.width);
+    } else if (width <= 420) {
+      expect(button!.y).toBeGreaterThanOrEqual(quantity!.y + quantity!.height);
+    }
     await expectNoHorizontalOverflow(drawer);
     await page.screenshot({
       path: `test-results/reversal-create/lines-${mode}-${width}.png`,

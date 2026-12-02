@@ -314,10 +314,14 @@
   height: 68px;
 }
 .hn-inventory-table table tbody tr {
-  transition: background-color 160ms ease;
+  background-color: var(--inv-card);
+  transition: background-color var(--wms-motion-fast) var(--wms-ease-standard);
 }
 .hn-inventory-table table tbody tr:hover {
-  background: color-mix(in srgb, var(--inv-pale) 55%, var(--inv-card));
+  background-color: color-mix(in srgb, var(--inv-pale) 55%, var(--inv-card));
+}
+:root[data-theme="dark"] .hn-inventory-table table tbody tr:hover {
+  background-color: var(--inv-pale);
 }
 .hn-inventory-table table td strong {
   font-weight: 700;
@@ -553,11 +557,9 @@
   position: sticky;
   right: 0;
   z-index: 1;
-  background: var(--inv-card);
+  /* Keep the sticky cell opaque and follow the row's transition frame by frame. */
+  background-color: inherit;
   box-shadow: -1px 0 0 var(--inv-line);
-}
-.hn-inventory-table table tbody tr:hover td:last-child {
-  background: color-mix(in srgb, var(--inv-pale) 55%, var(--inv-card));
 }
 
 /* Long product names and identifiers also fit the compact card layout. */

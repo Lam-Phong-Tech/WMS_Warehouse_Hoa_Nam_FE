@@ -41,6 +41,7 @@ import { RecipientCreateDialog } from "@/modules/master-data/components/Recipien
 import type { AgencyRecord } from "@/modules/master-data/types/mvp-master.types";
 import { useCan } from "@/shared/components/permission";
 import { useDialogExit } from "@/shared/utils/useDialogExit";
+import { formatQuantity } from "@/shared/utils/format-number";
 import { CoordinatedLoadingBoundary } from "@/shared/ui/loading/CoordinatedLoadingBoundary";
 import {
   AnimatedList,
@@ -60,7 +61,10 @@ import {
 import { ActionButton, ActionIconButton } from "@/shared/components/actions";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import type { MessageKey } from "@/shared/i18n/messages";
-import { validatePhone } from "@/shared/constants/validation.constants";
+import {
+  normalizePhone,
+  validatePhone,
+} from "@/shared/constants/validation.constants";
 import {
   FILE_RULES,
   acceptAttribute,
@@ -179,15 +183,11 @@ function rowErrorText(row: ImportRow, t: TranslateFn): string {
 /** Tông màu soft-tint theo UiStatusBadge — "processing"/"default" (antd cũ) ⇒ info/neutral. */
 const IMPORT_STATUS_TONE: Record<string, UiStatusTone> = {
   UPLOADED: "info",
-  VALIDATED: "success",
-  REJECTED: "error",
   CONSUMED: "neutral",
 };
 
 const IMPORT_STATUS_LABEL: Record<string, MessageKey> = {
   UPLOADED: "outbound.intake.statusUploaded",
-  VALIDATED: "outbound.intake.statusValidated",
-  REJECTED: "outbound.intake.statusRejected",
   CONSUMED: "outbound.intake.statusConsumed",
 };
 
@@ -445,7 +445,7 @@ export function OutboundIntakeModal({
   }));
 
   // Bản ghi đại lý ĐÃ CHỌN phải bền vững qua mọi lần gõ tìm (giống skuLabelById):
-  // dùng để giữ nhãn hiển thị và để tự điền người nhận / địa chỉ ngay cả khi đại
+  // dùng để giữ nhãn và tự điền thông tin nơi nhận ngay cả khi đại
   // lý đó không còn nằm trong kết quả tìm kiếm hiện tại.
   const [agencyById, setAgencyById] = useState<Map<string, AgencyRecord>>(
     new Map(),
@@ -620,11 +620,6 @@ export function OutboundIntakeModal({
       setPreview(result);
       setPreviewPage(1);
       setActiveTab("preview");
-      if (result.status === "VALIDATED") {
-        toast.success(t("outbound.intake.manualValid"));
-      } else {
-        toast.warning(t("outbound.intake.manualInvalid"));
-      }
     },
     onError: (error) => {
       // Lỗi máy chủ/mạng (không phải lỗi từng ô) — báo qua toast, không dựng
@@ -649,11 +644,6 @@ export function OutboundIntakeModal({
       setPreview(result);
       setPreviewPage(1);
       setActiveTab("preview");
-      if (result.status === "VALIDATED") {
-        toast.success(t("outbound.intake.excelValid"));
-      } else {
-        toast.warning(t("outbound.intake.excelInvalid"));
-      }
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, t("outbound.intake.excelError")));
@@ -749,18 +739,23 @@ export function OutboundIntakeModal({
     })();
   };
 
-  const handleAgencyChange = (nextAgencyId: string | null) => {
-    setAgencyId(nextAgencyId);
-    const agency: AgencyRecord | undefined = nextAgencyId
-      ? agencyById.get(nextAgencyId)
-      : undefined;
-    if (!agency) return;
+  const fillRecipientFromAgency = (agency: AgencyRecord) => {
     setRecipientName(agency.agency_name);
     setRecipientAddress(agency.address ?? "");
+    setRecipientPhone(normalizePhone(agency.phone ?? ""));
+    clearFieldError("recipientPhone");
   };
 
-  // Nơi nhận vừa tạo trong dialog: nạp vào map (giữ nhãn + autofill), tự chọn và
-  // điền người nhận / địa chỉ như khi chọn từ danh sách.
+  const handleAgencyChange = (nextAgencyId: string | null) => {
+    setAgencyId(nextAgencyId);
+    if (nextAgencyId === null) return;
+    const agency =
+      agencySearchRows.find((record) => record.agency_id === nextAgencyId) ??
+      agencyById.get(nextAgencyId);
+    if (agency) fillRecipientFromAgency(agency);
+  };
+
+  // Giữ bản ghi vừa tạo trong map để hiển thị lựa chọn trước khi tải lại danh sách.
   const handleAgencyCreated = (record: AgencyRecord) => {
     setAgencyById((prev) => {
       const next = new Map(prev);
@@ -768,8 +763,7 @@ export function OutboundIntakeModal({
       return next;
     });
     setAgencyId(record.agency_id);
-    setRecipientName(record.agency_name);
-    setRecipientAddress(record.address ?? "");
+    fillRecipientFromAgency(record);
     setCreateAgencyOpen(false);
   };
 
@@ -897,9 +891,15 @@ export function OutboundIntakeModal({
     />
   );
 
-  const renderPreviewAvailability = (row: ImportRow) => {
-    const skuId = rowSkuId(row);
-    const available = skuId ? availabilityQuery.data?.[skuId] : undefined;
+  const renderPreviewAvailability = ({
+    available,
+    required,
+    shortBy,
+  }: {
+    available: number | undefined;
+    required: number;
+    shortBy: number;
+  }) => {
     if (available === undefined) {
       return (
         <span className="hn-outbound-intake__preview-value">
@@ -909,67 +909,33 @@ export function OutboundIntakeModal({
         </span>
       );
     }
-    const required = rowRequiredQty(row);
-    return (
-      <Stack
-        direction="row"
-        spacing={0.75}
-        sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 0.5 }}
-      >
-        <span className="hn-outbound-intake__preview-value">{available}</span>
-        {row.errors.length === 0 ? (
-          <UiStatusBadge
-            tone={available >= required ? "success" : "warning"}
-            label={
-              available >= required
-                ? t("outbound.intake.enoughNow")
-                : t("outbound.intake.shortNow")
-            }
-          />
-        ) : null}
-      </Stack>
-    );
-  };
-
-  const renderPreviewResult = (row: ImportRow) => {
-    if (row.errors.length > 0) {
-      return (
-        <span className="hn-outbound-intake__preview-value hn-outbound-intake__preview-error">
-          {rowErrorText(row, t)}
-        </span>
-      );
-    }
-
-    const skuId = rowSkuId(row);
-    const available = skuId ? availabilityQuery.data?.[skuId] : undefined;
-    const required = rowRequiredQty(row);
-    if (available !== undefined && available < required) {
+    if (shortBy > 0) {
       return (
         <UiStatusBadge
           tone="warning"
-          sx={{ alignSelf: "flex-start" }}
-          label={t("outbound.intake.validButShort")}
+          sx={{
+            alignSelf: "flex-start",
+            height: "auto",
+            "& .MuiChip-label": {
+              py: 0.25,
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+            },
+          }}
+          label={t("outbound.intake.stockShortage", {
+            shortBy: formatQuantity(shortBy),
+            available: formatQuantity(available),
+            required: formatQuantity(required),
+          })}
         />
       );
     }
 
     return (
-      <UiStatusBadge
-        tone="success"
-        sx={{ alignSelf: "flex-start" }}
-        label={t("outbound.intake.valid")}
-      />
+      <span className="hn-outbound-intake__preview-value">
+        {formatQuantity(available)}
+      </span>
     );
-  };
-
-  const previewRowState = (row: ImportRow): "success" | "warning" | "error" => {
-    if (row.errors.length > 0) return "error";
-    const skuId = rowSkuId(row);
-    const available = skuId ? availabilityQuery.data?.[skuId] : undefined;
-    if (available !== undefined && available < rowRequiredQty(row)) {
-      return "warning";
-    }
-    return "success";
   };
 
   const overridePhoneValid =
@@ -977,17 +943,21 @@ export function OutboundIntakeModal({
     validatePhone(recipientOverride.receiver_contact_phone).isValid;
   const hasOverrideQtyErrors = Object.keys(overrideQtyErrors).length > 0;
 
-  const previewRows = preview?.rows ?? [];
-  // Tồn không đủ ở BẤT KỲ dòng nào (khả dụng đã biết và < SL yêu cầu) thì CHẶN
-  // tạo phiếu nháp — chỉ tính dòng không có lỗi dữ liệu và đã có số liệu tồn
-  // (available === undefined nghĩa là chưa tra được, không kết luận thiếu).
-  const hasShortStock = previewRows.some((row) => {
-    if (row.errors.length > 0) return false;
+  const previewRows = (preview?.rows ?? []).map((row) => {
     const skuId = rowSkuId(row);
     const available = skuId ? availabilityQuery.data?.[skuId] : undefined;
-    if (available === undefined) return false;
-    return available < rowRequiredQty(row);
+    const required = rowRequiredQty(row);
+    // Chỉ kết luận thiếu tồn khi dòng đã qua kiểm tra dữ liệu và có số khả dụng.
+    const shortBy =
+      row.errors.length === 0 && available !== undefined && available < required
+        ? required - available
+        : 0;
+    return { row, stock: { available, required, shortBy } };
   });
+  const shortStockRowCount = previewRows.filter(
+    ({ stock }) => stock.shortBy > 0,
+  ).length;
+  const hasShortStock = shortStockRowCount > 0;
   const consumable =
     Boolean(preview) &&
     canImport &&
@@ -1427,28 +1397,26 @@ export function OutboundIntakeModal({
                     <Stack
                       direction="row"
                       spacing={1.5}
+                      useFlexGap
                       sx={{
                         flexWrap: "wrap",
                         rowGap: 1,
                         alignItems: "center",
                       }}
                     >
-                      <UiStatusBadge
-                        tone={IMPORT_STATUS_TONE[preview.status] ?? "neutral"}
-                        label={
-                          IMPORT_STATUS_LABEL[preview.status]
-                            ? t(IMPORT_STATUS_LABEL[preview.status])
-                            : t("outbound.intake.statusUnknown")
-                        }
-                      />
-                      <Box sx={{ typography: "body2" }}>
-                        {t("outbound.intake.previewTotal", {
-                          count: preview.totalRows,
-                        })}
-                      </Box>
+                      {preview.status !== "VALIDATED" &&
+                      preview.status !== "REJECTED" ? (
+                        <UiStatusBadge
+                          tone={IMPORT_STATUS_TONE[preview.status] ?? "neutral"}
+                          label={t(
+                            IMPORT_STATUS_LABEL[preview.status] ??
+                              "outbound.intake.statusUnknown",
+                          )}
+                        />
+                      ) : null}
                       <Box sx={{ typography: "body2", color: "success.main" }}>
                         {t("outbound.intake.previewValid", {
-                          count: preview.validRows,
+                          count: formatQuantity(preview.validRows),
                         })}
                       </Box>
                       <Box
@@ -1461,9 +1429,18 @@ export function OutboundIntakeModal({
                         }}
                       >
                         {t("outbound.intake.previewErrors", {
-                          count: preview.errorRows,
+                          count: formatQuantity(preview.errorRows),
                         })}
                       </Box>
+                      {hasShortStock ? (
+                        <Box
+                          sx={{ typography: "body2", color: "warning.main" }}
+                        >
+                          {t("outbound.intake.previewShort", {
+                            count: formatQuantity(shortStockRowCount),
+                          })}
+                        </Box>
+                      ) : null}
                       {preview.importNo || preview.id ? (
                         <Box
                           sx={{
@@ -1513,12 +1490,18 @@ export function OutboundIntakeModal({
                         data-testid="outbound-intake-preview-list"
                         className="hn-outbound-intake__preview-list"
                       >
-                        {pagedPreviewRows.map((row) => (
+                        {pagedPreviewRows.map(({ row, stock }) => (
                           <Box
                             component="article"
                             key={row.id}
                             className="hn-outbound-intake__preview-row"
-                            data-state={previewRowState(row)}
+                            data-state={
+                              row.errors.length > 0
+                                ? "error"
+                                : stock.shortBy > 0
+                                  ? "warning"
+                                  : "success"
+                            }
                           >
                             <Box className="hn-outbound-intake__preview-row-head">
                               <span className="hn-outbound-intake__preview-row-no">
@@ -1562,14 +1545,18 @@ export function OutboundIntakeModal({
                                 <span className="hn-outbound-intake__preview-label">
                                   {t("outbound.intake.colAvailable")}
                                 </span>
-                                {renderPreviewAvailability(row)}
+                                {renderPreviewAvailability(stock)}
                               </Box>
-                              <Box className="hn-outbound-intake__preview-field hn-outbound-intake__preview-field--wide">
-                                <span className="hn-outbound-intake__preview-label">
-                                  {t("outbound.intake.colCheckResult")}
-                                </span>
-                                {renderPreviewResult(row)}
-                              </Box>
+                              {row.errors.length > 0 ? (
+                                <Box className="hn-outbound-intake__preview-field hn-outbound-intake__preview-field--wide">
+                                  <span className="hn-outbound-intake__preview-label">
+                                    {t("outbound.intake.colDataErrors")}
+                                  </span>
+                                  <span className="hn-outbound-intake__preview-value hn-outbound-intake__preview-error">
+                                    {rowErrorText(row, t)}
+                                  </span>
+                                </Box>
+                              ) : null}
                             </Box>
                           </Box>
                         ))}

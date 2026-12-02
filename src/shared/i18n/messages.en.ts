@@ -990,8 +990,6 @@ export const MESSAGES_EN: MessageTree = {
       rowLabel: "row {row}",
       genericError: "This row is invalid. Please review it and try again.",
       statusUploaded: "Uploaded",
-      statusValidated: "Data valid",
-      statusRejected: "Data has errors",
       statusConsumed: "Notes created",
       statusUnknown: "Not determined",
       errRequestNo: "Enter the issue request code.",
@@ -1012,16 +1010,8 @@ export const MESSAGES_EN: MessageTree = {
       errFileSize: "The file exceeds {max} MB.",
       errOverrideQty:
         "The override quantity on row {row} is invalid: {message}",
-      manualValid:
-        "The issue request data is valid to receive. Stock is re-checked when scanning and when the issue is posted.",
-      manualInvalid:
-        "There are still required-field errors — fix them row by row before creating issue notes.",
       manualError: "Confirming the issue request failed.",
       needFile: "Choose an Excel file (.xlsx/.xls) before validating.",
-      excelValid:
-        "The Excel data is valid to receive. Stock is re-checked when scanning and when the issue is posted.",
-      excelInvalid:
-        "The file has rows with required-field errors. No note is created for the batch until they are resolved.",
       excelError: "Validating the file failed.",
       needPreview: "No imported data to confirm yet.",
       created:
@@ -1037,11 +1027,8 @@ export const MESSAGES_EN: MessageTree = {
       requiredQtyAria: "Requested qty for row {row}",
       colAvailable: "Currently available",
       noAvailability: "No data yet",
-      enoughNow: "Enough now",
-      shortNow: "Short now",
-      colCheckResult: "Validation result",
-      validButShort: "Data valid · currently short on stock",
-      valid: "Data valid",
+      stockShortage: "Short by {shortBy} (have {available}, need {required})",
+      colDataErrors: "Data errors",
       tabManual: "Manual entry",
       tabExcel: "Import from Excel",
       fieldRequestNo: "Issue request code",
@@ -1095,9 +1082,9 @@ export const MESSAGES_EN: MessageTree = {
         'Fill in the requisition (manually or from Excel), then click "Preview result" in the footer — validation will appear here.',
       backToForm: "Back to the requisition",
       uploadErrorTitle: "Could not validate the Excel file",
-      previewTotal: "Total: {count}",
-      previewValid: "Data valid: {count}",
-      previewErrors: "Data errors: {count}",
+      previewValid: "Valid rows: {count}",
+      previewErrors: "Rows with data errors: {count}",
+      previewShort: "Rows short on stock: {count}",
       previewEmpty: "No data row in the preview result.",
       confirming: "Processing...",
       confirm: "Confirm & create draft issue notes",
@@ -1106,7 +1093,7 @@ export const MESSAGES_EN: MessageTree = {
         "There are still failed rows — assign the SKU/quantity or fix the recipient, then confirm again.",
       confirmErrorTitle: "Could not confirm the issue request",
       shortStockBlock:
-        "Insufficient stock on at least one line — reduce the quantity or replenish stock, then re-check before creating the draft document.",
+        "Reduce the requested quantity or replenish stock, then check again.",
     },
     detail: {
       title: "Issue note detail",
@@ -1749,7 +1736,7 @@ export const MESSAGES_EN: MessageTree = {
     movement: {
       colTime: "Time",
       colType: "Movement type",
-      colQtyChange: "Quantity change",
+      colQtyChange: "Quantity",
       colSourceDocument: "Source document",
       searchPlaceholder: "Movement code, document, SKU...",
       searchAria: "Search stock movements",

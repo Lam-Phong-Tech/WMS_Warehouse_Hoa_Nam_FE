@@ -226,6 +226,15 @@ describe("InventoryPage (INV-01 hub)", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Lịch sử biến động/ }));
 
     expect(await screen.findByText("SKU-MV-001")).toBeInTheDocument();
+    const quantityHeader = screen.getByRole("columnheader", {
+      name: "Số lượng",
+    });
+    expect(
+      within(quantityHeader).queryByRole("button"),
+    ).not.toBeInTheDocument();
+    const timeHeader = screen.getByRole("columnheader", { name: /Thời gian/ });
+    expect(within(timeHeader).getByRole("button")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "+10" })).toBeInTheDocument();
   });
 
   it("tô màu chip loại biến động theo từng loại", async () => {
