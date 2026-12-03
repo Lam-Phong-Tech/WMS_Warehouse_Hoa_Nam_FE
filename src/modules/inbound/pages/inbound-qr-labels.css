@@ -34,7 +34,36 @@
   gap: 12px;
 }
 
-.hn-inbound-qr-table,
+.hn-inbound-qr-table {
+  min-width: 0;
+}
+
+.hn-inbound-qr-table > :has(> table) {
+  border: 0;
+  border-radius: var(--ops-radius-card) var(--ops-radius-card) 0 0;
+}
+
+.hn-inbound-qr-table table,
+.hn-inbound-qr-table > nav {
+  background-color: var(--ops-surface);
+}
+
+.hn-inbound-qr-table > nav {
+  padding: 8px 15px;
+}
+
+.hn-inbound-qr-table table > tbody > tr > td {
+  vertical-align: middle;
+}
+
+.hn-inbound-qr-table table > tbody > tr:hover {
+  background-color: color-mix(in srgb, var(--ops-pale) 55%, var(--ops-surface));
+}
+
+.hn-inbound-qr-table table > tbody > tr:has(> td:first-child input:checked) {
+  background-color: var(--ops-pale);
+}
+
 .hn-inbound-qr-fields,
 .hn-inbound-qr-live {
   border: 1px solid var(--ops-divider);

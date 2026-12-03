@@ -189,6 +189,14 @@ export default function InboundQrLabelsPage() {
             rowSelection={canPrint ? selection : undefined}
             hideActionHeader
             actionColumnWidth={64}
+            headerCellStyle={{
+              backgroundColor: "var(--ops-table-header)",
+              backgroundImage: "none",
+              color: "var(--ops-heading)",
+              fontSize: "16px",
+              fontWeight: 800,
+              lineHeight: "24px",
+            }}
             renderRowActions={
               canPrint
                 ? (row) => (
