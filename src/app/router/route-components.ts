@@ -28,6 +28,11 @@ export const ChangePasswordPage = lazyRoute(() =>
     default: m.ChangePasswordPage,
   })),
 );
+export const PrivacyPolicyPage = lazyRoute(() =>
+  import("@/modules/auth/pages/PrivacyPolicyPage").then((m) => ({
+    default: m.PrivacyPolicyPage,
+  })),
+);
 export const ForgotPasswordPage = lazyRoute(() =>
   import("@/modules/auth/pages/ForgotPasswordPage").then((m) => ({
     default: m.ForgotPasswordPage,

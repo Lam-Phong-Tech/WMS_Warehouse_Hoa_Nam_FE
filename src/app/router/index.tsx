@@ -37,6 +37,7 @@ import {
   NotFoundPage,
   NotificationsPage,
   OutboundFlowReportPage,
+  PrivacyPolicyPage,
   OutboundPage,
   PackingLabelReportPage,
   PendingEvidenceReportPage,
@@ -112,6 +113,13 @@ export const router = createBrowserRouter([
     children: [{ path: ROUTES.LOGIN, element: withPageLoader(<LoginPage />) }],
   },
   { path: ROUTES.PV_CATALOG, element: withPageLoader(<PvCatalogPage />) },
+  // Chính sách bảo mật Hoa Nam Scanner — PUBLIC như PV_CATALOG: App Store
+  // reviewer mở https://khohoanamfe.lptech.info.vn/chinh-sach-bao-mat trực
+  // tiếp, không qua ProtectedRoute/LoginRoute.
+  {
+    path: ROUTES.PRIVACY_POLICY,
+    element: withPageLoader(<PrivacyPolicyPage />),
+  },
   {
     path: ROUTES.CHANGE_PASSWORD,
     element: withPageLoader(<ChangePasswordPage />),

@@ -640,8 +640,10 @@ export const MESSAGES_EN: MessageTree = {
     unsupported: "QR A4 unsupported",
     noPrinter: "No printer is configured for A4 QR labels.",
     print: "Print {count} QR labels",
-    accepted: "The job was sent to the printer. Check all labels before confirming printing.",
-    unknown: "The job result is uncertain. Check the printer before continuing.",
+    accepted:
+      "The job was sent to the printer. Check all labels before confirming printing.",
+    unknown:
+      "The job result is uncertain. Check the printer before continuing.",
     retry: "Check the job again",
     confirm: "Confirm printed",
   },
@@ -6245,6 +6247,35 @@ export const MESSAGES_EN: MessageTree = {
         "The path does not exist or has been moved. Check the URL or return to the main page.",
       goHome: "Go to main page",
     },
+  },
+  privacyPolicy: {
+    title: "Privacy Policy for the Hoa Nam Scanner App",
+    intro:
+      "Hoa Nam Scanner is an internal app for warehouse staff of Hoa Nam Electrical Trading JSC.",
+    collectedTitle: "Information collected",
+    collectedBody:
+      "Company-issued sign-in accounts (email, full name) and warehouse operational data (item codes, quantities, operation times).",
+    cameraTitle: "Camera",
+    cameraBody:
+      "The camera is used only to scan barcodes and QR codes; the app does not store or send camera images.",
+    purposeTitle: "Purpose",
+    purposeBody:
+      "To authenticate users and perform warehouse operations. Data is not used for advertising and is not shared with third parties.",
+    storageTitle: "Storage",
+    storageBody:
+      "Data is stored on the company's servers in accordance with internal regulations.",
+    deletionTitle: "Requesting account/data deletion",
+    deletionBody: "To request account or data deletion, contact",
+    deletionOr: "or",
+    companyTitle: "Company information",
+    companyName: "HOA NAM ELECTRICAL TRADING JSC",
+    address:
+      "So 20, Lane 25, Alley 61, Lac Trung Street, Vinh Tuy Ward, Ha Noi.",
+    phoneLabel: "Phone",
+    emailLabel: "Email",
+    copyright: "2026 HOA NAM ELECTRICAL TRADING JSC",
+    backToLogin: "Back to sign-in",
+    linkLabel: "Privacy policy",
   },
   catalog: {
     title: "Foundation catalog (Vuexy baseline)",

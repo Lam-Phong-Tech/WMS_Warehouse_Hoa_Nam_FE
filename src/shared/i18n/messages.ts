@@ -625,8 +625,10 @@ export const MESSAGES_VI = {
     unsupported: "Chưa hỗ trợ QR A4",
     noPrinter: "Chưa có máy in được cấu hình cho tem QR A4.",
     print: "In {count} mã QR",
-    accepted: "Đã gửi lệnh tới máy in. Vui lòng kiểm tra đủ tem trước khi xác nhận đã in.",
-    unknown: "Chưa rõ kết quả gửi lệnh. Vui lòng kiểm tra máy in trước khi tiếp tục.",
+    accepted:
+      "Đã gửi lệnh tới máy in. Vui lòng kiểm tra đủ tem trước khi xác nhận đã in.",
+    unknown:
+      "Chưa rõ kết quả gửi lệnh. Vui lòng kiểm tra máy in trước khi tiếp tục.",
     retry: "Kiểm tra lại lệnh",
     confirm: "Xác nhận đã in",
   },
@@ -6223,6 +6225,34 @@ export const MESSAGES_VI = {
         "Đường dẫn không tồn tại hoặc đã bị di chuyển. Kiểm tra lại đường dẫn hoặc quay về trang chính.",
       goHome: "Về trang chính",
     },
+  },
+  privacyPolicy: {
+    title: "CHÍNH SÁCH BẢO MẬT ỨNG DỤNG HOA NAM SCANNER",
+    intro:
+      "Hoa Nam Scanner là ứng dụng nội bộ dành cho nhân viên kho của Công ty Cổ phần Thương mại Điện máy Hoa Nam.",
+    collectedTitle: "Thông tin thu thập",
+    collectedBody:
+      "Tài khoản đăng nhập do công ty cấp (email, họ tên) và dữ liệu nghiệp vụ kho (mã hàng, số lượng, thời gian thao tác).",
+    cameraTitle: "Camera",
+    cameraBody:
+      "Camera chỉ dùng để quét mã vạch/mã QR; ứng dụng không lưu và không gửi hình ảnh từ camera.",
+    purposeTitle: "Mục đích",
+    purposeBody:
+      "Xác thực người dùng và thực hiện nghiệp vụ kho. Không dùng cho quảng cáo, không chia sẻ cho bên thứ ba.",
+    storageTitle: "Lưu trữ",
+    storageBody: "Dữ liệu lưu trên máy chủ của công ty theo quy định nội bộ.",
+    deletionTitle: "Yêu cầu xoá tài khoản/dữ liệu",
+    deletionBody: "Yêu cầu xoá tài khoản/dữ liệu: liên hệ",
+    deletionOr: "hoặc",
+    companyTitle: "Thông tin công ty",
+    companyName: "CÔNG TY CỔ PHẦN THƯƠNG MẠI ĐIỆN MÁY HOA NAM",
+    address:
+      "Số 20 Ngách 25, Ngõ 61, Phố Lạc Trung, Phường Vĩnh Tuy, TP. Hà Nội.",
+    phoneLabel: "Điện thoại",
+    emailLabel: "Email",
+    copyright: "2026 CÔNG TY CỔ PHẦN THƯƠNG MẠI ĐIỆN MÁY HOA NAM",
+    backToLogin: "Về trang đăng nhập",
+    linkLabel: "Chính sách bảo mật",
   },
   catalog: {
     title: "Danh mục giao diện nền tảng (Vuexy)",

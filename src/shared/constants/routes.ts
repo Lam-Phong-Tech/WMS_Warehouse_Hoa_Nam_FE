@@ -85,6 +85,10 @@ export const ROUTES = {
   // dưới prefix nội bộ nào để link chia sẻ ra ngoài ngắn và ổn định.
   // SCR-PV-02 (chi tiết sản phẩm) đã gỡ bỏ 07/09/2026.
   PV_CATALOG: "/pv",
+  /** Chính sách bảo mật Hoa Nam Scanner — trang CÔNG KHAI ngoài ProtectedRoute
+   * (App Store / reviewer mở không cần đăng nhập). URL cụ thể:
+   * https://khohoanamfe.lptech.info.vn/chinh-sach-bao-mat */
+  PRIVACY_POLICY: "/chinh-sach-bao-mat",
   /** SCR-PV-ADM-01 — màn NỘI BỘ, gate pv.master.manage hoặc pv.publish. */
   PV_ADMIN: "/pv-admin",
 

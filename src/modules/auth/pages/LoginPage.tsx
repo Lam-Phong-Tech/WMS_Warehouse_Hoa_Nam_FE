@@ -645,6 +645,11 @@ export function LoginPage() {
             </UiButton>
           )}
           <AuthAccessNotice />
+          <Box sx={{ textAlign: "center", fontSize: 13 }}>
+            <Link to={ROUTES.PRIVACY_POLICY}>
+              {t("privacyPolicy.linkLabel")}
+            </Link>
+          </Box>
         </Box>
       </form>
     </AuthShell>
