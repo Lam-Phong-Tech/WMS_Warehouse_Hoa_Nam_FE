@@ -40,6 +40,7 @@ import {
 import { toast } from "sonner";
 import { SkuImportModal } from "@/modules/master-data/components/SkuImportModal";
 import { SkuDetailDeepLink } from "@/modules/master-data/components/SkuDetailDeepLink";
+import { SkuWarehouseStockLevels } from "@/modules/master-data/components/SkuWarehouseStockLevels";
 import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
 import {
   useCreateMvpAgency,
@@ -1552,6 +1553,11 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                       ))}
                     </dl>
                   </section>
+                  <SkuWarehouseStockLevels
+                    skuId={viewing.sku_id}
+                    canManage={canManage}
+                    copy={copy}
+                  />
                 </div>
                 <footer className="hn-sku-detail-footer">
                   {canPublish ? (
