@@ -35,6 +35,8 @@ export interface ProductCatalogRefs {
   powerSources: CatalogRefRecord[];
   /** ERD bảng 16: skus.package_variant_id -> package_variants.id. */
   packageVariants: CatalogRefRecord[];
+  /** Tên các đơn vị tính đang dùng; vắng khi BE chưa có danh mục `/units`. */
+  units?: string[];
 }
 
 export interface MasterPageResult<T> {

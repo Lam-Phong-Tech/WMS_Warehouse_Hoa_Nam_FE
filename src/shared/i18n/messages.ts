@@ -2041,6 +2041,36 @@ export const MESSAGES_VI = {
       packagingCode: "Mã quy cách",
       packagingName: "Tên quy cách",
       packagingPlaceholder: "Hộp tiêu chuẩn",
+      unit: "Đơn vị tính",
+      unitItem: "đơn vị tính",
+      unitName: "Tên đơn vị tính",
+      unitPlaceholder: "Thùng",
+      unitSearchPlaceholder: "Tìm tên / mô tả đơn vị tính",
+      unitNameLockedHint:
+        "Tên do MISA quản lý. Muốn đổi, hãy sửa trên MISA rồi bấm Đồng bộ MISA.",
+      errUnitInUse: "Đơn vị tính đang được SKU sử dụng nên không đổi tên được.",
+      misaColumn: "MISA",
+      misaLinked: "Đã liên kết",
+      misaPending: "Chờ MISA tạo",
+      misaMissing: "MISA đã xóa",
+      misaNone: "Chỉ có ở WMS",
+      misaSync: "Đồng bộ MISA",
+      misaLastSync: "Đồng bộ MISA gần nhất: {time}",
+      misaNeverSynced: "Chưa đồng bộ với MISA",
+      misaNotConfigured: "Chưa cấu hình kết nối MISA",
+      misaLastFailed: "Lần đồng bộ gần nhất với {connection} bị lỗi",
+      misaSynced:
+        "{connection}: thêm {created}, liên kết {linked}, đổi tên {renamed}, đổi trạng thái {statusChanged}, MISA đã xóa {missing}.",
+      misaSyncFailed: "{connection}: {message}",
+      misaErr: "Không kết nối được MISA.",
+      misaPushAria: "Tạo {name} trên MISA {connection}",
+      misaPushTitle: "Tạo “{name}” trên MISA {connection}?",
+      misaPushBody:
+        "Đơn vị tính sẽ được thêm vào dữ liệu kế toán MISA. Sau khi tạo, chỉ sửa hoặc xóa được trên MISA.",
+      misaPushConfirm: "Tạo trên MISA",
+      misaPushQueued:
+        "MISA đã nhận yêu cầu. Bấm Đồng bộ MISA sau ít phút để kiểm tra.",
+      misaPushExists: "MISA đã có sẵn đơn vị này, hệ thống đã liên kết.",
       errCodeInUse:
         "Mã danh mục đã được SKU sử dụng nên không thể đổi. Hãy giữ nguyên mã và chỉ sửa tên/mô tả, hoặc tạo danh mục mới rồi ngừng sử dụng danh mục cũ.",
       errStale:
@@ -2075,6 +2105,9 @@ export const MESSAGES_VI = {
     sku: {
       defaultUnit: "cái",
       catalogSearchPlaceholder: "Gõ mã hoặc tên để tìm",
+      unitSearchPlaceholder: "Gõ tên đơn vị tính để tìm",
+      unitMissingHint:
+        "Đơn vị này không có trong danh mục đang sử dụng. Giữ nguyên hoặc chọn đơn vị khác.",
       keepInactiveLink: "Giữ liên kết hiện tại (đã ngừng sử dụng)",
       inactiveLinkHint:
         "Danh mục đang gán đã ngừng sử dụng — giữ nguyên hoặc chọn danh mục khác.",

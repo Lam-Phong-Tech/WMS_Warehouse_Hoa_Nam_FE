@@ -1,5 +1,6 @@
 import { tStatic } from "@/shared/i18n/useT";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
+import { normalizeError } from "@/shared/api/api-error";
 import { http } from "@/shared/api/http";
 import {
   requiredApiIdentity,
@@ -115,8 +116,22 @@ async function listCatalogRefs(
       : {}),
   }));
 }
+/** FE có thể lên trước BE: chưa có route `/units` thì form SKU vẫn cho gõ tay như cũ. */
+async function listUnitNames(): Promise<string[] | undefined> {
+  try {
+    const rows = await listCatalogRefs(
+      API_ENDPOINTS.UNITS,
+      "unit_name",
+      "unit_name",
+    );
+    return rows.map((row) => row.name);
+  } catch (error) {
+    if (normalizeError(error).status === 404) return undefined;
+    throw error;
+  }
+}
 export async function getMvpProductCatalogs(): Promise<ProductCatalogRefs> {
-  const [brands, categories, models, powerSources, packageVariants] =
+  const [brands, categories, models, powerSources, packageVariants, units] =
     await Promise.all([
       listCatalogRefs(API_ENDPOINTS.BRANDS, "brand_code", "brand_name"),
       listCatalogRefs(
@@ -140,8 +155,9 @@ export async function getMvpProductCatalogs(): Promise<ProductCatalogRefs> {
         "package_code",
         "package_name",
       ),
+      listUnitNames(),
     ]);
-  return { brands, categories, models, powerSources, packageVariants };
+  return { brands, categories, models, powerSources, packageVariants, units };
 }
 
 /** BR-SKU-10: an unknown read must not turn into confirmation that identity is editable. */

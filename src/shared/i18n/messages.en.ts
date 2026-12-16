@@ -2058,6 +2058,36 @@ export const MESSAGES_EN: MessageTree = {
       packagingCode: "Packaging code",
       packagingName: "Packaging name",
       packagingPlaceholder: "Standard box",
+      unit: "Unit",
+      unitItem: "unit",
+      unitName: "Unit name",
+      unitPlaceholder: "Carton",
+      unitSearchPlaceholder: "Search unit name / description",
+      unitNameLockedHint:
+        "The name is managed by MISA. To change it, edit it in MISA, then choose Sync MISA.",
+      errUnitInUse: "This unit is used by an SKU and cannot be renamed.",
+      misaColumn: "MISA",
+      misaLinked: "Linked",
+      misaPending: "Waiting for MISA",
+      misaMissing: "Deleted in MISA",
+      misaNone: "WMS only",
+      misaSync: "Sync MISA",
+      misaLastSync: "Last MISA sync: {time}",
+      misaNeverSynced: "Not synced with MISA yet",
+      misaNotConfigured: "MISA connection is not configured",
+      misaLastFailed: "The last sync with {connection} failed",
+      misaSynced:
+        "{connection}: {created} added, {linked} linked, {renamed} renamed, {statusChanged} status changes, {missing} deleted in MISA.",
+      misaSyncFailed: "{connection}: {message}",
+      misaErr: "Could not reach MISA.",
+      misaPushAria: "Create {name} in MISA {connection}",
+      misaPushTitle: "Create “{name}” in MISA {connection}?",
+      misaPushBody:
+        "The unit will be added to the MISA accounting data. Once created, it can only be edited or deleted in MISA.",
+      misaPushConfirm: "Create in MISA",
+      misaPushQueued:
+        "MISA accepted the request. Choose Sync MISA in a few minutes to check.",
+      misaPushExists: "MISA already has this unit; it is now linked.",
       errCodeInUse:
         "This catalogue code is already used by an SKU and cannot be changed. Keep the code and edit only the name/description, or create a new catalogue entry and discontinue the old one.",
       errStale:
@@ -2092,6 +2122,9 @@ export const MESSAGES_EN: MessageTree = {
     sku: {
       defaultUnit: "pc",
       catalogSearchPlaceholder: "Type a code or name to search",
+      unitSearchPlaceholder: "Type a unit name to search",
+      unitMissingHint:
+        "This unit is not in the active catalog. Keep it or choose another one.",
       keepInactiveLink: "Keep the current link (discontinued)",
       inactiveLinkHint:
         "The assigned catalogue entry is discontinued — keep it, or choose another one.",
@@ -2109,6 +2142,8 @@ export const MESSAGES_EN: MessageTree = {
       errBrand: "Please choose a brand.",
       errCategory: "Please choose a category.",
       errModel: "Please choose a model.",
+      errModelBrand:
+        "This model does not belong to the selected brand. Please choose again.",
       errPowerSource: "Please choose a power source.",
       errPublishInactive:
         "Only SKUs in use can be published to the zoning app.",
@@ -2139,8 +2174,6 @@ export const MESSAGES_EN: MessageTree = {
       errPublishToggle: "Could not update the zoning app visibility state.",
       colType: "Type",
       colBrand: "Brand",
-      errModelBrand:
-        "This model does not belong to the selected brand. Please choose again.",
       colCategory: "Category",
       colMinStock: "Minimum threshold",
       colMaxStock: "Maximum threshold",

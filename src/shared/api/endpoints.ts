@@ -189,6 +189,11 @@ export const API_ENDPOINTS = {
   POWER_SOURCE: "/power-sources/:id",
   PACKAGE_VARIANTS: "/package-variants",
   PACKAGE_VARIANT: "/package-variants/:id",
+  UNITS: "/units",
+  UNIT: "/units/:id",
+  UNITS_MISA: "/units/misa",
+  UNITS_MISA_SYNC: "/units/misa/sync",
+  UNIT_MISA_PUSH: "/units/:id/misa",
   AGENCIES: "/agencies",
   // Annex C listDefects/createDefect/updateDefect — path chuẩn §8.1 Master.
   DEFECT_CATALOGS: "/defects",

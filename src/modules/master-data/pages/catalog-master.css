@@ -526,6 +526,24 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
   background: var(--catalog-success-soft);
 }
 
+.hn-catalog-misa {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hn-catalog-misa-summary {
+  color: var(--catalog-muted);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.hn-catalog-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .hn-catalog-pagination {
   display: flex;
   flex-wrap: wrap;
@@ -699,7 +717,6 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
   .hn-catalog-filter-grid {
     grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr);
   }
-
 }
 
 @container hn-catalog (max-width: 600px) {

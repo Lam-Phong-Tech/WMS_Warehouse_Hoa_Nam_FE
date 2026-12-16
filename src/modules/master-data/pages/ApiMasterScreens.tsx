@@ -230,7 +230,7 @@ const getEMPTY_SKU_FORM = localizedUiValue((): SkuFormState => ({
   code: "",
   name: "",
   type: "PRODUCT",
-  unit: tUi("dashboard.stockMix.totalUnit"), // giá trị mặc định gửi BE, không phải nhãn hiển thị
+  unit: "cái", // giá trị mặc định gửi BE, không phải nhãn hiển thị nên không dịch
   brandId: "",
   categoryId: "",
   modelId: "",
@@ -368,6 +368,51 @@ function SkuCatalogSelect({
         <Box sx={FIELD_CAPTION_SX}>{t("masterData.sku.inactiveLinkHint")}</Box>
       ) : null}
     </Box>
+  );
+}
+
+/** Cùng quy tắc ghép tên với BE: bỏ qua hoa/thường, khoảng trắng thừa và dạng dấu. */
+const unitKey = (name: string) =>
+  name.normalize("NFC").trim().replace(/\s+/g, " ").toUpperCase();
+
+/** Đưa "cái" về đúng cách viết trong danh mục ("Cái"); không có thì giữ nguyên. */
+const catalogUnitName = (name: string, units: string[] = []) =>
+  units.find((unit) => unitKey(unit) === unitKey(name)) ?? name.trim();
+
+/** Đơn vị tính chọn từ danh mục (đồng bộ MISA); đơn vị cũ ngoài danh mục vẫn giữ được. */
+function SkuUnitSelect({
+  value,
+  units,
+  disabled,
+  onChange,
+  error,
+}: {
+  value: string;
+  units: string[];
+  disabled?: boolean;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  const t = useT();
+  const selected = catalogUnitName(value, units);
+  const isMissing = Boolean(selected) && !units.includes(selected);
+  return (
+    <UiAutocomplete
+      data-testid="sku-unit"
+      label={t("masterData.sku.fieldUnit")}
+      disabled={disabled}
+      value={selected || null}
+      options={(isMissing ? [selected, ...units] : units).map((unit) => ({
+        value: unit,
+        label: unit,
+      }))}
+      onChange={(next) => onChange(next == null ? "" : String(next))}
+      placeholder={t("masterData.sku.unitSearchPlaceholder")}
+      error={Boolean(error)}
+      helperText={
+        error || (isMissing ? t("masterData.sku.unitMissingHint") : undefined)
+      }
+    />
   );
 }
 
@@ -766,7 +811,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       code,
       name,
       sku_type: form.type,
-      unit: form.unit.trim() || null,
+      unit: catalogUnitName(form.unit, catalogs.units) || null,
       is_serial_tracked: form.serialTracked,
       status: form.status,
       published_to_app: form.publishedToApp,
@@ -1736,25 +1781,50 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                             {t("masterData.sku.typeComponent")}
                           </MenuItem>
                         </UiTextField>
-                        <UiTextField
-                          id="sku-unit"
-                          slotProps={{
-                            htmlInput: { maxLength: SKU_TEXT_MAX.unit },
-                          }}
-                          label={t("masterData.sku.fieldUnit")}
-                          fullWidth
-                          value={form.unit}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            setForm((current) => ({ ...current, unit: value }));
-                            setFieldErrors((current) =>
-                              current.unit ? { ...current, unit: "" } : current,
-                            );
-                          }}
-                          disabled={isSaving}
-                          error={Boolean(fieldErrors.unit)}
-                          helperText={fieldErrors.unit}
-                        />
+                        {catalogs.units ? (
+                          <SkuUnitSelect
+                            value={form.unit}
+                            units={catalogs.units}
+                            disabled={isSaving}
+                            error={fieldErrors.unit}
+                            onChange={(value) => {
+                              setForm((current) => ({
+                                ...current,
+                                unit: value,
+                              }));
+                              setFieldErrors((current) =>
+                                current.unit
+                                  ? { ...current, unit: "" }
+                                  : current,
+                              );
+                            }}
+                          />
+                        ) : (
+                          <UiTextField
+                            id="sku-unit"
+                            slotProps={{
+                              htmlInput: { maxLength: SKU_TEXT_MAX.unit },
+                            }}
+                            label={t("masterData.sku.fieldUnit")}
+                            fullWidth
+                            value={form.unit}
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              setForm((current) => ({
+                                ...current,
+                                unit: value,
+                              }));
+                              setFieldErrors((current) =>
+                                current.unit
+                                  ? { ...current, unit: "" }
+                                  : current,
+                              );
+                            }}
+                            disabled={isSaving}
+                            error={Boolean(fieldErrors.unit)}
+                            helperText={fieldErrors.unit}
+                          />
+                        )}
                         <UiTextField
                           id="sku-status"
                           select

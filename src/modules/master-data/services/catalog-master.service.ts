@@ -15,7 +15,15 @@ import type { MasterStatus } from "@/modules/master-data/types/mvp-master.types"
  * gom về một service thay vì năm bản sao.
  */
 export type CatalogMasterKind =
-  "BRAND" | "CATEGORY" | "MODEL" | "POWER_SOURCE" | "PACKAGE";
+  "BRAND" | "CATEGORY" | "MODEL" | "POWER_SOURCE" | "PACKAGE" | "UNIT";
+
+/** LINKED: đã có trên MISA · PENDING: đã gửi, chờ MISA tạo · MISSING: MISA đã xoá. */
+export type MisaLinkState = "LINKED" | "PENDING" | "MISSING";
+
+export interface MisaLink {
+  connection: string;
+  state: MisaLinkState;
+}
 
 export interface CatalogMasterRecord {
   id: string;
@@ -28,6 +36,8 @@ export interface CatalogMasterRecord {
   version: number | null;
   /** Chỉ product_models tham chiếu brand. */
   brand_id: string | null;
+  /** Chỉ đơn vị tính: liên kết theo từng kết nối MISA (HN, HCM). */
+  misa?: MisaLink[];
 }
 
 export interface CatalogMasterPayload {
@@ -99,6 +109,14 @@ const CATALOG_MASTER_DEFINITIONS: Record<
     nameField: "package_name",
     supportsBrand: false,
   },
+  // Đơn vị tính không có mã (MISA cũng vậy): tên vừa là mã vừa là tên.
+  UNIT: {
+    endpoint: API_ENDPOINTS.UNITS,
+    detailEndpoint: API_ENDPOINTS.UNIT,
+    codeField: "unit_name",
+    nameField: "unit_name",
+    supportsBrand: false,
+  },
 };
 
 export function catalogMasterSupportsBrand(kind: CatalogMasterKind): boolean {
@@ -119,6 +137,17 @@ function cleanParams(params: CatalogMasterListParams) {
   );
 }
 
+function toMisaLinks(value: unknown): MisaLink[] {
+  return (Array.isArray(value) ? (value as RawRecord[]) : []).map((link) => ({
+    connection: text(link.connection),
+    state: requiredApiState(text(link.state), [
+      "LINKED",
+      "PENDING",
+      "MISSING",
+    ] as const),
+  }));
+}
+
 function toRecord(
   kind: CatalogMasterKind,
   row: RawRecord,
@@ -137,6 +166,7 @@ function toRecord(
     status: requiredApiState(status, ["ACTIVE", "INACTIVE"] as const),
     version: rawVersion,
     brand_id: definition.supportsBrand ? text(row.brand_id) || null : null,
+    ...(kind === "UNIT" ? { misa: toMisaLinks(row.misa) } : {}),
   };
 }
 
@@ -215,4 +245,52 @@ export async function getActiveBrandOptions(): Promise<CatalogMasterRecord[]> {
       }),
     (brand) => brand.id,
   );
+}
+
+export interface UnitMisaStatus {
+  /** Máy chủ có cho phép tạo dữ liệu trên MISA hay không. */
+  write_enabled: boolean;
+  connections: Array<{
+    key: string;
+    name: string;
+    last_success_at: string | null;
+    last_failed: boolean;
+  }>;
+}
+
+export interface UnitMisaSyncResult {
+  connection: string;
+  error: { code: string; message: string } | null;
+  created?: number;
+  linked?: number;
+  renamed?: number;
+  status_changed?: number;
+  missing?: number;
+}
+
+/** MISA phản hồi chậm hơn API nội bộ, nhất là khi phải xin token mới. */
+const MISA_TIMEOUT_MS = 120_000;
+
+export async function getUnitMisaStatus(): Promise<UnitMisaStatus> {
+  return http.get<UnitMisaStatus>(API_ENDPOINTS.UNITS_MISA);
+}
+
+export async function syncUnitsFromMisa(): Promise<UnitMisaSyncResult[]> {
+  return http.post<UnitMisaSyncResult[]>(
+    API_ENDPOINTS.UNITS_MISA_SYNC,
+    {},
+    { timeout: MISA_TIMEOUT_MS },
+  );
+}
+
+export async function pushUnitToMisa(
+  id: string,
+  connection: string,
+): Promise<CatalogMasterRecord> {
+  const row = await http.post<RawRecord>(
+    API_ENDPOINTS.UNIT_MISA_PUSH.replace(":id", id),
+    { connection },
+    { timeout: MISA_TIMEOUT_MS },
+  );
+  return toRecord("UNIT", row ?? {});
 }

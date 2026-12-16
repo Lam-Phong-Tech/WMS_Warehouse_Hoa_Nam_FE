@@ -12,6 +12,7 @@ import {
   FileTextOutlined,
   InboxOutlined,
   ShopOutlined,
+  TagOutlined,
   ThunderboltOutlined,
 } from "@/shared/components/icons";
 import { TruncatedText } from "@/shared/components/data-display/TruncatedText";
@@ -23,6 +24,9 @@ import {
   createCatalogMaster,
   getActiveBrandOptions,
   getCatalogMasters,
+  getUnitMisaStatus,
+  pushUnitToMisa,
+  syncUnitsFromMisa,
   updateCatalogMaster,
   type CatalogMasterKind,
   type CatalogMasterPayload,
@@ -41,6 +45,7 @@ import {
 } from "@/shared/components/mvp/mvp-pagination";
 import { useCan } from "@/shared/components/permission";
 import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions";
+import { formatDateTime } from "@/shared/utils/format-date";
 import { guardBackdropClose } from "@/shared/utils/dialogGuard";
 import {
   MASTER_STATUS_LABELS,
@@ -64,6 +69,7 @@ import {
   UiTabs,
   UiTextField,
   UiNumberField,
+  useUiConfirm,
 } from "@/shared/ui";
 import { NUMBER_RULES, checkNumber } from "@/shared/validation/number-rules";
 import { codeFormatError } from "@/shared/validation/text-rules";
@@ -131,7 +137,23 @@ const catalogTabs = (t: TranslateFn): CatalogTabMeta[] => [
     codePlaceholder: "BOX-STD",
     namePlaceholder: t("masterData.catalog.packagingPlaceholder"),
   },
+  {
+    kind: "UNIT",
+    label: t("masterData.catalog.unit"),
+    icon: <TagOutlined style={{ fontSize: 15 }} />,
+    itemLabel: t("masterData.catalog.unitItem"),
+    codeLabel: t("masterData.catalog.unitName"),
+    nameLabel: t("masterData.catalog.unitName"),
+    codePlaceholder: "",
+    namePlaceholder: t("masterData.catalog.unitPlaceholder"),
+  },
 ];
+
+const MISA_STATE_LABELS = {
+  LINKED: "masterData.catalog.misaLinked",
+  PENDING: "masterData.catalog.misaPending",
+  MISSING: "masterData.catalog.misaMissing",
+} as const;
 
 const statusOptions = (
   t: TranslateFn,
@@ -169,6 +191,7 @@ const EMPTY_FORM: CatalogFormValues = {
 const CATALOG_FORM_FIELDS = {
   code: "code",
   name: "name",
+  unitName: "name",
   brandId: "brand_id",
   description: "description",
   sortOrder: "sort_order",
@@ -182,6 +205,12 @@ function saveErrorMessage(error: unknown, t: TranslateFn): string {
   }
   if (normalized.code === "STALE_VERSION") {
     return t("masterData.catalog.errStale");
+  }
+  if (normalized.code === "UNIT_NAME_IN_USE") {
+    return t("masterData.catalog.errUnitInUse");
+  }
+  if (normalized.code === "UNIT_NAME_MANAGED_BY_MISA") {
+    return t("masterData.catalog.unitNameLockedHint");
   }
   if (normalized.code === "BRAND_NOT_ACTIVE") {
     return t("masterData.catalog.errBrandInactive");
@@ -243,9 +272,18 @@ export function CatalogMasterScreen() {
 
   const activeTab = tabs.find((tab) => tab.kind === activeKind) ?? tabs[0];
   const supportsBrand = catalogMasterSupportsBrand(activeKind);
+  const isUnit = activeKind === "UNIT";
   const codeMaxLength = activeKind === "BRAND" ? 50 : 80;
-  const nameMaxLength = activeKind === "BRAND" ? 150 : 200;
-  const descriptionMaxLength = activeKind === "BRAND" ? 500 : 2000;
+  // Đơn vị tính tối đa 30 ký tự như ô đơn vị của SKU; tên dài hơn lấy từ MISA vẫn giữ được.
+  const nameMaxLength = isUnit
+    ? Math.max(30, editingRecord?.name.length ?? 0)
+    : activeKind === "BRAND"
+      ? 150
+      : 200;
+  const descriptionMaxLength = activeKind === "BRAND" || isUnit ? 500 : 2000;
+  const nameLockedByMisa =
+    isUnit &&
+    Boolean(editingRecord?.misa?.some((link) => link.state !== "MISSING"));
 
   const listParams = {
     keyword: keyword.trim() ? debouncedKeyword : "",
@@ -265,6 +303,114 @@ export function CatalogMasterScreen() {
     queryFn: getActiveBrandOptions,
     enabled: supportsBrand,
   });
+
+  const misaQuery = useQuery({
+    queryKey: ["catalog-master", "unit-misa"],
+    queryFn: getUnitMisaStatus,
+    enabled: isUnit,
+  });
+  const misaConnections = misaQuery.data?.connections ?? [];
+  const { confirm, confirmDialog } = useUiConfirm();
+
+  const syncMutation = useMutation({
+    mutationFn: syncUnitsFromMisa,
+    onSuccess: (results) => {
+      results.forEach((result) => {
+        if (result.error) {
+          toast.error(
+            t("masterData.catalog.misaSyncFailed", {
+              connection: result.connection,
+              message: result.error.message,
+            }),
+          );
+          return;
+        }
+        toast.success(
+          t("masterData.catalog.misaSynced", {
+            connection: result.connection,
+            created: result.created ?? 0,
+            linked: result.linked ?? 0,
+            renamed: result.renamed ?? 0,
+            statusChanged: result.status_changed ?? 0,
+            missing: result.missing ?? 0,
+          }),
+        );
+      });
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, t("masterData.catalog.misaErr")));
+    },
+    // Form SKU chọn đơn vị từ danh mục này nên cũng phải nạp lại.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["catalog-master"] }),
+        invalidateMasterDerived(queryClient),
+      ]),
+  });
+
+  const pushMutation = useMutation({
+    mutationFn: ({ id, connection }: { id: string; connection: string }) =>
+      pushUnitToMisa(id, connection),
+    onSuccess: (record, { connection }) => {
+      const linked = record.misa?.some(
+        (link) => link.connection === connection && link.state === "LINKED",
+      );
+      toast.success(
+        linked
+          ? t("masterData.catalog.misaPushExists")
+          : t("masterData.catalog.misaPushQueued"),
+      );
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, t("masterData.catalog.misaErr")));
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["catalog-master"] }),
+  });
+
+  const requestPush = async (
+    record: CatalogMasterRecord,
+    connection: string,
+  ) => {
+    const accepted = await confirm({
+      title: t("masterData.catalog.misaPushTitle", {
+        name: record.name,
+        connection,
+      }),
+      content: t("masterData.catalog.misaPushBody"),
+      confirmText: t("masterData.catalog.misaPushConfirm"),
+    });
+    if (accepted) pushMutation.mutate({ id: record.id, connection });
+  };
+
+  /** Các kết nối MISA chưa có đơn vị này và chưa có yêu cầu đang chờ. */
+  const pushTargets = (record: CatalogMasterRecord) =>
+    misaQuery.data?.write_enabled && record.status === "ACTIVE"
+      ? misaConnections.filter(
+          ({ key }) =>
+            !record.misa?.some(
+              (link) => link.connection === key && link.state !== "MISSING",
+            ),
+        )
+      : [];
+
+  const misaSummary = () => {
+    if (!misaQuery.data) return "";
+    if (misaConnections.length === 0)
+      return t("masterData.catalog.misaNotConfigured");
+    const failed = misaConnections.find((item) => item.last_failed);
+    if (failed)
+      return t("masterData.catalog.misaLastFailed", { connection: failed.key });
+    const times = misaConnections
+      .map((item) => item.last_success_at)
+      .filter((value): value is string => Boolean(value))
+      .sort();
+    return times.length
+      ? t("masterData.catalog.misaLastSync", {
+          time: formatDateTime(times[times.length - 1]),
+        })
+      : t("masterData.catalog.misaNeverSynced");
+  };
 
   const rows = listQuery.data?.data ?? [];
   const pagination = resolveApiPagination(listQuery.data?.meta, {
@@ -366,7 +512,10 @@ export function CatalogMasterScreen() {
     const errors: Record<string, string> = {};
     const code = values.code.trim();
     const name = values.name.trim();
-    if (!code)
+    // Đơn vị tính không có mã: chỉ kiểm tra tên, được phép có dấu ("Thùng", "m²").
+    if (isUnit) {
+      // Không kiểm tra mã.
+    } else if (!code)
       errors.code = t("masterData.catalog.errCodeRequired", {
         label: activeTab.codeLabel,
       });
@@ -478,7 +627,7 @@ export function CatalogMasterScreen() {
     {
       key: "code",
       header: activeTab.codeLabel,
-      width: supportsBrand ? "16%" : "18%",
+      width: supportsBrand ? "16%" : isUnit ? "22%" : "18%",
       sortAccessor: (record) => record.code,
       render: (record) => (
         <span className="hn-catalog-code">
@@ -486,13 +635,17 @@ export function CatalogMasterScreen() {
         </span>
       ),
     },
-    {
-      key: "name",
-      header: activeTab.nameLabel,
-      width: supportsBrand ? "16%" : "18%",
-      sortAccessor: (record) => record.name,
-      render: (record) => record.name,
-    },
+    ...(isUnit
+      ? []
+      : [
+          {
+            key: "name",
+            header: activeTab.nameLabel,
+            width: supportsBrand ? "16%" : "18%",
+            sortAccessor: (record) => record.name,
+            render: (record) => record.name,
+          } satisfies ResponsiveTableColumn<CatalogMasterRecord>,
+        ]),
     ...(supportsBrand
       ? [
           {
@@ -520,7 +673,7 @@ export function CatalogMasterScreen() {
     {
       key: "description",
       header: t("masterData.common.description"),
-      width: supportsBrand ? "26%" : "34%",
+      width: supportsBrand || isUnit ? "26%" : "34%",
       sortAccessor: (record) => record.description ?? "",
       // Mô tả được phép xuống tối đa hai dòng; phần dư cắt "…" và xem đủ ở
       // tooltip, tránh hàng cao vô hạn như trước.
@@ -535,6 +688,38 @@ export function CatalogMasterScreen() {
           </Box>
         ),
     },
+    ...(isUnit
+      ? [
+          {
+            key: "misa",
+            header: t("masterData.catalog.misaColumn"),
+            width: "18%",
+            sortAccessor: (record) =>
+              record.misa
+                ?.map((link) => `${link.state}${link.connection}`)
+                .join() ?? "",
+            render: (record) =>
+              record.misa?.length ? (
+                <span className="hn-catalog-misa">
+                  {record.misa.map((link) => (
+                    <span
+                      key={link.connection}
+                      className="hn-catalog-status"
+                      data-active={link.state === "LINKED"}
+                    >
+                      <span aria-hidden="true" />
+                      {link.connection} · {t(MISA_STATE_LABELS[link.state])}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                <Box component="span" sx={{ color: "text.secondary" }}>
+                  {t("masterData.catalog.misaNone")}
+                </Box>
+              ),
+          } satisfies ResponsiveTableColumn<CatalogMasterRecord>,
+        ]
+      : []),
     {
       key: "status",
       header: t("masterData.status.label"),
@@ -559,21 +744,41 @@ export function CatalogMasterScreen() {
       key: "actions",
       header: "",
       isAction: true,
-      width: "8%",
+      width: isUnit ? "12%" : "8%",
       // Cột nút: không bọc lớp cắt chữ, tránh xén mất nút.
       truncate: 0,
       render: (record) =>
         canManage ? (
-          <RowActionButton
-            kind="edit"
-            aria-label={t("masterData.catalog.editAria", { code: record.code })}
-            onClick={(event) => {
-              event.stopPropagation();
-              openEdit(record);
-            }}
-          >
-            {t("masterData.common.edit")}
-          </RowActionButton>
+          <span className="hn-catalog-row-actions">
+            {isUnit &&
+              pushTargets(record).map(({ key }) => (
+                <RowActionButton
+                  key={key}
+                  kind="send"
+                  disabled={pushMutation.isPending}
+                  aria-label={t("masterData.catalog.misaPushAria", {
+                    name: record.name,
+                    connection: key,
+                  })}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void requestPush(record, key);
+                  }}
+                />
+              ))}
+            <RowActionButton
+              kind="edit"
+              aria-label={t("masterData.catalog.editAria", {
+                code: record.code,
+              })}
+              onClick={(event) => {
+                event.stopPropagation();
+                openEdit(record);
+              }}
+            >
+              {t("masterData.common.edit")}
+            </RowActionButton>
+          </span>
         ) : null,
     },
   ];
@@ -630,6 +835,21 @@ export function CatalogMasterScreen() {
           >
             <AppstoreOutlined aria-hidden="true" />
           </button>
+          {isUnit && (
+            <span className="hn-catalog-misa-summary" role="status">
+              {misaSummary()}
+            </span>
+          )}
+          {isUnit && canManage && misaConnections.length > 0 && (
+            <ActionButton
+              kind="sync"
+              loading={syncMutation.isPending}
+              disabled={syncMutation.isPending || offline}
+              onClick={() => syncMutation.mutate()}
+            >
+              {t("masterData.catalog.misaSync")}
+            </ActionButton>
+          )}
           {canManage ? (
             <ActionButton
               className="hn-catalog-primary"
@@ -677,9 +897,13 @@ export function CatalogMasterScreen() {
                 id="catalog-search"
                 value={keyword}
                 fullWidth
-                placeholder={t("masterData.catalog.searchPlaceholder", {
-                  item: activeTab.itemLabel,
-                })}
+                placeholder={
+                  isUnit
+                    ? t("masterData.catalog.unitSearchPlaceholder")
+                    : t("masterData.catalog.searchPlaceholder", {
+                        item: activeTab.itemLabel,
+                      })
+                }
                 slotProps={{
                   htmlInput: {
                     "aria-label": t("masterData.catalog.searchAria", {
@@ -877,36 +1101,38 @@ export function CatalogMasterScreen() {
           </Box>
         ) : null}
         <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <UiTextField
-              id="catalog-code"
-              label={activeTab.codeLabel}
-              required
-              fullWidth
-              placeholder={activeTab.codePlaceholder}
-              value={formValues.code}
-              onChange={(event) => {
-                const value =
-                  activeKind === "BRAND" && !editingRecord
-                    ? event.target.value.toUpperCase()
-                    : event.target.value;
-                setFormValues((current) => ({ ...current, code: value }));
-                setFieldErrors((current) =>
-                  current.code ? { ...current, code: "" } : current,
-                );
-              }}
-              disabled={saveMutation.isPending}
-              error={Boolean(fieldErrors.code)}
-              helperText={
-                fieldErrors.code ||
-                (editingRecord
-                  ? t("masterData.catalog.codeLockedHint")
-                  : undefined)
-              }
-              slotProps={{ htmlInput: { maxLength: codeMaxLength } }}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
+          {!isUnit && (
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <UiTextField
+                id="catalog-code"
+                label={activeTab.codeLabel}
+                required
+                fullWidth
+                placeholder={activeTab.codePlaceholder}
+                value={formValues.code}
+                onChange={(event) => {
+                  const value =
+                    activeKind === "BRAND" && !editingRecord
+                      ? event.target.value.toUpperCase()
+                      : event.target.value;
+                  setFormValues((current) => ({ ...current, code: value }));
+                  setFieldErrors((current) =>
+                    current.code ? { ...current, code: "" } : current,
+                  );
+                }}
+                disabled={saveMutation.isPending}
+                error={Boolean(fieldErrors.code)}
+                helperText={
+                  fieldErrors.code ||
+                  (editingRecord
+                    ? t("masterData.catalog.codeLockedHint")
+                    : undefined)
+                }
+                slotProps={{ htmlInput: { maxLength: codeMaxLength } }}
+              />
+            </Grid>
+          )}
+          <Grid size={isUnit ? 12 : { xs: 12, sm: 6 }}>
             <UiTextField
               id="catalog-name"
               label={activeTab.nameLabel}
@@ -921,9 +1147,14 @@ export function CatalogMasterScreen() {
                   current.name ? { ...current, name: "" } : current,
                 );
               }}
-              disabled={saveMutation.isPending}
+              disabled={saveMutation.isPending || nameLockedByMisa}
               error={Boolean(fieldErrors.name)}
-              helperText={fieldErrors.name}
+              helperText={
+                fieldErrors.name ||
+                (nameLockedByMisa
+                  ? t("masterData.catalog.unitNameLockedHint")
+                  : undefined)
+              }
               slotProps={{ htmlInput: { maxLength: nameMaxLength } }}
             />
           </Grid>
@@ -1041,6 +1272,7 @@ export function CatalogMasterScreen() {
           </Grid>
         </Grid>
       </UiDialog>
+      {confirmDialog}
     </div>
   );
 }
