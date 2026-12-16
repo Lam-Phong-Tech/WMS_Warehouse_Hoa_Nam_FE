@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateMasterDerived } from "@/shared/cache/invalidation";
 import { useWarehouseDirectory } from "@/shared/data/reference-queries";
 import {
+  createWarehouse,
   fetchWarehouse,
   updateWarehouse,
 } from "@/modules/master-data/services/warehouse.service";
@@ -44,11 +45,13 @@ interface WarehouseRecord {
   address: string;
   contact_person: string;
   phone: string;
+  doc_prefix: string;
   status: MasterStatus;
 }
 
 interface WarehouseFormValues {
   name: string;
+  doc_prefix?: string;
   address?: string;
   contact_person?: string;
   phone?: string;
@@ -67,8 +70,19 @@ const WAREHOUSE_FORM_FIELDS = {
   address: "address",
   contactPerson: "contact_person",
   phone: "phone",
+  docPrefix: "doc_prefix",
   status: "status",
 } as const satisfies Record<string, keyof WarehouseFormValues>;
+
+/** Tiền tố số phiếu theo kho (PN-HN-…, PX-HCM-…) — cùng luật với BE. */
+const DOC_PREFIX_PATTERN = /^[A-Z][A-Z0-9]{0,9}$/;
+const WAREHOUSE_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,49}$/;
+
+interface NewWarehouseValues {
+  code: string;
+  name: string;
+  doc_prefix: string;
+}
 
 const statusOptions = (
   t: TranslateFn,
@@ -90,12 +104,16 @@ function toWarehouse(row: Record<string, unknown>): WarehouseRecord {
     address: text(row.address),
     contact_person: text(row.contact_person),
     phone: text(row.phone),
+    doc_prefix: text(row.doc_prefix),
     status: status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
   };
 }
 
 function saveErrorMessage(error: unknown, t: TranslateFn): string {
   const normalized = normalizeError(error);
+  if (normalized.code === "WAREHOUSE_DOC_PREFIX_LOCKED") {
+    return t("masterData.warehouse.errPrefixLocked");
+  }
   if (normalized.code === "STATE_CONFLICT") {
     return t("masterData.warehouse.errOneActive");
   }
@@ -120,6 +138,10 @@ function validateForm(
   }
   if ((values.contact_person ?? "").length > 200) {
     errors.contact_person = t("masterData.warehouse.errContactLength");
+  }
+  const docPrefix = (values.doc_prefix ?? "").trim();
+  if (docPrefix && !DOC_PREFIX_PATTERN.test(docPrefix)) {
+    errors.doc_prefix = t("masterData.warehouse.errDocPrefix");
   }
   const phone = (values.phone ?? "").trim();
   if (phone) {
@@ -156,9 +178,18 @@ export function WarehouseConfigScreen() {
     address: "",
     contact_person: "",
     phone: "",
+    doc_prefix: "",
     status: "ACTIVE",
   });
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createValues, setCreateValues] = useState<NewWarehouseValues>({
+    code: "",
+    name: "",
+    doc_prefix: "",
+  });
+  const [createErrors, setCreateErrors] = useState<Record<string, string>>({});
+  const [createError, setCreateError] = useState("");
 
   // per_page 50 -> danh mục dùng chung (200): bao trùm giá trị cũ nên không màn
   // hình nào mất dữ liệu, đổi lại gộp được với mọi nơi khác cùng hỏi danh mục kho.
@@ -194,6 +225,7 @@ export function WarehouseConfigScreen() {
       address: warehouse.address,
       contact_person: warehouse.contact_person,
       phone: warehouse.phone,
+      doc_prefix: warehouse.doc_prefix,
       status: warehouse.status,
     });
   }, [warehouse]);
@@ -205,6 +237,11 @@ export function WarehouseConfigScreen() {
         address: values.address?.trim() || null,
         contact_person: values.contact_person?.trim() || null,
         phone: values.phone?.trim() || null,
+        // Chỉ gửi khi người dùng đổi: BE khoá đổi tiền tố khi kho đã có phiếu, gửi
+        // nguyên giá trị cũ thì vô hại nhưng gửi chuỗi rỗng sẽ xoá tiền tố.
+        ...((values.doc_prefix ?? "") !== (warehouse?.doc_prefix ?? "")
+          ? { doc_prefix: values.doc_prefix?.trim() || null }
+          : {}),
         status: values.status,
       }),
     // Danh mục kho dùng chung nằm ở `["ref","warehouses",...]`. Chỉ vô hiệu
@@ -261,6 +298,74 @@ export function WarehouseConfigScreen() {
         ),
       }));
       setSaveError(message ?? "");
+    }
+  };
+
+  const createMutation = useMutation({
+    mutationFn: (values: NewWarehouseValues) =>
+      createWarehouse({
+        code: values.code.trim(),
+        name: values.name.trim(),
+        doc_prefix: values.doc_prefix.trim(),
+      }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["warehouse"] }),
+        invalidateMasterDerived(queryClient),
+      ]),
+    onError: () => {},
+  });
+
+  const openCreate = () => {
+    setCreateValues({ code: "", name: "", doc_prefix: "" });
+    setCreateErrors({});
+    setCreateError("");
+    setCreateOpen(true);
+  };
+
+  const submitCreate = async () => {
+    const values: NewWarehouseValues = {
+      code: createValues.code.trim().toUpperCase(),
+      name: createValues.name.trim(),
+      doc_prefix: createValues.doc_prefix.trim().toUpperCase(),
+    };
+    const errors: Record<string, string> = {};
+    if (!WAREHOUSE_CODE_PATTERN.test(values.code)) {
+      errors.code = t("masterData.warehouse.errCode");
+    }
+    if (!values.name) errors.name = t("masterData.warehouse.errName");
+    if (!DOC_PREFIX_PATTERN.test(values.doc_prefix)) {
+      errors.doc_prefix = t("masterData.warehouse.errDocPrefix");
+    }
+    if (Object.keys(errors).length > 0) {
+      setCreateErrors(errors);
+      return;
+    }
+    setCreateErrors({});
+    setCreateError("");
+    try {
+      const created = await createMutation.mutateAsync(values);
+      const createdId = text(created.id ?? created.warehouse_id);
+      if (createdId) setSelectedId(createdId);
+      setCreateOpen(false);
+    } catch (error) {
+      const { fieldErrors: serverFieldErrors, message } = resolveFormErrors(
+        error,
+        ["code", "name", "docPrefix"],
+      );
+      setCreateErrors(
+        Object.fromEntries(
+          Object.entries(serverFieldErrors).map(([field, msg]) => [
+            field === "docPrefix" ? "doc_prefix" : field,
+            msg,
+          ]),
+        ),
+      );
+      setCreateError(
+        Object.keys(serverFieldErrors).length === 0
+          ? getApiErrorMessage(error, t("masterData.warehouse.errCreate"))
+          : (message ?? ""),
+      );
     }
   };
 
@@ -324,16 +429,29 @@ export function WarehouseConfigScreen() {
           showDescription={false}
           showContextBadges={false}
           actions={
-            <ActionButton
-              className="hn-settings-primary"
-              kind="save"
-              onClick={() => void handleSubmit()}
-              disabled={!canManage || !resolvedId || saveMutation.isPending}
-            >
-              {saveMutation.isPending
-                ? t("masterData.common.saving")
-                : t("masterData.warehouse.submit")}
-            </ActionButton>
+            <>
+              {canManage ? (
+                <ActionButton
+                  className="hn-settings-secondary"
+                  kind="create"
+                  data-testid="warehouse-create-open"
+                  onClick={openCreate}
+                  disabled={createMutation.isPending}
+                >
+                  {t("masterData.warehouse.createButton")}
+                </ActionButton>
+              ) : null}
+              <ActionButton
+                className="hn-settings-primary"
+                kind="save"
+                onClick={() => void handleSubmit()}
+                disabled={!canManage || !resolvedId || saveMutation.isPending}
+              >
+                {saveMutation.isPending
+                  ? t("masterData.common.saving")
+                  : t("masterData.warehouse.submit")}
+              </ActionButton>
+            </>
           }
         />
 
@@ -363,7 +481,7 @@ export function WarehouseConfigScreen() {
 
         {warehouses.length > 1 ? (
           <UiAlert
-            tone="warning"
+            tone="info"
             title={t("masterData.warehouse.multipleTitle", {
               count: warehouses.length,
             })}
@@ -429,6 +547,36 @@ export function WarehouseConfigScreen() {
                     disabled={fieldsDisabled}
                     error={Boolean(fieldErrors.name)}
                     helperText={fieldErrors.name}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <UiTextField
+                    id="warehouse-doc-prefix"
+                    label={t("masterData.warehouse.fieldDocPrefix")}
+                    fullWidth
+                    value={formValues.doc_prefix ?? ""}
+                    onChange={(event) => {
+                      const value = event.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, "")
+                        .slice(0, 10);
+                      setFormValues((current) => ({
+                        ...current,
+                        doc_prefix: value,
+                      }));
+                      setFieldErrors((current) =>
+                        current.doc_prefix
+                          ? { ...current, doc_prefix: "" }
+                          : current,
+                      );
+                    }}
+                    disabled={fieldsDisabled}
+                    error={Boolean(fieldErrors.doc_prefix)}
+                    helperText={
+                      fieldErrors.doc_prefix ||
+                      t("masterData.warehouse.docPrefixHelp")
+                    }
+                    slotProps={{ htmlInput: { maxLength: 10 } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
@@ -585,6 +733,96 @@ export function WarehouseConfigScreen() {
           }
         >
           <UiText variant="body">{confirmCopy.body}</UiText>
+        </UiDialog>
+
+        <UiDialog
+          className="hn-settings-dialog"
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          maxWidth="sm"
+          fullWidth
+          title={t("masterData.warehouse.createTitle")}
+          actions={
+            <>
+              <ActionButton
+                className="hn-settings-secondary"
+                kind="cancel"
+                onClick={() => setCreateOpen(false)}
+              >
+                {t("masterData.common.cancel")}
+              </ActionButton>
+              <ActionButton
+                className="hn-settings-primary"
+                kind="save"
+                data-testid="warehouse-create-submit"
+                onClick={() => void submitCreate()}
+                disabled={createMutation.isPending}
+              >
+                {createMutation.isPending
+                  ? t("masterData.common.saving")
+                  : t("masterData.warehouse.createSubmit")}
+              </ActionButton>
+            </>
+          }
+        >
+          <Stack spacing={2}>
+            {createError ? <UiAlert tone="error">{createError}</UiAlert> : null}
+            <UiText variant="secondary">
+              {t("masterData.warehouse.createBody")}
+            </UiText>
+            <UiTextField
+              id="warehouse-create-code"
+              label={t("masterData.warehouse.fieldCode")}
+              required
+              fullWidth
+              placeholder="KHO-HCM"
+              value={createValues.code}
+              onChange={(event) => {
+                const value = event.target.value.toUpperCase().slice(0, 50);
+                setCreateValues((current) => ({ ...current, code: value }));
+              }}
+              error={Boolean(createErrors.code)}
+              helperText={createErrors.code}
+            />
+            <UiTextField
+              id="warehouse-create-name"
+              label={t("masterData.warehouse.fieldName")}
+              required
+              fullWidth
+              placeholder={t("masterData.warehouse.createNamePlaceholder")}
+              value={createValues.name}
+              onChange={(event) => {
+                const value = event.target.value;
+                setCreateValues((current) => ({ ...current, name: value }));
+              }}
+              error={Boolean(createErrors.name)}
+              helperText={createErrors.name}
+              slotProps={{ htmlInput: { maxLength: 200 } }}
+            />
+            <UiTextField
+              id="warehouse-create-doc-prefix"
+              label={t("masterData.warehouse.fieldDocPrefix")}
+              required
+              fullWidth
+              placeholder="HCM"
+              value={createValues.doc_prefix}
+              onChange={(event) => {
+                const value = event.target.value
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]/g, "")
+                  .slice(0, 10);
+                setCreateValues((current) => ({
+                  ...current,
+                  doc_prefix: value,
+                }));
+              }}
+              error={Boolean(createErrors.doc_prefix)}
+              helperText={
+                createErrors.doc_prefix ||
+                t("masterData.warehouse.docPrefixHelp")
+              }
+            />
+          </Stack>
         </UiDialog>
       </Stack>
     </>

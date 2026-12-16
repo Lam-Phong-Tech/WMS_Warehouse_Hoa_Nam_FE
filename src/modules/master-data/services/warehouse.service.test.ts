@@ -1,56 +1,63 @@
 import { describe, expect, it } from "vitest";
 import {
-  assertCanonicalActiveWarehouse,
+  assertActiveWarehouses,
   CANONICAL_WAREHOUSE_CODE,
+  orderWritableWarehouses,
 } from "./warehouse.service";
 
-describe("canonical warehouse guard", () => {
-  it("returns exactly the canonical ACTIVE warehouse", () => {
-    const result = assertCanonicalActiveWarehouse([
-      {
-        warehouse_id: "WH-1",
-        warehouse_code: CANONICAL_WAREHOUSE_CODE,
-        warehouse_name: "Kho tổng Hoa Nam",
-        status: "ACTIVE",
-      },
-      {
-        warehouse_id: "WH-OLD",
-        warehouse_code: "KHO-CU",
-        warehouse_name: "Kho cũ",
-        status: "INACTIVE",
-      },
+const HN = {
+  warehouse_id: "WH-HN",
+  warehouse_code: CANONICAL_WAREHOUSE_CODE,
+  warehouse_name: "Kho Hà Nội",
+  status: "ACTIVE",
+};
+const HCM = {
+  warehouse_id: "WH-HCM",
+  warehouse_code: "KHO-HCM",
+  warehouse_name: "Kho TP. Hồ Chí Minh",
+  status: "ACTIVE",
+};
+
+describe("active warehouse guard (hai kho HN/HCM)", () => {
+  it("returns every ACTIVE warehouse and drops inactive ones", () => {
+    const result = assertActiveWarehouses([
+      HN,
+      HCM,
+      { warehouse_id: "WH-OLD", warehouse_code: "KHO-CU", status: "INACTIVE" },
     ]);
 
-    expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({ warehouse_id: "WH-1" });
+    expect(result.map((row) => row.warehouse_id)).toEqual(["WH-HN", "WH-HCM"]);
   });
 
-  it("fails closed when the ACTIVE warehouse is not KHO-TONG-HN", () => {
+  it("fails closed when no warehouse is ACTIVE", () => {
     expect(() =>
-      assertCanonicalActiveWarehouse([
+      assertActiveWarehouses([
         {
-          warehouse_id: "WH-OTHER",
-          warehouse_code: "KHO-KHAC",
-          status: "ACTIVE",
+          warehouse_id: "WH-OLD",
+          warehouse_code: "KHO-CU",
+          status: "INACTIVE",
         },
       ]),
-    ).toThrowError(/KHO-TONG-HN/);
+    ).toThrowError(/received 0/);
+  });
+});
+
+describe("orderWritableWarehouses", () => {
+  it("keeps only writable warehouses with the default first", () => {
+    const result = orderWritableWarehouses([HN, HCM], ["wh-hcm"], "WH-HCM");
+
+    expect(result.map((row) => row.warehouse_id)).toEqual(["WH-HCM"]);
   });
 
-  it("fails closed when canonical ACTIVE data is ambiguous", () => {
-    expect(() =>
-      assertCanonicalActiveWarehouse([
-        {
-          warehouse_id: "WH-1",
-          code: CANONICAL_WAREHOUSE_CODE,
-          status: "ACTIVE",
-        },
-        {
-          warehouse_id: "WH-2",
-          code: CANONICAL_WAREHOUSE_CODE,
-          status: "ACTIVE",
-        },
-      ]),
-    ).toThrowError(/received 2/);
+  it("puts the default warehouse first when the user may write to both", () => {
+    const result = orderWritableWarehouses([HN, HCM], null, "wh-hcm");
+
+    expect(result.map((row) => row.warehouse_id)).toEqual(["WH-HCM", "WH-HN"]);
+  });
+
+  it("falls back to the Hà Nội warehouse first without a default", () => {
+    const result = orderWritableWarehouses([HCM, HN], undefined, null);
+
+    expect(result.map((row) => row.warehouse_id)).toEqual(["WH-HN", "WH-HCM"]);
   });
 });

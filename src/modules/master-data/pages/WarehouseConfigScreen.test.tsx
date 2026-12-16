@@ -144,7 +144,7 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
       await screen.findByText(/Tạm dừng hoạt động kho\?/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/toàn bộ nghiệp vụ ghi của hệ thống sẽ bị khoá/i),
+      screen.getByText(/mọi nghiệp vụ ghi vào kho này bị khoá/i),
     ).toBeInTheDocument();
     // Chưa đồng ý thì chưa được gọi API.
     expect(updateWarehouse).not.toHaveBeenCalled();

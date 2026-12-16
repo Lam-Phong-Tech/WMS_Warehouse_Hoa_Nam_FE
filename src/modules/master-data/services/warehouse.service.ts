@@ -35,24 +35,50 @@ function warehouseStatus(row: RawRecord) {
 }
 
 /**
- * The MVP operates exactly one active warehouse: KHO-TONG-HN.
- * Any ACTIVE-warehouse selector must fail closed if API data drifts from that baseline.
+ * Hai kho HN/HCM (B2): có thể có nhiều kho ACTIVE. Bộ chọn "kho đang hoạt động"
+ * chỉ fail-closed khi API trả về không có kho ACTIVE nào (dữ liệu lệch hợp đồng),
+ * và luôn lọc lại theo status phòng BE bỏ qua tham số lọc.
  */
-export function assertCanonicalActiveWarehouse(rows: RawRecord[]): RawRecord[] {
-  const matches = rows.filter(
-    (row) =>
-      warehouseCode(row) === CANONICAL_WAREHOUSE_CODE &&
-      warehouseStatus(row) === "ACTIVE",
-  );
+export function assertActiveWarehouses(rows: RawRecord[]): RawRecord[] {
+  const matches = rows.filter((row) => warehouseStatus(row) === "ACTIVE");
 
-  if (matches.length !== 1) {
+  if (matches.length === 0) {
     throw new WmsContractError(
-      "WMS_FE_CANONICAL_WAREHOUSE_INVALID",
-      `Expected exactly one ACTIVE warehouse with code ${CANONICAL_WAREHOUSE_CODE}, received ${matches.length}`,
+      "WMS_FE_ACTIVE_WAREHOUSE_MISSING",
+      "Expected at least one ACTIVE warehouse, received 0",
     );
   }
 
   return matches;
+}
+
+/**
+ * Xếp kho để form lập phiếu chọn sẵn đúng kho: chỉ giữ kho người dùng được GHI
+ * (`writableIds` null = mọi kho), kho mặc định đứng đầu, kho HN (mã canonical)
+ * đứng trước các kho còn lại để giữ hành vi cũ khi chưa cấu hình kho mặc định.
+ */
+export function orderWritableWarehouses(
+  rows: RawRecord[],
+  writableIds: readonly string[] | null | undefined,
+  defaultId: string | null | undefined,
+): RawRecord[] {
+  const idOf = (row: RawRecord) =>
+    String(row.id ?? row.warehouse_id ?? "").toLowerCase();
+  const allowed =
+    writableIds === null || writableIds === undefined
+      ? rows
+      : rows.filter((row) =>
+          writableIds.map((id) => id.toLowerCase()).includes(idOf(row)),
+        );
+  const preferred = String(defaultId ?? "").toLowerCase();
+  const rank = (row: RawRecord) =>
+    preferred !== "" && idOf(row) === preferred
+      ? 0
+      : warehouseCode(row) === CANONICAL_WAREHOUSE_CODE
+        ? 1
+        : 2;
+
+  return [...allowed].sort((a, b) => rank(a) - rank(b));
 }
 
 export async function fetchWarehouses(
@@ -69,7 +95,7 @@ export async function fetchWarehouses(
       .trim()
       .toUpperCase() === "ACTIVE"
   ) {
-    return assertCanonicalActiveWarehouse(rows);
+    return assertActiveWarehouses(rows);
   }
 
   return rows;
@@ -84,4 +110,8 @@ export async function updateWarehouse(
   payload: RawRecord,
 ): Promise<RawRecord> {
   return http.patch<RawRecord>(`${API_ENDPOINTS.WAREHOUSES}/${id}`, payload);
+}
+
+export async function createWarehouse(payload: RawRecord): Promise<RawRecord> {
+  return http.post<RawRecord>(API_ENDPOINTS.WAREHOUSES, payload);
 }

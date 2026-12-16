@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchWarehouses } from "@/modules/master-data/services/warehouse.service";
+import {
+  fetchWarehouses,
+  orderWritableWarehouses,
+} from "@/modules/master-data/services/warehouse.service";
+import { useAuthStore } from "@/shared/store/auth.store";
 
 /** Bản ghi thô của BE; các màn hình tự map sang shape của mình như trước. */
 export type ReferenceRow = Record<string, unknown>;
@@ -30,8 +34,8 @@ export const referenceKeys = {
    * Kho ACTIVE theo hợp đồng canonical.
    *
    * KHÔNG gộp chung khoá với `warehouseDirectory`: `fetchWarehouses` chạy
-   * `assertCanonicalActiveWarehouse` khi `status=ACTIVE` và ném lỗi hợp đồng nếu
-   * số kho ACTIVE khác 1. Hai truy vấn này có ngữ nghĩa khác nhau, không phải
+   * `assertActiveWarehouses` khi `status=ACTIVE` và ném lỗi hợp đồng nếu
+   * không có kho ACTIVE nào. Hai truy vấn này có ngữ nghĩa khác nhau, không phải
    * hai biến thể phân trang của cùng một thứ.
    */
   activeWarehouses: () =>
@@ -57,13 +61,25 @@ export interface ReferenceQueryOptions {
   readonly enabled?: boolean;
 }
 
-/** Kho ACTIVE canonical. Dùng ở mọi modal cần "kho đang hoạt động". */
+/**
+ * Kho ACTIVE mà người dùng được lập phiếu. Dùng ở mọi modal lập phiếu: phần tử đầu
+ * là kho mặc định của người dùng (hai kho HN/HCM, B2), nên modal nào chọn sẵn
+ * `data[0]` vẫn đúng kho. Lọc theo quyền ghi nằm ở `select` để cache dùng chung
+ * một bản danh sách kho cho mọi người dùng cùng phiên.
+ */
 export function useActiveWarehouses({
   enabled = true,
 }: ReferenceQueryOptions = {}) {
+  const user = useAuthStore((state) => state.user) as {
+    writable_warehouse_ids?: string[] | null;
+    default_warehouse_id?: string | null;
+  } | null;
+  const writableIds = user?.writable_warehouse_ids;
+  const defaultId = user?.default_warehouse_id;
   return useQuery({
     queryKey: referenceKeys.activeWarehouses(),
     queryFn: () => fetchWarehouses({ status: "ACTIVE" }),
+    select: (rows) => orderWritableWarehouses(rows, writableIds, defaultId),
     enabled,
   });
 }

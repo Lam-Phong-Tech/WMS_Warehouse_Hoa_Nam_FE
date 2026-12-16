@@ -2446,8 +2446,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
       typeOther: "其他类型",
     },
     warehouse: {
-      errOneActive:
-        "系统仅允许一个仓库处于运行状态。在激活此仓库之前，请将正在运行的仓库设置为“不运行”。",
+      errOneActive: "由于数据冲突无法更改仓库状态。请刷新页面后重试。",
       errOutOfScope:
         "该仓库超出了您帐户的数据范围。请联系管理员以获得正确的权限。",
       errSave: "无法保存仓库配置。",
@@ -2467,9 +2466,9 @@ const MESSAGES_ZH_BASE: MessageTree = {
       savedAt: "于 {time} 更新。",
       noneTitle: "系统中还没有主仓库",
       noneBody: "配置前请联系系统管理员创建主仓库。",
-      multipleTitle: "数据中有{count}仓库",
+      multipleTitle: "正在运营{count}个仓库",
       multipleBody:
-        "仅有一个仓库可能保持运营状态。选择下面的每个仓库以停用附加功能。",
+        "在下方选择仓库以查看和编辑各仓库信息。每个仓库有独立的单据编号前缀。",
       empty: "没有可显示的仓库。",
       pick: "选择仓库",
       fieldCode: "仓库代码",
@@ -2488,10 +2487,23 @@ const MESSAGES_ZH_BASE: MessageTree = {
       confirmPauseTitle: "暂停仓库？",
       confirmPauseOk: "暂停仓库",
       confirmPauseBody:
-        "一旦您保存，系统中的每次写入都会停止：入库单、问题、上架、扫描、保修和主数据编辑都将停止。查看、搜索、报告和审核日志继续工作。只有超级管理员才能重新打开它。",
+        "保存后，该仓库的所有写入操作将被锁定：该仓库的入库、出库、上架、扫描和保修全部停止。其他仓库照常运行。若这是最后一个运行中的仓库，整个系统将停止写入。只有超级管理员可以重新开启。",
       confirmResumeTitle: "重开仓库？",
       confirmResumeOk: "重新开放仓库",
-      confirmResumeBody: "一旦您保存，系统就会再次开始接受写入。",
+      confirmResumeBody: "保存后仓库将立即恢复接受写入操作。",
+      fieldDocPrefix: "单据编号前缀",
+      docPrefixHelp:
+        "大写字母/数字，最多10个字符（如 HN、HCM）。编号形如 PN-HCM-…；仓库已有单据后不可更改。",
+      errDocPrefix: "前缀由大写字母或数字组成，以字母开头，最多10个字符。",
+      errPrefixLocked: "该仓库已有单据，无法更改单据编号前缀。",
+      errCode: "仓库代码由大写字母、数字和连字符组成，最多50个字符。",
+      errCreate: "无法创建仓库。",
+      createButton: "新增仓库",
+      createTitle: "新增仓库",
+      createBody:
+        "新仓库创建后即为运行状态。创建后请到 用户管理 → 仓库权限 为员工分配仓库。",
+      createSubmit: "创建仓库",
+      createNamePlaceholder: "胡志明市仓库",
     },
     catalog: {
       brand: "品牌",

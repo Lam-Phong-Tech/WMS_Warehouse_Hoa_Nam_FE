@@ -1943,7 +1943,7 @@ export const MESSAGES_VI = {
     },
     warehouse: {
       errOneActive:
-        "Hệ thống chỉ cho phép đúng một kho ở trạng thái Đang hoạt động. Hãy chuyển kho đang hoạt động sang Ngừng hoạt động trước khi kích hoạt kho này.",
+        "Không đổi được trạng thái kho do xung đột dữ liệu. Tải lại trang rồi thử lại.",
       errOutOfScope:
         "Kho này nằm ngoài phạm vi dữ liệu của tài khoản. Liên hệ quản trị viên để được cấp quyền phù hợp.",
       errSave: "Không lưu được cấu hình kho.",
@@ -1965,9 +1965,9 @@ export const MESSAGES_VI = {
       noneTitle: "Chưa có kho tổng trong hệ thống",
       noneBody:
         "Liên hệ quản trị hệ thống để khởi tạo kho tổng trước khi cấu hình.",
-      multipleTitle: "Đang có {count} kho trong dữ liệu",
+      multipleTitle: "Đang vận hành {count} kho",
       multipleBody:
-        "Chỉ được giữ đúng một kho Đang hoạt động. Hãy chọn từng kho bên dưới để ngừng hoạt động kho thừa.",
+        "Chọn kho bên dưới để xem và sửa thông tin từng kho. Mỗi kho có tiền tố số phiếu riêng.",
       empty: "Chưa có kho để hiển thị.",
       pick: "Chọn kho",
       fieldCode: "Mã kho",
@@ -1996,11 +1996,25 @@ export const MESSAGES_VI = {
       confirmPauseTitle: "Tạm dừng hoạt động kho?",
       confirmPauseOk: "Tạm dừng kho",
       confirmPauseBody:
-        "Ngay sau khi lưu, toàn bộ nghiệp vụ ghi của hệ thống sẽ bị khoá: nhập, xuất, xếp khay, quét, bảo hành và sửa danh mục đều dừng. Xem, tra cứu, báo cáo và nhật ký vẫn chạy. Chỉ Super Admin mở lại được.",
+        "Ngay sau khi lưu, mọi nghiệp vụ ghi vào kho này bị khoá: nhập, xuất, xếp khay, quét và bảo hành tại kho này đều dừng. Kho khác vẫn chạy bình thường. Nếu đây là kho đang hoạt động cuối cùng, toàn hệ thống sẽ ngừng ghi. Chỉ Super Admin mở lại được.",
       confirmResumeTitle: "Mở lại hoạt động kho?",
       confirmResumeOk: "Mở lại kho",
-      confirmResumeBody:
-        "Hệ thống sẽ nhận lại mọi thao tác ghi ngay sau khi lưu.",
+      confirmResumeBody: "Kho sẽ nhận lại thao tác ghi ngay sau khi lưu.",
+      fieldDocPrefix: "Tiền tố số phiếu",
+      docPrefixHelp:
+        "Chữ in hoa/số, tối đa 10 ký tự (vd HN, HCM). Số phiếu sẽ có dạng PN-HCM-…; không đổi được khi kho đã có phiếu.",
+      errDocPrefix:
+        "Tiền tố gồm chữ in hoa hoặc số, bắt đầu bằng chữ, tối đa 10 ký tự.",
+      errPrefixLocked:
+        "Kho đã phát sinh phiếu nên không đổi được tiền tố số phiếu.",
+      errCode: "Mã kho gồm chữ in hoa, số, dấu gạch; tối đa 50 ký tự.",
+      errCreate: "Không tạo được kho.",
+      createButton: "Thêm kho",
+      createTitle: "Thêm kho mới",
+      createBody:
+        "Kho mới được tạo ở trạng thái Đang hoạt động. Sau khi tạo, vào Quản trị người dùng → Phân quyền kho để gán nhân viên vào kho.",
+      createSubmit: "Tạo kho",
+      createNamePlaceholder: "Kho TP. Hồ Chí Minh",
     },
     catalog: {
       brand: "Hãng",

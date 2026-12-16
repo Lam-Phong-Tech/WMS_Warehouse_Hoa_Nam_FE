@@ -1967,7 +1967,7 @@ export const MESSAGES_EN: MessageTree = {
     },
     warehouse: {
       errOneActive:
-        "The system allows exactly one warehouse in the Operating state. Set the operating warehouse to Not operating before activating this one.",
+        "Could not change the warehouse status because of a data conflict. Reload the page and try again.",
       errOutOfScope:
         "This warehouse is outside your account's data scope. Contact an administrator for the right permission.",
       errSave: "Could not save the warehouse configuration.",
@@ -1989,9 +1989,9 @@ export const MESSAGES_EN: MessageTree = {
       noneTitle: "No main warehouse in the system yet",
       noneBody:
         "Contact the system administrator to create the main warehouse before configuring it.",
-      multipleTitle: "There are {count} warehouses in the data",
+      multipleTitle: "{count} warehouses in operation",
       multipleBody:
-        "Exactly one warehouse may stay Operating. Select each warehouse below to deactivate the extras.",
+        "Choose a warehouse below to view and edit its details. Each warehouse has its own document number prefix.",
       empty: "No warehouse to display.",
       pick: "Choose a warehouse",
       fieldCode: "Warehouse code",
@@ -2011,11 +2011,27 @@ export const MESSAGES_EN: MessageTree = {
       confirmPauseTitle: "Pause the warehouse?",
       confirmPauseOk: "Pause warehouse",
       confirmPauseBody:
-        "As soon as you save, every write in the system stops: receipts, issues, put-away, scanning, warranty and master-data edits all halt. Viewing, searching, reports and the audit log keep working. Only a Super Admin can reopen it.",
+        "As soon as you save, every write into this warehouse stops: receipts, issues, put-away, scanning and warranty at this warehouse halt. Other warehouses keep running. If this is the last operating warehouse, the whole system stops accepting writes. Only a Super Admin can reopen it.",
       confirmResumeTitle: "Reopen the warehouse?",
       confirmResumeOk: "Reopen warehouse",
       confirmResumeBody:
-        "The system starts accepting writes again as soon as you save.",
+        "The warehouse starts accepting writes again as soon as you save.",
+      fieldDocPrefix: "Document number prefix",
+      docPrefixHelp:
+        "Uppercase letters/digits, up to 10 characters (e.g. HN, HCM). Numbers look like PN-HCM-…; it cannot change once the warehouse has documents.",
+      errDocPrefix:
+        "The prefix uses uppercase letters or digits, starts with a letter, up to 10 characters.",
+      errPrefixLocked:
+        "This warehouse already has documents, so its document number prefix cannot change.",
+      errCode:
+        "The warehouse code uses uppercase letters, digits and dashes; up to 50 characters.",
+      errCreate: "Could not create the warehouse.",
+      createButton: "Add warehouse",
+      createTitle: "Add a new warehouse",
+      createBody:
+        "The new warehouse starts as Operating. After creating it, go to User administration → Warehouse access to assign staff to it.",
+      createSubmit: "Create warehouse",
+      createNamePlaceholder: "Ho Chi Minh City warehouse",
     },
     catalog: {
       brand: "Brand",
