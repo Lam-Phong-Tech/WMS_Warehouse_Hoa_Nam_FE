@@ -2139,6 +2139,8 @@ export const MESSAGES_EN: MessageTree = {
       errPublishToggle: "Could not update the zoning app visibility state.",
       colType: "Type",
       colBrand: "Brand",
+      errModelBrand:
+        "This model does not belong to the selected brand. Please choose again.",
       colCategory: "Category",
       colMinStock: "Minimum threshold",
       colMaxStock: "Maximum threshold",

@@ -23,6 +23,8 @@ export interface CatalogRefRecord {
   id: string;
   code: string;
   name: string;
+  /** Chỉ có ở dòng sản phẩm (model): hãng sở hữu; null = dùng chung mọi hãng. */
+  brandId?: string | null;
 }
 
 export interface ProductCatalogRefs {

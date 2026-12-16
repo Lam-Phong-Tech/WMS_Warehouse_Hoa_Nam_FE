@@ -455,7 +455,7 @@ export const SCREEN_META: Record<
   "MST-CAT-01": {
     title: "Danh mục sản phẩm",
     description:
-      "Hãng, nhóm hàng, mẫu sản phẩm, nguồn điện và quy cách đóng gói dùng khi tạo SKU.",
+      "Hãng, nhóm hàng, dòng sản phẩm, nguồn điện và quy cách đóng gói dùng khi tạo SKU.",
   },
   "MST-PV-01": {
     title: "Sản phẩm trên App PV",

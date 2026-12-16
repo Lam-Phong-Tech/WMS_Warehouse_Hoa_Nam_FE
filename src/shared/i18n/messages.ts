@@ -916,7 +916,7 @@ export const MESSAGES_VI = {
       fieldUnit: "Đơn vị tính",
       fieldBrand: "Thương hiệu",
       fieldCategory: "Nhóm hàng",
-      fieldModel: "Sê-ri máy",
+      fieldModel: "Dòng sản phẩm (Model)",
       fieldPowerSource: "Nguồn điện",
       namePlaceholder: "Ví dụ: Máy khoan búa DCPB16",
       unitPlaceholder: "Ví dụ: Cái",
@@ -2026,10 +2026,10 @@ export const MESSAGES_VI = {
       categoryCode: "Mã nhóm hàng",
       categoryName: "Tên nhóm hàng",
       categoryPlaceholder: "Máy khoan",
-      model: "Mẫu sản phẩm",
-      modelItem: "mẫu sản phẩm",
-      modelCode: "Mã mẫu sản phẩm",
-      modelName: "Tên mẫu sản phẩm",
+      model: "Dòng sản phẩm (Model)",
+      modelItem: "dòng sản phẩm",
+      modelCode: "Mã dòng sản phẩm",
+      modelName: "Tên dòng sản phẩm",
       modelPlaceholder: "Máy khoan DJZ10A",
       powerSource: "Nguồn điện",
       powerSourceItem: "nguồn điện",
@@ -2046,7 +2046,7 @@ export const MESSAGES_VI = {
       errStale:
         "Bản ghi đã được người khác cập nhật. Hãy tải lại dữ liệu mới nhất rồi sửa lại.",
       errBrandInactive:
-        "Mẫu sản phẩm chỉ được gắn với hãng đang sử dụng. Hãy chọn hãng khác hoặc kích hoạt lại hãng trước.",
+        "Dòng sản phẩm chỉ được gắn với hãng đang sử dụng. Hãy chọn hãng khác hoặc kích hoạt lại hãng trước.",
       errSave: "Không lưu được danh mục.",
       errCodeRequired: "Nhập {label}.",
       errCodeLength: "Mã tối đa {max} ký tự.",
@@ -2092,7 +2092,9 @@ export const MESSAGES_VI = {
       errName: "Tên SKU là bắt buộc.",
       errBrand: "Vui lòng chọn Hãng.",
       errCategory: "Vui lòng chọn Nhóm hàng.",
-      errModel: "Vui lòng chọn Model.",
+      errModel: "Vui lòng chọn Dòng sản phẩm.",
+      errModelBrand:
+        "Dòng sản phẩm này không thuộc hãng đã chọn. Vui lòng chọn lại.",
       errPowerSource: "Vui lòng chọn Nguồn điện.",
       errPublishInactive:
         "Chỉ SKU đang sử dụng mới được đưa lên ứng dụng phân vùng.",
@@ -2114,7 +2116,7 @@ export const MESSAGES_VI = {
       brandFilterAria: "Lọc theo hãng",
       brandFilterPlaceholder: "Hãng: Tất cả",
       pendingTooltip:
-        "Lọc SKU chỉ có Mã và Loại — chưa gán Hãng/Nhóm hàng/Model",
+        "Lọc SKU chỉ có Mã và Loại — chưa gán Hãng/Nhóm hàng/Dòng sản phẩm",
       pendingInfo: "SKU chờ điền thông tin",
       importExcel: "Nhập từ Excel",
       create: "Thêm SKU",
@@ -2156,7 +2158,7 @@ export const MESSAGES_VI = {
       publishSwitchHint: "Chỉ SKU đang sử dụng mới được đưa lên ứng dụng.",
       sectionCatalog: "Danh mục tham chiếu",
       sectionCatalogHint:
-        "Chọn các danh mục đang sử dụng cho Hãng, Nhóm hàng, Model và Nguồn điện.",
+        "Chọn các danh mục đang sử dụng cho Hãng, Nhóm hàng, Dòng sản phẩm và Nguồn điện.",
       fieldMinStock: "Định mức tồn tối thiểu",
       fieldMaxStock: "Định mức tồn tối đa",
       thresholdPlaceholder: "Để trống = chưa đặt định mức",
@@ -2323,7 +2325,7 @@ export const MESSAGES_VI = {
       allowUpdateLabel: "Cho phép cập nhật SKU đã tồn tại",
       downloadTemplate: "Tải tệp mẫu",
       columnsHint:
-        "Tệp cần có tối thiểu cột mã SKU và tên SKU. Các thông tin còn lại như đơn vị tính, loại SKU, hãng, nhóm hàng, mẫu sản phẩm, nguồn điện, quy cách đóng gói, phiên bản sản phẩm, trạng thái và chế độ quản lý số sê-ri có thể khai báo thêm theo tệp mẫu.",
+        "Tệp cần có tối thiểu cột mã SKU và tên SKU. Các thông tin còn lại như đơn vị tính, loại SKU, hãng, nhóm hàng, dòng sản phẩm, nguồn điện, quy cách đóng gói, phiên bản sản phẩm, trạng thái và chế độ quản lý số sê-ri có thể khai báo thêm theo tệp mẫu.",
       noPermission: "Tài khoản hiện tại không có quyền nhập danh sách SKU.",
       validating: "Đang kiểm tra...",
       validate: "Kiểm tra trước",

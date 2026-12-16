@@ -97,6 +97,7 @@ async function listCatalogRefs(
   endpoint: string,
   codeKey: string,
   nameKey: string,
+  brandKey?: string,
 ): Promise<CatalogRefRecord[]> {
   const rows = await readAllApiPages<Record<string, unknown>>(
     (page) =>
@@ -109,6 +110,9 @@ async function listCatalogRefs(
     id: requiredApiIdentity(row.id),
     code: String(row[codeKey] ?? ""),
     name: String(row[nameKey] ?? ""),
+    ...(brandKey
+      ? { brandId: row[brandKey] ? String(row[brandKey]) : null }
+      : {}),
   }));
 }
 export async function getMvpProductCatalogs(): Promise<ProductCatalogRefs> {
@@ -120,7 +124,12 @@ export async function getMvpProductCatalogs(): Promise<ProductCatalogRefs> {
         "category_code",
         "category_name",
       ),
-      listCatalogRefs(API_ENDPOINTS.PRODUCT_MODELS, "model_code", "model_name"),
+      listCatalogRefs(
+        API_ENDPOINTS.PRODUCT_MODELS,
+        "model_code",
+        "model_name",
+        "brand_id",
+      ),
       listCatalogRefs(
         API_ENDPOINTS.POWER_SOURCES,
         "power_source_code",

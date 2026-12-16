@@ -190,7 +190,9 @@ for (const theme of ["light", "dark"]) {
       const unitCell = page.locator(".sku-table tbody td").nth(3);
       await expect(unitCell).toHaveText("cái");
       const statusCell = page.locator(".sku-table tbody td").nth(5);
-      await expect(statusCell).toContainText("Thiếu: Hãng, Nhóm hàng, Model");
+      await expect(statusCell).toContainText(
+        "Thiếu: Hãng, Nhóm hàng, Dòng sản phẩm",
+      );
       const badges = statusCell.locator(".MuiChip-root");
       const usageColor = await badges
         .nth(0)

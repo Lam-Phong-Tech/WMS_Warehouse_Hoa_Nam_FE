@@ -633,7 +633,7 @@ export function useWarrantyReport({
 }: PeriodArgs & {
   status?: string;
   defectIds?: string[];
-  /** §13.10 RPT-WAR-01: lọc theo SKU/mẫu sản phẩm ngay ở máy chủ. */
+  /** §13.10 RPT-WAR-01: lọc theo SKU/dòng sản phẩm ngay ở máy chủ. */
   model?: string;
 }) {
   const baseParams = cleanParams({

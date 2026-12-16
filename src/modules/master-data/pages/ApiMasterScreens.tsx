@@ -306,8 +306,13 @@ const FIELD_CAPTION_SX = {
   color: "text.secondary",
 } as const;
 
+/** Dòng sản phẩm chưa gắn hãng dùng được cho mọi hãng; chưa chọn hãng thì không lọc. */
+function modelFitsBrand(model: CatalogRefRecord, brandId: string): boolean {
+  return !brandId || !model.brandId || model.brandId === brandId;
+}
+
 /**
- * Select danh mục cho form SKU — Hãng/Nhóm hàng/Model/Nguồn điện/Quy cách là
+ * Select danh mục cho form SKU — Hãng/Nhóm hàng/Dòng sản phẩm/Nguồn điện/Quy cách là
  * các danh mục dài vài chục dòng nên dùng UiAutocomplete (gõ để lọc theo mã +
  * tên) thay cho menu cuộn. Giữ đúng hành vi gốc: option "Giữ liên kết hiện tại
  * (đã ngừng sử dụng)" khi giá trị đang chọn không còn trong danh sách ACTIVE.
@@ -495,6 +500,16 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const modelIndex = useMemo(
     () => toRefIndex(catalogs.models),
     [catalogs.models],
+  );
+  // Giữ lại dòng đang chọn dù lệch hãng (SKU cũ) để hiện đúng tên của nó; nếu bị
+  // lọc mất, ô chọn sẽ báo nhầm là danh mục đã ngừng sử dụng.
+  const modelOptions = useMemo(
+    () =>
+      catalogs.models.filter(
+        (model) =>
+          model.id === form.modelId || modelFitsBrand(model, form.brandId),
+      ),
+    [catalogs.models, form.brandId, form.modelId],
   );
   const powerSourceIndex = useMemo(
     () => toRefIndex(catalogs.powerSources),
@@ -714,7 +729,12 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       });
     if (!form.brandId) errors.brandId = t("masterData.sku.errBrand");
     if (!form.categoryId) errors.categoryId = t("masterData.sku.errCategory");
+    const selectedModel = catalogs.models.find(
+      (model) => model.id === form.modelId,
+    );
     if (!form.modelId) errors.modelId = t("masterData.sku.errModel");
+    else if (selectedModel && !modelFitsBrand(selectedModel, form.brandId))
+      errors.modelId = t("masterData.sku.errModelBrand");
     if (!form.powerSourceId)
       errors.powerSourceId = t("masterData.sku.errPowerSource");
     if (form.publishedToApp && form.status !== "ACTIVE") {
@@ -1235,7 +1255,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     const missingFields = [
                       !record.brand_id && copy("Hãng", "Brand"),
                       !record.category_id && copy("Nhóm hàng", "Category"),
-                      !record.model_id && copy("Model", "Model"),
+                      !record.model_id && copy("Dòng sản phẩm", "Model"),
                     ].filter(Boolean);
                     return (
                       <tr
@@ -1486,7 +1506,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                           refLabel(categoryIndex, viewing.category_id),
                         ],
                         [
-                          copy("Model", "Model"),
+                          copy("Dòng sản phẩm (Model)", "Model"),
                           refLabel(modelIndex, viewing.model_id),
                         ],
                         [
@@ -1820,13 +1840,23 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                           disabled={isSaving}
                           error={fieldErrors.brandId}
                           onChange={(value) => {
-                            setForm((current) => ({
-                              ...current,
-                              brandId: value,
-                            }));
+                            setForm((current) => {
+                              const model = catalogs.models.find(
+                                (row) => row.id === current.modelId,
+                              );
+                              return {
+                                ...current,
+                                brandId: value,
+                                // Đổi hãng thì bỏ dòng sản phẩm của hãng cũ.
+                                modelId:
+                                  model && !modelFitsBrand(model, value)
+                                    ? ""
+                                    : current.modelId,
+                              };
+                            });
                             setFieldErrors((current) =>
-                              current.brandId
-                                ? { ...current, brandId: "" }
+                              current.brandId || current.modelId
+                                ? { ...current, brandId: "", modelId: "" }
                                 : current,
                             );
                           }}
@@ -1856,17 +1886,35 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                           label={t("masterData.catalog.model")}
                           required
                           value={form.modelId}
-                          options={catalogs.models}
+                          options={modelOptions}
                           disabled={isSaving}
                           error={fieldErrors.modelId}
                           onChange={(value) => {
+                            // Chọn dòng trước khi có hãng: điền hãng theo dòng.
+                            // Hãng đã ngừng sử dụng thì để người dùng tự chọn.
+                            const modelBrandId = catalogs.models.find(
+                              (row) => row.id === value,
+                            )?.brandId;
+                            const fillBrandId =
+                              !form.brandId &&
+                              catalogs.brands.some(
+                                (row) => row.id === modelBrandId,
+                              )
+                                ? (modelBrandId ?? "")
+                                : "";
                             setForm((current) => ({
                               ...current,
                               modelId: value,
+                              brandId: current.brandId || fillBrandId,
                             }));
                             setFieldErrors((current) =>
-                              current.modelId
-                                ? { ...current, modelId: "" }
+                              current.modelId ||
+                              (fillBrandId && current.brandId)
+                                ? {
+                                    ...current,
+                                    modelId: "",
+                                    brandId: fillBrandId ? "" : current.brandId,
+                                  }
                                 : current,
                             );
                           }}

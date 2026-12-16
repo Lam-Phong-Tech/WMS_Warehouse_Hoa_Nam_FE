@@ -2607,6 +2607,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
       colBrand: "品牌",
       colCategory: "类别",
       colMinStock: "最低阈值",
+      errModelBrand: "该型号不属于所选品牌，请重新选择。",
       colMaxStock: "最大阈值",
       colImage: "照片",
       colPvApp: "分区应用程序",

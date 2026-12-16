@@ -450,7 +450,7 @@ describe("API-backed MVP master screens", () => {
     const row = screen.getByText("DCH-DRILL-DJZ10A-220V-V1").closest("tr")!;
     expect(within(row).getByText("Đang sử dụng")).toBeVisible();
     expect(within(row).getByText("Chờ hoàn thiện")).toBeVisible();
-    expect(within(row).getByText("Thiếu: Model")).toBeVisible();
+    expect(within(row).getByText("Thiếu: Dòng sản phẩm")).toBeVisible();
   });
 
   it("opens dashboard pending link with active usage and pending information", () => {

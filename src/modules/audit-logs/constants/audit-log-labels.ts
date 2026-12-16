@@ -94,7 +94,7 @@ const OBJECT_TYPE_LABELS = bilingual(
     package_variant: "Quy cách đóng gói",
     packing_label_report_fixture: "Dữ liệu mẫu báo cáo in nhãn",
     physical_code: "Mã nhận diện hàng hóa",
-    product_model: "Mẫu sản phẩm",
+    product_model: "Dòng sản phẩm (Model)",
     pv_product_profile: "Thông tin sản phẩm trên ứng dụng",
     recipient: "Đối tượng nhận hàng",
     reconciliation_incident: "Sai lệch đối soát",

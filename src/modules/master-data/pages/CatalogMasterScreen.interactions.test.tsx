@@ -160,7 +160,7 @@ describe("CatalogMasterScreen interactions", () => {
     expect(document.querySelector(".hn-catalog-table-heading")).toBeNull();
     expect(
       screen.queryByText(
-        "Hãng, nhóm hàng, mẫu sản phẩm, nguồn điện và quy cách đóng gói dùng khi tạo SKU.",
+        "Hãng, nhóm hàng, dòng sản phẩm, nguồn điện và quy cách đóng gói dùng khi tạo SKU.",
       ),
     ).not.toBeInTheDocument();
     const filters = screen.getByRole("region", { name: "Tìm kiếm và lọc" });
@@ -231,7 +231,7 @@ describe("CatalogMasterScreen interactions", () => {
 
     const destinations: Array<[RegExp, CatalogMasterKind]> = [
       [/^Nhóm hàng/, "CATEGORY"],
-      [/^Mẫu sản phẩm/, "MODEL"],
+      [/^Dòng sản phẩm/, "MODEL"],
       [/^Nguồn điện/, "POWER_SOURCE"],
       [/^Quy cách đóng gói/, "PACKAGE"],
       [/^Hãng/, "BRAND"],
@@ -546,7 +546,7 @@ describe("CatalogMasterScreen interactions", () => {
     expect(
       screen.queryByRole("button", { name: /^Sửa / }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: /^Mẫu sản phẩm/ }));
+    await user.click(screen.getByRole("tab", { name: /^Dòng sản phẩm/ }));
     await waitFor(() => expectListRequest("MODEL", { page: 1 }));
     expect(screen.getByRole("textbox", { name: /^Tìm / })).toBeEnabled();
     expect(
