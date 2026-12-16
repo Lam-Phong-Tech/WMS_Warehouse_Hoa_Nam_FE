@@ -153,3 +153,48 @@ export interface IamGrantUserPermissionPayload {
 export interface IamRevokeUserPermissionPayload {
   reason: string;
 }
+
+/**
+ * Hai kho HN/HCM — phân quyền theo kho của một người dùng
+ * (BE GET/PUT /users/{id}/warehouse-access).
+ */
+export interface IamUserWarehouseAccessItem {
+  warehouse_id: string;
+  warehouse_code?: string | null;
+  warehouse_name?: string | null;
+  warehouse_status?: string | null;
+  can_view: boolean;
+  can_write: boolean;
+  is_default: boolean;
+  effective_from: string | null;
+  effective_to: string | null;
+  is_effective?: boolean;
+  exception_reason?: string | null;
+  granted_by?: string | null;
+  updated_at?: string | null;
+}
+
+export interface IamUserWarehouseAccess {
+  user_id: string;
+  items: IamUserWarehouseAccessItem[];
+  /** false = chưa cấu hình, đang theo phạm vi của vai trò (cách cũ). */
+  configured: boolean;
+  /** null = mọi kho. */
+  readable_warehouse_ids: string[] | null;
+  writable_warehouse_ids: string[] | null;
+  has_view_all: boolean;
+  has_write_all: boolean;
+  multi_warehouse_write: boolean;
+}
+
+export interface IamUserWarehouseAccessPayload {
+  items: Array<{
+    warehouse_id: string;
+    can_view: boolean;
+    can_write: boolean;
+    is_default: boolean;
+    effective_from: string | null;
+    effective_to: string | null;
+  }>;
+  exception_reason?: string | null;
+}

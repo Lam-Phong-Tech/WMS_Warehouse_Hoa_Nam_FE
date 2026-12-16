@@ -4356,6 +4356,7 @@ export const MESSAGES_VI = {
     roleUi: RBAC_VI.roleUi,
     userUi: RBAC_VI.userUi,
     effectiveUi: RBAC_VI.effectiveUi,
+    warehouseAccess: RBAC_VI.warehouseAccess,
     tab: {
       users: "Người dùng & phân quyền",
       roles: "Vai trò & ma trận quyền",

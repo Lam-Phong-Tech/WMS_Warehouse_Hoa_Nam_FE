@@ -15,6 +15,8 @@ import {
   getIamRoles,
   getAllIamRoles,
   getIamUserPermissionOverrides,
+  getIamUserWarehouseAccess,
+  replaceIamUserWarehouseAccess,
   getIamUsers,
   grantIamUserPermission,
   revokeIamUserPermission,
@@ -34,6 +36,7 @@ import type {
   IamUserPayload,
   IamUserRoleAssignment,
   IamUserUpdatePayload,
+  IamUserWarehouseAccessPayload,
 } from "@/modules/iam/types/iam.types";
 
 export const iamKeys = {
@@ -288,6 +291,35 @@ export function useIamUserPermissionOverrides(userId?: string) {
     queryKey: [...iamKeys.all, "user-permission-overrides", userId],
     queryFn: () => getIamUserPermissionOverrides(userId as string),
     enabled: Boolean(userId),
+  });
+}
+
+export function useIamUserWarehouseAccess(userId?: string) {
+  return useQuery({
+    queryKey: [...iamKeys.all, "user-warehouse-access", userId],
+    queryFn: () => getIamUserWarehouseAccess(userId as string),
+    enabled: Boolean(userId),
+  });
+}
+
+/**
+ * Lỗi để màn hình tự hiển thị (thiếu lý do khi ghi nhiều kho cần hiện ngay tại
+ * ô lý do), nên hook không toast lỗi.
+ */
+export function useReplaceIamUserWarehouseAccess() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      userId,
+      payload,
+    }: {
+      userId: string;
+      payload: IamUserWarehouseAccessPayload;
+    }) => replaceIamUserWarehouseAccess(userId, payload),
+    onSuccess: () => {
+      toast.success(tStatic("iam.warehouseAccess.saved"));
+      void invalidateIam(queryClient);
+    },
   });
 }
 

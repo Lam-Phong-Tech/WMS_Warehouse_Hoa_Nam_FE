@@ -19,6 +19,8 @@ import type {
   IamUserPermissionOverride,
   IamUserRoleAssignment,
   IamUserUpdatePayload,
+  IamUserWarehouseAccess,
+  IamUserWarehouseAccessPayload,
 } from "@/modules/iam/types/iam.types";
 
 export interface IamPageResult<T> {
@@ -173,6 +175,26 @@ export function getIamUserPermissionOverrides(
 ): Promise<IamUserPermissionOverride[]> {
   return http.get<IamUserPermissionOverride[]>(
     `${API_ENDPOINTS.USERS}/${userId}/permissions`,
+  );
+}
+
+/** Hai kho HN/HCM: kho được xem / được lập-sửa / mặc định của người dùng. */
+export function getIamUserWarehouseAccess(
+  userId: string,
+): Promise<IamUserWarehouseAccess> {
+  return http.get<IamUserWarehouseAccess>(
+    `${API_ENDPOINTS.USERS}/${userId}/warehouse-access`,
+  );
+}
+
+/** Thay toàn bộ phân quyền kho; ghi ở từ 2 kho trở lên phải kèm lý do. */
+export function replaceIamUserWarehouseAccess(
+  userId: string,
+  payload: IamUserWarehouseAccessPayload,
+): Promise<IamUserWarehouseAccess> {
+  return http.put<IamUserWarehouseAccess>(
+    `${API_ENDPOINTS.USERS}/${userId}/warehouse-access`,
+    payload,
   );
 }
 

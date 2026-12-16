@@ -1,6 +1,7 @@
 import { applicableIamRoles } from "./iam-user-permissions";
 import { IamUserAvatar } from "@/modules/iam/components/IamUserAvatar";
 import { IamDateField } from "@/modules/iam/components/IamDateField";
+import { IamUserWarehouseAccessPanel } from "@/modules/iam/components/IamUserWarehouseAccessPanel";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import {
   useEffect,
@@ -1664,9 +1665,24 @@ export function IamUserScreen({
               items={[
                 { key: "overview", label: t("iam.userUi.overview") },
                 { key: "effective", label: t("iam.userUi.effectiveTitle") },
+                { key: "warehouses", label: t("iam.warehouseAccess.tab") },
               ]}
             />
-            {detailTab === "overview" ? (
+            {detailTab === "warehouses" ? (
+              <div className="hn-iam-detail-sections">
+                <section>
+                  <SectionTitle>{t("iam.warehouseAccess.title")}</SectionTitle>
+                  <IamUserWarehouseAccessPanel
+                    userId={viewingUser.user_id}
+                    warehouses={warehouses}
+                    canManage={canManageUsers}
+                    isSelf={Boolean(
+                      currentUserId && viewingUser.user_id === currentUserId,
+                    )}
+                  />
+                </section>
+              </div>
+            ) : detailTab === "overview" ? (
               <div className="hn-iam-detail-sections">
                 <section>
                   <SectionTitle>{t("iam.user.sectionAccount")}</SectionTitle>
