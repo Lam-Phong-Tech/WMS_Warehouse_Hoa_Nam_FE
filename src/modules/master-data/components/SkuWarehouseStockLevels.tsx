@@ -140,9 +140,9 @@ export function SkuWarehouseStockLevels({
   return (
     <section
       className="hn-sku-detail-section"
-      aria-label={copy("Định mức theo kho", "Stock levels by warehouse")}
+      aria-label={copy("Số lượng tồn theo kho", "Stock levels by warehouse")}
     >
-      <h3>{copy("ĐỊNH MỨC THEO KHO", "STOCK LEVELS BY WAREHOUSE")}</h3>
+      <h3>{copy("SỐ LƯỢNG TỒN THEO KHO", "STOCK LEVELS BY WAREHOUSE")}</h3>
       <p className="hn-sku-stock-note">
         {copy(
           "Để trống thì kho dùng định mức chung của sản phẩm.",

@@ -2192,8 +2192,8 @@ export const MESSAGES_VI = {
       sectionCatalog: "Danh mục tham chiếu",
       sectionCatalogHint:
         "Chọn các danh mục đang sử dụng cho Hãng, Nhóm hàng, Dòng sản phẩm và Nguồn điện.",
-      fieldMinStock: "Định mức tồn tối thiểu",
-      fieldMaxStock: "Định mức tồn tối đa",
+      fieldMinStock: "Số lượng tồn tối thiểu",
+      fieldMaxStock: "Số lượng tồn tối đa",
       thresholdPlaceholder: "Để trống = chưa đặt định mức",
       minStockHelper:
         "Nhập 0 nếu muốn chỉ cảnh báo khi hết hàng; để trống nếu chưa muốn đặt định mức.",
