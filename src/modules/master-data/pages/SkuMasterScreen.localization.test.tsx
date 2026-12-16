@@ -50,6 +50,11 @@ vi.mock("@/modules/master-data/hooks/use-mvp-master", () => {
   };
 });
 
+// Khối định mức theo kho tự gọi API riêng, có test riêng.
+vi.mock("@/modules/master-data/components/SkuWarehouseStockLevels", () => ({
+  SkuWarehouseStockLevels: () => null,
+}));
+
 beforeAll(async () => {
   await Promise.all([ensureChineseMessages(), ensureEnglishMessages()]);
 });

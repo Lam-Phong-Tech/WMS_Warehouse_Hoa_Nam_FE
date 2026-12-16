@@ -7,6 +7,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { http } from "@/shared/api/http";
+import { ActionButton } from "@/shared/components/actions";
+import { useT } from "@/shared/i18n/useT";
+import { UiNumberField } from "@/shared/ui";
+import { NUMBER_RULES, checkNumber } from "@/shared/validation/number-rules";
 
 type Level = {
   warehouse_id: string;
@@ -33,11 +37,13 @@ export function SkuWarehouseStockLevels({
   canManage: boolean;
   copy: (vi: string, en: string) => string;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const key = ["sku-warehouse-stock-levels", skuId];
   const query = useQuery({
     queryKey: key,
-    queryFn: () => http.get<Payload>(`/products/${skuId}/warehouse-stock-levels`),
+    queryFn: () =>
+      http.get<Payload>(`/products/${skuId}/warehouse-stock-levels`),
   });
   // Chỉ giữ ô người dùng đã sửa; ô chưa sửa lấy từ dữ liệu máy chủ.
   const [edits, setEdits] = useState<Draft>({});
@@ -59,31 +65,71 @@ export function SkuWarehouseStockLevels({
         })),
       }),
     onSuccess: () => {
-      toast.success(copy("Đã lưu định mức theo kho.", "Warehouse stock levels saved."));
+      toast.success(
+        copy("Đã lưu định mức theo kho.", "Warehouse stock levels saved."),
+      );
       setEdits({});
       void queryClient.invalidateQueries({ queryKey: key });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : "";
-      toast.error(message || copy("Không lưu được định mức.", "Could not save stock levels."));
+      toast.error(
+        message ||
+          copy("Không lưu được định mức.", "Could not save stock levels."),
+      );
     },
   });
 
   const levels = query.data?.levels ?? [];
-  const invalid = Object.values(draft).some((v) => {
-    const min = toNumber(v.min);
-    const max = toNumber(v.max);
-    return (
-      (min != null && (Number.isNaN(min) || min < 0)) ||
-      (max != null && (Number.isNaN(max) || max < 0)) ||
-      (min != null && max != null && min > max)
-    );
+  // Cùng luật với định mức chung ở form SKU: max phải lớn hơn min.
+  const errorsOf = (row: Draft[string]) => {
+    const min = checkNumber(row.min, NUMBER_RULES.stockMin);
+    const max = checkNumber(row.max, NUMBER_RULES.stockMax);
+    const minError = min.ok ? "" : min.message;
+    let maxError = max.ok ? "" : max.message;
+    if (
+      min.ok &&
+      max.ok &&
+      min.value != null &&
+      max.value != null &&
+      max.value <= min.value
+    )
+      maxError = t("masterData.sku.errMaxLessMin");
+    return { min: minError, max: maxError };
+  };
+  const invalid = Object.values(draft).some((row) => {
+    const errors = errorsOf(row);
+    return Boolean(errors.min || errors.max);
   });
+  const fields = [
+    {
+      key: "min" as const,
+      label: copy("Tồn tối thiểu", "Min stock"),
+      rule: NUMBER_RULES.stockMin,
+    },
+    {
+      key: "max" as const,
+      label: copy("Tồn tối đa", "Max stock"),
+      rule: NUMBER_RULES.stockMax,
+    },
+  ];
+  const effective = (level: Level) => {
+    if (level.effective_min_stock == null && level.effective_max_stock == null)
+      return copy("Chưa đặt định mức", "No stock level set");
+    const source =
+      level.source === "WAREHOUSE"
+        ? copy("riêng kho", "warehouse")
+        : copy("mức chung", "default");
+    return `${copy("Đang áp dụng", "In effect")}: ${level.effective_min_stock ?? "—"} – ${level.effective_max_stock ?? "—"} (${source})`;
+  };
 
   if (query.isError) {
     return (
       <p role="alert">
-        {copy("Không tải được định mức theo kho.", "Could not load warehouse stock levels.")}
+        {copy(
+          "Không tải được định mức theo kho.",
+          "Could not load warehouse stock levels.",
+        )}
       </p>
     );
   }
@@ -92,73 +138,66 @@ export function SkuWarehouseStockLevels({
   }
 
   return (
-    <section className="hn-sku-detail-section" aria-label={copy("Định mức theo kho", "Stock levels by warehouse")}>
+    <section
+      className="hn-sku-detail-section"
+      aria-label={copy("Định mức theo kho", "Stock levels by warehouse")}
+    >
       <h3>{copy("ĐỊNH MỨC THEO KHO", "STOCK LEVELS BY WAREHOUSE")}</h3>
-      <p>
+      <p className="hn-sku-stock-note">
         {copy(
           "Để trống thì kho dùng định mức chung của sản phẩm.",
           "Leave blank to use the product's default level.",
         )}
       </p>
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th className="text-left">{copy("Kho", "Warehouse")}</th>
-            <th className="text-left">{copy("Tồn tối thiểu", "Min stock")}</th>
-            <th className="text-left">{copy("Tồn tối đa", "Max stock")}</th>
-            <th className="text-left">{copy("Đang áp dụng", "In effect")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {levels.map((level) => {
-            const row = draft[level.warehouse_id] ?? { min: "", max: "" };
-            const set = (field: "min" | "max", value: string) =>
-              setEdits((prev) => ({ ...prev, [level.warehouse_id]: { ...row, [field]: value } }));
-            return (
-              <tr key={level.warehouse_id}>
-                <td>{level.warehouse_name}</td>
-                {(["min", "max"] as const).map((field) => (
-                  <td key={field}>
-                    {canManage ? (
-                      <input
-                        type="number"
-                        min={0}
-                        inputMode="decimal"
-                        aria-label={`${level.warehouse_name} ${field === "min" ? copy("tồn tối thiểu", "min stock") : copy("tồn tối đa", "max stock")}`}
-                        value={row[field]}
-                        onChange={(event) => set(field, event.target.value)}
-                        className="w-24 rounded border px-2 py-1"
-                      />
-                    ) : (
-                      row[field] || "—"
-                    )}
-                  </td>
+      {levels.map((level) => {
+        const row = draft[level.warehouse_id];
+        const errors = errorsOf(row);
+        return (
+          <div
+            key={level.warehouse_id}
+            className="hn-sku-stock-warehouse"
+            role="group"
+            aria-label={level.warehouse_name}
+          >
+            <strong>{level.warehouse_name}</strong>
+            <span className="hn-sku-stock-note">{effective(level)}</span>
+            {canManage ? (
+              <div className="hn-sku-stock-fields">
+                {fields.map(({ key: field, label, rule }) => (
+                  <UiNumberField
+                    key={field}
+                    id={`sku-stock-${level.warehouse_id}-${field}`}
+                    label={label}
+                    fullWidth
+                    value={row[field]}
+                    rule={rule}
+                    disabled={save.isPending}
+                    error={Boolean(errors[field])}
+                    helperText={errors[field]}
+                    onChange={(value) =>
+                      setEdits((prev) => ({
+                        ...prev,
+                        [level.warehouse_id]: { ...row, [field]: value },
+                      }))
+                    }
+                  />
                 ))}
-                <td>
-                  {level.effective_min_stock ?? "—"} / {level.effective_max_stock ?? "—"}{" "}
-                  <small>
-                    ({level.source === "WAREHOUSE" ? copy("riêng kho", "warehouse") : copy("mức chung", "default")})
-                  </small>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {invalid ? (
-        <p role="alert">
-          {copy("Tồn tối thiểu không được lớn hơn tối đa, và không được âm.", "Min must not exceed max, and neither may be negative.")}
-        </p>
-      ) : null}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
       {canManage ? (
-        <button
-          type="button"
-          className="mt-2 rounded border px-3 py-1"
-          disabled={invalid || save.isPending}
+        <ActionButton
+          kind="save"
+          loading={save.isPending}
+          disabled={
+            invalid || save.isPending || Object.keys(edits).length === 0
+          }
           onClick={() => save.mutate()}
         >
           {copy("Lưu định mức theo kho", "Save warehouse levels")}
-        </button>
+        </ActionButton>
       ) : null}
     </section>
   );

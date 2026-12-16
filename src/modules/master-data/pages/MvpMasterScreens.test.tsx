@@ -43,6 +43,11 @@ vi.mock(
   }),
 );
 
+// Khối định mức theo kho tự gọi API riêng, có test riêng.
+vi.mock("@/modules/master-data/components/SkuWarehouseStockLevels", () => ({
+  SkuWarehouseStockLevels: () => null,
+}));
+
 vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
   useMvpSkus: vi.fn(() => ({
     data: {

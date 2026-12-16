@@ -11,32 +11,35 @@ import { MemoryRouter } from "react-router-dom";
 import { SkuMasterScreen } from "@/modules/master-data/pages/MvpMasterScreens";
 import { useAuthStore } from "@/shared/store/auth.store";
 
-const { updateSku } = vi.hoisted(() => ({
+// skuPage giữ nguyên tham chiếu như React Query: mảng mới mỗi lần vẽ làm hiệu
+// ứng đồng bộ ngăn chi tiết của màn SKU lặp vô hạn.
+const { updateSku, skuPage } = vi.hoisted(() => ({
   updateSku: vi.fn().mockResolvedValue({}),
+  skuPage: {
+    data: [
+      {
+        sku_id: "sku-1",
+        sku_code: "SKU-LECH-HANG",
+        sku_name: "SKU cũ lệch hãng",
+        sku_type: "PRODUCT",
+        unit: "cái",
+        is_serial_tracked: true,
+        status: "ACTIVE",
+        version: 3,
+        brand_id: "honda",
+        category_id: "cat-1",
+        model_id: "model-kubota",
+        power_source_id: "power-1",
+        version_code: "V1",
+      },
+    ],
+    meta: {},
+  },
 }));
 
 vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
   useMvpSkus: () => ({
-    data: {
-      data: [
-        {
-          sku_id: "sku-1",
-          sku_code: "SKU-LECH-HANG",
-          sku_name: "SKU cũ lệch hãng",
-          sku_type: "PRODUCT",
-          unit: "cái",
-          is_serial_tracked: true,
-          status: "ACTIVE",
-          version: 3,
-          brand_id: "honda",
-          category_id: "cat-1",
-          model_id: "model-kubota",
-          power_source_id: "power-1",
-          version_code: "V1",
-        },
-      ],
-      meta: {},
-    },
+    data: skuPage,
     isLoading: false,
     error: null,
     refetch: vi.fn(),
