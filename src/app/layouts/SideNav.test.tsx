@@ -68,7 +68,7 @@ describe("SideNav RBAC filtering", () => {
     renderSideNav();
 
     expect(
-      screen.getByRole("heading", { name: "HOA NAM SCANNER" }),
+      screen.getByRole("heading", { name: /^Hoa Nam/ }),
     ).toBeInTheDocument();
     expect(screen.getByText("Danh sách phiếu nhập")).toBeInTheDocument();
     expect(screen.getByText("Danh sách phiếu xuất")).toBeInTheDocument();

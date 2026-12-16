@@ -125,6 +125,9 @@ export const MESSAGES_EN: MessageTree = {
     expand: "Expand the navigation bar",
     brand: "Hoa Nam WMS logo",
     currentlySelected: "Currently selected: {label}",
+    allWarehouses: "All warehouses",
+    warehouseActive: "Active",
+    switchWarehouse: "Choose warehouse to view",
   },
   dashboard: {
     snapshot: {

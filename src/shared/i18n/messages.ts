@@ -113,6 +113,9 @@ export const MESSAGES_VI = {
     expand: "Mở rộng thanh điều hướng",
     brand: "Biểu trưng Hoa Nam WMS",
     currentlySelected: "Đang chọn: {label}",
+    allWarehouses: "Tất cả kho",
+    warehouseActive: "Đang hoạt động",
+    switchWarehouse: "Chọn kho đang xem",
   },
   dashboard: {
     snapshot: {

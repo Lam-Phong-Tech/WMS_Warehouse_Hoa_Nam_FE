@@ -23,7 +23,9 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { preloadRoute } from "@/app/router/route-preload";
 import { Box, Tooltip, UiIcon, VuexyNavIcon } from "@/shared/ui";
-import { BrandMark } from "@/shared/ui/BrandMark";
+import { WarehouseBoxMark } from "@/shared/ui/WarehouseBoxMark";
+import { SidebarWarehouseSwitcher } from "@/app/layouts/SidebarWarehouseSwitcher";
+import { useSidebarWarehouseSelection } from "@/app/layouts/sidebar-warehouse-selection";
 import { COMPONENT_TOKENS, SEMANTIC_LIGHT as S } from "@/shared/ui/tokens";
 import {
   DEFAULT_SCREEN_BY_PATH,
@@ -37,7 +39,6 @@ import { useAuthStore } from "@/shared/store/auth.store";
 import { useNavLabel } from "@/shared/i18n/nav-labels";
 import { useT } from "@/shared/i18n/useT";
 import { tStatic as tUi } from "@/shared/i18n/useT";
-import { localizedEnglish } from "@/shared/i18n/localized-english";
 
 const NAV = COMPONENT_TOKENS.nav;
 const C = NAV.color;
@@ -207,6 +208,7 @@ export function SideNav({
   const location = useLocation();
   const navigate = useNavigate();
   const t = useT();
+  const warehouseSelection = useSidebarWarehouseSelection();
   const permissionCodes = useAuthStore((state) => state.permissionCodes);
   const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
   const requestedScreen = new URLSearchParams(location.search).get("screen");
@@ -527,7 +529,7 @@ export function SideNav({
               padding: 0,
               border: 0,
               borderRadius: `${NAV.brand.logoRadius}px`,
-              backgroundColor: S.primary,
+              backgroundColor: "transparent",
               color: S.onPrimary,
               fontFamily: "inherit",
               fontSize: NAV.brand.logoFontSize,
@@ -538,36 +540,16 @@ export function SideNav({
               "&:focus-visible": focusRingSx,
             }}
           >
-            <BrandMark
+            <WarehouseBoxMark
               className="hn-sidebar-brand-mark"
-              aria-hidden="true"
-              size={30}
+              size={NAV.brand.logoSize}
+              color={warehouseSelection.color}
             />
           </Box>
         </Tooltip>
 
         {!collapsed ? (
-          <Box
-            component="h1"
-            className="hn-sidebar-brand-title"
-            sx={{
-              margin: 0,
-              minWidth: 0,
-              flex: 1,
-              overflow: "hidden",
-              fontSize: NAV.brand.nameFontSize,
-              fontWeight: NAV.brand.nameFontWeight,
-              color: S.textStrong,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {localizedEnglish("HOA NAM SCANNER")}
-            <Box
-              component="span"
-              className="hn-sidebar-brand-subtitle"
-              aria-hidden="true"
-            ></Box>
-          </Box>
+          <SidebarWarehouseSwitcher selection={warehouseSelection} />
         ) : null}
 
         {!collapsed && onToggle ? (

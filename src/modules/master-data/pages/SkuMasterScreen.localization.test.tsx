@@ -81,7 +81,7 @@ describe.each([
     operations: "MANAGEMENT & OPERATIONS",
     model: "Model",
     close: "Close details",
-    heading: "HOA NAM SCANNER",
+    heading: /^Hoa Nam/,
     warehouse: "Hoa Nam Warehouse",
   },
   {
@@ -104,7 +104,7 @@ describe.each([
     operations: "管理与运营",
     model: "型号",
     close: "关闭详情",
-    heading: "HOA NAM 扫描器",
+    heading: /^Hoa Nam/,
     warehouse: "华南仓库",
   },
 ])("SKU UI in $language", (labels) => {

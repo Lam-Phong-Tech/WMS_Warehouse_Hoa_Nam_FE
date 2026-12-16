@@ -742,6 +742,9 @@ const MESSAGES_ZH_BASE: MessageTree = {
     expand: "展开导航栏",
     brand: "华南 WMS 徽标",
     currentlySelected: "当前选择：{label}",
+    allWarehouses: "全部仓库",
+    warehouseActive: "运行中",
+    switchWarehouse: "选择要查看的仓库",
   },
   dashboard: {
     snapshot: {
