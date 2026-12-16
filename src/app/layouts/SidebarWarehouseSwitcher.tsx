@@ -10,7 +10,6 @@
  */
 import { useState, type MouseEvent } from "react";
 import { Box, Menu, MenuItem } from "@/shared/ui";
-import { SEMANTIC_LIGHT as S } from "@/shared/ui/tokens";
 import { ALL_WAREHOUSES } from "@/shared/store/warehouse-view.store";
 import { useT } from "@/shared/i18n/useT";
 import {
@@ -130,14 +129,14 @@ export function SidebarWarehouseSwitcher({
           border: 0,
           borderRadius: "8px",
           background: "transparent",
-          color: "inherit",
+          color: "#fff",
           font: "inherit",
           textAlign: "left",
           cursor: interactive ? "pointer" : "default",
           "&:hover": interactive
             ? { background: "rgba(255,255,255,0.08)" }
             : undefined,
-          "&:disabled": { color: "inherit" },
+          "&:disabled": { color: "#fff" },
         }}
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -150,7 +149,7 @@ export function SidebarWarehouseSwitcher({
               whiteSpace: "nowrap",
               fontSize: 16,
               fontWeight: 600,
-              color: S.textStrong,
+              color: "#fff",
             }}
           >
             {title}
