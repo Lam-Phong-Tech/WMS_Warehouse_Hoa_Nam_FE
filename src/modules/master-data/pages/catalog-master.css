@@ -419,7 +419,8 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
 }
 
 .hn-catalog-table-wrap table {
-  min-width: 960px;
+  /* Đủ chỗ cho các cột cố định + cột Mô tả; hẹp hơn thì khung cuộn ngang. */
+  min-width: 1180px;
   width: 100%;
   border-collapse: collapse;
   color: var(--catalog-text);
@@ -956,4 +957,74 @@ body:has(.hn-catalog-dialog)
   table
   .hn-sortable-th__icon:not(.hn-sortable-th__icon--active) {
   color: var(--catalog-muted);
+}
+
+/*
+ * Ghim cột: bên trái #, Mã, Tên (tab Đơn vị tính không có cột Tên); bên phải
+ * cột nút Sửa. Các cột giữa (Mô tả, Hãng, MISA, Trạng thái) cuộn ngang khi
+ * màn hình không đủ rộng. Vị trí `left` khớp bề rộng px khai ở các cột.
+ */
+.hn-catalog-table-wrap table :is(th, td):is(:first-child, :nth-child(2), :last-child) {
+  position: sticky;
+  z-index: 1;
+  background: var(--catalog-surface);
+}
+
+.hn-catalog-table-wrap[data-sticky-name] table :is(th, td):nth-child(3) {
+  position: sticky;
+  z-index: 1;
+  left: 264px;
+  background: var(--catalog-surface);
+}
+
+.hn-catalog-table-wrap table :is(th, td):first-child {
+  left: 0;
+}
+
+.hn-catalog-table-wrap table :is(th, td):nth-child(2) {
+  left: 64px;
+}
+
+.hn-catalog-table-wrap table :is(th, td):last-child {
+  right: 0;
+  box-shadow: inset 1px 0 0 var(--catalog-line);
+}
+
+/* Viền mờ ở mép cột ghim cuối cùng bên trái, để thấy phần giữa trượt bên dưới. */
+.hn-catalog-table-wrap:not([data-sticky-name]) table :is(th, td):nth-child(2),
+.hn-catalog-table-wrap[data-sticky-name] table :is(th, td):nth-child(3) {
+  box-shadow: inset -1px 0 0 var(--catalog-line);
+}
+
+.hn-catalog-table-wrap table thead th:is(:first-child, :nth-child(2), :last-child),
+.hn-catalog-table-wrap[data-sticky-name] table thead th:nth-child(3) {
+  z-index: 3;
+  background: var(--ops-table-header);
+}
+
+.hn-catalog-table-wrap table tbody tr:hover > td:is(:first-child, :nth-child(2), :last-child),
+.hn-catalog-table-wrap[data-sticky-name] table tbody tr:hover > td:nth-child(3) {
+  background: color-mix(in srgb, var(--catalog-pale) 55%, var(--catalog-surface));
+}
+
+/* Tab Dòng sản phẩm: ghim thêm cột Hãng (cột thứ 4), ngay sau Tên (240px). */
+.hn-catalog-table-wrap[data-sticky-brand] table :is(th, td):nth-child(4) {
+  position: sticky;
+  z-index: 1;
+  left: 504px;
+  background: var(--catalog-surface);
+  box-shadow: inset -1px 0 0 var(--catalog-line);
+}
+
+.hn-catalog-table-wrap[data-sticky-brand] table :is(th, td):nth-child(3) {
+  box-shadow: none;
+}
+
+.hn-catalog-table-wrap[data-sticky-brand] table thead th:nth-child(4) {
+  z-index: 3;
+  background: var(--ops-table-header);
+}
+
+.hn-catalog-table-wrap[data-sticky-brand] table tbody tr:hover > td:nth-child(4) {
+  background: color-mix(in srgb, var(--catalog-pale) 55%, var(--catalog-surface));
 }
