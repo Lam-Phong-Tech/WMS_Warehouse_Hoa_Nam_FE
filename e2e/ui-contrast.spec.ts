@@ -187,8 +187,12 @@ for (const theme of ["light", "dark"]) {
         .locator(".sku-table thead th")
         .filter({ hasText: /\S/ });
       await expect(headers).toHaveCount(6);
-      await expect(page.locator(".sku-table thead th").nth(2)).toHaveText("Loại");
-      await expect(page.locator(".sku-table thead th").nth(3)).toHaveText("Đơn vị");
+      await expect(page.locator(".sku-table thead th").nth(2)).toHaveText(
+        "Loại",
+      );
+      await expect(page.locator(".sku-table thead th").nth(3)).toHaveText(
+        "Đơn vị",
+      );
       for (const header of await headers.all()) {
         await expect(header).toHaveCSS("color", headerColor);
         await expect(header).toHaveCSS("font-weight", "800");
