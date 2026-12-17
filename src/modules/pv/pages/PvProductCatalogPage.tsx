@@ -118,6 +118,7 @@ const FORM_FIELDS = [
   "sku_id",
   "display_name",
   "description",
+  "app_price",
   "images",
 ] as const;
 
@@ -135,6 +136,8 @@ interface ProfileFormState {
   industry_ids: string[];
   tag_ids: string[];
   images: PvImage[];
+  /** Chỉ chữ số (chưa định dạng); "" = chưa công bố giá trên App PV. */
+  app_price: string;
 }
 
 const EMPTY_FORM: ProfileFormState = {
@@ -145,7 +148,19 @@ const EMPTY_FORM: ProfileFormState = {
   industry_ids: [],
   tag_ids: [],
   images: [],
+  app_price: "",
 };
+
+function priceDigits(value: number | null | undefined): string {
+  return value === null || value === undefined ? "" : String(Math.round(value));
+}
+
+function formatPrice(digits: string, language: string): string {
+  if (digits === "") return "";
+  const locale =
+    language === "en" ? "en-US" : language === "zh" ? "zh-CN" : "vi-VN";
+  return Number(digits).toLocaleString(locale);
+}
 
 function masterOptions(rows: PvAdminSimpleMaster[] | undefined) {
   return (rows ?? [])
@@ -563,6 +578,7 @@ export function PvProductCatalogPage() {
       industry_ids: row.industry_ids,
       tag_ids: row.tag_ids,
       images: row.images ?? [],
+      app_price: priceDigits(row.app_price),
     });
     setErrors({});
     setDialogMode("edit");
@@ -602,6 +618,9 @@ export function PvProductCatalogPage() {
         max: DESCRIPTION_MAX,
       });
     }
+    if (form.app_price !== "" && !/^\d{1,12}$/.test(form.app_price)) {
+      nextErrors.app_price = t("pv.productCatalog.errAppPrice");
+    }
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -617,6 +636,7 @@ export function PvProductCatalogPage() {
         industry_ids: form.industry_ids,
         tag_ids: form.tag_ids,
         images: form.images,
+        app_price: form.app_price === "" ? null : Number(form.app_price),
       };
       if (dialogMode === "create") {
         if (!editing || !canPublish) {
@@ -1273,6 +1293,7 @@ export function PvProductCatalogPage() {
                               industry_ids: picked.industry_ids,
                               tag_ids: picked.tag_ids,
                               images: picked.images ?? [],
+                              app_price: priceDigits(picked.app_price),
                             }
                           : EMPTY_FORM,
                       );
@@ -1359,6 +1380,81 @@ export function PvProductCatalogPage() {
                   options={tagOptions}
                 />
               </Grid>
+
+              {editing ? (
+                <>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <UiTextField
+                      fullWidth
+                      disabled
+                      label={t("pv.productCatalog.warehousePrice")}
+                      value={
+                        editing.warehouse_price === null ||
+                        editing.warehouse_price === undefined
+                          ? t("pv.productCatalog.noWarehousePrice")
+                          : `${formatPrice(priceDigits(editing.warehouse_price), language)} ${t("pv.productCatalog.currencySuffix")}`
+                      }
+                      helperText={t("pv.productCatalog.warehousePriceHint")}
+                      data-testid="pv-catalog-warehouse-price"
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <UiTextField
+                      fullWidth
+                      disabled={saving || !canManage}
+                      label={t("pv.productCatalog.appPrice")}
+                      value={formatPrice(form.app_price, language)}
+                      onChange={(event) =>
+                        patchForm(
+                          {
+                            app_price: event.target.value
+                              .replace(/\D/g, "")
+                              .replace(/^0+(?=\d)/, "")
+                              .slice(0, 12),
+                          },
+                          "app_price",
+                        )
+                      }
+                      error={Boolean(errors.app_price)}
+                      helperText={
+                        errors.app_price || t("pv.productCatalog.appPriceHint")
+                      }
+                      slotProps={{
+                        htmlInput: {
+                          inputMode: "numeric",
+                          "data-testid": "pv-catalog-app-price",
+                        },
+                        input: {
+                          endAdornment: (
+                            <span className="pv-catalog-price-suffix">
+                              {t("pv.productCatalog.currencySuffix")}
+                            </span>
+                          ),
+                        },
+                      }}
+                    />
+                    {editing.warehouse_price !== null &&
+                    editing.warehouse_price !== undefined &&
+                    canManage &&
+                    form.app_price !== priceDigits(editing.warehouse_price) ? (
+                      <UiButton
+                        appearance="text"
+                        size="small"
+                        disabled={saving}
+                        onClick={() =>
+                          patchForm(
+                            { app_price: priceDigits(editing.warehouse_price) },
+                            "app_price",
+                          )
+                        }
+                        data-testid="pv-catalog-use-warehouse-price"
+                      >
+                        {t("pv.productCatalog.useWarehousePrice")}
+                      </UiButton>
+                    ) : null}
+                  </Grid>
+                </>
+              ) : null}
 
               {dialogMode === "edit" && editing && (
                 <Grid size={12}>

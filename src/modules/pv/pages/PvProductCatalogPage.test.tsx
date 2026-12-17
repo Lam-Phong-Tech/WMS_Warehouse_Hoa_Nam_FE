@@ -475,6 +475,38 @@ describe("MST-PV-01 · PvProductCatalogPage", () => {
     expect(payload.sort_order).toBe(WITH_IMAGE.sort_order);
   });
 
+  it("hiện giá kho chỉ đọc, chép sang giá App PV và gửi app_price khi lưu", async () => {
+    signInWith(["pv.master.manage", "pv.publish"]);
+    listPvAdminResourcesMock.mockImplementation((resource: string) =>
+      Promise.resolve({
+        data:
+          resource === "product-profiles"
+            ? [{ ...WITH_IMAGE, warehouse_price: 1250000, app_price: null }]
+            : [],
+        meta: { current_page: 1, per_page: 20, total: 1, last_page: 1 },
+      }),
+    );
+
+    renderWithProviders(<PvProductCatalogPage />);
+    fireEvent.click((await screen.findAllByTestId("pv-catalog-edit"))[0]);
+
+    const warehouse = within(
+      await screen.findByTestId("pv-catalog-warehouse-price"),
+    ).getByRole("textbox");
+    expect(warehouse).toBeDisabled();
+    expect((warehouse as HTMLInputElement).value).toMatch(/1\.250\.000/);
+
+    const appPrice = screen.getByTestId("pv-catalog-app-price");
+    expect((appPrice as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByTestId("pv-catalog-use-warehouse-price"));
+    expect((appPrice as HTMLInputElement).value).toBe("1.250.000");
+    fireEvent.change(appPrice, { target: { value: "990.000" } });
+
+    fireEvent.click(screen.getByTestId("pv-catalog-submit"));
+    await waitFor(() => expect(updatePvProfileMock).toHaveBeenCalledTimes(1));
+    expect(updatePvProfileMock.mock.calls[0][2].app_price).toBe(990000);
+  });
+
   it("không còn ô Thứ tự hiển thị trên form", async () => {
     signInWith(["pv.master.manage", "pv.publish"]);
 

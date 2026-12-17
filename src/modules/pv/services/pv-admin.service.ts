@@ -154,6 +154,9 @@ function profileBody(payload: PvAdminProfilePayload) {
     industry_ids: payload.industry_ids,
     tag_ids: payload.tag_ids,
   };
+  if (payload.app_price !== undefined) {
+    body.app_price = payload.app_price;
+  }
   if (payload.images !== undefined) {
     body.images = payload.images.map((image) => ({
       url: image.url,

@@ -5352,6 +5352,14 @@ export const MESSAGES_VI = {
     // CÔNG KHAI SCR-PV-01, gộp chung thì một lần sửa chữ cho khách sẽ đổi luôn
     // chữ của màn quản trị (và ngược lại).
     productCatalog: {
+      warehousePrice: "Giá trong kho (theo SKU)",
+      warehousePriceHint: "Giá bán 1 của SKU, chỉ để tham khảo. Khách không thấy giá này.",
+      noWarehousePrice: "Chưa có giá",
+      appPrice: "Giá hiển thị trên App PV",
+      appPriceHint: "Khách thấy và đặt hàng theo giá này. Để trống thì App PV hiện \"Liên hệ\".",
+      useWarehousePrice: "Dùng giá kho",
+      errAppPrice: "Giá phải là số nguyên không âm.",
+      currencySuffix: "đ",
       lead: "Danh sách sản phẩm đang hiển thị trên App PV. Thêm sản phẩm, cập nhật ảnh và thông tin hiển thị cho khách xem.",
       statTotal: "Tổng {count} sản phẩm",
       statNoImage: "{count} sản phẩm chưa có ảnh",

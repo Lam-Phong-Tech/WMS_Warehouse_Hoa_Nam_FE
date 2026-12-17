@@ -159,6 +159,10 @@ export interface PvAdminProfile {
   tag_ids: string[];
   /** Ảnh hồ sơ theo thứ tự hiển thị; ảnh `is_primary` là ảnh đại diện thẻ sản phẩm. */
   images: PvImage[];
+  /** Giá bán trong kho theo SKU (MISA giá bán 1) — chỉ đọc, khách không thấy. */
+  warehouse_price?: number | null;
+  /** Giá công bố trên App PV và là giá tính tiền khi khách đặt; null = "Liên hệ". */
+  app_price?: number | null;
   version: number;
 }
 
@@ -195,6 +199,8 @@ export interface PvAdminProfilePayload {
    * ảnh của hồ sơ.
    */
   images?: PvImage[];
+  /** `undefined` = không đụng tới giá; `null` = gỡ giá (App PV hiện "Liên hệ"). */
+  app_price?: number | null;
 }
 
 /**
