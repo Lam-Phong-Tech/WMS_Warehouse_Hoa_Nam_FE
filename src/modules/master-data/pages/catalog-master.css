@@ -987,14 +987,8 @@ body:has(.hn-catalog-dialog)
 
 .hn-catalog-table-wrap table :is(th, td):last-child {
   right: 0;
-  box-shadow: inset 1px 0 0 var(--catalog-line);
 }
 
-/* Viền mờ ở mép cột ghim cuối cùng bên trái, để thấy phần giữa trượt bên dưới. */
-.hn-catalog-table-wrap:not([data-sticky-name]) table :is(th, td):nth-child(2),
-.hn-catalog-table-wrap[data-sticky-name] table :is(th, td):nth-child(3) {
-  box-shadow: inset -1px 0 0 var(--catalog-line);
-}
 
 .hn-catalog-table-wrap table thead th:is(:first-child, :nth-child(2), :last-child),
 .hn-catalog-table-wrap[data-sticky-name] table thead th:nth-child(3) {
@@ -1013,11 +1007,6 @@ body:has(.hn-catalog-dialog)
   z-index: 1;
   left: 504px;
   background: var(--catalog-surface);
-  box-shadow: inset -1px 0 0 var(--catalog-line);
-}
-
-.hn-catalog-table-wrap[data-sticky-brand] table :is(th, td):nth-child(3) {
-  box-shadow: none;
 }
 
 .hn-catalog-table-wrap[data-sticky-brand] table thead th:nth-child(4) {
@@ -1027,4 +1016,14 @@ body:has(.hn-catalog-dialog)
 
 .hn-catalog-table-wrap[data-sticky-brand] table tbody tr:hover > td:nth-child(4) {
   background: color-mix(in srgb, var(--catalog-pale) 55%, var(--catalog-surface));
+}
+
+/* Nút Sửa nằm giữa ô cột cuối. */
+.hn-catalog-table-wrap table :is(th, td):last-child {
+  text-align: center;
+}
+
+.hn-catalog-table-wrap table td:last-child .hn-catalog-row-actions {
+  display: flex;
+  justify-content: center;
 }
