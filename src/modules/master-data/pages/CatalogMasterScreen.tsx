@@ -218,6 +218,20 @@ function saveErrorMessage(error: unknown, t: TranslateFn): string {
   return getApiErrorMessage(error, t("masterData.catalog.errSave"));
 }
 
+/**
+ * Tiêu đề cột gọn: "sản phẩm" viết tắt "SP" để không bị cắt "…"; rê chuột
+ * hiện tên đầy đủ, trình đọc màn hình vẫn đọc tên đầy đủ.
+ */
+function ShortHeader({ label }: { label: string }) {
+  const short = label.replace(/sản phẩm/gi, "SP");
+  if (short === label) return <>{label}</>;
+  return (
+    <span title={label} aria-label={label}>
+      {short}
+    </span>
+  );
+}
+
 export function CatalogMasterScreen() {
   const t = useT();
   const language = useLanguageStore((state) => state.language);
@@ -626,7 +640,7 @@ export function CatalogMasterScreen() {
     },
     {
       key: "code",
-      header: activeTab.codeLabel,
+      header: <ShortHeader label={activeTab.codeLabel} />,
       width: isUnit ? 240 : 200,
       render: (record) => (
         <span className="hn-catalog-code">
@@ -639,7 +653,7 @@ export function CatalogMasterScreen() {
       : [
           {
             key: "name",
-            header: activeTab.nameLabel,
+            header: <ShortHeader label={activeTab.nameLabel} />,
             width: 240,
             render: (record) => record.name,
           } satisfies ResponsiveTableColumn<CatalogMasterRecord>,
@@ -960,6 +974,7 @@ export function CatalogMasterScreen() {
           <div
             className="hn-catalog-table-wrap"
             data-sticky-name={isUnit ? undefined : ""}
+            data-sticky-brand={supportsBrand ? "" : undefined}
           >
             {listQuery.isLoading && !offline ? (
               <div
