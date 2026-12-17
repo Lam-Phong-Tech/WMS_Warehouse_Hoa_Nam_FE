@@ -7,6 +7,7 @@ export const NAV_LABELS_ZH = {
   "package-minus": "出库",
   "briefcase-medical": "保修与配件",
   warehouse: "库存与追溯",
+  smartphone: "Zalo 小程序 PV",
   "chart-column-big": "报表",
   "settings-2": "系统",
   "MAP-01": "运营概览",
@@ -14,6 +15,10 @@ export const NAV_LABELS_ZH = {
   "NCC-01": "供应商列表",
   "MST-CAT-01": "产品目录",
   "MST-PV-01": "App PV 产品",
+  "PV-ORD-01": "App PV 订单",
+  "PV-CUS-01": "App PV 客户",
+  "PV-QUO-01": "咨询请求",
+  "PV-STO-01": "自提点与配送",
   "AGY-01": "代理商/收货方",
   "DEF-01": "缺陷目录",
   "IN-01": "入库单据",
@@ -67,6 +72,24 @@ export const SCREEN_META_ZH = {
   "MST-CAT-01": {
     title: "产品目录",
     description: "创建 SKU 时使用的品牌、产品组、型号、电源和包装规格。",
+  },
+  "PV-ORD-01": {
+    title: "App PV 订单",
+    description:
+      "客户在 Zalo PV 小程序下的订单：确认、备货、配送或门店自提、取消。",
+  },
+  "PV-CUS-01": {
+    title: "App PV 客户",
+    description: "在 Zalo PV 小程序下单的客户，按手机号合并，附订单历史。",
+  },
+  "PV-QUO-01": {
+    title: "咨询请求",
+    description:
+      "客户从 App PV 发送的咨询与报价请求；接手处理、添加备注并关闭。",
+  },
+  "PV-STO-01": {
+    title: "自提点与配送",
+    description: "客户自提门店与配送设置：运费、时间段、收货日期。",
   },
   "MST-PV-01": {
     title: "PV 应用产品",

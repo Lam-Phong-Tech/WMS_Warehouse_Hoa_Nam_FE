@@ -28,6 +28,11 @@ export const ROUTES = {
    * master của App PV (ngành nghề / thẻ / quy tắc gợi ý).
    */
   PV_PRODUCT_CATALOG: "/master-data/pv-products",
+  /** Zalo mini app PV — đơn hàng, khách hàng, yêu cầu tư vấn, điểm nhận & giao hàng. */
+  PV_ORDERS: "/zalo-pv/orders",
+  PV_CUSTOMERS: "/zalo-pv/customers",
+  PV_QUOTE_REQUESTS: "/zalo-pv/quote-requests",
+  PV_FULFILLMENT: "/zalo-pv/fulfillment",
   WAREHOUSE_CONFIG: "/master-data/warehouse",
   AGENCIES: "/master-data/agencies",
   AGENCY_CREATE: "/master-data/agencies/new",

@@ -94,6 +94,11 @@ export const VUEXY_NAV_ICONS = {
     ["rect", { x: "3", y: "3", width: "18", height: "18", rx: "3" }],
     ["path", { d: "M7 15V9l10 6V9M10 8v8M14 8v8" }],
   ],
+  /** Zalo mini app PV */
+  smartphone: [
+    ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2" }],
+    ["path", { d: "M12 18h.01" }],
+  ],
   /** Báo cáo */
   "chart-column-big": [
     ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16" }],

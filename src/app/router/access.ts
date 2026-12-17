@@ -23,6 +23,11 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[] | undefined> =
     // dùng catalog.* — đó là danh mục hãng/nhóm hàng của kho, không phải App PV,
     // và gate nhầm sẽ mở màn cho vai không có quyền ghi hồ sơ App PV.
     [ROUTES.PV_PRODUCT_CATALOG]: [P.PV_MASTER_MANAGE, P.PV_PUBLISH],
+    // Zalo mini app PV — gate theo đúng API màn gọi (routes/pv_orders.php của BE).
+    [ROUTES.PV_ORDERS]: [P.PV_ORDER_VIEW],
+    [ROUTES.PV_CUSTOMERS]: [P.PV_CUSTOMER_VIEW],
+    [ROUTES.PV_QUOTE_REQUESTS]: [P.PV_QUOTE_VIEW],
+    [ROUTES.PV_FULFILLMENT]: [P.PV_ORDER_VIEW, P.PV_FULFILLMENT_MANAGE],
     [ROUTES.WAREHOUSE_CONFIG]: [P.WAREHOUSE_VIEW, P.WAREHOUSE_MANAGE],
     [ROUTES.AGENCIES]: [P.AGENCY_VIEW, P.AGENCY_MANAGE],
     [ROUTES.AGENCY_CREATE]: [P.AGENCY_MANAGE],

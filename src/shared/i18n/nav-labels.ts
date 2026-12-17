@@ -29,6 +29,7 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "package-minus": "Outbound",
   "briefcase-medical": "Warranty & components",
   warehouse: "Inventory & traceability",
+  smartphone: "Zalo mini app PV",
   "chart-column-big": "Reports",
   "settings-2": "System",
 
@@ -38,6 +39,10 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "NCC-01": "Supplier list",
   "MST-CAT-01": "Product catalog",
   "MST-PV-01": "PV App products",
+  "PV-ORD-01": "PV App orders",
+  "PV-CUS-01": "PV App customers",
+  "PV-QUO-01": "Consultation requests",
+  "PV-STO-01": "Pickup & delivery",
   "AGY-01": "Agencies / recipients",
   "DEF-01": "Defect catalog",
   "IN-01": "Inbound documents",
@@ -149,6 +154,26 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
     title: "Product catalog",
     description:
       "Brands, product groups, models, power sources and packaging specs used when creating SKUs.",
+  },
+  "PV-ORD-01": {
+    title: "PV App orders",
+    description:
+      "Orders placed on the Zalo PV mini app: confirm, prepare, ship or hold for store pickup, cancel.",
+  },
+  "PV-CUS-01": {
+    title: "PV App customers",
+    description:
+      "Customers who ordered on the Zalo PV mini app, grouped by phone number, with order history.",
+  },
+  "PV-QUO-01": {
+    title: "Consultation requests",
+    description:
+      "Consultation and quote requests sent from the PV App; take over, add notes and close them.",
+  },
+  "PV-STO-01": {
+    title: "Pickup & delivery",
+    description:
+      "Stores where customers collect orders and delivery settings: shipping fee, time slots, dates.",
   },
   "MST-PV-01": {
     title: "PV App products",

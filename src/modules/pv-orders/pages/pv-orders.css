@@ -1,0 +1,837 @@
+/*
+ * Zalo mini app PV — đơn hàng, khách hàng, yêu cầu tư vấn, điểm nhận & giao hàng.
+ * Bám mockup Hoa_Nam_UIUX_V2/zalo_miniapp_PV/quan_ly_zalo_miniapp_PV.html:
+ * cột trái (#, mã, khách) + cột nút sửa ghim, phần giữa cuộn ngang, không đổ
+ * bóng cột ghim; drawer phương án D (timeline bước + việc cần làm) có nút mở
+ * rộng toàn màn hình.
+ */
+.pvo-page,
+.pvo-drawer,
+.pvo-dialog {
+  --pvo-ink: var(--ops-text);
+  --pvo-heading: var(--ops-heading);
+  --pvo-navy: var(--ops-primary);
+  --pvo-link: var(--ops-link);
+  --pvo-muted: var(--ops-muted);
+  --pvo-line: var(--ops-line);
+  --pvo-pale: var(--ops-pale);
+  --pvo-card: var(--ops-surface);
+  --pvo-head: var(--ops-table-header);
+  --pvo-success: var(--ops-success);
+  --pvo-warning: var(--ops-warning);
+  --pvo-danger: var(--wms-error);
+  color: var(--pvo-ink);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pvo-page {
+  min-width: 0;
+  width: 100%;
+  padding: 0 0 20px;
+}
+
+.pvo-page h1,
+.pvo-page h2,
+.pvo-page h3,
+.pvo-page p,
+.pvo-drawer h2,
+.pvo-drawer h3,
+.pvo-drawer p {
+  margin: 0;
+}
+
+.pvo-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.pvo-heading h1 {
+  color: var(--pvo-heading);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 38px;
+}
+
+.pvo-heading p {
+  color: var(--pvo-muted);
+  font-size: 13px;
+}
+
+.pvo-heading-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* KPI */
+.pvo-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pvo-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--pvo-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--pvo-card);
+}
+
+.pvo-kpi strong {
+  color: var(--pvo-heading);
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.pvo-kpi span {
+  color: var(--pvo-muted);
+  font-size: 13px;
+}
+
+.pvo-kpi[data-tone="warning"] strong {
+  color: var(--pvo-warning);
+}
+
+/* Panel */
+.pvo-panel {
+  border: 1px solid var(--pvo-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--pvo-card);
+  min-width: 0;
+}
+
+.pvo-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.6fr) repeat(3, minmax(170px, 1fr)) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid var(--pvo-line);
+}
+
+@media (max-width: 1100px) {
+  .pvo-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Status tabs — hide the useless scrollbar, highlight the active tab. */
+.pvo-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--pvo-line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.pvo-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.pvo-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--pvo-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pvo-tab:hover {
+  color: var(--pvo-heading);
+  background: color-mix(in srgb, var(--pvo-pale) 60%, transparent);
+}
+
+.pvo-tab[aria-selected="true"] {
+  color: var(--pvo-navy);
+  background: var(--pvo-pale);
+  box-shadow: inset 0 -3px 0 var(--pvo-navy);
+  font-weight: 700;
+}
+
+.pvo-tab-count {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--pvo-head);
+  color: var(--pvo-ink);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.pvo-tab[aria-selected="true"] .pvo-tab-count {
+  background: var(--pvo-navy);
+  color: var(--wms-on-primary);
+}
+
+/* Pinned table */
+.pvo-table-wrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.pvo-table {
+  width: 100%;
+  min-width: 1380px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.pvo-table th,
+.pvo-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--pvo-line);
+  background: var(--pvo-card);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pvo-table th {
+  background: var(--pvo-head);
+  color: var(--pvo-heading);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pvo-table tbody tr {
+  cursor: pointer;
+}
+
+.pvo-table tbody tr:hover td {
+  background: var(--pvo-pale);
+}
+
+.pvo-table .pin-l1,
+.pvo-table .pin-l2,
+.pvo-table .pin-l3,
+.pvo-table .pin-r {
+  position: sticky;
+  z-index: 1;
+}
+
+.pvo-table .pin-l1 {
+  left: 0;
+  width: 56px;
+  text-align: center;
+}
+
+.pvo-table .pin-l2 {
+  left: 56px;
+  width: 170px;
+}
+
+.pvo-table .pin-l3 {
+  left: 226px;
+  width: 210px;
+}
+
+.pvo-table .pin-r {
+  right: 0;
+  width: 72px;
+  text-align: center;
+}
+
+.pvo-table th.pin-l1,
+.pvo-table th.pin-l2,
+.pvo-table th.pin-l3,
+.pvo-table th.pin-r {
+  z-index: 2;
+}
+
+.pvo-code {
+  color: var(--pvo-link);
+  font-weight: 700;
+}
+
+.pvo-sub {
+  display: block;
+  color: var(--pvo-muted);
+  font-size: 12px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pvo-money {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.pvo-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  background: var(--pvo-head);
+  color: var(--pvo-ink);
+}
+
+.pvo-chip[data-tone="primary"] {
+  background: color-mix(in srgb, var(--pvo-navy) 12%, transparent);
+  color: var(--pvo-navy);
+}
+
+.pvo-chip[data-tone="success"] {
+  background: color-mix(in srgb, var(--pvo-success) 14%, transparent);
+  color: var(--pvo-success);
+}
+
+.pvo-chip[data-tone="warning"] {
+  background: color-mix(in srgb, var(--pvo-warning) 16%, transparent);
+  color: var(--pvo-warning);
+}
+
+.pvo-chip[data-tone="danger"] {
+  background: color-mix(in srgb, var(--pvo-danger) 12%, transparent);
+  color: var(--pvo-danger);
+}
+
+.pvo-edit {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--pvo-pale);
+  color: var(--pvo-navy);
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.pvo-edit:hover {
+  background: color-mix(in srgb, var(--pvo-navy) 14%, transparent);
+}
+
+.pvo-empty {
+  padding: 40px 16px;
+  color: var(--pvo-muted);
+  text-align: center;
+}
+
+.pvo-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
+}
+
+.pvo-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--ops-radius-control);
+  background: color-mix(in srgb, var(--pvo-warning) 12%, transparent);
+  color: var(--pvo-ink);
+  font-size: 13px;
+}
+
+/* Drawer — phương án D, mở rộng toàn màn hình */
+.pvo-drawer .MuiDrawer-paper {
+  width: min(920px, 100vw);
+  overflow: visible;
+  transition: width 0.2s ease;
+}
+
+.pvo-drawer.is-expanded .MuiDrawer-paper {
+  width: 100vw;
+}
+
+.pvo-drawer-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  background: var(--pvo-card);
+}
+
+.pvo-expand {
+  position: absolute;
+  top: 88px;
+  left: -26px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 56px;
+  border: 1px solid var(--pvo-line);
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  background: var(--pvo-card);
+  color: var(--pvo-navy);
+  cursor: pointer;
+}
+
+.pvo-drawer.is-expanded .pvo-expand {
+  left: 0;
+  border-right: 1px solid var(--pvo-line);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  z-index: 3;
+}
+
+.pvo-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--pvo-line);
+}
+
+.pvo-drawer-head h2 {
+  color: var(--pvo-heading);
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.pvo-drawer-head-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--pvo-muted);
+  font-size: 13px;
+}
+
+.pvo-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.pvo-drawer-body.is-dmode {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.pvo-drawer.is-expanded .pvo-drawer-head,
+.pvo-drawer.is-expanded .pvo-drawer-body,
+.pvo-drawer.is-expanded .pvo-drawer-foot {
+  padding-left: 44px;
+}
+
+@media (max-width: 760px) {
+  .pvo-drawer-body.is-dmode {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pvo-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--pvo-line);
+}
+
+.pvo-drawer-foot .pvo-spacer {
+  flex: 1;
+}
+
+/* Timeline bước */
+.pvo-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pvo-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  padding-bottom: 18px;
+}
+
+.pvo-step::before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  bottom: 0;
+  left: 13px;
+  width: 2px;
+  background: var(--pvo-line);
+}
+
+.pvo-step:last-child::before {
+  display: none;
+}
+
+.pvo-step-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--pvo-line);
+  border-radius: 50%;
+  background: var(--pvo-card);
+  color: var(--pvo-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pvo-step[data-state="done"] .pvo-step-dot {
+  border-color: var(--pvo-success);
+  background: var(--pvo-success);
+  color: var(--wms-on-primary);
+}
+
+.pvo-step[data-state="done"]::before {
+  background: var(--pvo-success);
+}
+
+.pvo-step[data-state="current"] .pvo-step-dot {
+  border-color: var(--pvo-navy);
+  color: var(--pvo-navy);
+}
+
+.pvo-step[data-state="cancelled"] .pvo-step-dot {
+  border-color: var(--pvo-danger);
+  color: var(--pvo-danger);
+}
+
+.pvo-step strong {
+  display: block;
+  color: var(--pvo-heading);
+  font-size: 14px;
+}
+
+.pvo-step span {
+  color: var(--pvo-muted);
+  font-size: 12px;
+}
+
+/* Việc cần làm */
+.pvo-task {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--pvo-navy) 30%, var(--pvo-line));
+  border-radius: var(--ops-radius-card);
+  background: color-mix(in srgb, var(--pvo-pale) 70%, transparent);
+}
+
+.pvo-task h3 {
+  margin-bottom: 8px;
+  color: var(--pvo-heading);
+  font-size: 14px;
+}
+
+.pvo-task label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.pvo-task input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pvo-navy);
+}
+
+.pvo-task p {
+  margin-top: 6px;
+  color: var(--pvo-muted);
+  font-size: 12px;
+}
+
+/* Accordion */
+.pvo-acc {
+  margin-bottom: 12px;
+  border: 1px solid var(--pvo-line);
+  border-radius: var(--ops-radius-card);
+  overflow: hidden;
+}
+
+.pvo-acc > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--pvo-head);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+  color: var(--pvo-heading);
+}
+
+.pvo-acc > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pvo-acc > summary span {
+  color: var(--pvo-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pvo-acc-body {
+  padding: 14px 16px;
+}
+
+.pvo-kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.pvo-drawer.is-expanded .pvo-kv {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pvo-kv dt {
+  color: var(--pvo-muted);
+  font-size: 12px;
+}
+
+.pvo-kv dd {
+  margin: 0;
+  color: var(--pvo-ink);
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.pvo-lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pvo-lines th,
+.pvo-lines td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--pvo-line);
+  text-align: left;
+}
+
+.pvo-lines th {
+  color: var(--pvo-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pvo-lines .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pvo-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  margin-top: 10px;
+  justify-content: end;
+  text-align: right;
+}
+
+.pvo-totals .grand {
+  color: var(--pvo-heading);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pvo-events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pvo-events li {
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--pvo-line);
+}
+
+.pvo-events li:last-child {
+  border-bottom: 0;
+}
+
+.pvo-events time {
+  color: var(--pvo-muted);
+  font-size: 12px;
+}
+
+.pvo-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pvo-note-form textarea,
+.pvo-textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 10px;
+  border: 1px solid var(--pvo-line);
+  border-radius: var(--ops-radius-control);
+  font: inherit;
+  color: var(--pvo-ink);
+  background: var(--pvo-card);
+  resize: vertical;
+}
+
+.pvo-note-form > div {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Điểm nhận hàng */
+.pvo-points {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  padding: 16px;
+}
+
+.pvo-point {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--pvo-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--pvo-card);
+}
+
+.pvo-point[data-visible="false"] {
+  opacity: 0.72;
+}
+
+.pvo-point header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pvo-point h3 {
+  color: var(--pvo-heading);
+  font-size: 16px;
+}
+
+.pvo-point footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.pvo-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.pvo-form .full {
+  grid-column: 1 / -1;
+}
+
+.pvo-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pvo-day {
+  min-width: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--pvo-line);
+  border-radius: 8px;
+  background: var(--pvo-card);
+  color: var(--pvo-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pvo-day[aria-pressed="true"] {
+  border-color: var(--pvo-navy);
+  background: var(--pvo-pale);
+  color: var(--pvo-navy);
+}
+
+.pvo-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.pvo-switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pvo-navy);
+}
+
+.pvo-settings {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  max-width: 980px;
+}
+
+.pvo-slots {
+  display: grid;
+  gap: 8px;
+}
+
+.pvo-slot {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.pvo-section-title {
+  color: var(--pvo-heading);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pvo-hint {
+  color: var(--pvo-muted);
+  font-size: 12px;
+}
+
+.pvo-preview {
+  padding: 12px 14px;
+  border-radius: var(--ops-radius-control);
+  background: var(--pvo-pale);
+  color: var(--pvo-heading);
+  font-size: 13px;
+}

@@ -114,6 +114,26 @@ export const WarehouseConfigScreen = lazyRoute(() =>
     default: m.WarehouseConfigScreen,
   })),
 );
+export const PvOrdersPage = lazyRoute(() =>
+  import("@/modules/pv-orders/pages/PvOrdersPage").then((m) => ({
+    default: m.PvOrdersPage,
+  })),
+);
+export const PvCustomersPage = lazyRoute(() =>
+  import("@/modules/pv-orders/pages/PvCustomersPage").then((m) => ({
+    default: m.PvCustomersPage,
+  })),
+);
+export const PvQuoteRequestsPage = lazyRoute(() =>
+  import("@/modules/pv-orders/pages/PvQuoteRequestsPage").then((m) => ({
+    default: m.PvQuoteRequestsPage,
+  })),
+);
+export const PvFulfillmentPage = lazyRoute(() =>
+  import("@/modules/pv-orders/pages/PvFulfillmentPage").then((m) => ({
+    default: m.PvFulfillmentPage,
+  })),
+);
 export const PvProductCatalogPage = lazyRoute(() =>
   import("@/modules/pv/pages/PvProductCatalogPage").then((m) => ({
     default: m.PvProductCatalogPage,

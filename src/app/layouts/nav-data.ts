@@ -86,15 +86,6 @@ export const NAV_GROUPS: NavGroupData[] = [
         icon: "apps",
       },
       {
-        // MST-PV-01: danh mục sản phẩm ĐANG hiển thị trên App PV (lưới ảnh +
-        // thêm sản phẩm). Khác MST-CAT-01 ở trên — đó là master hãng/nhóm hàng
-        // nuôi form tạo SKU, không phải thứ khách nhìn thấy trên ứng dụng.
-        screen: "MST-PV-01",
-        path: ROUTES.PV_PRODUCT_CATALOG,
-        label: "Sản phẩm trên App PV",
-        icon: "gallery",
-      },
-      {
         screen: "AGY-01",
         path: ROUTES.AGENCIES,
         label: "Danh mục đại lý / nơi nhận",
@@ -105,6 +96,47 @@ export const NAV_GROUPS: NavGroupData[] = [
         path: ROUTES.DEFECTS,
         label: "Danh mục bệnh / lỗi",
         icon: "triangle-warning",
+      },
+    ],
+  },
+  {
+    // Nhóm riêng cho Zalo mini app PV (yêu cầu 2026-12-17): các màn quản trị
+    // thứ khách nhìn thấy trên mini app tách khỏi "Danh mục" nội bộ kho.
+    name: "Zalo mini app PV",
+    icon: "smartphone",
+    items: [
+      {
+        screen: "PV-ORD-01",
+        path: ROUTES.PV_ORDERS,
+        label: "Đơn hàng App PV",
+        icon: "receipt",
+      },
+      {
+        screen: "PV-CUS-01",
+        path: ROUTES.PV_CUSTOMERS,
+        label: "Khách hàng App PV",
+        icon: "users-alt",
+      },
+      {
+        screen: "PV-QUO-01",
+        path: ROUTES.PV_QUOTE_REQUESTS,
+        label: "Yêu cầu tư vấn",
+        icon: "comment-question",
+      },
+      {
+        screen: "PV-STO-01",
+        path: ROUTES.PV_FULFILLMENT,
+        label: "Điểm nhận & giao hàng",
+        icon: "store-alt",
+      },
+      {
+        // MST-PV-01: danh mục sản phẩm ĐANG hiển thị trên App PV (lưới ảnh +
+        // thêm sản phẩm). Khác MST-CAT-01 — đó là master hãng/nhóm hàng nuôi
+        // form tạo SKU, không phải thứ khách nhìn thấy trên ứng dụng.
+        screen: "MST-PV-01",
+        path: ROUTES.PV_PRODUCT_CATALOG,
+        label: "Sản phẩm trên App PV",
+        icon: "gallery",
       },
     ],
   },
@@ -314,6 +346,10 @@ export const DEFAULT_SCREEN_BY_PATH: Record<string, string> = {
   [ROUTES.SUPPLIERS]: "NCC-01",
   [ROUTES.CATALOG_MASTER]: "MST-CAT-01",
   [ROUTES.PV_PRODUCT_CATALOG]: "MST-PV-01",
+  [ROUTES.PV_ORDERS]: "PV-ORD-01",
+  [ROUTES.PV_CUSTOMERS]: "PV-CUS-01",
+  [ROUTES.PV_QUOTE_REQUESTS]: "PV-QUO-01",
+  [ROUTES.PV_FULFILLMENT]: "PV-STO-01",
   [ROUTES.WAREHOUSE_CONFIG]: "WH-01",
   [ROUTES.AGENCIES]: "AGY-01",
   [ROUTES.DEFECTS]: "DEF-01",
@@ -463,6 +499,26 @@ export const SCREEN_META: Record<
     title: "Danh mục sản phẩm",
     description:
       "Hãng, nhóm hàng, dòng sản phẩm, nguồn điện và quy cách đóng gói dùng khi tạo SKU.",
+  },
+  "PV-ORD-01": {
+    title: "Đơn hàng App PV",
+    description:
+      "Đơn khách đặt trên Zalo mini app PV: xác nhận, soạn, giao hoặc chờ nhận tại cửa hàng, hủy đơn.",
+  },
+  "PV-CUS-01": {
+    title: "Khách hàng App PV",
+    description:
+      "Khách đã đặt hàng trên Zalo mini app PV, gộp theo số điện thoại, kèm lịch sử đơn.",
+  },
+  "PV-QUO-01": {
+    title: "Yêu cầu tư vấn",
+    description:
+      "Yêu cầu tư vấn/báo giá khách gửi từ App PV; nhận xử lý, ghi chú và đóng yêu cầu.",
+  },
+  "PV-STO-01": {
+    title: "Điểm nhận & giao hàng",
+    description:
+      "Cửa hàng cho khách đến nhận hàng và cấu hình giao hàng: phí ship, khung giờ, ngày nhận.",
   },
   "MST-PV-01": {
     title: "Sản phẩm trên App PV",

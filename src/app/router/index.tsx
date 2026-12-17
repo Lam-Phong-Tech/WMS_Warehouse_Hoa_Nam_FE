@@ -48,6 +48,10 @@ import {
   PvAdminPage,
   PvCatalogPage,
   PvProductCatalogPage,
+  PvOrdersPage,
+  PvCustomersPage,
+  PvQuoteRequestsPage,
+  PvFulfillmentPage,
   RecipientReportPage,
   ReversalPage,
   SkuMasterScreen,
@@ -197,6 +201,22 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.SALES_INVOICES,
             element: routeEl(ROUTES.SALES_INVOICES, <SalesInvoiceListPage />),
+          },
+          {
+            path: ROUTES.PV_ORDERS,
+            element: routeEl(ROUTES.PV_ORDERS, <PvOrdersPage />),
+          },
+          {
+            path: ROUTES.PV_CUSTOMERS,
+            element: routeEl(ROUTES.PV_CUSTOMERS, <PvCustomersPage />),
+          },
+          {
+            path: ROUTES.PV_QUOTE_REQUESTS,
+            element: routeEl(ROUTES.PV_QUOTE_REQUESTS, <PvQuoteRequestsPage />),
+          },
+          {
+            path: ROUTES.PV_FULFILLMENT,
+            element: routeEl(ROUTES.PV_FULFILLMENT, <PvFulfillmentPage />),
           },
           {
             path: ROUTES.PV_PRODUCT_CATALOG,

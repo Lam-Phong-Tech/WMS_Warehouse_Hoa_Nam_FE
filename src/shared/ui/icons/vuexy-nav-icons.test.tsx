@@ -14,12 +14,13 @@ const SIGNATURE_D: Partial<Record<VuexyNavIconName, string>> = {
   warehouse: "M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11",
   "chart-column-big": "M3 3v16a2 2 0 0 0 2 2h16",
   "settings-2": "M14 17H5",
+  smartphone: "M12 18h.01",
   "chevron-down": "m6 9 6 6 6-6",
 };
 
 describe("VuexyNavIcon — hình học khớp demo", () => {
-  it("đủ 8 icon nhóm + chevron + nút thu gọn", () => {
-    expect(Object.keys(VUEXY_NAV_ICONS)).toHaveLength(10);
+  it("đủ icon nhóm (kể cả Zalo mini app PV) + chevron + nút thu gọn", () => {
+    expect(Object.keys(VUEXY_NAV_ICONS)).toHaveLength(13);
   });
 
   it("giữ nguyên path 'd' đặc trưng của lucide bản demo", () => {

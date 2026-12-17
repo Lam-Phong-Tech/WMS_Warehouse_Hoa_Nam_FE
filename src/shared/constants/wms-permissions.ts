@@ -34,6 +34,15 @@ export const WMS_PERMISSION_CATALOG = {
   /** SRS §3: publish App PV tách khỏi sku.manage (REQ-SRS-020). */
   PV_PUBLISH: "pv.publish",
   PV_MASTER_MANAGE: "pv.master.manage",
+  /** Đơn hàng Zalo mini app PV (2026-12-17). */
+  PV_ORDER_VIEW: "pv.order.view",
+  PV_ORDER_PROCESS: "pv.order.process",
+  PV_ORDER_CANCEL: "pv.order.cancel",
+  PV_CUSTOMER_VIEW: "pv.customer.view",
+  PV_CUSTOMER_VIEW_PII: "pv.customer.view_pii",
+  PV_QUOTE_VIEW: "pv.quote.view",
+  PV_QUOTE_PROCESS: "pv.quote.process",
+  PV_FULFILLMENT_MANAGE: "pv.fulfillment.manage",
   ITEM_INSTANCE_VIEW: "item_instance.view",
   ITEM_INSTANCE_MANAGE: "item_instance.manage",
 
