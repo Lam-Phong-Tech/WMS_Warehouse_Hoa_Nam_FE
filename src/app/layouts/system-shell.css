@@ -646,83 +646,6 @@
   text-shadow: 0 1px 4px color-mix(in srgb, var(--map-navy) 86%, transparent);
 }
 
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-warehouse-card {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 14px;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  min-height: 48px;
-  padding: 5px 7px;
-  border: 1px solid color-mix(in srgb, var(--map-white) 24%, transparent);
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--map-navy) 72%, transparent);
-  color: var(--map-white);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--map-navy) 26%, transparent);
-  backdrop-filter: blur(3px);
-}
-
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-warehouse-card:hover {
-  background: color-mix(in srgb, var(--map-link) 34%, var(--map-navy));
-}
-
-:is(.hn-system-shell, .hn-system-drawer)
-  .hn-sidebar-warehouse-card:focus-visible {
-  outline: 2px solid var(--map-white);
-  outline-offset: 2px;
-}
-
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-warehouse-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 4px;
-  background: linear-gradient(135deg, var(--map-cta), var(--map-link));
-  color: var(--map-white);
-}
-
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-warehouse-copy {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-warehouse-copy strong,
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-warehouse-copy small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-warehouse-copy strong {
-  font-size: 10px;
-  line-height: 12px;
-  font-weight: 700;
-}
-
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-warehouse-copy small {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--map-sidebar-success);
-  font-size: 9px;
-  line-height: 11px;
-  font-weight: 600;
-}
-
-:is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-status-dot {
-  width: 6px;
-  height: 6px;
-  flex: 0 0 6px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 18%, transparent);
-}
-
 :is(.hn-system-shell, .hn-system-drawer) .hn-sidebar-version {
   margin: 5px 2px 0;
   color: color-mix(in srgb, var(--map-white) 54%, transparent);
@@ -950,25 +873,4 @@
   :is(.hn-system-shell, .hn-system-drawer)
   .hn-sidebar-version {
   color: #a4bfd0;
-}
-
-:root[data-theme="dark"]
-  :is(.hn-system-shell, .hn-system-drawer)
-  .hn-sidebar-warehouse-card {
-  border-color: #355a72;
-  background: rgb(17 44 62 / 94%);
-  box-shadow: 0 4px 12px rgb(0 8 17 / 30%);
-  backdrop-filter: none;
-}
-
-:root[data-theme="dark"]
-  :is(.hn-system-shell, .hn-system-drawer)
-  .hn-sidebar-warehouse-card:hover {
-  background: #1b4861;
-}
-
-:root[data-theme="dark"]
-  :is(.hn-system-shell, .hn-system-drawer)
-  .hn-sidebar-warehouse-icon {
-  background: linear-gradient(135deg, #1e6b89, #174d6b);
 }

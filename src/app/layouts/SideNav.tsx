@@ -221,9 +221,6 @@ export function SideNav({
   const primaryGroups = visibleGroups.filter(
     (group) => group.name !== "Hệ thống",
   );
-  const warehouseItem = systemGroup?.items.find(
-    (item) => item.screen === "WH-01",
-  );
   /**
    * Nhãn menu đi qua i18n: khoá là screen-id (mục) và tên icon (nhóm) — nhãn
    * tiếng Việt trong nav-data vẫn là bản gốc và là fallback.
@@ -636,32 +633,6 @@ export function SideNav({
               <span>{tUi("updatedUi.text_aef0bf441ad0")}</span>
               <span>{tUi("updatedUi.text_4ed68f6ac715")}</span>
             </Box>
-            {warehouseItem ? (
-              <Box
-                component="button"
-                type="button"
-                className="hn-sidebar-warehouse-card"
-                onClick={() => goTo(warehouseItem)}
-                onPointerEnter={() => preloadRoute(warehouseItem.path)}
-                onFocus={() => preloadRoute(warehouseItem.path)}
-                aria-label={tUi("updatedUi.text_b4f188abbc07")}
-              >
-                <Box className="hn-sidebar-warehouse-icon">
-                  <UiIcon name="home" size="md" />
-                </Box>
-                <Box className="hn-sidebar-warehouse-copy">
-                  <strong>{t("reports.traceability.warehouseName")}</strong>
-                  <small>
-                    <span
-                      className="hn-sidebar-status-dot"
-                      aria-hidden="true"
-                    />
-                    {tUi("dashboard.snapshot.warehouseActive")}
-                  </small>
-                </Box>
-                <UiIcon name="angle-small-right" size="sm" />
-              </Box>
-            ) : null}
             <Box className="hn-sidebar-version">
               {tUi("updatedUi.text_3c311446f9b5")}
             </Box>

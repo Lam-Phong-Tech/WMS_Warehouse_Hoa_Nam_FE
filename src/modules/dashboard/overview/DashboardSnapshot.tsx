@@ -20,7 +20,6 @@ import type { IssueRow } from "./OverviewOperations";
 import { SnapshotStockFlowPlot } from "./SnapshotStockFlowPlot";
 import { SnapshotFlowTable } from "./SnapshotFlowTable";
 import { SnapshotThresholdSummary } from "./SnapshotThresholdSummary";
-import { greetingKeyForHour } from "./greeting";
 import { UiVuexyDateField } from "@/shared/ui";
 import { ROUTES } from "@/shared/constants/routes";
 
@@ -285,7 +284,6 @@ function MonthGrid({
 }
 
 export function DashboardSnapshot({
-  name,
   cards,
   rows,
   trend,
@@ -306,7 +304,6 @@ export function DashboardSnapshot({
   onNavigate,
   onLogout,
 }: {
-  name: string;
   cards: KpiCardModel[];
   rows: FlowRow[];
   trend: TrendRow[];
@@ -485,16 +482,6 @@ export function DashboardSnapshot({
       data-ui="dashboard-reference"
       data-chart-state={chartState}
     >
-      <header className="snapshot-heading">
-        <span className="snapshot-heading-icon">
-          <DashIcon name="layout-dashboard" />
-        </span>
-        <div>
-          <h1>{t(greetingKeyForHour(businessNow.hour()), { name })}</h1>
-          <p>{t("dashboard.snapshot.greetingSub")}</p>
-        </div>
-      </header>
-
       {partial && !effectiveFailed ? (
         <div className="snapshot-partial-alert" role="status">
           {t("dashboard.snapshot.partialCopy")}

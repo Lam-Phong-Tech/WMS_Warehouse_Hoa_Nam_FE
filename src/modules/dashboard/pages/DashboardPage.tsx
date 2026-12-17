@@ -120,8 +120,6 @@ export default function DashboardPage() {
   const permissionCodes = useAuthStore((state) => state.permissionCodes);
   const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
   const isProfileLoaded = useAuthStore((state) => state.isProfileLoaded);
-  const profile = useAuthStore((state) => state.profile);
-  const user = useAuthStore((state) => state.user);
   const t = useT();
 
   const canViewReport =
@@ -753,9 +751,6 @@ export default function DashboardPage() {
     return (
       <div className="hn-dash" data-mvp-screen="MAP-01">
         <DashboardSnapshot
-          name={
-            profile?.name ?? user?.name ?? t("dashboard.snapshot.userFallback")
-          }
           cards={snapshotCards}
           rows={mapChartRows}
           trend={mapChartTrendRows}

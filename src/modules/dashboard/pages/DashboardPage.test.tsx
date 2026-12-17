@@ -889,11 +889,9 @@ describe("DashboardPage MAP-01 — filter chart độc lập", () => {
     });
 
     expect(
-      await screen.findByText(/Good (morning|afternoon|evening),/),
+      await screen.findByText("Inbound - outbound - stock chart"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Inbound - outbound - stock chart"),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Good (morning|afternoon|evening),/)).toBeNull();
     expect(screen.getByText("Priority work")).toBeInTheDocument();
     expect(screen.getByText("Stock threshold alerts")).toBeInTheDocument();
     expect(

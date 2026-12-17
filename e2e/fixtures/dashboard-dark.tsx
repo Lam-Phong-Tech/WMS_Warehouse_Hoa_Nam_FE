@@ -219,7 +219,6 @@ export function DashboardFixture() {
   return (
     <div className="hn-dash" data-mvp-screen="MAP-01">
       <DashboardSnapshot
-        name="Nguyễn Duy Khánh"
         cards={cards}
         rows={rows}
         trend={trend}

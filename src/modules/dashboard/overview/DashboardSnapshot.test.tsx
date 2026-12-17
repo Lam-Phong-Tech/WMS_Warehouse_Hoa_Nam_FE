@@ -19,7 +19,6 @@ const today = now.format("YYYY-MM-DD");
 const from7 = now.subtract(6, "day").format("YYYY-MM-DD");
 
 const baseProps = {
-  name: "QA",
   cards: [
     {
       id: "DASH-KPI-01",
@@ -109,7 +108,7 @@ describe("DashboardSnapshot MAP-01 parity", () => {
   );
 
   it.each(["vi", "en"] as const)(
-    "keeps the healthy %s overview focused on greeting, KPIs and period selection",
+    "keeps the healthy %s overview focused on KPIs and period selection",
     async (language) => {
       await act(async () => {
         if (language === "en") await ensureEnglishMessages();
@@ -124,7 +123,7 @@ describe("DashboardSnapshot MAP-01 parity", () => {
       expect(
         screen.queryByRole("button", { name: /Làm mới|Refresh/ }),
       ).not.toBeInTheDocument();
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("QA");
+      expect(container.querySelector(".snapshot-heading")).toBeNull();
       expect(container.querySelector(".snapshot-kpis")).toBeInTheDocument();
       expect(
         screen.getByRole("button", {

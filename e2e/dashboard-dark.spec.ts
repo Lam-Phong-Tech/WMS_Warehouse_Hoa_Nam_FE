@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
 
 const TEXT_TARGETS = [
-  [".snapshot-heading h1", "heading"],
-  [".snapshot-heading p", "subtitle"],
   [".snapshot-card h2", "card heading"],
   [".hn-stock-flow__legend > button", "chart legend"],
   [".hn-stock-flow__tick", "chart axis tick"],

@@ -512,7 +512,6 @@ const MESSAGES_ZH_BASE: MessageTree = {
     text_b363686f3815: "您的帐户没有导出 Excel 文件的权限",
     text_b495069027b3: "最近",
     text_b4e6c9c5842a: "搜索导入文件名…",
-    text_b4f188abbc07: "打开 Hoa Nam 仓库设置",
     text_b4f2ee5e17a8: "扫描码总数尚不可用",
     text_b61ca2400129: "{value0}：库存 {value1}",
     text_b64ca6d15828: "出库",
@@ -748,12 +747,6 @@ const MESSAGES_ZH_BASE: MessageTree = {
   },
   dashboard: {
     snapshot: {
-      userFallback: "你",
-      greeting: "早上好，{name}！",
-      greetingNoon: "下午好，{name}！",
-      greetingAfternoon: "下午好，{name}！",
-      greetingEvening: "晚上好，{name}！",
-      greetingSub: "每天保持仓库高效运营。",
       warehouseOpenAria: "打开当前仓库信息",
       warehouseActive: "活跃",
       referenceStateAria: "概览状态：{state}",

@@ -428,7 +428,6 @@ export const MESSAGES_UPDATED_VI = {
   text_b363686f3815: "Tài khoản chưa được cấp quyền xuất Excel",
   text_b495069027b3: "gần nhất",
   text_b4e6c9c5842a: "Tìm tên tệp nhập…",
-  text_b4f188abbc07: "Mở cấu hình Kho Hoa Nam",
   text_b4f2ee5e17a8: "Chưa có số liệu tổng hợp mã quét",
   text_b61ca2400129: "{value0}: tồn {value1}",
   text_b64ca6d15828: "Kho xuất hàng",

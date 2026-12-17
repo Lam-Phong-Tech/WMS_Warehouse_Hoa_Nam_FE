@@ -119,12 +119,6 @@ export const MESSAGES_VI = {
   },
   dashboard: {
     snapshot: {
-      userFallback: "bạn",
-      greeting: "Chào buổi sáng, {name}!",
-      greetingNoon: "Chào buổi trưa, {name}!",
-      greetingAfternoon: "Chào buổi chiều, {name}!",
-      greetingEvening: "Chào buổi tối, {name}!",
-      greetingSub: "Cùng quản lý kho hiệu quả hơn mỗi ngày.",
       warehouseOpenAria: "Mở thông tin kho đang xem",
       warehouseActive: "Đang hoạt động",
       referenceStateAria: "Trạng thái tổng quan: {state}",

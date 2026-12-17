@@ -434,7 +434,6 @@ export const MESSAGES_UPDATED_EN = {
     "Your account does not have permission to export Excel files",
   text_b495069027b3: "most recent",
   text_b4e6c9c5842a: "Search import file name…",
-  text_b4f188abbc07: "Open Hoa Nam warehouse settings",
   text_b4f2ee5e17a8: "Scan code totals are not available yet",
   text_b61ca2400129: "{value0}: stock {value1}",
   text_b64ca6d15828: "Outbound warehouse",
