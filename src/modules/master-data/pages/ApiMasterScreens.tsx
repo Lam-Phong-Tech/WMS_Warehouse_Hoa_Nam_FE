@@ -84,12 +84,17 @@ import {
   useMisaUnlinkedItems,
   usePushSkuToMisa,
 } from "@/modules/master-data/hooks/use-sku-misa";
-import { getMisaPrefill } from "@/modules/master-data/services/sku-misa.service";
+import {
+  getMisaPrefill,
+  skuMisaDisplayState,
+} from "@/modules/master-data/services/sku-misa.service";
 import { SkuAccountingSection } from "@/modules/master-data/components/SkuAccountingSection";
+import { SkuFormSection } from "@/modules/master-data/components/SkuFormSection";
 import { SkuMisaUnlinkedPanel } from "@/modules/master-data/components/SkuMisaUnlinkedPanel";
 import {
   ACCOUNTING_ERROR_FIELDS,
   accountingFormFromProfile,
+  pricingChanges,
   accountingFormWithPrefill,
   accountingInput,
   emptyAccountingForm,
@@ -140,7 +145,6 @@ import {
   FormControlLabel,
   Grid,
   MenuItem,
-  Stack,
   UiAddressField,
   UiAlert,
   UiAutocomplete,
@@ -194,6 +198,45 @@ function useCanManage(permission: string | string[]) {
 
 function masterStatusTone(status: MasterStatus): "success" | "warning" {
   return status === "ACTIVE" ? "success" : "warning";
+}
+
+/**
+ * Mốc mở form để chỉ nhận hồ sơ kế toán tải sau lần mở này. Chỉ gọi từ sự
+ * kiện/effect (bấm dòng, link ?sku_id= qua useEffectEvent), không trong render.
+ */
+function formOpenedAt() {
+  return Date.now();
+}
+
+/** Nhãn cạnh tiêu đề drawer SKU (mockup phương án C): trạng thái MISA của SKU. */
+function skuMisaHeadChip(
+  copy: (vi: string, en: string) => string,
+  editing: boolean,
+  fromMisa: boolean,
+  loading: boolean,
+  states: string[],
+): { tone: "ok" | "none"; label: string } | null {
+  const notLinked = {
+    tone: "none" as const,
+    label: copy("Chưa liên kết MISA", "Not linked to MISA"),
+  };
+  if (!editing) {
+    return fromMisa
+      ? { tone: "ok", label: copy("Lấy từ MISA", "From MISA") }
+      : notLinked;
+  }
+  if (loading) return null;
+  if (!states.length) return notLinked;
+  const worst: Array<[string, string, string]> = [
+    ["MISSING", "MISA đã xoá", "Deleted on MISA"],
+    ["DIFF", "Lệch với MISA", "Differs from MISA"],
+    ["FAILED", "Gửi MISA lỗi", "MISA push failed"],
+    ["PENDING", "Chờ MISA tạo", "Waiting for MISA"],
+  ];
+  const hit = worst.find(([state]) => states.includes(state));
+  return hit
+    ? { tone: "none", label: copy(hit[1], hit[2]) }
+    : { tone: "ok", label: copy("Đã liên kết MISA", "Linked to MISA") };
 }
 
 function masterStatusLabel(status: MasterStatus | string, t: TranslateFn) {
@@ -539,6 +582,8 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const [misaPickerOpen, setMisaPickerOpen] = useState(false);
   // "Tạo trên MISA sau khi lưu" (GĐ4): các kết nối người dùng đã tích.
   const [misaPushTargets, setMisaPushTargets] = useState<string[]>([]);
+  // Nút "Mở rộng" ở mép trái drawer (mockup phương án C).
+  const [formExpanded, setFormExpanded] = useState(false);
   // GĐ5: tab "Danh sách SKU" | "Có trên MISA, chưa có SKU".
   const [skuTab, setSkuTab] = useState<"skus" | "misa">("skus");
   const refreshSkuMisa = useRefreshSkuMisa();
@@ -661,6 +706,30 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     misaPushOptions.some(
       (connection) => connection.key === key && connection.can_push !== false,
     );
+  const misaPushAllowedKeys = misaPushOptions
+    .filter((connection) => connection.can_push !== false)
+    .map((connection) => connection.key);
+  const misaPushAllChecked =
+    misaPushAllowedKeys.length > 0 &&
+    misaPushAllowedKeys.every((key) => misaPushTargets.includes(key));
+  const misaLinkedCodes = [
+    ...new Set(
+      editingMisaLinks
+        .filter((link) => link.state === "LINKED")
+        .map((link) => link.amis_code || form.code),
+    ),
+  ];
+  // Chỉ hiện nhãn từng kết nối khi có điều cần xem (lệch, chờ, lỗi, đã xoá).
+  const misaLinksNeedAttention = editingMisaLinks.some(
+    (link) => skuMisaDisplayState(link) !== "LINKED",
+  );
+  const misaHeadChip = skuMisaHeadChip(
+    copy,
+    Boolean(editing),
+    Boolean(misaSource),
+    misaLinksQuery.isLoading,
+    editingMisaLinks.map(skuMisaDisplayState),
+  );
   /** Gửi sang MISA sau khi SKU đã lưu: lỗi chỉ báo, không ảnh hưởng SKU. */
   const pushToMisa = async (skuId: string, connections: string[]) => {
     if (!skuId || !connections.length) return;
@@ -703,6 +772,21 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     }
   };
   const catalogs = catalogsQuery.data ?? EMPTY_CATALOGS;
+  const extraInfoSummary = [
+    catalogs.packageVariants.find((row) => row.id === form.packageVariantId)
+      ?.name ?? copy("Chưa chọn quy cách", "No packaging"),
+    copy(
+      `Phiên bản ${form.versionCode.trim() || "V1"}`,
+      `Version ${form.versionCode.trim() || "V1"}`,
+    ),
+    form.minStock.trim()
+      ? copy(
+          `Tồn tối thiểu ${form.minStock.trim()}`,
+          `Min stock ${form.minStock.trim()}`,
+        )
+      : copy("Chưa đặt tồn tối thiểu", "No min stock"),
+    masterStatusLabel(form.status, t),
+  ].join(" · ");
   const brands = catalogs.brands;
   const brandIndex = useMemo(
     () => toRefIndex(catalogs.brands),
@@ -855,6 +939,22 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canManage, openCreateRequested]);
 
+  // Theo mockup phương án C: bấm dòng SKU mở thẳng "Sửa SKU". Drawer
+  // "Chi tiết SKU" chỉ còn cho người không có quyền sửa (xem, không sửa).
+  const openSku = (record: SkuRecord) => {
+    if (canManage) openEdit(record);
+    else setViewing(record);
+  };
+  // Link ?sku_id= (Dashboard, kết quả nhập Excel): cũng mở thẳng "Sửa SKU",
+  // rồi bỏ tham số để lưu xong không mở lại.
+  const resolveLinkedSku = (record: SkuRecord | null) => {
+    if (record && canManage) {
+      openEdit(record);
+      closeSkuDetail();
+      return;
+    }
+    setViewing(record);
+  };
   const openEdit = (record: SkuRecord) => {
     if (!canManage) return;
     setEditing(record);
@@ -862,7 +962,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     setMisaPushTargets([]);
     setAccounting(emptyAccountingForm());
     setAccountingLoadedFor("");
-    setAccountingOpenedAt(Date.now());
+    setAccountingOpenedAt(formOpenedAt());
     setForm({
       code: record.sku_code ?? record.code ?? "",
       name: record.sku_name ?? record.name ?? "",
@@ -1016,7 +1116,12 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError("");
-    const accountingCheck = accountingInput(accounting);
+    const baseUnitId = catalogs.unitRefs?.find(
+      (unit) =>
+        unit.name.trim().toLowerCase() ===
+        catalogUnitName(form.unit, catalogs.units).trim().toLowerCase(),
+    )?.id;
+    const accountingCheck = accountingInput(accounting, { baseUnitId });
     const accountingErrorCount = Object.keys(accountingCheck.errors).length;
     const skuValid = validateSkuForm();
     if (accountingErrorCount) {
@@ -1037,6 +1142,41 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
         confirmText: t("masterData.sku.deactivateConfirm"),
       });
       if (!confirmed) return;
+    }
+    // Đã chốt (kế hoạch MISA §7 #3, #5): đổi tên/ĐVT hoặc giá/thuế của SKU đã
+    // liên kết thì cảnh báo, vì API MISA không sửa được VTHH — kế toán phải sửa
+    // tay trên AMIS.
+    if (editing && misaLinkedCodes.length) {
+      const changed = [
+        name !== (editing.sku_name ?? editing.name ?? "").trim()
+          ? copy("tên", "name")
+          : "",
+        (catalogUnitName(form.unit, catalogs.units) || "")
+          .trim()
+          .toLowerCase() !== (editing.unit ?? "").trim().toLowerCase()
+          ? copy("đơn vị tính", "unit")
+          : "",
+        ...(accountingReady && accountingProfile
+          ? pricingChanges(
+              accountingFormFromProfile(accountingProfile),
+              accounting,
+            ).map((field) => copy(field.vi, field.en))
+          : []),
+      ].filter(Boolean);
+      if (changed.length) {
+        const confirmed = await confirmAction({
+          title: copy(
+            "Đổi thông tin SKU đã liên kết MISA?",
+            "Change a SKU linked to MISA?",
+          ),
+          content: copy(
+            `Bạn đổi ${changed.join(", ")} của SKU đã liên kết VTHH ${misaLinkedCodes.join(", ")}. MISA không đổi theo (API MISA không sửa được VTHH): kế toán cần sửa tay trên AMIS, nếu không SKU sẽ hiện "Lệch với MISA".`,
+            `You are changing the ${changed.join(", ")} of a SKU linked to item ${misaLinkedCodes.join(", ")}. MISA will not follow (its API cannot edit items): accounting must edit it on AMIS, otherwise the SKU shows "Differs from MISA".`,
+          ),
+          confirmText: copy("Vẫn lưu", "Save anyway"),
+        });
+        if (!confirmed) return;
+      }
     }
 
     const payload: SkuPayload = {
@@ -1287,7 +1427,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
           key={linkedSkuId}
           skuId={linkedSkuId}
           refreshKey={linkedSkuRefreshKey}
-          onResolved={setViewing}
+          onResolved={resolveLinkedSku}
           onDismiss={closeSkuDetail}
         />
       ) : null}
@@ -1597,7 +1737,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
               <tbody>
                 {query.isLoading ? (
                   <tr>
-                    <td colSpan={8} className="muted">
+                    <td colSpan={9} className="muted">
                       <SkuListEmptyState
                         loading
                         hasRows={false}
@@ -1633,13 +1773,13 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                           ) {
                             return;
                           }
-                          setViewing(record);
+                          openSku(record);
                         }}
                         onKeyDown={(event) => {
                           if (event.target !== event.currentTarget) return;
                           if (event.key === "Enter" || event.key === " ") {
                             event.preventDefault();
-                            setViewing(record);
+                            openSku(record);
                           }
                         }}
                         data-created={
@@ -1715,8 +1855,12 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                           <button
                             type="button"
                             className="hn-sku-detail-link"
-                            aria-label={copy("Xem chi tiết", "View details")}
-                            onClick={() => setViewing(record)}
+                            aria-label={
+                              canManage
+                                ? copy("Sửa SKU", "Edit SKU")
+                                : copy("Xem chi tiết", "View details")
+                            }
+                            onClick={() => openSku(record)}
                           >
                             <svg
                               aria-hidden="true"
@@ -1738,7 +1882,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={8} className="muted">
+                    <td colSpan={9} className="muted">
                       <SkuListEmptyState
                         error={query.error}
                         loading={false}
@@ -1990,18 +2134,46 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
           onPick={applyMisaPrefill}
         />
         <Drawer
-          className="hn-sku-form-drawer"
+          className={
+            formExpanded
+              ? "hn-sku-form-drawer hn-sku-form-drawer--expanded"
+              : "hn-sku-form-drawer"
+          }
           anchor="right"
           open={modalOpen}
           onClose={guardBackdropClose(close)}
           slotProps={{
             paper: {
+              // Mở rộng: chừa đúng phần thanh bên (300px khi ghim, 76px khi thu).
+              style: {
+                "--hn-sku-form-expanded-width": `calc(100vw - ${sidebarPinned ? 300 : 76}px)`,
+              } as CSSProperties,
               "aria-label": editing
                 ? t("masterData.sku.dialogEdit")
                 : t("masterData.sku.dialogCreate"),
             },
           }}
         >
+          <button
+            type="button"
+            className="hn-sku-form-expand"
+            aria-pressed={formExpanded}
+            title={
+              formExpanded
+                ? copy("Thu nhỏ form", "Shrink form")
+                : copy("Mở rộng form", "Expand form")
+            }
+            onClick={() => setFormExpanded((current) => !current)}
+          >
+            <span className="hn-sku-form-expand-chevron" aria-hidden="true">
+              ❮
+            </span>
+            <span className="hn-sku-form-expand-text">
+              {formExpanded
+                ? copy("Thu nhỏ", "Shrink")
+                : copy("Mở rộng", "Expand")}
+            </span>
+          </button>
           <div className="hn-sku-form-shell">
             <header className="hn-sku-form-header">
               <strong>
@@ -2009,6 +2181,13 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                   ? t("masterData.sku.dialogEdit")
                   : t("masterData.sku.dialogCreate")}
               </strong>
+              {misaHeadChip ? (
+                <span
+                  className={`hn-sku-form-chip hn-sku-form-chip--${misaHeadChip.tone}`}
+                >
+                  {misaHeadChip.label}
+                </span>
+              ) : null}
               <ActionIconButton
                 kind="close"
                 label={t("common.close")}
@@ -2016,534 +2195,527 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                 disabled={isSaving}
               />
             </header>
-            <div className="hn-sku-form-body">
-              <div className="hn-sku-misa-strip">
-                <span className="hn-sku-misa-strip-title">MISA AMIS</span>
-                {misaSource ? (
+            <div className="hn-sku-misa-strip">
+              <span className="hn-sku-misa-strip-title">MISA AMIS</span>
+              {misaSource ? (
+                <span className="hn-sku-misa-strip-text">
+                  {copy("Lấy từ VTHH", "From item")}{" "}
+                  <b>{misaSource.amis_code}</b> ({misaSource.connection}) ·{" "}
+                  {copy("lưu xong sẽ liên kết luôn", "will be linked on save")}
+                </span>
+              ) : editing ? (
+                misaLinksQuery.isLoading ? (
+                  <span className="hn-sku-misa-strip-text">…</span>
+                ) : misaLinkedCodes.length ? (
                   <span className="hn-sku-misa-strip-text">
-                    {copy("Lấy từ VTHH", "From item")}{" "}
-                    <b>{misaSource.amis_code}</b> ({misaSource.connection}) ·{" "}
+                    {copy("Đã liên kết VTHH", "Linked to item")}{" "}
+                    <b>{misaLinkedCodes.join(", ")}</b>.{" "}
                     {copy(
-                      "lưu xong sẽ liên kết luôn",
-                      "will be linked on save",
+                      "Mã SKU bị khóa; đổi tên sẽ cảnh báo trước khi lưu.",
+                      "The SKU code is locked; renaming asks for confirmation before saving.",
                     )}
                   </span>
-                ) : editing ? (
-                  <>
-                    <SkuMisaBadges
-                      links={editingMisaLinks}
-                      loading={misaLinksQuery.isLoading}
-                    />
-                    {editingMisaLinks
-                      .filter((link) => link.state === "FAILED")
-                      .map((link) => (
-                        <span
-                          key={link.connection}
-                          className="hn-sku-misa-strip-failed"
-                        >
-                          <span className="hn-sku-misa-strip-error">
-                            {link.last_error}
-                          </span>
-                          {canPushTo(link.connection) ? (
-                            <button
-                              type="button"
-                              className="hn-sku-misa-strip-action"
-                              disabled={
-                                isSaving || pushMutation.isPending || offline
-                              }
-                              onClick={() =>
-                                void pushToMisa(editingId, [link.connection])
-                              }
-                            >
-                              {copy(
-                                `Gửi lại ${link.connection}`,
-                                `Resend ${link.connection}`,
-                              )}
-                            </button>
-                          ) : null}
+                ) : editingMisaLinks.length ? null : (
+                  <span className="hn-sku-misa-strip-text">
+                    {copy(
+                      "Chưa liên kết VTHH trên MISA.",
+                      "Not linked to a MISA item.",
+                    )}
+                  </span>
+                )
+              ) : (
+                <span className="hn-sku-misa-strip-text">
+                  {copy(
+                    "Có sẵn trên MISA? Lấy về để tự điền và liên kết, tránh tạo trùng mã.",
+                    "Already on MISA? Pick it to fill the form and link it, avoiding a duplicate code.",
+                  )}
+                </span>
+              )}
+              {editing && misaLinksNeedAttention ? (
+                <SkuMisaBadges links={editingMisaLinks} />
+              ) : null}
+              {editing ? (
+                <>
+                  {editingMisaLinks
+                    .filter((link) => link.state === "FAILED")
+                    .map((link) => (
+                      <span
+                        key={link.connection}
+                        className="hn-sku-misa-strip-failed"
+                      >
+                        <span className="hn-sku-misa-strip-error">
+                          {link.last_error}
                         </span>
-                      ))}
-                  </>
-                ) : (
-                  <span className="hn-sku-misa-strip-text">
-                    {copy(
-                      "Chưa liên kết MISA. Chọn VTHH có sẵn để điền form.",
-                      "Not linked to MISA. Pick an existing item to fill the form.",
-                    )}
-                  </span>
-                )}
-                {!editing ? (
-                  misaSource ? (
-                    <button
-                      type="button"
-                      className="hn-sku-misa-strip-action"
-                      disabled={isSaving}
-                      onClick={() => setMisaSource(null)}
-                    >
-                      {copy("Bỏ liên kết", "Unlink")}
-                    </button>
-                  ) : (
-                    <ActionButton
-                      kind="download"
-                      className="hn-sku-misa-strip-pick"
-                      disabled={isSaving || offline}
-                      onClick={() => setMisaPickerOpen(true)}
-                    >
-                      {copy("Lấy từ MISA", "Pick from MISA")}
-                    </ActionButton>
-                  )
-                ) : null}
-              </div>
-              <form id="sku-master-form" onSubmit={submit} noValidate>
-                {formError ? (
-                  <Box sx={{ mb: "14px" }}>
-                    <UiAlert tone="error">{formError}</UiAlert>
-                  </Box>
-                ) : null}
-                <Grid container spacing={2}>
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <Box
-                      sx={{
-                        border: 1,
-                        borderColor: "divider",
-                        borderRadius: "var(--ops-radius-card)",
-                        p: 2,
-                        height: "100%",
-                      }}
-                    >
-                      <Box sx={{ fontWeight: 700, fontSize: 14, mb: 2 }}>
-                        {t("masterData.sku.sectionInfo")}
-                      </Box>
-                      <Stack spacing={2}>
-                        <UiTextField
-                          id="sku-code"
-                          slotProps={{
-                            htmlInput: { maxLength: SKU_TEXT_MAX.code },
-                          }}
-                          label={t("masterData.sku.fieldCode")}
-                          required
-                          fullWidth
-                          value={form.code}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            setForm((current) => ({ ...current, code: value }));
-                            setFieldErrors((current) =>
-                              current.code ? { ...current, code: "" } : current,
-                            );
-                          }}
-                          disabled={
-                            isSaving || identityLocked || codeManagedByMisa
-                          }
-                          error={Boolean(fieldErrors.code)}
-                          helperText={
-                            fieldErrors.code ||
-                            (identityLocked
-                              ? t("masterData.sku.codeLockedHint")
-                              : codeManagedByMisa
-                                ? copy(
-                                    "Mã theo VTHH trên MISA, không sửa được.",
-                                    "Code follows the MISA item and cannot be changed.",
-                                  )
-                                : undefined)
-                          }
-                        />
-                        {!editing && !misaSource && canManage ? (
-                          <MisaCodeSuggestion
-                            code={form.code}
-                            onPick={applyMisaPrefill}
-                          />
+                        {canPushTo(link.connection) ? (
+                          <button
+                            type="button"
+                            className="hn-sku-misa-strip-action"
+                            disabled={
+                              isSaving || pushMutation.isPending || offline
+                            }
+                            onClick={() =>
+                              void pushToMisa(editingId, [link.connection])
+                            }
+                          >
+                            {copy(
+                              `Gửi lại ${link.connection}`,
+                              `Resend ${link.connection}`,
+                            )}
+                          </button>
                         ) : null}
-                        <UiTextField
-                          id="sku-name"
-                          slotProps={{
-                            htmlInput: { maxLength: SKU_TEXT_MAX.name },
-                          }}
-                          label={t("masterData.sku.fieldName")}
-                          required
-                          fullWidth
-                          value={form.name}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            setForm((current) => ({ ...current, name: value }));
-                            setFieldErrors((current) =>
-                              current.name ? { ...current, name: "" } : current,
-                            );
-                          }}
-                          disabled={isSaving}
-                          error={Boolean(fieldErrors.name)}
-                          helperText={fieldErrors.name}
-                        />
-                        <UiTextField
-                          id="sku-type"
-                          select
-                          label={t("masterData.sku.fieldSkuType")}
-                          fullWidth
-                          disabled={isSaving}
-                          value={form.type}
-                          onChange={(event) =>
-                            setForm((current) => ({
-                              ...current,
-                              type: event.target.value as SkuType,
-                            }))
-                          }
-                        >
-                          <MenuItem value="PRODUCT">
-                            {t("masterData.sku.typeProduct")}
-                          </MenuItem>
-                          <MenuItem value="COMPONENT">
-                            {t("masterData.sku.typeComponent")}
-                          </MenuItem>
-                        </UiTextField>
-                        {catalogs.units ? (
-                          <SkuUnitSelect
-                            value={form.unit}
-                            units={catalogs.units}
-                            disabled={isSaving}
-                            error={fieldErrors.unit}
-                            onChange={(value) => {
-                              setForm((current) => ({
-                                ...current,
-                                unit: value,
-                              }));
-                              setFieldErrors((current) =>
-                                current.unit
-                                  ? { ...current, unit: "" }
-                                  : current,
-                              );
-                            }}
-                          />
-                        ) : (
-                          <UiTextField
-                            id="sku-unit"
-                            slotProps={{
-                              htmlInput: { maxLength: SKU_TEXT_MAX.unit },
-                            }}
-                            label={t("masterData.sku.fieldUnit")}
-                            fullWidth
-                            value={form.unit}
-                            onChange={(event) => {
-                              const value = event.target.value;
-                              setForm((current) => ({
-                                ...current,
-                                unit: value,
-                              }));
-                              setFieldErrors((current) =>
-                                current.unit
-                                  ? { ...current, unit: "" }
-                                  : current,
-                              );
-                            }}
-                            disabled={isSaving}
-                            error={Boolean(fieldErrors.unit)}
-                            helperText={fieldErrors.unit}
-                          />
-                        )}
-                        <UiTextField
-                          id="sku-status"
-                          select
-                          label={t("masterData.status.label")}
-                          fullWidth
-                          disabled={isSaving}
-                          value={form.status}
-                          onChange={(event) => {
-                            const nextStatus = event.target
-                              .value as MasterStatus;
-                            setForm((current) => ({
-                              ...current,
-                              status: nextStatus,
-                              publishedToApp:
-                                nextStatus === "ACTIVE"
-                                  ? current.publishedToApp
-                                  : false,
-                            }));
-                          }}
-                        >
-                          {statusOptions(t).map((option) => (
-                            <MenuItem key={option.value} value={option.value}>
-                              {option.label}
-                            </MenuItem>
-                          ))}
-                        </UiTextField>
-                        <Box>
-                          <FormControlLabel
-                            control={
-                              <Checkbox
-                                checked={form.publishedToApp}
-                                onChange={(event) =>
-                                  setForm((current) => ({
-                                    ...current,
-                                    publishedToApp: event.target.checked,
-                                  }))
-                                }
-                                disabled={isSaving || form.status !== "ACTIVE"}
-                              />
-                            }
-                            label={t("masterData.sku.publishSwitchLabel")}
-                          />
-                          {form.status !== "ACTIVE" ? (
-                            <Box sx={FIELD_CAPTION_SX}>
-                              {t("masterData.sku.publishSwitchHint")}
-                            </Box>
-                          ) : null}
-                          {fieldErrors.publishedToApp ? (
-                            <Box
-                              sx={{ ...FIELD_CAPTION_SX, color: "error.main" }}
-                            >
-                              {fieldErrors.publishedToApp}
-                            </Box>
-                          ) : null}
-                        </Box>
-                      </Stack>
+                      </span>
+                    ))}
+                </>
+              ) : null}
+              {!editing ? (
+                misaSource ? (
+                  <button
+                    type="button"
+                    className="hn-sku-misa-strip-action"
+                    disabled={isSaving}
+                    onClick={() => setMisaSource(null)}
+                  >
+                    {copy("Bỏ liên kết", "Unlink")}
+                  </button>
+                ) : (
+                  <ActionButton
+                    kind="download"
+                    className="hn-sku-misa-strip-pick"
+                    disabled={isSaving || offline}
+                    onClick={() => setMisaPickerOpen(true)}
+                  >
+                    {copy("Lấy từ MISA", "Pick from MISA")}
+                  </ActionButton>
+                )
+              ) : null}
+            </div>
+            <div className="hn-sku-form-body">
+              <form id="sku-master-form" onSubmit={submit} noValidate>
+                <div className="hn-sku-form-main">
+                  {formError ? (
+                    <Box sx={{ mb: "14px" }}>
+                      <UiAlert tone="error">{formError}</UiAlert>
                     </Box>
-                  </Grid>
-
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <Box
-                      sx={{
-                        border: 1,
-                        borderColor: "divider",
-                        borderRadius: "var(--ops-radius-card)",
-                        p: 2,
-                        height: "100%",
+                  ) : null}
+                  <div className="hn-sku-form-grid">
+                    <div>
+                      <UiTextField
+                        id="sku-code"
+                        slotProps={{
+                          htmlInput: { maxLength: SKU_TEXT_MAX.code },
+                        }}
+                        label={t("masterData.sku.fieldCode")}
+                        required
+                        fullWidth
+                        value={form.code}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setForm((current) => ({ ...current, code: value }));
+                          setFieldErrors((current) =>
+                            current.code ? { ...current, code: "" } : current,
+                          );
+                        }}
+                        disabled={
+                          isSaving || identityLocked || codeManagedByMisa
+                        }
+                        error={Boolean(fieldErrors.code)}
+                        helperText={
+                          fieldErrors.code ||
+                          (identityLocked
+                            ? t("masterData.sku.codeLockedHint")
+                            : codeManagedByMisa
+                              ? copy(
+                                  "Mã theo VTHH trên MISA, không sửa được.",
+                                  "Code follows the MISA item and cannot be changed.",
+                                )
+                              : undefined)
+                        }
+                      />
+                      {!editing && !misaSource && canManage ? (
+                        <MisaCodeSuggestion
+                          code={form.code}
+                          onPick={applyMisaPrefill}
+                        />
+                      ) : null}
+                    </div>
+                    <UiTextField
+                      id="sku-name"
+                      slotProps={{
+                        htmlInput: { maxLength: SKU_TEXT_MAX.name },
+                      }}
+                      label={t("masterData.sku.fieldName")}
+                      required
+                      fullWidth
+                      value={form.name}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setForm((current) => ({ ...current, name: value }));
+                        setFieldErrors((current) =>
+                          current.name ? { ...current, name: "" } : current,
+                        );
+                      }}
+                      disabled={isSaving}
+                      error={Boolean(fieldErrors.name)}
+                      helperText={fieldErrors.name}
+                    />
+                    <UiTextField
+                      id="sku-type"
+                      select
+                      label={t("masterData.sku.fieldSkuType")}
+                      fullWidth
+                      disabled={isSaving}
+                      value={form.type}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          type: event.target.value as SkuType,
+                        }))
+                      }
+                    >
+                      <MenuItem value="PRODUCT">
+                        {t("masterData.sku.typeProduct")}
+                      </MenuItem>
+                      <MenuItem value="COMPONENT">
+                        {t("masterData.sku.typeComponent")}
+                      </MenuItem>
+                    </UiTextField>
+                    {catalogs.units ? (
+                      <SkuUnitSelect
+                        value={form.unit}
+                        units={catalogs.units}
+                        disabled={isSaving}
+                        error={fieldErrors.unit}
+                        onChange={(value) => {
+                          setForm((current) => ({
+                            ...current,
+                            unit: value,
+                          }));
+                          setFieldErrors((current) =>
+                            current.unit ? { ...current, unit: "" } : current,
+                          );
+                        }}
+                      />
+                    ) : (
+                      <UiTextField
+                        id="sku-unit"
+                        slotProps={{
+                          htmlInput: { maxLength: SKU_TEXT_MAX.unit },
+                        }}
+                        label={t("masterData.sku.fieldUnit")}
+                        fullWidth
+                        value={form.unit}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setForm((current) => ({
+                            ...current,
+                            unit: value,
+                          }));
+                          setFieldErrors((current) =>
+                            current.unit ? { ...current, unit: "" } : current,
+                          );
+                        }}
+                        disabled={isSaving}
+                        error={Boolean(fieldErrors.unit)}
+                        helperText={fieldErrors.unit}
+                      />
+                    )}
+                    <SkuCatalogSelect
+                      id="sku-brand"
+                      label={t("masterData.sku.colBrand")}
+                      required
+                      value={form.brandId}
+                      options={catalogs.brands}
+                      disabled={isSaving}
+                      error={fieldErrors.brandId}
+                      onChange={(value) => {
+                        setForm((current) => {
+                          const model = catalogs.models.find(
+                            (row) => row.id === current.modelId,
+                          );
+                          return {
+                            ...current,
+                            brandId: value,
+                            // Đổi hãng thì bỏ dòng sản phẩm của hãng cũ.
+                            modelId:
+                              model && !modelFitsBrand(model, value)
+                                ? ""
+                                : current.modelId,
+                          };
+                        });
+                        setFieldErrors((current) =>
+                          current.brandId || current.modelId
+                            ? { ...current, brandId: "", modelId: "" }
+                            : current,
+                        );
+                      }}
+                    />
+                    <SkuCatalogSelect
+                      id="sku-category"
+                      label={t("masterData.sku.colCategory")}
+                      required
+                      value={form.categoryId}
+                      options={catalogs.categories}
+                      disabled={isSaving}
+                      error={fieldErrors.categoryId}
+                      onChange={(value) => {
+                        setForm((current) => ({
+                          ...current,
+                          categoryId: value,
+                        }));
+                        setFieldErrors((current) =>
+                          current.categoryId
+                            ? { ...current, categoryId: "" }
+                            : current,
+                        );
+                      }}
+                    />
+                    <SkuCatalogSelect
+                      id="sku-model"
+                      label={t("masterData.catalog.model")}
+                      required
+                      value={form.modelId}
+                      options={modelOptions}
+                      disabled={isSaving}
+                      error={fieldErrors.modelId}
+                      onChange={(value) => {
+                        // Chọn dòng trước khi có hãng: điền hãng theo dòng.
+                        // Hãng đã ngừng sử dụng thì để người dùng tự chọn.
+                        const modelBrandId = catalogs.models.find(
+                          (row) => row.id === value,
+                        )?.brandId;
+                        const fillBrandId =
+                          !form.brandId &&
+                          catalogs.brands.some((row) => row.id === modelBrandId)
+                            ? (modelBrandId ?? "")
+                            : "";
+                        setForm((current) => ({
+                          ...current,
+                          modelId: value,
+                          brandId: current.brandId || fillBrandId,
+                        }));
+                        setFieldErrors((current) =>
+                          current.modelId || (fillBrandId && current.brandId)
+                            ? {
+                                ...current,
+                                modelId: "",
+                                brandId: fillBrandId ? "" : current.brandId,
+                              }
+                            : current,
+                        );
+                      }}
+                    />
+                    <SkuCatalogSelect
+                      id="sku-power-source"
+                      label={t("masterData.sku.fieldPowerSource")}
+                      required
+                      value={form.powerSourceId}
+                      options={catalogs.powerSources}
+                      disabled={isSaving}
+                      error={fieldErrors.powerSourceId}
+                      onChange={(value) => {
+                        setForm((current) => ({
+                          ...current,
+                          powerSourceId: value,
+                        }));
+                        setFieldErrors((current) =>
+                          current.powerSourceId
+                            ? { ...current, powerSourceId: "" }
+                            : current,
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+                <SkuFormSection
+                  title={copy("Thông tin bổ sung", "Additional information")}
+                  summary={extraInfoSummary}
+                  forceOpen={[
+                    "packageVariantId",
+                    "versionCode",
+                    "minStock",
+                    "maxStock",
+                    "publishedToApp",
+                  ].some((key) => Boolean(fieldErrors[key]))}
+                >
+                  <div className="hn-sku-form-grid">
+                    <SkuCatalogSelect
+                      id="sku-package-variant"
+                      label={t("masterData.sku.fieldPackaging")}
+                      value={form.packageVariantId}
+                      options={catalogs.packageVariants}
+                      disabled={isSaving}
+                      error={fieldErrors.packageVariantId}
+                      onChange={(value) => {
+                        setForm((current) => ({
+                          ...current,
+                          packageVariantId: value,
+                        }));
+                        setFieldErrors((current) =>
+                          current.packageVariantId
+                            ? { ...current, packageVariantId: "" }
+                            : current,
+                        );
+                      }}
+                    />
+                    <UiTextField
+                      id="sku-version-code"
+                      slotProps={{
+                        htmlInput: { maxLength: SKU_TEXT_MAX.versionCode },
+                      }}
+                      label={t("masterData.sku.fieldVersion")}
+                      fullWidth
+                      value={form.versionCode}
+                      placeholder="V1"
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setForm((current) => ({
+                          ...current,
+                          versionCode: value,
+                        }));
+                        setFieldErrors((current) =>
+                          current.versionCode
+                            ? { ...current, versionCode: "" }
+                            : current,
+                        );
+                      }}
+                      disabled={isSaving}
+                      error={Boolean(fieldErrors.versionCode)}
+                      helperText={fieldErrors.versionCode}
+                    />
+                    <UiNumberField
+                      id="sku-min-stock"
+                      label={t("masterData.sku.fieldMinStock")}
+                      fullWidth
+                      value={form.minStock}
+                      rule={NUMBER_RULES.stockMin}
+                      placeholder={t("masterData.sku.thresholdPlaceholder")}
+                      helperText={
+                        fieldErrors.minStock ||
+                        t("masterData.sku.minStockHelper")
+                      }
+                      error={Boolean(fieldErrors.minStock)}
+                      onChange={(next) => {
+                        setForm((current) => ({
+                          ...current,
+                          minStock: next,
+                        }));
+                        // Lỗi "max ≤ min" gắn ở ô max nhưng sửa min cũng làm
+                        // nó hết đúng → xoá cả hai.
+                        setFieldErrors((current) =>
+                          current.minStock || current.maxStock
+                            ? { ...current, minStock: "", maxStock: "" }
+                            : current,
+                        );
+                      }}
+                      disabled={isSaving}
+                    />
+                    <UiNumberField
+                      id="sku-max-stock"
+                      label={t("masterData.sku.fieldMaxStock")}
+                      fullWidth
+                      value={form.maxStock}
+                      rule={NUMBER_RULES.stockMax}
+                      placeholder={t("masterData.sku.thresholdPlaceholder")}
+                      helperText={
+                        fieldErrors.maxStock ||
+                        t("masterData.sku.maxStockHelper")
+                      }
+                      error={Boolean(fieldErrors.maxStock)}
+                      onChange={(next) => {
+                        setForm((current) => ({
+                          ...current,
+                          maxStock: next,
+                        }));
+                        setFieldErrors((current) =>
+                          current.maxStock
+                            ? { ...current, maxStock: "" }
+                            : current,
+                        );
+                      }}
+                      disabled={isSaving}
+                    />
+                    <UiTextField
+                      id="sku-status"
+                      select
+                      label={t("masterData.status.label")}
+                      fullWidth
+                      disabled={isSaving}
+                      value={form.status}
+                      onChange={(event) => {
+                        const nextStatus = event.target.value as MasterStatus;
+                        setForm((current) => ({
+                          ...current,
+                          status: nextStatus,
+                          publishedToApp:
+                            nextStatus === "ACTIVE"
+                              ? current.publishedToApp
+                              : false,
+                        }));
                       }}
                     >
-                      <Box sx={{ fontWeight: 700, fontSize: 14, mb: 1 }}>
-                        {t("masterData.sku.sectionCatalog")}
-                      </Box>
-                      <Box sx={{ ...FIELD_CAPTION_SX, mt: 0, mb: 2 }}>
-                        {t("masterData.sku.sectionCatalogHint")}
-                      </Box>
-                      <Stack spacing={2}>
-                        <SkuCatalogSelect
-                          id="sku-brand"
-                          label={t("masterData.sku.colBrand")}
-                          required
-                          value={form.brandId}
-                          options={catalogs.brands}
-                          disabled={isSaving}
-                          error={fieldErrors.brandId}
-                          onChange={(value) => {
-                            setForm((current) => {
-                              const model = catalogs.models.find(
-                                (row) => row.id === current.modelId,
-                              );
-                              return {
-                                ...current,
-                                brandId: value,
-                                // Đổi hãng thì bỏ dòng sản phẩm của hãng cũ.
-                                modelId:
-                                  model && !modelFitsBrand(model, value)
-                                    ? ""
-                                    : current.modelId,
-                              };
-                            });
-                            setFieldErrors((current) =>
-                              current.brandId || current.modelId
-                                ? { ...current, brandId: "", modelId: "" }
-                                : current,
-                            );
-                          }}
-                        />
-                        <SkuCatalogSelect
-                          id="sku-category"
-                          label={t("masterData.sku.colCategory")}
-                          required
-                          value={form.categoryId}
-                          options={catalogs.categories}
-                          disabled={isSaving}
-                          error={fieldErrors.categoryId}
-                          onChange={(value) => {
-                            setForm((current) => ({
-                              ...current,
-                              categoryId: value,
-                            }));
-                            setFieldErrors((current) =>
-                              current.categoryId
-                                ? { ...current, categoryId: "" }
-                                : current,
-                            );
-                          }}
-                        />
-                        <SkuCatalogSelect
-                          id="sku-model"
-                          label={t("masterData.catalog.model")}
-                          required
-                          value={form.modelId}
-                          options={modelOptions}
-                          disabled={isSaving}
-                          error={fieldErrors.modelId}
-                          onChange={(value) => {
-                            // Chọn dòng trước khi có hãng: điền hãng theo dòng.
-                            // Hãng đã ngừng sử dụng thì để người dùng tự chọn.
-                            const modelBrandId = catalogs.models.find(
-                              (row) => row.id === value,
-                            )?.brandId;
-                            const fillBrandId =
-                              !form.brandId &&
-                              catalogs.brands.some(
-                                (row) => row.id === modelBrandId,
-                              )
-                                ? (modelBrandId ?? "")
-                                : "";
-                            setForm((current) => ({
-                              ...current,
-                              modelId: value,
-                              brandId: current.brandId || fillBrandId,
-                            }));
-                            setFieldErrors((current) =>
-                              current.modelId ||
-                              (fillBrandId && current.brandId)
-                                ? {
-                                    ...current,
-                                    modelId: "",
-                                    brandId: fillBrandId ? "" : current.brandId,
-                                  }
-                                : current,
-                            );
-                          }}
-                        />
-                        <SkuCatalogSelect
-                          id="sku-power-source"
-                          label={t("masterData.sku.fieldPowerSource")}
-                          required
-                          value={form.powerSourceId}
-                          options={catalogs.powerSources}
-                          disabled={isSaving}
-                          error={fieldErrors.powerSourceId}
-                          onChange={(value) => {
-                            setForm((current) => ({
-                              ...current,
-                              powerSourceId: value,
-                            }));
-                            setFieldErrors((current) =>
-                              current.powerSourceId
-                                ? { ...current, powerSourceId: "" }
-                                : current,
-                            );
-                          }}
-                        />
-                        <SkuCatalogSelect
-                          id="sku-package-variant"
-                          label={t("masterData.sku.fieldPackaging")}
-                          value={form.packageVariantId}
-                          options={catalogs.packageVariants}
-                          disabled={isSaving}
-                          error={fieldErrors.packageVariantId}
-                          onChange={(value) => {
-                            setForm((current) => ({
-                              ...current,
-                              packageVariantId: value,
-                            }));
-                            setFieldErrors((current) =>
-                              current.packageVariantId
-                                ? { ...current, packageVariantId: "" }
-                                : current,
-                            );
-                          }}
-                        />
-                        <UiTextField
-                          id="sku-version-code"
-                          slotProps={{
-                            htmlInput: { maxLength: SKU_TEXT_MAX.versionCode },
-                          }}
-                          label={t("masterData.sku.fieldVersion")}
-                          fullWidth
-                          value={form.versionCode}
-                          placeholder="V1"
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            setForm((current) => ({
-                              ...current,
-                              versionCode: value,
-                            }));
-                            setFieldErrors((current) =>
-                              current.versionCode
-                                ? { ...current, versionCode: "" }
-                                : current,
-                            );
-                          }}
-                          disabled={isSaving}
-                          error={Boolean(fieldErrors.versionCode)}
-                          helperText={fieldErrors.versionCode}
-                        />
-                        <UiNumberField
-                          id="sku-min-stock"
-                          label={t("masterData.sku.fieldMinStock")}
-                          fullWidth
-                          value={form.minStock}
-                          rule={NUMBER_RULES.stockMin}
-                          placeholder={t("masterData.sku.thresholdPlaceholder")}
-                          helperText={
-                            fieldErrors.minStock ||
-                            t("masterData.sku.minStockHelper")
+                      {statusOptions(t).map((option) => (
+                        <MenuItem key={option.value} value={option.value}>
+                          {option.label}
+                        </MenuItem>
+                      ))}
+                    </UiTextField>
+                    <div>
+                      <Box>
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={form.serialTracked}
+                              onChange={(event) =>
+                                setForm((current) => ({
+                                  ...current,
+                                  serialTracked: event.target.checked,
+                                }))
+                              }
+                              disabled={isSaving || identityLocked}
+                            />
                           }
-                          error={Boolean(fieldErrors.minStock)}
-                          onChange={(next) => {
-                            setForm((current) => ({
-                              ...current,
-                              minStock: next,
-                            }));
-                            // Lỗi "max ≤ min" gắn ở ô max nhưng sửa min cũng làm
-                            // nó hết đúng → xoá cả hai.
-                            setFieldErrors((current) =>
-                              current.minStock || current.maxStock
-                                ? { ...current, minStock: "", maxStock: "" }
-                                : current,
-                            );
-                          }}
-                          disabled={isSaving}
+                          label={t("masterData.sku.serialSwitchLabel")}
                         />
-                        <UiNumberField
-                          id="sku-max-stock"
-                          label={t("masterData.sku.fieldMaxStock")}
-                          fullWidth
-                          value={form.maxStock}
-                          rule={NUMBER_RULES.stockMax}
-                          placeholder={t("masterData.sku.thresholdPlaceholder")}
-                          helperText={
-                            fieldErrors.maxStock ||
-                            t("masterData.sku.maxStockHelper")
+                        {identityLocked ? (
+                          <Box sx={FIELD_CAPTION_SX}>
+                            {t("masterData.sku.serialLockedHint")}
+                          </Box>
+                        ) : null}
+                      </Box>
+                    </div>
+                    <div className="hn-sku-form-span">
+                      <Box>
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={form.publishedToApp}
+                              onChange={(event) =>
+                                setForm((current) => ({
+                                  ...current,
+                                  publishedToApp: event.target.checked,
+                                }))
+                              }
+                              disabled={isSaving || form.status !== "ACTIVE"}
+                            />
                           }
-                          error={Boolean(fieldErrors.maxStock)}
-                          onChange={(next) => {
-                            setForm((current) => ({
-                              ...current,
-                              maxStock: next,
-                            }));
-                            setFieldErrors((current) =>
-                              current.maxStock
-                                ? { ...current, maxStock: "" }
-                                : current,
-                            );
-                          }}
-                          disabled={isSaving}
+                          label={t("masterData.sku.publishSwitchLabel")}
                         />
-                        <Box>
-                          <FormControlLabel
-                            control={
-                              <Checkbox
-                                checked={form.serialTracked}
-                                onChange={(event) =>
-                                  setForm((current) => ({
-                                    ...current,
-                                    serialTracked: event.target.checked,
-                                  }))
-                                }
-                                disabled={isSaving || identityLocked}
-                              />
-                            }
-                            label={t("masterData.sku.serialSwitchLabel")}
-                          />
-                          {identityLocked ? (
-                            <Box sx={FIELD_CAPTION_SX}>
-                              {t("masterData.sku.serialLockedHint")}
-                            </Box>
-                          ) : null}
-                        </Box>
-                      </Stack>
-                    </Box>
-                  </Grid>
-                </Grid>
+                        {form.status !== "ACTIVE" ? (
+                          <Box sx={FIELD_CAPTION_SX}>
+                            {t("masterData.sku.publishSwitchHint")}
+                          </Box>
+                        ) : null}
+                        {fieldErrors.publishedToApp ? (
+                          <Box
+                            sx={{ ...FIELD_CAPTION_SX, color: "error.main" }}
+                          >
+                            {fieldErrors.publishedToApp}
+                          </Box>
+                        ) : null}
+                      </Box>
+                    </div>
+                  </div>
+                </SkuFormSection>
                 {editing && accountingQuery.isError ? (
                   <Box sx={{ mt: 2 }}>
                     <UiAlert tone="warning">
@@ -2567,12 +2739,27 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                               itemCategoryIds: "item_category_ids",
                               defaultWarehouseId: "default_warehouse_id",
                               taxRate: "tax_rate",
+                              specificItemType: "specific_item_type",
+                              specialTaxGroup: "special_tax_group",
+                              discountType: "discount_type",
+                              discountTiers: "discount_tiers",
+                              unitConversions: "unit_conversions",
                             }[key] ?? key
                           }`,
                       );
-                      if (!keys.some((key) => current[key])) return current;
+                      // Bảng bậc CK / đơn vị chuyển đổi: lỗi theo dòng
+                      // (accounting.discount_tiers.0.qty_to) xóa cùng bảng.
+                      const stale = Object.keys(current).filter(
+                        (field) =>
+                          current[field] &&
+                          keys.some(
+                            (key) =>
+                              field === key || field.startsWith(`${key}.`),
+                          ),
+                      );
+                      if (!stale.length) return current;
                       const next = { ...current };
-                      for (const key of keys) delete next[key];
+                      for (const key of stale) delete next[key];
                       return next;
                     });
                   }}
@@ -2580,8 +2767,22 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                   disabled={isSaving || !accountingReady}
                   accountOptions={misaStatusQuery.data?.account_options ?? []}
                   knownCategories={accountingProfile?.item_categories}
+                  unitRefs={catalogs.unitRefs}
+                  baseUnit={catalogUnitName(form.unit, catalogs.units)}
+                  specialTaxGroups={misaStatusQuery.data?.special_tax_groups}
+                  knownUnits={accountingProfile?.unit_conversions}
                 />
               </form>
+              {editing && editingId ? (
+                // Ngoài <form>: khối này có nút lưu riêng, không gửi cùng SKU.
+                <div className="hn-sku-form-stock">
+                  <SkuWarehouseStockLevels
+                    skuId={editingId}
+                    canManage={canManage}
+                    copy={copy}
+                  />
+                </div>
+              ) : null}
             </div>
             <footer className="hn-sku-form-footer">
               {canManage && misaPushOptions.length ? (
@@ -2593,12 +2794,28 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     "Create on MISA after saving",
                   )}
                 >
-                  <span className="hn-sku-misa-push-title">
-                    {copy(
-                      "Tạo trên MISA sau khi lưu",
-                      "Create on MISA after saving",
+                  <FormControlLabel
+                    className="hn-sku-misa-push-option hn-sku-misa-push-master"
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={misaPushAllChecked}
+                        indeterminate={
+                          !misaPushAllChecked && misaPushTargets.some(canPushTo)
+                        }
+                        disabled={!misaPushAllowedKeys.length || isSaving}
+                        onChange={(event) =>
+                          setMisaPushTargets(
+                            event.target.checked ? misaPushAllowedKeys : [],
+                          )
+                        }
+                      />
+                    }
+                    label={copy(
+                      "Tạo trên MISA sau khi lưu:",
+                      "Create on MISA after saving:",
                     )}
-                  </span>
+                  />
                   {misaPushOptions.map((connection) => {
                     const allowed = connection.can_push !== false;
                     return (

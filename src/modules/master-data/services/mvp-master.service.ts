@@ -119,14 +119,9 @@ async function listCatalogRefs(
   }));
 }
 /** FE có thể lên trước BE: chưa có route `/units` thì form SKU vẫn cho gõ tay như cũ. */
-async function listUnitNames(): Promise<string[] | undefined> {
+async function listUnits(): Promise<CatalogRefRecord[] | undefined> {
   try {
-    const rows = await listCatalogRefs(
-      API_ENDPOINTS.UNITS,
-      "unit_name",
-      "unit_name",
-    );
-    return rows.map((row) => row.name);
+    return await listCatalogRefs(API_ENDPOINTS.UNITS, "unit_name", "unit_name");
   } catch (error) {
     if (normalizeError(error).status === 404) return undefined;
     throw error;
@@ -157,9 +152,16 @@ export async function getMvpProductCatalogs(): Promise<ProductCatalogRefs> {
         "package_code",
         "package_name",
       ),
-      listUnitNames(),
+      listUnits(),
     ]);
-  return { brands, categories, models, powerSources, packageVariants, units };
+  return {
+    brands,
+    categories,
+    models,
+    powerSources,
+    packageVariants,
+    ...(units ? { units: units.map((row) => row.name), unitRefs: units } : {}),
+  };
 }
 
 /** BR-SKU-10: an unknown read must not turn into confirmation that identity is editable. */

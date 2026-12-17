@@ -108,13 +108,7 @@ function openCreate() {
 function openEdit() {
   renderScreen();
   const row = screen.getByText("SKU-1").closest("tr") as HTMLElement;
-  fireEvent.click(within(row).getByRole("button", { name: "Xem chi tiết" }));
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "Chi tiết SKU" })).getByRole(
-      "button",
-      { name: "Chỉnh sửa" },
-    ),
-  );
+  fireEvent.click(within(row).getByRole("button", { name: "Sửa SKU" }));
   return screen.getByRole("dialog", { name: "Sửa SKU" });
 }
 

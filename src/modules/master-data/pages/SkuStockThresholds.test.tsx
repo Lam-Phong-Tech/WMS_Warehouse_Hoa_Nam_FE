@@ -115,11 +115,9 @@ function openEditDialog(skuCode: string) {
   expect(row).not.toBeNull();
   fireEvent.click(
     within(row as HTMLTableRowElement).getByRole("button", {
-      name: "Xem chi tiết",
+      name: "Sửa SKU",
     }),
   );
-  const detail = screen.getByRole("dialog", { name: "Chi tiết SKU" });
-  fireEvent.click(within(detail).getByRole("button", { name: "Chỉnh sửa" }));
   return screen.getByRole("dialog", { name: "Sửa SKU" });
 }
 

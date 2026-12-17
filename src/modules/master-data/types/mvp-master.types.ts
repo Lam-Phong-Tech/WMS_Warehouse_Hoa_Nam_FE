@@ -42,6 +42,8 @@ export interface ProductCatalogRefs {
   packageVariants: CatalogRefRecord[];
   /** Tên các đơn vị tính đang dùng; vắng khi BE chưa có danh mục `/units`. */
   units?: string[];
+  /** Cùng danh mục `/units` kèm id, cho mục "Đơn vị chuyển đổi". */
+  unitRefs?: CatalogRefRecord[];
 }
 
 export interface MasterPageResult<T> {
@@ -137,6 +139,30 @@ export interface SkuAccountingInput {
   tax_rate: number | null;
   import_tax_rate: number | null;
   export_tax_rate: number | null;
+  /** Loại hàng hóa đặc trưng: 1 số lô/hạn dùng, 2 mã quy cách (serial); null = Không có. */
+  specific_item_type?: number | null;
+  /** Mã nhóm HHDV chịu thuế TTĐB (config amis.special_tax_groups); null = Không chịu. */
+  special_tax_group?: string | null;
+  /** 0 Không CK, 1 % chiết khấu, 2 Số tiền, 3 Số tiền CK/1 đơn vị SL. */
+  discount_type?: number | null;
+  /** Mục "Chiết khấu bán hàng"; không gửi khóa thì BE giữ nguyên. */
+  discount_tiers?: SkuDiscountTier[];
+  /** Mục "Đơn vị chuyển đổi"; không gửi khóa thì BE giữ nguyên. */
+  unit_conversions?: SkuUnitConversionInput[];
+}
+
+export interface SkuDiscountTier {
+  qty_from: number;
+  /** null = "trở lên" (chỉ bậc cuối). */
+  qty_to: number | null;
+  value: number;
+}
+
+export interface SkuUnitConversionInput {
+  unit_id: string;
+  rate: number;
+  operator: "MUL" | "DIV";
+  sale_price1: number | null;
 }
 
 export interface AgencyRecord {

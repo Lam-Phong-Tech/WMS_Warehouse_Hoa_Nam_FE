@@ -160,13 +160,7 @@ describe("MST-01 · dòng sản phẩm theo hãng", () => {
 
   it("SKU cũ lệch hãng vẫn hiện đúng tên dòng, chặn lưu tới khi chọn lại", async () => {
     const row = screen.getByText("SKU-LECH-HANG").closest("tr") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Xem chi tiết" }));
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "Chi tiết SKU" })).getByRole(
-        "button",
-        { name: "Chỉnh sửa" },
-      ),
-    );
+    fireEvent.click(within(row).getByRole("button", { name: "Sửa SKU" }));
     const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
     const model = within(dialog).getByTestId("sku-model");
     const submit = () =>

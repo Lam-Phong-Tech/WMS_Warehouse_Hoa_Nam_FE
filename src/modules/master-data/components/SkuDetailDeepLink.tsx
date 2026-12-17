@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { UiAlert, UiButton } from "@/shared/ui";
 import { useT } from "@/shared/i18n/useT";
@@ -23,10 +23,12 @@ export function SkuDetailDeepLink({
     staleTime: 0,
     retry: false,
   });
+  // onResolved có thể đổi mỗi lần render (mở form Sửa SKU) mà không chạy lại effect.
+  const resolve = useEffectEvent(onResolved);
   useEffect(() => {
-    if (query.data) onResolved(query.data);
-    return () => onResolved(null);
-  }, [query.data, onResolved]);
+    if (query.data) resolve(query.data);
+    return () => resolve(null);
+  }, [query.data]);
 
   if (query.isLoading)
     return <p role="status">{t("importResult.skuDetailLoading")}</p>;

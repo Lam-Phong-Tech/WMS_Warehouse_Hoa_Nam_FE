@@ -148,7 +148,7 @@ const PREFILL = {
   },
 };
 
-describe("MST-01 · MISA AMIS", () => {
+describe("MST-01 · MISA AMIS", { timeout: 60_000 }, () => {
   beforeEach(() => {
     useLanguageStore.setState({ language: "vi" });
     useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
@@ -243,7 +243,13 @@ describe("MST-01 · MISA AMIS", () => {
     fireEvent.click(
       within(dialog).getByRole("button", { name: /Lấy từ MISA/ }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: /DCB184/ }));
+    fireEvent.click(
+      await screen.findByRole(
+        "button",
+        { name: /DCB184/ },
+        { timeout: 10_000 },
+      ),
+    );
     const code = codeInput(dialog);
     await waitFor(() => expect(code).toBeDisabled());
     fireEvent.click(
@@ -262,7 +268,8 @@ describe("MST-01 · MISA AMIS", () => {
     const use = await within(dialog).findByRole(
       "button",
       { name: "Dùng thông tin từ MISA" },
-      { timeout: 3000 },
+      // Gõ mã → debounce → tìm MISA: chạy chung nhiều file thì chậm hơn 3s.
+      { timeout: 10_000 },
     );
     expect(mocks.searchMisaItems).toHaveBeenCalledWith(
       expect.objectContaining({ q: "dcb184", without_sku: true }),

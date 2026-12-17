@@ -188,6 +188,15 @@ function defaultSkusResult() {
   };
 }
 
+// Người chỉ có quyền đưa SKU lên App PV, không sửa danh mục: vẫn dùng drawer
+// "Chi tiết SKU". Người sửa được thì bấm dòng mở thẳng "Sửa SKU" (mockup C).
+function asPublishOnlyViewer() {
+  useAuthStore.setState({
+    isSuperAdmin: false,
+    permissionCodes: ["pv.publish"],
+  });
+}
+
 describe("API-backed MVP master screens", () => {
   beforeEach(() => {
     vi.mocked(getMvpSku).mockReset();
@@ -214,6 +223,7 @@ describe("API-backed MVP master screens", () => {
       sku_code: "LINKED-001",
       sku_name: "SKU ngoài trang hiện tại",
     } as never);
+    asPublishOnlyViewer();
     renderWithProviders(
       <>
         <SkuMasterScreen />
@@ -232,6 +242,31 @@ describe("API-backed MVP master screens", () => {
       expect(screen.getByTestId("sku-location")).toHaveTextContent("?keep=1"),
     );
     expect(screen.getByTestId("sku-location")).not.toHaveTextContent("sku_id");
+  });
+
+  it("link ?sku_id= mở thẳng Sửa SKU cho người sửa được và bỏ tham số", async () => {
+    vi.mocked(getMvpSku).mockResolvedValue({
+      ...DEFAULT_SKU_ROW,
+      sku_id: "linked-sku",
+      sku_code: "LINKED-EDIT",
+    } as never);
+    renderWithProviders(
+      <>
+        <SkuMasterScreen />
+        <CurrentSkuLocation />
+      </>,
+      ["/master-data/skus?sku_id=linked-sku&keep=1"],
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Sửa SKU" });
+    expect(within(dialog).getByDisplayValue("LINKED-EDIT")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("sku-location")).not.toHaveTextContent(
+        "sku_id",
+      ),
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Chi tiết SKU" }),
+    ).not.toBeInTheDocument();
   });
 
   it("discloses a failed linked SKU without opening a different catalog record", async () => {
@@ -260,6 +295,7 @@ describe("API-backed MVP master screens", () => {
     vi.mocked(getMvpSku)
       .mockResolvedValueOnce(linked as never)
       .mockResolvedValueOnce({ ...linked, pv_profile_version: 3 } as never);
+    asPublishOnlyViewer();
     const refetch = vi.fn().mockResolvedValue({
       isError: false,
       data: { data: [DEFAULT_SKU_ROW], meta: {} },
@@ -572,11 +608,9 @@ describe("API-backed MVP master screens", () => {
     expect(row).not.toBeNull();
     fireEvent.click(
       within(row as HTMLTableRowElement).getByRole("button", {
-        name: /Xem chi tiết/,
+        name: "Sửa SKU",
       }),
     );
-    const drawer = screen.getByRole("dialog", { name: "Chi tiết SKU" });
-    fireEvent.click(within(drawer).getByRole("button", { name: "Chỉnh sửa" }));
     dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
     expect(dialog.closest(".MuiDrawer-root")).not.toBeNull();
     expect(within(dialog).getByText("Sửa SKU")).toBeInTheDocument();
@@ -590,7 +624,22 @@ describe("API-backed MVP master screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("người sửa được bấm dòng SKU mở thẳng Sửa SKU, không qua Chi tiết SKU", () => {
+    render(
+      <MemoryRouter>
+        <SkuMasterScreen />
+      </MemoryRouter>,
+    );
+    const row = screen.getByText("DCH-DRILL-DJZ10A-220V-V1").closest("tr");
+    fireEvent.click(row as HTMLTableRowElement);
+    expect(screen.getByRole("dialog", { name: "Sửa SKU" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Chi tiết SKU" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows a compact SKU table and opens operational fields in a side drawer", async () => {
+    asPublishOnlyViewer();
     render(
       <MemoryRouter>
         <SkuMasterScreen />
@@ -649,6 +698,7 @@ describe("API-backed MVP master screens", () => {
   });
 
   it("updates the publication state shown in an open SKU drawer", async () => {
+    asPublishOnlyViewer();
     render(
       <MemoryRouter>
         <SkuMasterScreen />
@@ -689,6 +739,7 @@ describe("API-backed MVP master screens", () => {
   it.each([false, true])(
     "uses the PV profile version for the detail visibility action (published=%s)",
     async (published) => {
+      asPublishOnlyViewer();
       const row = {
         ...DEFAULT_SKU_ROW,
         published_to_app: published,
@@ -742,6 +793,7 @@ describe("API-backed MVP master screens", () => {
   it.each([false, true])(
     "hiện toast và tải lại SKU khi đổi trạng thái ứng dụng gặp 412 (published=%s)",
     async (published) => {
+      asPublishOnlyViewer();
       const toastError = vi.spyOn(toast, "error");
       const row = { ...DEFAULT_SKU_ROW, published_to_app: published };
       const refetch = vi.fn().mockResolvedValue({

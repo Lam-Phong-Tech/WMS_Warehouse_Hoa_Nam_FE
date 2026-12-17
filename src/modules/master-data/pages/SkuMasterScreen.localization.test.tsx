@@ -140,7 +140,12 @@ describe.each([
 ])("SKU UI in $language", (labels) => {
   it("localizes filter choices, incomplete fields and detail sections", async () => {
     useLanguageStore.setState({ language: labels.language });
-    useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
+    // "Chi tiết SKU" chỉ còn cho người không sửa được SKU (người sửa mở thẳng
+    // "Sửa SKU"), nên kiểm bản dịch drawer chi tiết bằng quyền chỉ xem.
+    useAuthStore.setState({
+      isSuperAdmin: false,
+      permissionCodes: ["pv.publish"],
+    });
     render(
       <MemoryRouter>
         <SkuMasterScreen />

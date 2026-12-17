@@ -1,6 +1,9 @@
 import { http } from "@/shared/api/http";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
-import type { SkuAccountingInput } from "@/modules/master-data/types/mvp-master.types";
+import type {
+  SkuAccountingInput,
+  SkuUnitConversionInput,
+} from "@/modules/master-data/types/mvp-master.types";
 
 /**
  * Liên kết SKU ↔ Vật tư hàng hóa MISA AMIS (docs/MISA_AMIS_SKU_Link_Plan.md ở
@@ -32,6 +35,8 @@ export interface SkuMisaStatus {
   write_enabled: boolean;
   /** Tài khoản cho mục Thông tin ngầm định (config amis.account_options). */
   account_options?: string[];
+  /** Nhóm HHDV chịu thuế TTĐB (config amis.special_tax_groups). */
+  special_tax_groups?: Array<{ code: string; name: string }>;
   connections: Array<{
     key: string;
     name: string;
@@ -242,6 +247,9 @@ export interface SkuAccountingProfile extends SkuAccountingInput {
     status: string;
   }>;
   default_warehouse: { id: string; code: string; name: string } | null;
+  unit_conversions?: Array<
+    SkuUnitConversionInput & { unit_name?: string | null; description?: string }
+  >;
 }
 
 export function getSkuAccountingProfile(

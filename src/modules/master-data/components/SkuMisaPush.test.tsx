@@ -280,13 +280,7 @@ describe("MST-01 · tạo SKU trên MISA", { timeout: 60_000 }, () => {
     renderScreen();
     const row = screen.getByText("SKU-1").closest("tr") as HTMLElement;
     expect(await within(row).findByText("HN · Gửi lỗi")).toBeVisible();
-    fireEvent.click(within(row).getByRole("button", { name: "Xem chi tiết" }));
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "Chi tiết SKU" })).getByRole(
-        "button",
-        { name: "Chỉnh sửa" },
-      ),
-    );
+    fireEvent.click(within(row).getByRole("button", { name: "Sửa SKU" }));
     const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
     expect(
       within(dialog).getByText(/đang chờ MISA HN tạo/),
