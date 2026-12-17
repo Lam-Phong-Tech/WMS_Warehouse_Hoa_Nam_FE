@@ -20,6 +20,7 @@ vi.mock("./route-components", () => {
     "IamRolePermissionScreen",
     "SkuMasterScreen",
     "SupplierListPage",
+    "SalesInvoiceListPage",
     "AgencyMasterScreen",
     "DefectMasterScreen",
     "CatalogMasterScreen",

@@ -103,6 +103,9 @@ export const CatalogMasterScreen = lazyRoute(() =>
     default: m.CatalogMasterScreen,
   })),
 );
+export const SalesInvoiceListPage = lazyRoute(
+  () => import("@/modules/sales/pages/SalesInvoiceListPage"),
+);
 export const SupplierListPage = lazyRoute(
   () => import("@/modules/master-data/pages/SupplierListPage"),
 );

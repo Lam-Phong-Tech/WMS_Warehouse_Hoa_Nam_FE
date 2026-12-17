@@ -24,6 +24,9 @@ export const WMS_PERMISSION_CATALOG = {
   // Giữ hằng số ở đây chỉ tạo ra một mã không bao giờ khớp với ai.
   SKU_VIEW: "sku.view",
   SKU_MANAGE: "sku.manage",
+  // Toa hàng (BE docs/Sales_Invoice_Backend_Flow.md).
+  SALES_INVOICE_VIEW: "sales_invoice.view",
+  SALES_INVOICE_MANAGE: "sales_invoice.manage",
   AGENCY_VIEW: "agency.view",
   AGENCY_MANAGE: "agency.manage",
   DEFECT_VIEW: "defect.view",

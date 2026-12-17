@@ -90,6 +90,8 @@ import {
 } from "@/modules/master-data/services/sku-misa.service";
 import { SkuAccountingSection } from "@/modules/master-data/components/SkuAccountingSection";
 import { SkuFormSection } from "@/modules/master-data/components/SkuFormSection";
+import { SkuPromotionsSection } from "@/modules/master-data/components/SkuPromotionsSection";
+import { usePromotionCounts } from "@/modules/master-data/hooks/use-promotions";
 import { SkuMisaUnlinkedPanel } from "@/modules/master-data/components/SkuMisaUnlinkedPanel";
 import {
   ACCOUNTING_ERROR_FIELDS,
@@ -634,6 +636,8 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     [apiRows, editingId],
   );
   const misaLinksQuery = useSkuMisaLinks(pageSkuIds);
+  // Cột "Khuyến mại": số chương trình đang/sắp chạy của các SKU trên trang.
+  const promotionCountsQuery = usePromotionCounts(pageSkuIds);
   const misaStatusQuery = useSkuMisaStatus(canManage);
   const misaTabEnabled =
     canManage && (misaStatusQuery.data?.connections.length ?? 0) > 0;
@@ -1724,6 +1728,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     onSort={requestSort}
                   />
                   <th scope="col">MISA</th>
+                  <th scope="col">{copy("Khuyến mại", "Promotions")}</th>
                   <SortableTh
                     label={t("masterData.status.label")}
                     sortKey="status"
@@ -1826,6 +1831,18 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                             links={misaLinksQuery.data?.[recordId]}
                             loading={misaLinksQuery.isLoading}
                           />
+                        </td>
+                        <td>
+                          {promotionCountsQuery.data?.[recordId] ? (
+                            <span className="promo-count">
+                              {copy(
+                                `${promotionCountsQuery.data[recordId]} chương trình`,
+                                `${promotionCountsQuery.data[recordId]} programs`,
+                              )}
+                            </span>
+                          ) : (
+                            <span className="muted">{EMPTY_TEXT}</span>
+                          )}
                         </td>
                         <td>
                           <div className="hn-sku-information-status">
@@ -2783,6 +2800,39 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                   />
                 </div>
               ) : null}
+              {/* Ngoài <form>: hộp soạn khuyến mại lưu riêng, không gửi cùng SKU. */}
+              <SkuFormSection
+                title={
+                  <>
+                    {copy("Chương trình khuyến mại", "Promotions")}
+                    <span className="promo-wms-only">
+                      {copy("Chỉ WMS", "WMS only")}
+                    </span>
+                  </>
+                }
+                summary={
+                  editingId && promotionCountsQuery.data?.[editingId]
+                    ? copy(
+                        `${promotionCountsQuery.data[editingId]} chương trình`,
+                        `${promotionCountsQuery.data[editingId]} programs`,
+                      )
+                    : undefined
+                }
+              >
+                <SkuPromotionsSection
+                  sku={
+                    editing && editingId
+                      ? {
+                          id: editingId,
+                          code: editing.sku_code,
+                          name: editing.sku_name,
+                          unit: editing.unit ?? null,
+                        }
+                      : null
+                  }
+                  canManage={canManage}
+                />
+              </SkuFormSection>
             </div>
             <footer className="hn-sku-form-footer">
               {canManage && misaPushOptions.length ? (

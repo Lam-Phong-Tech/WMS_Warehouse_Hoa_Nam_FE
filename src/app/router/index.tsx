@@ -52,6 +52,7 @@ import {
   ReversalPage,
   SkuMasterScreen,
   SupplierListPage,
+  SalesInvoiceListPage,
   StockReconcileReportPage,
   TraceabilityReportPage,
   TrayOverviewPage,
@@ -192,6 +193,10 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.SUPPLIERS,
             element: routeEl(ROUTES.SUPPLIERS, <SupplierListPage />),
+          },
+          {
+            path: ROUTES.SALES_INVOICES,
+            element: routeEl(ROUTES.SALES_INVOICES, <SalesInvoiceListPage />),
           },
           {
             path: ROUTES.PV_PRODUCT_CATALOG,

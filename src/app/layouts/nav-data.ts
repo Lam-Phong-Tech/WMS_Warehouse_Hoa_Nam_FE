@@ -142,6 +142,13 @@ export const NAV_GROUPS: NavGroupData[] = [
         label: "Danh sách phiếu xuất",
         icon: "inbox-out",
       },
+      {
+        // SAL-01: toa hàng (đơn bán có giá, KM, CK, cước, công nợ).
+        screen: "SAL-01",
+        path: ROUTES.SALES_INVOICES,
+        label: "Toa hàng",
+        icon: "shopping-cart",
+      },
     ],
   },
   {

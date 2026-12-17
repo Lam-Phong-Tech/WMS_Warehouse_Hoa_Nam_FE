@@ -49,6 +49,13 @@ vi.mock("@/modules/master-data/components/SkuWarehouseStockLevels", () => ({
 }));
 
 // MISA AMIS có test riêng (SkuMisa.test.tsx); ở đây màn SKU chạy không có QueryClient.
+// Khuyến mại có test riêng (SkuPromotions.test.tsx).
+vi.mock("@/modules/master-data/hooks/use-promotions", () => ({
+  usePromotionCounts: () => ({ data: {}, isLoading: false }),
+}));
+vi.mock("@/modules/master-data/components/SkuPromotionsSection", () => ({
+  SkuPromotionsSection: () => null,
+}));
 vi.mock("@/modules/master-data/hooks/use-sku-misa", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@/modules/master-data/hooks/use-sku-misa")
@@ -658,6 +665,7 @@ describe("API-backed MVP master screens", () => {
       "Đơn vị",
       "Hãng / Nhóm",
       "MISA",
+      "Khuyến mại",
       "Trạng thái",
       "",
     ]);

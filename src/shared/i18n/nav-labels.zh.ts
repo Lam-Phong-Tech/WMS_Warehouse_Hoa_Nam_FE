@@ -20,6 +20,7 @@ export const NAV_LABELS_ZH = {
   "IN-QR-01": "创建二维码",
   "PTW-00": "待上架配件",
   "OUT-01": "出库单据",
+  "SAL-01": "销售单",
   "WAR-01": "保修工单",
   "WAR-04": "配件出库单据",
   "INV-01": "库存查询与对账",
@@ -99,6 +100,10 @@ export const SCREEN_META_ZH = {
   "OUT-01": {
     title: "出库单据",
     description: "出库单据列表。",
+  },
+  "SAL-01": {
+    title: "销售单",
+    description: "含价格、促销、折扣和欠款的销售单。",
   },
   "WAR-01": {
     title: "保修工单",

@@ -17,6 +17,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[] | undefined> =
     [ROUTES.SKU_CREATE]: [P.SKU_MANAGE],
     [ROUTES.CATALOG_MASTER]: [P.CATALOG_VIEW, P.CATALOG_MANAGE],
     [ROUTES.SUPPLIERS]: [P.SUPPLIER_VIEW],
+    [ROUTES.SALES_INVOICES]: [P.SALES_INVOICE_VIEW, P.SALES_INVOICE_MANAGE],
     // MST-PV-01 gate ĐÚNG bằng API mà nó gọi: /pv-admin/resources/product-profiles
     // (pv.master.manage) và PATCH /pv/products/{id}/publish (pv.publish). KHÔNG
     // dùng catalog.* — đó là danh mục hãng/nhóm hàng của kho, không phải App PV,

@@ -1,0 +1,320 @@
+/* Toa hàng — trang danh sách + drawer lập toa. Token --ops-* theo DESIGN_FOUNDATIONS. */
+.si-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.si-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.si-header h1 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--ops-heading);
+}
+.si-header p {
+  margin: 4px 0 0;
+  color: var(--ops-muted);
+}
+.si-filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.si-filters > :first-child {
+  flex: 1 1 280px;
+}
+.si-list {
+  background: var(--ops-surface);
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  overflow: hidden;
+}
+.si-scroll {
+  overflow-x: auto;
+}
+.si-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ops-text);
+}
+.si-table th {
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 800;
+  text-align: left;
+}
+.si-table :is(th, td) {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--ops-line);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.si-table td.n,
+.si-table th.n {
+  text-align: right;
+}
+.si-table tbody tr:hover {
+  background: color-mix(in srgb, var(--ops-pale) 55%, var(--ops-surface));
+}
+.si-table .si-code {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ops-heading);
+}
+.si-empty {
+  padding: 24px 18px;
+  text-align: center;
+  color: var(--ops-muted);
+}
+.si-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--ops-line);
+}
+.si-pagination__info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ops-muted);
+}
+
+/* ===== Drawer ===== */
+.si-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.si-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.si-title {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ops-heading);
+}
+.si-label {
+  display: block;
+  font-size: 13px;
+  color: var(--ops-muted);
+  margin-bottom: 4px;
+}
+.si-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.si-grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  align-items: start;
+}
+.si-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.si-customer {
+  margin: 8px 0 0;
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.si-line {
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--ops-surface);
+}
+.si-line__inputs {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.si-line__sku {
+  flex: 1 1 240px;
+  min-width: 0;
+  align-self: center;
+}
+.si-num {
+  width: 96px;
+}
+.si-money {
+  width: 140px;
+}
+.si-num input,
+.si-money input {
+  text-align: right;
+}
+.si-line__calc {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ops-muted);
+}
+.si-line__calc b {
+  color: var(--ops-heading);
+}
+.si-gifts ul,
+.si-promos {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ops-text);
+  font-size: 13.5px;
+}
+.si-choices {
+  display: grid;
+  gap: 12px;
+}
+.si-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.si-totals dt {
+  color: var(--ops-muted);
+}
+.si-totals dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ops-heading);
+}
+.si-totals__grand {
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--ops-heading) !important;
+  border-top: 1px solid var(--ops-line);
+  padding-top: 6px;
+}
+.si-warning {
+  margin: 0;
+  color: var(--ops-warning-text);
+  font-size: 13px;
+}
+.si-error {
+  margin: 0;
+  color: var(--ops-danger-text);
+  font-size: 13px;
+}
+.si-cancel {
+  border: 1px solid var(--ops-danger);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--ops-danger-soft);
+}
+.si-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.si-actions__buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.si-spacer {
+  flex: 1;
+}
+@media (max-width: 767px) {
+  .si-grid3,
+  .si-grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .si-num,
+  .si-money {
+    width: calc(50% - 4px);
+  }
+}
+
+/* ===== Mẫu in ===== */
+.si-print {
+  display: none;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .si-print,
+  .si-print * {
+    visibility: visible;
+  }
+  .si-print {
+    display: block;
+    position: fixed;
+    inset: 0;
+    padding: 12mm;
+    background: #fff;
+    color: #000;
+    font-size: 12px;
+  }
+  .si-print h1 {
+    text-align: center;
+    font-size: 20px;
+    margin: 0;
+  }
+  .si-print__date {
+    text-align: center;
+    font-style: italic;
+    margin: 2px 0;
+  }
+  .si-print__no {
+    text-align: right;
+    margin: 0 0 6px;
+  }
+  .si-print table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0;
+  }
+  .si-print :is(th, td) {
+    border: 1px solid #000;
+    padding: 3px 5px;
+  }
+  .si-print td.n {
+    text-align: right;
+  }
+  .si-print dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 16px;
+    margin: 6px 0 6px 45%;
+  }
+  .si-print dd {
+    margin: 0;
+    text-align: right;
+  }
+  .si-print__sign {
+    display: flex;
+    justify-content: space-around;
+    text-align: center;
+    margin-top: 18px;
+  }
+}

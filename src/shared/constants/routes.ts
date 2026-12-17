@@ -19,6 +19,8 @@ export const ROUTES = {
   SKU_CREATE: "/master-data/skus/new",
   CATALOG_MASTER: "/master-data/catalog",
   SUPPLIERS: "/master-data/suppliers",
+  /** SAL-01 — toa hàng (đơn bán có giá, KM, CK, cước, công nợ). */
+  SALES_INVOICES: "/sales/invoices",
   /**
    * MST-PV-01 — danh mục sản phẩm hiển thị trên App PV (lưới thẻ có ảnh + nút
    * thêm sản phẩm). Đặt dưới `/master-data` chứ không phải `/pv-admin`: đây là
@@ -104,4 +106,5 @@ export const DASHBOARD_CANONICAL = `${ROUTES.DASHBOARD}?screen=MAP-01` as const;
 export const WARRANTY_OVERDUE_ROUTE = `${ROUTES.WARRANTY}?overdue=1` as const;
 
 /** Open active SKUs that still need product information. */
-export const SKU_PENDING_INFO_ROUTE = `${ROUTES.MASTER_DATA}?filter=pending_info` as const;
+export const SKU_PENDING_INFO_ROUTE =
+  `${ROUTES.MASTER_DATA}?filter=pending_info` as const;

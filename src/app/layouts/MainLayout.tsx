@@ -50,6 +50,7 @@ import { PinnedSidebarContext } from "@/shared/ui/layout/pinned-sidebar-context"
  */
 const ROUTES_WITH_OWN_HEADER: string[] = [
   ROUTES.SUPPLIERS,
+  ROUTES.SALES_INVOICES,
   ROUTES.PROFILE,
   ROUTES.IAM_USERS,
   ROUTES.AUDIT_LOGS,

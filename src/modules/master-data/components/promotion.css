@@ -1,0 +1,293 @@
+/* Chương trình khuyến mại (chỉ WMS) — theo mockup them_sku_misa_phuong_an.html, phương án C.
+   Nhãn tím "Chỉ WMS" phân biệt với dữ liệu đồng bộ MISA; màu còn lại dùng token --ops-*. */
+.promo-wms-only,
+.promo-count {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 18px;
+  padding: 1px 9px;
+  white-space: nowrap;
+  color: #6b3fa0;
+  background: #f1e9fb;
+}
+[data-theme="dark"] .promo-wms-only,
+[data-theme="dark"] .promo-count,
+.dark .promo-wms-only,
+.dark .promo-count {
+  color: #d9c2f5;
+  background: rgba(155, 109, 214, 0.22);
+}
+.promo-wms-only {
+  font-size: 11px;
+  margin-left: 6px;
+}
+.promo-muted {
+  color: var(--ops-muted);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+/* ===== Mục trong form SKU ===== */
+.promo-section__info {
+  margin: 0 0 8px;
+}
+.promo-section__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13.5px;
+}
+.promo-section__table th {
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  font-weight: 700;
+  text-align: left;
+  padding: 8px 10px;
+}
+.promo-section__table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--ops-line);
+  color: var(--ops-text);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.promo-section__table td b {
+  color: var(--ops-heading);
+}
+.promo-section__code {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+}
+.promo-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.promo-section__state {
+  padding: 10px 0;
+  color: var(--ops-muted);
+}
+
+/* ===== Hộp soạn ===== */
+.promo-composer .MuiDialog-paper {
+  max-width: min(860px, 95vw);
+}
+.promo-composer__title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.promo-composer__body {
+  display: flex;
+  flex-direction: column;
+}
+.promo-composer__footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.promo-composer__footer .promo-muted {
+  flex: 1 1 260px;
+}
+.promo-step {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ops-line);
+}
+.promo-step:last-child {
+  border-bottom: 0;
+}
+.promo-step__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ops-heading);
+}
+.promo-step__n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ops-primary);
+  color: var(--ops-on-primary);
+  font-size: 12px;
+}
+.promo-step__hint {
+  font-weight: 400;
+  color: var(--ops-muted);
+  font-size: 12.5px;
+}
+.promo-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.promo-lb {
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.promo-gap {
+  margin-left: 12px;
+}
+.promo-grow-2 {
+  flex: 2 1 220px;
+  min-width: 0;
+}
+.promo-grow-1 {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.promo-num {
+  width: 90px;
+}
+.promo-money {
+  width: 140px;
+}
+.promo-num input,
+.promo-money input {
+  text-align: right;
+}
+.promo-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.promo-seg button {
+  border: 0;
+  border-right: 1px solid var(--ops-line);
+  background: var(--ops-surface);
+  color: var(--ops-text);
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.promo-seg button:last-child {
+  border-right: 0;
+}
+.promo-seg button.on {
+  background: var(--ops-primary);
+  color: var(--ops-on-primary);
+}
+.promo-seg button:focus-visible,
+.promo-addl:focus-visible,
+.promo-skuchip button:focus-visible,
+.promo-tag button:focus-visible {
+  outline: 2px solid var(--ops-focus-ring, var(--ops-link));
+  outline-offset: 1px;
+}
+.promo-skuchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--ops-pale);
+  border: 1px solid var(--ops-line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-weight: 600;
+  color: var(--ops-heading);
+}
+.promo-skuchip button,
+.promo-tag button {
+  border: 0;
+  background: none;
+  color: var(--ops-muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.promo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ops-text);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.promo-check--block {
+  display: flex;
+  margin-top: 10px;
+}
+.promo-card {
+  position: relative;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  padding: 12px 44px 4px 12px;
+  margin-bottom: 10px;
+  background: var(--ops-canvas);
+}
+.promo-card__remove {
+  position: absolute !important;
+  right: 4px;
+  top: 6px;
+}
+.promo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 300px;
+}
+.promo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--ops-pale);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12.5px;
+  color: var(--ops-heading);
+}
+.promo-tags__picker {
+  flex: 1 1 220px;
+  min-width: 200px;
+}
+.promo-addl {
+  border: 1px dashed var(--ops-link);
+  background: var(--ops-surface);
+  color: var(--ops-link);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.promo-summary {
+  background: var(--ops-success-soft);
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 21px;
+  color: var(--ops-text);
+}
+.promo-error {
+  margin: 10px 0 0;
+  color: var(--ops-danger-text);
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .promo-num,
+  .promo-money {
+    width: 100%;
+  }
+}

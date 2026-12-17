@@ -504,7 +504,7 @@
   overscroll-behavior-inline: contain;
 }
 .hn-sku-screen table.sku-table {
-  min-width: 940px;
+  min-width: 1040px;
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
@@ -532,28 +532,32 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
+/* 9 cột, tổng 100% (thêm cột Khuyến mại sau MISA). */
 .hn-sku-screen table.sku-table th:nth-child(1) {
   width: 5%;
 }
 .hn-sku-screen table.sku-table th:nth-child(2) {
-  width: 26%;
+  width: 24%;
 }
 .hn-sku-screen table.sku-table th:nth-child(3) {
-  width: 9%;
-}
-.hn-sku-screen table.sku-table th:nth-child(4) {
   width: 8%;
 }
+.hn-sku-screen table.sku-table th:nth-child(4) {
+  width: 7%;
+}
 .hn-sku-screen table.sku-table th:nth-child(5) {
-  width: 17%;
+  width: 16%;
 }
 .hn-sku-screen table.sku-table th:nth-child(6) {
-  width: 14%;
+  width: 13%;
 }
 .hn-sku-screen table.sku-table th:nth-child(7) {
-  width: 15%;
+  width: 10%;
 }
 .hn-sku-screen table.sku-table th:nth-child(8) {
+  width: 11%;
+}
+.hn-sku-screen table.sku-table th:nth-child(9) {
   width: 6%;
 }
 .hn-sku-screen table.sku-table th button {
