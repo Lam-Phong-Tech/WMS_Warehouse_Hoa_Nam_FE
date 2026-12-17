@@ -8,6 +8,31 @@ import { useLanguageStore } from "@/shared/i18n/language.store";
 import { ensureChineseMessages } from "@/shared/i18n/chinese-messages";
 import { ensureEnglishMessages } from "@/shared/i18n/english-messages";
 
+// MISA AMIS có test riêng (SkuMisa.test.tsx); ở đây màn SKU chạy không có QueryClient.
+vi.mock("@/modules/master-data/hooks/use-sku-misa", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/modules/master-data/hooks/use-sku-misa")
+  >()),
+  useSkuMisaLinks: () => ({ data: {}, isLoading: false }),
+  useSkuMisaStatus: () => ({ data: undefined, isLoading: false }),
+  usePushSkuToMisa: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMisaUnlinkedItems: () => ({ data: undefined }),
+  useRefreshSkuMisa: () => vi.fn(),
+  useSkuAccountingProfile: () => ({
+    data: undefined,
+    dataUpdatedAt: 0,
+    isError: false,
+  }),
+}));
+vi.mock("@/modules/master-data/components/SkuAccountingSection", () => ({
+  SkuAccountingSection: () => null,
+}));
+vi.mock("@/modules/master-data/components/SkuMisa", () => ({
+  SkuMisaBadges: () => null,
+  SkuMisaSyncButton: () => null,
+  MisaItemPickerDialog: () => null,
+  MisaCodeSuggestion: () => null,
+}));
 vi.mock("@/modules/master-data/hooks/use-mvp-master", () => {
   const mutation = () => ({ isPending: false, mutateAsync: vi.fn() });
   // Query caches retain row identity until a response changes. The detail
@@ -70,12 +95,12 @@ describe.each([
     language: "en" as const,
     title: "SKU list",
     filters: "Filters",
-    information: "Information: All",
-    complete: "Information: Complete",
-    pending: "Information: Pending details",
+    misa: "MISA: All",
+    misaLinked: "MISA: Linked",
+    misaNone: "MISA: Not linked",
     brand: "Brand: All",
     brandChoice: "Brand: Fixture brand",
-    informationAria: "Filter information completeness",
+    misaAria: "Filter by MISA link",
     searchAria: "Search and filter SKUs",
     unit: "Unit",
     product: "Type: Product",
@@ -93,12 +118,12 @@ describe.each([
     language: "zh" as const,
     title: "SKU 列表",
     filters: "筛选",
-    information: "信息：全部",
-    complete: "信息：完整",
-    pending: "信息：待完善",
+    misa: "MISA：全部",
+    misaLinked: "MISA: 已关联",
+    misaNone: "MISA: 未关联",
     brand: "品牌：全部",
     brandChoice: "品牌: Fixture brand",
-    informationAria: "按信息完整度筛选",
+    misaAria: "按 MISA 关联筛选",
     searchAria: "搜索和筛选 SKU",
     unit: "单位",
     product: "类型：产品",
@@ -124,7 +149,7 @@ describe.each([
     expect(
       screen.getByRole("heading", { name: labels.title }),
     ).toBeInTheDocument();
-    expect(screen.getByText(labels.information)).toBeInTheDocument();
+    expect(screen.getByText(labels.misa)).toBeInTheDocument();
     expect(screen.getByText(labels.missing)).toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: labels.searchAria }),
@@ -140,13 +165,13 @@ describe.each([
     ).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
     fireEvent.mouseDown(
-      screen.getByRole("combobox", { name: labels.informationAria }),
+      screen.getByRole("combobox", { name: labels.misaAria }),
     );
     expect(
-      await screen.findByRole("option", { name: labels.pending }),
+      await screen.findByRole("option", { name: labels.misaLinked }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: labels.complete }),
+      screen.getByRole("option", { name: labels.misaNone }),
     ).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
     fireEvent.mouseDown(

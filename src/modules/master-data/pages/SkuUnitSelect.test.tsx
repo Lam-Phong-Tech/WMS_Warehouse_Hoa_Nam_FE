@@ -38,6 +38,31 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+// MISA AMIS có test riêng (SkuMisa.test.tsx); ở đây màn SKU chạy không có QueryClient.
+vi.mock("@/modules/master-data/hooks/use-sku-misa", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/modules/master-data/hooks/use-sku-misa")
+  >()),
+  useSkuMisaLinks: () => ({ data: {}, isLoading: false }),
+  useSkuMisaStatus: () => ({ data: undefined, isLoading: false }),
+  usePushSkuToMisa: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMisaUnlinkedItems: () => ({ data: undefined }),
+  useRefreshSkuMisa: () => vi.fn(),
+  useSkuAccountingProfile: () => ({
+    data: undefined,
+    dataUpdatedAt: 0,
+    isError: false,
+  }),
+}));
+vi.mock("@/modules/master-data/components/SkuAccountingSection", () => ({
+  SkuAccountingSection: () => null,
+}));
+vi.mock("@/modules/master-data/components/SkuMisa", () => ({
+  SkuMisaBadges: () => null,
+  SkuMisaSyncButton: () => null,
+  MisaItemPickerDialog: () => null,
+  MisaCodeSuggestion: () => null,
+}));
 vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
   useMvpSkus: () => ({
     data: mocks.skuPage,
@@ -107,18 +132,19 @@ describe("MST-01 · đơn vị tính từ danh mục", () => {
   beforeEach(() => {
     useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
     mocks.updateSku.mockClear();
-    mocks.units = ["Bộ", "Cái", "Thùng"];
+    mocks.units = ["Bộ", "Cái", "Chiếc", "Thùng"];
     mocks.sku.unit = "cái";
   });
 
-  it("SKU mới mặc định Cái và liệt kê đúng danh mục", async () => {
+  it("SKU mới mặc định Chiếc và liệt kê đúng danh mục", async () => {
     const unit = within(openCreate()).getByTestId("sku-unit");
-    expect(unit).toHaveValue("Cái");
+    expect(unit).toHaveValue("Chiếc");
     fireEvent.keyDown(unit, { key: "ArrowDown" });
     const options = await screen.findAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual([
       "Bộ",
       "Cái",
+      "Chiếc",
       "Thùng",
     ]);
   });

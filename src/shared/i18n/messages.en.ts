@@ -2065,6 +2065,11 @@ export const MESSAGES_EN: MessageTree = {
       unitSearchPlaceholder: "Search unit name / description",
       unitNameLockedHint:
         "The name is managed by MISA. To change it, edit it in MISA, then choose Sync MISA.",
+      itemCategory: "Item groups (MISA)",
+      itemCategoryItem: "item group",
+      itemCategoryCode: "Item group code",
+      itemCategoryName: "Item group name",
+      itemCategoryManaged: "Managed in MISA — edit in AMIS, then Sync MISA",
       errUnitInUse: "This unit is used by an SKU and cannot be renamed.",
       misaColumn: "MISA",
       misaLinked: "Linked",

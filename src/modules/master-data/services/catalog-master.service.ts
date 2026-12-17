@@ -15,7 +15,13 @@ import type { MasterStatus } from "@/modules/master-data/types/mvp-master.types"
  * gom về một service thay vì năm bản sao.
  */
 export type CatalogMasterKind =
-  "BRAND" | "CATEGORY" | "MODEL" | "POWER_SOURCE" | "PACKAGE" | "UNIT";
+  | "BRAND"
+  | "CATEGORY"
+  | "MODEL"
+  | "POWER_SOURCE"
+  | "PACKAGE"
+  | "UNIT"
+  | "ITEM_CATEGORY";
 
 /** LINKED: đã có trên MISA · PENDING: đã gửi, chờ MISA tạo · MISSING: MISA đã xoá. */
 export type MisaLinkState = "LINKED" | "PENDING" | "MISSING";
@@ -36,7 +42,7 @@ export interface CatalogMasterRecord {
   version: number | null;
   /** Chỉ product_models tham chiếu brand. */
   brand_id: string | null;
-  /** Chỉ đơn vị tính: liên kết theo từng kết nối MISA (HN, HCM). */
+  /** Đơn vị tính và Nhóm VTHH: liên kết theo từng kết nối MISA (HN, HCM). */
   misa?: MisaLink[];
 }
 
@@ -117,7 +123,25 @@ const CATALOG_MASTER_DEFINITIONS: Record<
     nameField: "unit_name",
     supportsBrand: false,
   },
+  // Nhóm VTHH: MISA là nguồn chuẩn, WMS chỉ xem và đồng bộ (không tạo/sửa).
+  ITEM_CATEGORY: {
+    endpoint: API_ENDPOINTS.ITEM_CATEGORIES,
+    detailEndpoint: API_ENDPOINTS.ITEM_CATEGORIES,
+    codeField: "category_code",
+    nameField: "category_name",
+    supportsBrand: false,
+  },
 };
+
+/** Danh mục đồng bộ với MISA (có cột MISA, nút Đồng bộ). */
+export function catalogMasterHasMisa(kind: CatalogMasterKind): boolean {
+  return kind === "UNIT" || kind === "ITEM_CATEGORY";
+}
+
+/** Danh mục do MISA quản lý hoàn toàn: WMS không tạo/sửa. */
+export function catalogMasterIsMisaManaged(kind: CatalogMasterKind): boolean {
+  return kind === "ITEM_CATEGORY";
+}
 
 export function catalogMasterSupportsBrand(kind: CatalogMasterKind): boolean {
   return CATALOG_MASTER_DEFINITIONS[kind].supportsBrand;
@@ -166,7 +190,7 @@ function toRecord(
     status: requiredApiState(status, ["ACTIVE", "INACTIVE"] as const),
     version: rawVersion,
     brand_id: definition.supportsBrand ? text(row.brand_id) || null : null,
-    ...(kind === "UNIT" ? { misa: toMisaLinks(row.misa) } : {}),
+    ...(catalogMasterHasMisa(kind) ? { misa: toMisaLinks(row.misa) } : {}),
   };
 }
 
@@ -293,4 +317,18 @@ export async function pushUnitToMisa(
     { timeout: MISA_TIMEOUT_MS },
   );
   return toRecord("UNIT", row ?? {});
+}
+
+export async function getItemCategoryMisaStatus(): Promise<UnitMisaStatus> {
+  return http.get<UnitMisaStatus>(API_ENDPOINTS.ITEM_CATEGORIES_MISA);
+}
+
+export async function syncItemCategoriesFromMisa(): Promise<
+  UnitMisaSyncResult[]
+> {
+  return http.post<UnitMisaSyncResult[]>(
+    API_ENDPOINTS.ITEM_CATEGORIES_MISA_SYNC,
+    {},
+    { timeout: MISA_TIMEOUT_MS },
+  );
 }

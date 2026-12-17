@@ -8,6 +8,7 @@ import { CatalogFeedback, CatalogNotice } from "../components/CatalogFeedback";
 import "./catalog-master.css";
 import {
   AppstoreOutlined,
+  ApartmentOutlined,
   SearchOutlined,
   FileTextOutlined,
   InboxOutlined,
@@ -24,8 +25,12 @@ import {
   createCatalogMaster,
   getActiveBrandOptions,
   getCatalogMasters,
+  catalogMasterHasMisa,
+  catalogMasterIsMisaManaged,
+  getItemCategoryMisaStatus,
   getUnitMisaStatus,
   pushUnitToMisa,
+  syncItemCategoriesFromMisa,
   syncUnitsFromMisa,
   updateCatalogMaster,
   type CatalogMasterKind,
@@ -146,6 +151,16 @@ const catalogTabs = (t: TranslateFn): CatalogTabMeta[] => [
     nameLabel: t("masterData.catalog.unitName"),
     codePlaceholder: "",
     namePlaceholder: t("masterData.catalog.unitPlaceholder"),
+  },
+  {
+    kind: "ITEM_CATEGORY",
+    label: t("masterData.catalog.itemCategory"),
+    icon: <ApartmentOutlined style={{ fontSize: 15 }} />,
+    itemLabel: t("masterData.catalog.itemCategoryItem"),
+    codeLabel: t("masterData.catalog.itemCategoryCode"),
+    nameLabel: t("masterData.catalog.itemCategoryName"),
+    codePlaceholder: "",
+    namePlaceholder: "",
   },
 ];
 
@@ -287,6 +302,10 @@ export function CatalogMasterScreen() {
   const activeTab = tabs.find((tab) => tab.kind === activeKind) ?? tabs[0];
   const supportsBrand = catalogMasterSupportsBrand(activeKind);
   const isUnit = activeKind === "UNIT";
+  // Đơn vị tính và Nhóm VTHH đồng bộ MISA; Nhóm VTHH do MISA quản lý nên WMS chỉ xem.
+  const hasMisa = catalogMasterHasMisa(activeKind);
+  const misaManaged = catalogMasterIsMisaManaged(activeKind);
+  const canEdit = canManage && !misaManaged;
   const codeMaxLength = activeKind === "BRAND" ? 50 : 80;
   // Đơn vị tính tối đa 30 ký tự như ô đơn vị của SKU; tên dài hơn lấy từ MISA vẫn giữ được.
   const nameMaxLength = isUnit
@@ -319,15 +338,16 @@ export function CatalogMasterScreen() {
   });
 
   const misaQuery = useQuery({
-    queryKey: ["catalog-master", "unit-misa"],
-    queryFn: getUnitMisaStatus,
-    enabled: isUnit,
+    queryKey: ["catalog-master", "misa-status", activeKind],
+    queryFn: misaManaged ? getItemCategoryMisaStatus : getUnitMisaStatus,
+    enabled: hasMisa,
   });
   const misaConnections = misaQuery.data?.connections ?? [];
   const { confirm, confirmDialog } = useUiConfirm();
 
   const syncMutation = useMutation({
-    mutationFn: syncUnitsFromMisa,
+    mutationFn: () =>
+      misaManaged ? syncItemCategoriesFromMisa() : syncUnitsFromMisa(),
     onSuccess: (results) => {
       results.forEach((result) => {
         if (result.error) {
@@ -698,7 +718,7 @@ export function CatalogMasterScreen() {
           </Box>
         ),
     },
-    ...(isUnit
+    ...(hasMisa
       ? [
           {
             key: "misa",
@@ -752,7 +772,7 @@ export function CatalogMasterScreen() {
       // Cột nút: không bọc lớp cắt chữ, tránh xén mất nút.
       truncate: 0,
       render: (record) =>
-        canManage ? (
+        canEdit ? (
           <span className="hn-catalog-row-actions">
             {isUnit &&
               pushTargets(record).map(({ key }) => (
@@ -839,12 +859,12 @@ export function CatalogMasterScreen() {
           >
             <AppstoreOutlined aria-hidden="true" />
           </button>
-          {isUnit && (
+          {hasMisa && (
             <span className="hn-catalog-misa-summary" role="status">
               {misaSummary()}
             </span>
           )}
-          {isUnit && canManage && misaConnections.length > 0 && (
+          {hasMisa && canManage && misaConnections.length > 0 && (
             <ActionButton
               kind="sync"
               loading={syncMutation.isPending}
@@ -854,7 +874,11 @@ export function CatalogMasterScreen() {
               {t("masterData.catalog.misaSync")}
             </ActionButton>
           )}
-          {canManage ? (
+          {misaManaged ? (
+            <span className="hn-catalog-readonly">
+              {t("masterData.catalog.itemCategoryManaged")}
+            </span>
+          ) : canManage ? (
             <ActionButton
               className="hn-catalog-primary"
               kind="create"
@@ -999,7 +1023,7 @@ export function CatalogMasterScreen() {
                 columns={columns}
                 rows={rows}
                 rowKey={(record) => record.id}
-                onRowClick={canManage ? openEdit : undefined}
+                onRowClick={canEdit ? openEdit : undefined}
                 headerCellStyle={{
                   backgroundColor: "var(--ops-table-header)",
                   backgroundImage: "none",

@@ -37,6 +37,31 @@ const { updateSku, skuPage } = vi.hoisted(() => ({
   },
 }));
 
+// MISA AMIS có test riêng (SkuMisa.test.tsx); ở đây màn SKU chạy không có QueryClient.
+vi.mock("@/modules/master-data/hooks/use-sku-misa", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/modules/master-data/hooks/use-sku-misa")
+  >()),
+  useSkuMisaLinks: () => ({ data: {}, isLoading: false }),
+  useSkuMisaStatus: () => ({ data: undefined, isLoading: false }),
+  usePushSkuToMisa: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMisaUnlinkedItems: () => ({ data: undefined }),
+  useRefreshSkuMisa: () => vi.fn(),
+  useSkuAccountingProfile: () => ({
+    data: undefined,
+    dataUpdatedAt: 0,
+    isError: false,
+  }),
+}));
+vi.mock("@/modules/master-data/components/SkuAccountingSection", () => ({
+  SkuAccountingSection: () => null,
+}));
+vi.mock("@/modules/master-data/components/SkuMisa", () => ({
+  SkuMisaBadges: () => null,
+  SkuMisaSyncButton: () => null,
+  MisaItemPickerDialog: () => null,
+  MisaCodeSuggestion: () => null,
+}));
 vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
   useMvpSkus: () => ({
     data: skuPage,

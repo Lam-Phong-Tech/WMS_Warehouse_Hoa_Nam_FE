@@ -2,6 +2,9 @@ import type { RecipientType } from "@/shared/constants/recipient-types";
 
 export type MasterStatus = "ACTIVE" | "INACTIVE";
 export type SkuType = "PRODUCT" | "COMPONENT";
+/** Bộ lọc MISA ở Danh sách SKU. DIFF = đã liên kết nhưng lệch dữ liệu. */
+export type SkuMisaFilter =
+  "LINKED" | "PENDING" | "FAILED" | "DIFF" | "MISSING" | "NONE";
 
 export interface MasterListParams {
   keyword?: string;
@@ -10,6 +13,8 @@ export interface MasterListParams {
   /** MST-01 toolbar "Hãng" — gửi kèm GET /products để lọc theo Brand. */
   brand_id?: string;
   information_status?: "PENDING" | "COMPLETE" | "";
+  /** Trạng thái liên kết MISA trên bất kỳ kết nối nào (GET /products?misa_state=). */
+  misa_state?: SkuMisaFilter | "";
   /** Exclude every SKU already assigned an App PV profile, before pagination. */
   without_pv_profile?: 0 | 1;
   /** REQ-001 màn Nơi nhận — lọc GET /agencies theo loại nơi nhận. */
@@ -98,6 +103,40 @@ export interface SkuPayload {
   published_to_app?: boolean;
   min_stock?: number | null;
   max_stock?: number | null;
+  /** Tạo từ VTHH MISA ("Lấy từ MISA"): BE liên kết LINKED ngay khi tạo. */
+  misa?: { connection: string; amis_id: string } | null;
+  /** Hồ sơ kế toán MISA (GĐ3), lưu cùng transaction với SKU. */
+  accounting?: SkuAccountingInput;
+}
+
+/** Hồ sơ kế toán MISA của SKU: ghi đè toàn bộ, trường null = để trống. */
+export interface SkuAccountingInput {
+  /** Có thì BE so với version hiện tại, sai trả 412. */
+  version?: number | null;
+  /** 0 Hàng hóa, 1 Thành phẩm, 2 Dịch vụ, 3 Nguyên vật liệu. */
+  inventory_item_type: number;
+  item_category_ids: string[];
+  guaranty_period: string | null;
+  description: string | null;
+  purchase_description: string | null;
+  sale_description: string | null;
+  default_warehouse_id: string | null;
+  inventory_account: string | null;
+  sale_account: string | null;
+  discount_account: string | null;
+  sale_off_account: string | null;
+  return_account: string | null;
+  cogs_account: string | null;
+  purchase_discount_rate: number | null;
+  fixed_unit_price: number | null;
+  purchase_last_unit_price: number | null;
+  sale_price1: number | null;
+  sale_price2: number | null;
+  sale_price3: number | null;
+  /** 0, 5, 8, 10 hoặc -1 (KCT). */
+  tax_rate: number | null;
+  import_tax_rate: number | null;
+  export_tax_rate: number | null;
 }
 
 export interface AgencyRecord {

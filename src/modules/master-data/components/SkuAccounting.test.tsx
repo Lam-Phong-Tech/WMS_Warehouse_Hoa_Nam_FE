@@ -1,0 +1,301 @@
+/** MST-01 · hồ sơ kế toán MISA trong form SKU (GĐ3 kế hoạch MISA ở BE). */
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { SkuMasterScreen } from "@/modules/master-data/pages/MvpMasterScreens";
+import { useAuthStore } from "@/shared/store/auth.store";
+import { useLanguageStore } from "@/shared/i18n/language.store";
+
+const mocks = vi.hoisted(() => {
+  const sku = {
+    sku_id: "sku-1",
+    sku_code: "SKU-1",
+    sku_name: "Máy khoan",
+    sku_type: "PRODUCT",
+    unit: "Chiếc",
+    is_serial_tracked: false,
+    status: "ACTIVE",
+    version: 3,
+    brand_id: "brand-1",
+    category_id: "cat-1",
+    model_id: "model-1",
+    power_source_id: "power-1",
+  };
+  return {
+    createSku: vi.fn().mockResolvedValue({}),
+    updateSku: vi.fn().mockResolvedValue({}),
+    skuPage: { data: [sku], meta: {} },
+    getProfile: vi.fn(),
+  };
+});
+
+vi.mock("@/modules/master-data/services/sku-misa.service", async (orig) => ({
+  ...(await orig<
+    typeof import("@/modules/master-data/services/sku-misa.service")
+  >()),
+  getSkuMisaStatus: vi.fn().mockResolvedValue({
+    write_enabled: false,
+    account_options: ["156", "5111", "632"],
+    connections: [],
+  }),
+  getSkuMisaLinks: vi.fn().mockResolvedValue({}),
+  searchMisaItems: vi.fn().mockResolvedValue([]),
+  getSkuAccountingProfile: mocks.getProfile,
+}));
+vi.mock(
+  "@/modules/master-data/services/catalog-master.service",
+  async (orig) => ({
+    ...(await orig<
+      typeof import("@/modules/master-data/services/catalog-master.service")
+    >()),
+    getCatalogMasters: vi.fn().mockResolvedValue({
+      data: [{ id: "grp-1", code: "HH", name: "Hàng hóa" }],
+      meta: {},
+    }),
+  }),
+);
+vi.mock("@/modules/master-data/services/warehouse.service", async (orig) => ({
+  ...(await orig<
+    typeof import("@/modules/master-data/services/warehouse.service")
+  >()),
+  fetchWarehouses: vi
+    .fn()
+    .mockResolvedValue([{ id: "wh-1", code: "KHO-HN", name: "Kho Hà Nội" }]),
+}));
+vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
+  useMvpSkus: () => ({
+    data: mocks.skuPage,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useMvpProductCatalogs: () => ({
+    data: {
+      brands: [{ id: "brand-1", code: "HONDA", name: "Honda" }],
+      categories: [{ id: "cat-1", code: "PIN", name: "Pin" }],
+      models: [{ id: "model-1", code: "HD", name: "HD", brandId: "brand-1" }],
+      powerSources: [{ id: "power-1", code: "AC", name: "Điện lưới" }],
+      packageVariants: [],
+      units: ["Cái", "Chiếc"],
+    },
+    isLoading: false,
+    error: null,
+  }),
+  useMvpSkuHasStock: () => ({ data: false, isLoading: false }),
+  useCreateMvpSku: () => ({ isPending: false, mutateAsync: mocks.createSku }),
+  useUpdateMvpSku: () => ({ isPending: false, mutateAsync: mocks.updateSku }),
+  useSetMvpSkuPublished: () => ({ isPending: false, mutateAsync: vi.fn() }),
+}));
+vi.mock("@/modules/master-data/components/SkuWarehouseStockLevels", () => ({
+  SkuWarehouseStockLevels: () => null,
+}));
+
+function renderScreen() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <SkuMasterScreen />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+async function chooseByTestId(dialog: HTMLElement, id: string, name: RegExp) {
+  fireEvent.keyDown(within(dialog).getByTestId(id), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
+
+async function chooseSelect(dialog: HTMLElement, label: RegExp, name: string) {
+  fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: label }));
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
+
+async function submit(dialog: HTMLElement) {
+  await act(async () => {
+    fireEvent.submit(
+      dialog.querySelector("#sku-master-form") as HTMLFormElement,
+    );
+  });
+}
+
+const field = (dialog: HTMLElement, id: string) =>
+  dialog.querySelector(`#sku-accounting-${id}`) as HTMLInputElement;
+
+const PROFILE = {
+  sku_id: "sku-1",
+  exists: true,
+  version: 4,
+  inventory_item_type: 0,
+  item_category_ids: ["grp-old"],
+  item_categories: [
+    { id: "grp-old", code: "CU", name: "Nhóm cũ", status: "INACTIVE" },
+  ],
+  guaranty_period: "12 tháng",
+  description: null,
+  purchase_description: null,
+  sale_description: null,
+  default_warehouse_id: null,
+  default_warehouse: null,
+  inventory_account: "156",
+  sale_account: null,
+  discount_account: null,
+  sale_off_account: null,
+  return_account: null,
+  cogs_account: null,
+  purchase_discount_rate: null,
+  fixed_unit_price: null,
+  purchase_last_unit_price: null,
+  sale_price1: 1250000,
+  sale_price2: 1100000,
+  sale_price3: null,
+  tax_rate: 8,
+  import_tax_rate: null,
+  export_tax_rate: null,
+};
+
+// Nhiều thao tác chọn trong form dài: chạy chung cả bộ thì máy chậm hơn mức mặc định.
+describe("MST-01 · hồ sơ kế toán MISA", { timeout: 60_000 }, () => {
+  beforeEach(() => {
+    useLanguageStore.setState({ language: "vi" });
+    useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
+    mocks.createSku.mockClear();
+    mocks.updateSku.mockClear();
+    mocks.getProfile.mockReset().mockResolvedValue(PROFILE);
+  });
+
+  it("tạo SKU kèm hồ sơ kế toán, mặc định Tính chất = Hàng hóa", async () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: /Thêm SKU/ }));
+    const dialog = screen.getByRole("dialog", { name: "Thêm SKU" });
+    expect(
+      within(dialog).getByRole("combobox", { name: /Tính chất/ }),
+    ).toHaveTextContent("Hàng hóa");
+
+    fireEvent.change(dialog.querySelector("#sku-code") as HTMLInputElement, {
+      target: { value: "SKU-MOI" },
+    });
+    fireEvent.change(dialog.querySelector("#sku-name") as HTMLInputElement, {
+      target: { value: "Pin" },
+    });
+    await chooseByTestId(dialog, "sku-brand", /HONDA/);
+    await chooseByTestId(dialog, "sku-category", /PIN · Pin$/);
+    await chooseByTestId(dialog, "sku-model", /HD/);
+    await chooseByTestId(dialog, "sku-power-source", /Điện lưới/);
+
+    await chooseSelect(dialog, /Tính chất/, "Dịch vụ");
+    await chooseByTestId(
+      dialog,
+      "sku-accounting-item-categories",
+      /HH · Hàng hóa/,
+    );
+    fireEvent.change(field(dialog, "guaranty_period"), {
+      target: { value: "6 tháng" },
+    });
+    fireEvent.click(within(dialog).getByText("Thông tin ngầm định"));
+    await chooseSelect(dialog, /Kho ngầm định/, "KHO-HN · Kho Hà Nội");
+    await chooseSelect(dialog, /TK kho/, "156");
+    await chooseSelect(dialog, /Thuế suất GTGT/, "Không chịu thuế (KCT)");
+    fireEvent.change(field(dialog, "sale_price1"), {
+      target: { value: "1250000" },
+    });
+    await submit(dialog);
+
+    await waitFor(() => expect(mocks.createSku).toHaveBeenCalledTimes(1));
+    const payload = mocks.createSku.mock.calls[0][0];
+    expect(payload.unit).toBe("Chiếc");
+    expect(payload.accounting).toMatchObject({
+      inventory_item_type: 2,
+      item_category_ids: ["grp-1"],
+      guaranty_period: "6 tháng",
+      default_warehouse_id: "wh-1",
+      inventory_account: "156",
+      sale_account: null,
+      tax_rate: -1,
+      sale_price1: 1250000,
+      import_tax_rate: null,
+    });
+    expect(payload.accounting).not.toHaveProperty("version");
+  });
+
+  it("chặn lưu khi tỷ lệ vượt 100%", async () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: /Thêm SKU/ }));
+    const dialog = screen.getByRole("dialog", { name: "Thêm SKU" });
+    fireEvent.click(within(dialog).getByText("Thông tin ngầm định"));
+    fireEvent.change(field(dialog, "import_tax_rate"), {
+      target: { value: "150" },
+    });
+    await submit(dialog);
+    expect(field(dialog, "import_tax_rate")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(mocks.createSku).not.toHaveBeenCalled();
+  });
+
+  it("sửa SKU: đọc hồ sơ, giữ giá bán 2 và gửi kèm version", async () => {
+    renderScreen();
+    const row = screen.getByText("SKU-1").closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Xem chi tiết" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Chi tiết SKU" })).getByRole(
+        "button",
+        { name: "Chỉnh sửa" },
+      ),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
+    await waitFor(() =>
+      expect(field(dialog, "guaranty_period")).toHaveValue("12 tháng"),
+    );
+    expect(mocks.getProfile).toHaveBeenCalledWith("sku-1");
+    expect(within(dialog).getByText("CU · Nhóm cũ")).toBeInTheDocument();
+    expect(field(dialog, "sale_price1")).toHaveValue("1250000");
+
+    fireEvent.change(field(dialog, "sale_price1"), {
+      target: { value: "1300000" },
+    });
+    await submit(dialog);
+    await waitFor(() => expect(mocks.updateSku).toHaveBeenCalledTimes(1));
+    expect(mocks.updateSku.mock.calls[0][0].payload.accounting).toMatchObject({
+      version: 4,
+      item_category_ids: ["grp-old"],
+      inventory_account: "156",
+      sale_price1: 1300000,
+      sale_price2: 1100000,
+      tax_rate: 8,
+    });
+  });
+
+  it("không tải được hồ sơ thì chỉ lưu SKU, không ghi đè hồ sơ", async () => {
+    mocks.getProfile.mockReset().mockRejectedValue(new Error("down"));
+    renderScreen();
+    const row = screen.getByText("SKU-1").closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Xem chi tiết" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Chi tiết SKU" })).getByRole(
+        "button",
+        { name: "Chỉnh sửa" },
+      ),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
+    expect(
+      await within(dialog).findByText(/Không tải được hồ sơ kế toán/),
+    ).toBeVisible();
+    await submit(dialog);
+    await waitFor(() => expect(mocks.updateSku).toHaveBeenCalledTimes(1));
+    expect(mocks.updateSku.mock.calls[0][0].payload).not.toHaveProperty(
+      "accounting",
+    );
+  });
+});

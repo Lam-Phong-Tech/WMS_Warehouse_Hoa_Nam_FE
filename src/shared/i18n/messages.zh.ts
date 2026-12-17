@@ -2537,6 +2537,11 @@ const MESSAGES_ZH_BASE: MessageTree = {
       unitSearchPlaceholder: "搜索计量单位名称/描述",
       unitNameLockedHint:
         "名称由 MISA 管理。如需更改，请在 MISA 中修改后点击同步 MISA。",
+      itemCategory: "物料分组 (MISA)",
+      itemCategoryItem: "物料分组",
+      itemCategoryCode: "物料分组编码",
+      itemCategoryName: "物料分组名称",
+      itemCategoryManaged: "由 MISA 管理——请在 AMIS 中修改后点击同步 MISA",
       errUnitInUse: "该计量单位已被 SKU 使用，无法重命名。",
       misaColumn: "MISA",
       misaLinked: "已关联",

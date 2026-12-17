@@ -2048,6 +2048,11 @@ export const MESSAGES_VI = {
       unitSearchPlaceholder: "Tìm tên / mô tả đơn vị tính",
       unitNameLockedHint:
         "Tên do MISA quản lý. Muốn đổi, hãy sửa trên MISA rồi bấm Đồng bộ MISA.",
+      itemCategory: "Nhóm VTHH",
+      itemCategoryItem: "nhóm VTHH",
+      itemCategoryCode: "Mã nhóm VTHH",
+      itemCategoryName: "Tên nhóm VTHH",
+      itemCategoryManaged: "Do MISA quản lý — thêm/sửa trên AMIS rồi bấm Đồng bộ MISA",
       errUnitInUse: "Đơn vị tính đang được SKU sử dụng nên không đổi tên được.",
       misaColumn: "MISA",
       misaLinked: "Đã liên kết",
@@ -2103,7 +2108,7 @@ export const MESSAGES_VI = {
       displayOrder: "Thứ tự hiển thị",
     },
     sku: {
-      defaultUnit: "cái",
+      defaultUnit: "chiếc",
       catalogSearchPlaceholder: "Gõ mã hoặc tên để tìm",
       unitSearchPlaceholder: "Gõ tên đơn vị tính để tìm",
       unitMissingHint:

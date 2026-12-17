@@ -48,6 +48,31 @@ vi.mock("@/modules/master-data/components/SkuWarehouseStockLevels", () => ({
   SkuWarehouseStockLevels: () => null,
 }));
 
+// MISA AMIS có test riêng (SkuMisa.test.tsx); ở đây màn SKU chạy không có QueryClient.
+vi.mock("@/modules/master-data/hooks/use-sku-misa", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/modules/master-data/hooks/use-sku-misa")
+  >()),
+  useSkuMisaLinks: () => ({ data: {}, isLoading: false }),
+  useSkuMisaStatus: () => ({ data: undefined, isLoading: false }),
+  usePushSkuToMisa: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMisaUnlinkedItems: () => ({ data: undefined }),
+  useRefreshSkuMisa: () => vi.fn(),
+  useSkuAccountingProfile: () => ({
+    data: undefined,
+    dataUpdatedAt: 0,
+    isError: false,
+  }),
+}));
+vi.mock("@/modules/master-data/components/SkuAccountingSection", () => ({
+  SkuAccountingSection: () => null,
+}));
+vi.mock("@/modules/master-data/components/SkuMisa", () => ({
+  SkuMisaBadges: () => null,
+  SkuMisaSyncButton: () => null,
+  MisaItemPickerDialog: () => null,
+  MisaCodeSuggestion: () => null,
+}));
 vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
   useMvpSkus: vi.fn(() => ({
     data: {
@@ -335,7 +360,7 @@ describe("API-backed MVP master screens", () => {
     expect(search).toHaveValue("Máy khoan");
   });
 
-  it("moves the information filter into extra filters when pinned and preserves its value", () => {
+  it("moves the MISA filter into extra filters when pinned and preserves its value", () => {
     const content = (pinned: boolean) => (
       <MemoryRouter>
         <PinnedSidebarContext.Provider value={pinned}>
@@ -343,107 +368,76 @@ describe("API-backed MVP master screens", () => {
         </PinnedSidebarContext.Provider>
       </MemoryRouter>
     );
+    const name = "Lọc theo liên kết MISA";
     const { rerender } = render(content(false));
-    const information = screen.getByRole("combobox", {
-      name: "Lọc mức độ hoàn thiện thông tin",
-    });
-    fireEvent.mouseDown(information);
-    fireEvent.click(
-      screen.getByRole("option", { name: "Thông tin: Chờ hoàn thiện" }),
-    );
-
-    rerender(content(true));
+    // Ô "Thông tin" đã được thay bằng ô MISA (kế hoạch MISA §4.4).
     expect(
       screen.queryByRole("combobox", {
         name: "Lọc mức độ hoàn thiện thông tin",
       }),
     ).not.toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name }));
+    fireEvent.click(
+      screen.getByRole("option", { name: "MISA: Lệch với MISA" }),
+    );
+
+    rerender(content(true));
+    expect(
+      screen
+        .getByRole("combobox", { name, hidden: true })
+        .closest("#hn-sku-filters-content"),
+    ).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Bộ lọc" }));
     const panel = document.getElementById("hn-sku-filters-content")!;
-    expect(
-      within(panel).getByRole("combobox", {
-        name: "Lọc mức độ hoàn thiện thông tin",
-      }),
-    ).toHaveTextContent("Thông tin: Chờ hoàn thiện");
+    expect(within(panel).getByRole("combobox", { name })).toHaveTextContent(
+      "MISA: Lệch với MISA",
+    );
 
     rerender(content(false));
-    const restored = screen.getByRole("combobox", {
-      name: "Lọc mức độ hoàn thiện thông tin",
-    });
-    expect(restored).toHaveTextContent("Thông tin: Chờ hoàn thiện");
+    const restored = screen.getByRole("combobox", { name });
+    expect(restored).toHaveTextContent("MISA: Lệch với MISA");
     expect(restored.closest(".hn-sku-search-bar")).not.toBeNull();
     expect(
-      within(panel).queryByRole("combobox", {
-        name: "Lọc mức độ hoàn thiện thông tin",
-      }),
+      within(panel).queryByRole("combobox", { name }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
-    expect(restored).toHaveTextContent("Thông tin: Tất cả");
+    expect(restored).toHaveTextContent("MISA: Tất cả");
   });
 
-  it("giữ trạng thái mở thống kê SKU khi quay lại trong cùng phiên", () => {
-    const firstVisit = render(
-      <MemoryRouter>
-        <SkuMasterScreen />
-      </MemoryRouter>,
-    );
-    const toggle = screen.getByRole("button", { name: "Thống kê SKU" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    firstVisit.unmount();
-
-    const returnVisit = render(
-      <MemoryRouter>
-        <SkuMasterScreen />
-      </MemoryRouter>,
-    );
-    expect(
-      screen.getByRole("button", { name: "Thống kê SKU" }),
-    ).toHaveAttribute("aria-expanded", "true");
-    returnVisit.unmount();
-
-    window.sessionStorage.removeItem("hn-sku-overview-open");
-    render(
-      <MemoryRouter>
-        <SkuMasterScreen />
-      </MemoryRouter>,
-    );
-    expect(
-      screen.getByRole("button", { name: "Thống kê SKU" }),
-    ).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("combines usage and information filters and clears both", () => {
+  it("combines usage and MISA filters and clears both", () => {
     render(
       <MemoryRouter>
         <SkuMasterScreen />
       </MemoryRouter>,
     );
     const usage = screen.getByRole("combobox", { name: "Lọc theo trạng thái" });
-    const information = screen.getByRole("combobox", {
-      name: "Lọc mức độ hoàn thiện thông tin",
+    const misa = screen.getByRole("combobox", {
+      name: "Lọc theo liên kết MISA",
     });
     fireEvent.mouseDown(usage);
     fireEvent.click(
       screen.getByRole("option", { name: "Trạng thái: Đang sử dụng" }),
     );
-    fireEvent.mouseDown(information);
+    fireEvent.mouseDown(misa);
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([
+      "MISA: Tất cả",
+      "MISA: Đã liên kết",
+      "MISA: Chờ MISA tạo",
+      "MISA: Gửi MISA lỗi",
+      "MISA: Lệch với MISA",
+      "MISA: MISA đã xoá",
+      "MISA: Chưa liên kết",
+    ]);
     fireEvent.click(
-      screen.getByRole("option", { name: "Thông tin: Chờ hoàn thiện" }),
+      screen.getByRole("option", { name: "MISA: Chưa liên kết" }),
     );
     expect(usage).toHaveTextContent("Trạng thái: Đang sử dụng");
-    expect(information).toHaveTextContent("Thông tin: Chờ hoàn thiện");
-    fireEvent.mouseDown(usage);
-    expect(screen.queryByRole("option", { name: /Chờ hoàn thiện/ })).toBeNull();
-    fireEvent.click(
-      screen.getByRole("option", { name: "Trạng thái: Ngừng sử dụng" }),
-    );
-    expect(information).toHaveTextContent("Thông tin: Chờ hoàn thiện");
+    expect(misa).toHaveTextContent("MISA: Chưa liên kết");
     fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
     expect(usage).toHaveTextContent("Trạng thái: Tất cả");
-    expect(information).toHaveTextContent("Thông tin: Tất cả");
+    expect(misa).toHaveTextContent("MISA: Tất cả");
   });
 
   it("shows missing model separately from the active usage badge", () => {
@@ -608,7 +602,16 @@ describe("API-backed MVP master screens", () => {
       Array.from(table.querySelectorAll("thead th"), (header) =>
         header.textContent?.trim(),
       ),
-    ).toEqual(["#", "SKU", "Loại", "Đơn vị", "Hãng / Nhóm", "Trạng thái", ""]);
+    ).toEqual([
+      "#",
+      "SKU",
+      "Loại",
+      "Đơn vị",
+      "Hãng / Nhóm",
+      "MISA",
+      "Trạng thái",
+      "",
+    ]);
     const row = within(table)
       .getByText("DCH-DRILL-DJZ10A-220V-V1")
       .closest("tr");

@@ -65,9 +65,37 @@ import type {
   MasterStatus,
   ProductCatalogRefs,
   SkuPayload,
+  SkuMisaFilter,
   SkuRecord,
   SkuType,
 } from "@/modules/master-data/types/mvp-master.types";
+import {
+  MisaCodeSuggestion,
+  MisaItemPickerDialog,
+  SkuMisaBadges,
+  SkuMisaSyncButton,
+} from "@/modules/master-data/components/SkuMisa";
+import {
+  skuMisaFilterOptions,
+  useRefreshSkuMisa,
+  useSkuAccountingProfile,
+  useSkuMisaLinks,
+  useSkuMisaStatus,
+  useMisaUnlinkedItems,
+  usePushSkuToMisa,
+} from "@/modules/master-data/hooks/use-sku-misa";
+import { getMisaPrefill } from "@/modules/master-data/services/sku-misa.service";
+import { SkuAccountingSection } from "@/modules/master-data/components/SkuAccountingSection";
+import { SkuMisaUnlinkedPanel } from "@/modules/master-data/components/SkuMisaUnlinkedPanel";
+import {
+  ACCOUNTING_ERROR_FIELDS,
+  accountingFormFromProfile,
+  accountingFormWithPrefill,
+  accountingInput,
+  emptyAccountingForm,
+  type SkuAccountingForm,
+} from "@/modules/master-data/components/sku-accounting-form";
+import type { MisaPrefill } from "@/modules/master-data/services/sku-misa.service";
 import {
   getMutationErrorMessage,
   extractFieldErrorsRaw,
@@ -117,6 +145,7 @@ import {
   UiAlert,
   UiAutocomplete,
   type UiAutocompleteOption,
+  UiTabs,
   UiDialog,
   Drawer,
   UiNumberField,
@@ -230,7 +259,8 @@ const getEMPTY_SKU_FORM = localizedUiValue((): SkuFormState => ({
   code: "",
   name: "",
   type: "PRODUCT",
-  unit: "cái", // giá trị mặc định gửi BE, không phải nhãn hiển thị nên không dịch
+  // Mặc định "Chiếc" (yêu cầu 17/12/2026); giá trị gửi BE, không phải nhãn nên không dịch.
+  unit: "Chiếc",
   brandId: "",
   categoryId: "",
   modelId: "",
@@ -469,6 +499,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const [informationStatus, setInformationStatus] = useState<
     "PENDING" | "COMPLETE" | ""
   >(pendingInfoRequested ? "PENDING" : "");
+  const [misaState, setMisaState] = useState<SkuMisaFilter | "">("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   useEffect(() => {
@@ -501,6 +532,23 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     setSkuSearchParams(next, { replace: true });
   };
   const [form, setForm] = useState<SkuFormState>(getEMPTY_SKU_FORM());
+  // VTHH MISA đã chọn qua "Lấy từ MISA"/gợi ý mã: tạo SKU sẽ liên kết luôn.
+  const [misaSource, setMisaSource] = useState<MisaPrefill["misa"] | null>(
+    null,
+  );
+  const [misaPickerOpen, setMisaPickerOpen] = useState(false);
+  // "Tạo trên MISA sau khi lưu" (GĐ4): các kết nối người dùng đã tích.
+  const [misaPushTargets, setMisaPushTargets] = useState<string[]>([]);
+  // GĐ5: tab "Danh sách SKU" | "Có trên MISA, chưa có SKU".
+  const [skuTab, setSkuTab] = useState<"skus" | "misa">("skus");
+  const refreshSkuMisa = useRefreshSkuMisa();
+  const pushMutation = usePushSkuToMisa();
+  // Hồ sơ kế toán MISA (GĐ3). Khi sửa, chỉ gửi đi sau khi đã đọc được hồ sơ
+  // hiện tại của lần mở form này — tránh ghi đè trống hồ sơ đang có.
+  const [accounting, setAccounting] =
+    useState<SkuAccountingForm>(emptyAccountingForm);
+  const [accountingOpenedAt, setAccountingOpenedAt] = useState(0);
+  const [accountingLoadedFor, setAccountingLoadedFor] = useState("");
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -514,6 +562,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       sku_type: type,
       brand_id: brandId,
       information_status: informationStatus,
+      misa_state: misaState,
       page,
       per_page: perPage,
     },
@@ -532,6 +581,127 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const identityLocked = Boolean(editing) && stockLockQuery.data === true;
 
   const apiRows = useMemo(() => query.data?.data ?? [], [query.data]);
+  const pageSkuIds = useMemo(
+    () =>
+      [...apiRows.map((row) => row.sku_id ?? row.id ?? ""), editingId].filter(
+        Boolean,
+      ),
+    [apiRows, editingId],
+  );
+  const misaLinksQuery = useSkuMisaLinks(pageSkuIds);
+  const misaStatusQuery = useSkuMisaStatus(canManage);
+  const misaTabEnabled =
+    canManage && (misaStatusQuery.data?.connections.length ?? 0) > 0;
+  // Cùng khóa với trang đầu của tab nên con số trên tab dùng chung bộ đệm.
+  const misaUnlinkedCount = useMisaUnlinkedItems(
+    { q: "", page: 1, perPage: 20 },
+    misaTabEnabled,
+  ).data?.total;
+  const showMisaTab = misaTabEnabled && skuTab === "misa";
+  const createFromMisa = async (source: {
+    connection: string;
+    amis_id: string;
+  }) => {
+    try {
+      const prefill = await getMisaPrefill(source.connection, source.amis_id);
+      openCreate();
+      applyMisaPrefill(prefill);
+    } catch (error) {
+      toast.error(getMutationErrorMessage(error));
+    }
+  };
+  const accountingQuery = useSkuAccountingProfile(
+    editingId,
+    modalOpen && Boolean(editing),
+  );
+  const accountingProfile = accountingQuery.data;
+  useEffect(() => {
+    if (
+      !editingId ||
+      !accountingProfile ||
+      accountingQuery.dataUpdatedAt < accountingOpenedAt ||
+      accountingLoadedFor === editingId
+    ) {
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Form follows the freshly loaded profile once per opening.
+    setAccounting(accountingFormFromProfile(accountingProfile));
+    setAccountingLoadedFor(editingId);
+  }, [
+    accountingProfile,
+    accountingQuery.dataUpdatedAt,
+    accountingOpenedAt,
+    accountingLoadedFor,
+    editingId,
+  ]);
+  const accountingReady = !editing || accountingLoadedFor === editingId;
+  const editingMisaLinks = editingId
+    ? (misaLinksQuery.data?.[editingId] ?? [])
+    : [];
+  // MISA không cho đổi mã VTHH qua API: SKU đã liên kết thì khóa Mã SKU.
+  const codeManagedByMisa =
+    Boolean(misaSource) ||
+    editingMisaLinks.some(
+      (link) => link.state === "LINKED" || link.state === "PENDING",
+    );
+  // Kết nối còn tạo được VTHH cho SKU này: đang bật ghi, chưa liên kết/chờ tạo,
+  // không phải kết nối vừa "Lấy từ MISA" (đã liên kết khi lưu).
+  const misaPushOptions = misaStatusQuery.data?.write_enabled
+    ? misaStatusQuery.data.connections.filter(
+        (connection) =>
+          connection.key !== misaSource?.connection &&
+          !editingMisaLinks.some(
+            (link) =>
+              link.connection === connection.key &&
+              (link.state === "LINKED" || link.state === "PENDING"),
+          ),
+      )
+    : [];
+  const canPushTo = (key: string) =>
+    misaPushOptions.some(
+      (connection) => connection.key === key && connection.can_push !== false,
+    );
+  /** Gửi sang MISA sau khi SKU đã lưu: lỗi chỉ báo, không ảnh hưởng SKU. */
+  const pushToMisa = async (skuId: string, connections: string[]) => {
+    if (!skuId || !connections.length) return;
+    try {
+      const { results } = await pushMutation.mutateAsync({
+        skuId,
+        connections,
+      });
+      for (const result of results) {
+        if (result.error) {
+          toast.warning(
+            copy(
+              `Gửi sang MISA ${result.connection} chưa được: ${result.error.message}`,
+              `Could not send to MISA ${result.connection}: ${result.error.message}`,
+            ),
+          );
+        } else if (result.state === "LINKED") {
+          toast.success(
+            copy(
+              `MISA ${result.connection} đã có VTHH này, đã liên kết.`,
+              `MISA ${result.connection} already has this item; linked.`,
+            ),
+          );
+        } else {
+          toast.success(
+            copy(
+              `Đã gửi sang MISA ${result.connection}, chờ MISA tạo.`,
+              `Sent to MISA ${result.connection}; waiting for MISA.`,
+            ),
+          );
+        }
+      }
+    } catch (error) {
+      toast.warning(
+        copy(
+          `SKU đã lưu nhưng chưa gửi được sang MISA: ${getMutationErrorMessage(error)}`,
+          `The SKU was saved but not sent to MISA: ${getMutationErrorMessage(error)}`,
+        ),
+      );
+    }
+  };
   const catalogs = catalogsQuery.data ?? EMPTY_CATALOGS;
   const brands = catalogs.brands;
   const brandIndex = useMemo(
@@ -670,13 +840,16 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     if (!canManage) return;
     setEditing(null);
     setForm({ ...getEMPTY_SKU_FORM() });
+    setMisaSource(null);
+    setMisaPushTargets([]);
+    setAccounting(emptyAccountingForm());
+    setAccountingLoadedFor("");
     setFormError("");
     setFieldErrors({});
     setModalOpen(true);
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- State follows a changed external input or route.
     if (openCreateRequested && canManage) openCreate();
     // openCreate chỉ phụ thuộc trạng thái quyền và cờ mở modal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -685,6 +858,11 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const openEdit = (record: SkuRecord) => {
     if (!canManage) return;
     setEditing(record);
+    setMisaSource(null);
+    setMisaPushTargets([]);
+    setAccounting(emptyAccountingForm());
+    setAccountingLoadedFor("");
+    setAccountingOpenedAt(Date.now());
     setForm({
       code: record.sku_code ?? record.code ?? "",
       name: record.sku_name ?? record.name ?? "",
@@ -790,10 +968,64 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     return Object.keys(errors).length === 0;
   };
 
+  const applyMisaPrefill = (prefill: MisaPrefill) => {
+    if (prefill.misa.existing_sku_id) {
+      toast.error(
+        copy(
+          `Mã ${prefill.misa.amis_code} đã có SKU trên WMS.`,
+          `Code ${prefill.misa.amis_code} already has a WMS SKU.`,
+        ),
+      );
+      return;
+    }
+    setForm((current) => ({
+      ...current,
+      code: prefill.sku.sku_code,
+      name: prefill.sku.sku_name ?? current.name,
+      type: prefill.sku.sku_type,
+      unit: prefill.sku.unit ?? current.unit,
+      status: prefill.sku.status,
+      publishedToApp:
+        prefill.sku.status === "ACTIVE" ? current.publishedToApp : false,
+      minStock:
+        prefill.sku.min_stock === null
+          ? current.minStock
+          : String(prefill.sku.min_stock),
+    }));
+    setMisaSource(prefill.misa);
+    setAccounting((current) =>
+      accountingFormWithPrefill(current, prefill.accounting),
+    );
+    setFieldErrors((current) => ({
+      ...current,
+      code: "",
+      name: "",
+      unit: "",
+    }));
+    setMisaPickerOpen(false);
+    if (!prefill.misa.unit_known && prefill.sku.unit) {
+      toast.warning(
+        copy(
+          `Đơn vị "${prefill.sku.unit}" của MISA chưa có trong danh mục Đơn vị tính — hãy đồng bộ Đơn vị tính hoặc chọn lại.`,
+          `MISA unit "${prefill.sku.unit}" is not in the unit catalog yet.`,
+        ),
+      );
+    }
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError("");
-    if (!validateSkuForm()) return;
+    const accountingCheck = accountingInput(accounting);
+    const accountingErrorCount = Object.keys(accountingCheck.errors).length;
+    const skuValid = validateSkuForm();
+    if (accountingErrorCount) {
+      setFieldErrors((current) => ({
+        ...current,
+        ...accountingCheck.errors,
+      }));
+    }
+    if (!skuValid || accountingErrorCount) return;
     const code = form.code.trim();
     const name = form.name.trim();
     // Đã qua validate nên chỉ còn lấy giá trị parse sẵn cho payload.
@@ -823,22 +1055,41 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       version_code: form.versionCode.trim(),
       min_stock: minStock,
       max_stock: maxStock,
+      ...(accountingReady ? { accounting: accountingCheck.input } : {}),
+      ...(!editing && misaSource
+        ? {
+            misa: {
+              connection: misaSource.connection,
+              amis_id: misaSource.amis_id,
+            },
+          }
+        : {}),
     };
 
+    const pushTargets = misaPushTargets.filter(canPushTo);
     try {
+      let savedId = "";
       if (editing) {
+        savedId = editing.sku_id ?? editing.id ?? "";
         await updateMutation.mutateAsync({
-          id: editing.sku_id ?? editing.id ?? "",
+          id: savedId,
           version: editing.version,
           payload,
         });
         toast.success(t("masterData.sku.updated"));
       } else {
-        await createMutation.mutateAsync(payload);
+        const created = await createMutation.mutateAsync(payload);
+        savedId = created?.sku_id ?? "";
         toast.success(t("masterData.sku.created"));
       }
       setModalOpen(false);
       setEditing(null);
+      if (!editing && misaSource) {
+        // SKU vừa tạo từ VTHH: bỏ dòng đó khỏi tab "Có trên MISA, chưa có SKU".
+        void refreshSkuMisa();
+      }
+      // Sau khi đóng form: chờ MISA (tới 120 giây) không giữ người dùng lại.
+      void pushToMisa(savedId, pushTargets);
     } catch (error) {
       const normalized = normalizeError(error);
       const rawFieldErrors = extractFieldErrorsRaw(error);
@@ -917,7 +1168,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       // vào banner nên người dùng chỉ thấy "Dữ liệu gửi lên không hợp lệ".
       const { fieldErrors: serverFieldErrors, message } = resolveFormErrors(
         error,
-        SKU_FORM_FIELDS,
+        [...SKU_FORM_FIELDS, ...ACCOUNTING_ERROR_FIELDS],
       );
       setFieldErrors((current) => ({ ...current, ...serverFieldErrors }));
       toast.error(getMutationErrorMessage(error));
@@ -932,7 +1183,12 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     : [...MVP_PAGE_SIZE_OPTIONS, perPage].sort((a, b) => a - b);
 
   const hasFilters = Boolean(
-    keyword.trim() || status || type || brandId || informationStatus,
+    keyword.trim() ||
+    status ||
+    type ||
+    brandId ||
+    informationStatus ||
+    misaState,
   );
   const resetFilters = () => {
     setKeyword("");
@@ -940,6 +1196,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     setType("");
     setBrandId("");
     setInformationStatus("");
+    setMisaState("");
     clearPendingInfoLink();
     setPage(1);
   };
@@ -981,6 +1238,22 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
           label: copy("Thông tin: Đầy đủ", "Information: Complete"),
         },
       ]}
+    />
+  );
+  // Ô MISA thay chỗ ô "Thông tin" (kế hoạch MISA §4.4). Ô "Thông tin" chỉ còn
+  // hiện khi đến từ link "SKU chờ hoàn thiện" của Dashboard, để bỏ lọc được.
+  const misaFilter = (
+    <UiSelect
+      aria-label={copy("Lọc theo liên kết MISA", "Filter by MISA link")}
+      value={misaState}
+      onChange={(value) => {
+        setMisaState(value as SkuMisaFilter | "");
+        setPage(1);
+      }}
+      placeholder={copy("MISA: Tất cả", "MISA: All")}
+      fullWidth
+      menuClassName="hn-sku-menu"
+      options={skuMisaFilterOptions(copy)}
     />
   );
   const typeFilter = (
@@ -1062,6 +1335,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             >
               <BarChartOutlined aria-hidden="true" />
             </button>
+            <SkuMisaSyncButton canManage={canManage} offline={offline} />
             {canManage ? (
               <>
                 <ActionButton
@@ -1095,8 +1369,43 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             <SkuListOverview refreshKey={overviewRefreshKey} />
           </div>
         </section>
+        {misaTabEnabled ? (
+          <div className="hn-sku-tabs">
+            <UiTabs
+              value={skuTab}
+              onChange={(key) => setSkuTab(key as "skus" | "misa")}
+              aria-label={copy("Nguồn danh sách", "List source")}
+              items={[
+                {
+                  key: "skus",
+                  label: `${copy("Danh sách SKU", "SKU list")} (${pagination.total.toLocaleString(
+                    language === "vi" ? "vi-VN" : "en-US",
+                  )})`,
+                },
+                {
+                  key: "misa",
+                  label: `${copy("Có trên MISA, chưa có SKU", "On MISA, no SKU yet")}${
+                    misaUnlinkedCount === undefined
+                      ? ""
+                      : ` (${misaUnlinkedCount.toLocaleString(
+                          language === "vi" ? "vi-VN" : "en-US",
+                        )})`
+                  }`,
+                },
+              ]}
+            />
+          </div>
+        ) : null}
+        {showMisaTab ? (
+          <SkuMisaUnlinkedPanel
+            offline={offline}
+            onCreateFrom={(source) => void createFromMisa(source)}
+            onCreated={refreshList}
+          />
+        ) : null}
         <section
           className="hn-sku-search-panel"
+          hidden={showMisaTab}
           aria-label={copy("Tìm kiếm và lọc SKU", "Search and filter SKUs")}
         >
           <div
@@ -1143,7 +1452,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                 })),
               ]}
             />
-            {!informationInPanel ? informationFilter : null}
+            {!informationInPanel ? misaFilter : null}
             <button
               type="button"
               className="hn-sku-more-filters"
@@ -1173,6 +1482,9 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
               <div className="hn-sku-filter">{typeFilter}</div>
             ) : null}
             {informationInPanel ? (
+              <div className="hn-sku-filter">{misaFilter}</div>
+            ) : null}
+            {informationStatus ? (
               <div className="hn-sku-filter">{informationFilter}</div>
             ) : null}
             <div className="hn-sku-filter">
@@ -1208,19 +1520,21 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             setMutationNotice(null);
           }}
         />
-        <SkuListNotice
-          error={query.error}
-          loading={query.isLoading}
-          refreshing={query.isFetching && !query.isLoading}
-          hasRows={rows.length > 0}
-          hasFilters={hasFilters}
-          offline={offline}
-          readonly={!canManage}
-          onRetry={refreshList}
-          onReset={resetFilters}
-          onCreate={canManage ? openCreate : undefined}
-          updatedAt={query.dataUpdatedAt}
-        />
+        {showMisaTab ? null : (
+          <SkuListNotice
+            error={query.error}
+            loading={query.isLoading}
+            refreshing={query.isFetching && !query.isLoading}
+            hasRows={rows.length > 0}
+            hasFilters={hasFilters}
+            offline={offline}
+            readonly={!canManage}
+            onRetry={refreshList}
+            onReset={resetFilters}
+            onCreate={canManage ? openCreate : undefined}
+            updatedAt={query.dataUpdatedAt}
+          />
+        )}
 
         {importModalOpen ? (
           <SkuImportModal
@@ -1233,6 +1547,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
 
         <section
           className="hn-sku-list-card"
+          hidden={showMisaTab}
           aria-label={copy("Bảng danh sách SKU", "SKU list table")}
         >
           <div
@@ -1268,6 +1583,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     sortState={sortState}
                     onSort={requestSort}
                   />
+                  <th scope="col">MISA</th>
                   <SortableTh
                     label={t("masterData.status.label")}
                     sortKey="status"
@@ -1281,7 +1597,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
               <tbody>
                 {query.isLoading ? (
                   <tr>
-                    <td colSpan={7} className="muted">
+                    <td colSpan={8} className="muted">
                       <SkuListEmptyState
                         loading
                         hasRows={false}
@@ -1365,6 +1681,12 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                             </span>
                           </div>
                         </td>
+                        <td className="misa-col">
+                          <SkuMisaBadges
+                            links={misaLinksQuery.data?.[recordId]}
+                            loading={misaLinksQuery.isLoading}
+                          />
+                        </td>
                         <td>
                           <div className="hn-sku-information-status">
                             <UiStatusBadge
@@ -1372,19 +1694,15 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                               tone={masterStatusTone(record.status)}
                               label={masterStatusLabel(record.status, t)}
                             />
-                            <UiStatusBadge
-                              tone={
-                                missingFields.length ? "warning" : "success"
-                              }
-                              label={
-                                missingFields.length
-                                  ? copy("Chờ hoàn thiện", "Pending details")
-                                  : copy(
-                                      "Thông tin đầy đủ",
-                                      "Complete information",
-                                    )
-                              }
-                            />
+                            {missingFields.length > 0 ? (
+                              <UiStatusBadge
+                                tone="warning"
+                                label={copy(
+                                  "Chờ hoàn thiện",
+                                  "Pending details",
+                                )}
+                              />
+                            ) : null}
                             {missingFields.length > 0 ? (
                               <span className="hn-sku-missing-fields">
                                 {copy("Thiếu", "Missing")}:{" "}
@@ -1420,7 +1738,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={7} className="muted">
+                    <td colSpan={8} className="muted">
                       <SkuListEmptyState
                         error={query.error}
                         loading={false}
@@ -1666,6 +1984,11 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
           </div>
         </Drawer>
 
+        <MisaItemPickerDialog
+          open={misaPickerOpen}
+          onClose={() => setMisaPickerOpen(false)}
+          onPick={applyMisaPrefill}
+        />
         <Drawer
           className="hn-sku-form-drawer"
           anchor="right"
@@ -1694,6 +2017,83 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
               />
             </header>
             <div className="hn-sku-form-body">
+              <div className="hn-sku-misa-strip">
+                <span className="hn-sku-misa-strip-title">MISA AMIS</span>
+                {misaSource ? (
+                  <span className="hn-sku-misa-strip-text">
+                    {copy("Lấy từ VTHH", "From item")}{" "}
+                    <b>{misaSource.amis_code}</b> ({misaSource.connection}) ·{" "}
+                    {copy(
+                      "lưu xong sẽ liên kết luôn",
+                      "will be linked on save",
+                    )}
+                  </span>
+                ) : editing ? (
+                  <>
+                    <SkuMisaBadges
+                      links={editingMisaLinks}
+                      loading={misaLinksQuery.isLoading}
+                    />
+                    {editingMisaLinks
+                      .filter((link) => link.state === "FAILED")
+                      .map((link) => (
+                        <span
+                          key={link.connection}
+                          className="hn-sku-misa-strip-failed"
+                        >
+                          <span className="hn-sku-misa-strip-error">
+                            {link.last_error}
+                          </span>
+                          {canPushTo(link.connection) ? (
+                            <button
+                              type="button"
+                              className="hn-sku-misa-strip-action"
+                              disabled={
+                                isSaving || pushMutation.isPending || offline
+                              }
+                              onClick={() =>
+                                void pushToMisa(editingId, [link.connection])
+                              }
+                            >
+                              {copy(
+                                `Gửi lại ${link.connection}`,
+                                `Resend ${link.connection}`,
+                              )}
+                            </button>
+                          ) : null}
+                        </span>
+                      ))}
+                  </>
+                ) : (
+                  <span className="hn-sku-misa-strip-text">
+                    {copy(
+                      "Chưa liên kết MISA. Chọn VTHH có sẵn để điền form.",
+                      "Not linked to MISA. Pick an existing item to fill the form.",
+                    )}
+                  </span>
+                )}
+                {!editing ? (
+                  misaSource ? (
+                    <button
+                      type="button"
+                      className="hn-sku-misa-strip-action"
+                      disabled={isSaving}
+                      onClick={() => setMisaSource(null)}
+                    >
+                      {copy("Bỏ liên kết", "Unlink")}
+                    </button>
+                  ) : (
+                    <ActionButton
+                      kind="download"
+                      className="hn-sku-misa-strip-pick"
+                      disabled={isSaving || offline}
+                      onClick={() => setMisaPickerOpen(true)}
+                    >
+                      {copy("Lấy từ MISA", "Pick from MISA")}
+                    </ActionButton>
+                  )
+                ) : null}
+              </div>
               <form id="sku-master-form" onSubmit={submit} noValidate>
                 {formError ? (
                   <Box sx={{ mb: "14px" }}>
@@ -1731,15 +2131,28 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                               current.code ? { ...current, code: "" } : current,
                             );
                           }}
-                          disabled={isSaving || identityLocked}
+                          disabled={
+                            isSaving || identityLocked || codeManagedByMisa
+                          }
                           error={Boolean(fieldErrors.code)}
                           helperText={
                             fieldErrors.code ||
                             (identityLocked
                               ? t("masterData.sku.codeLockedHint")
-                              : undefined)
+                              : codeManagedByMisa
+                                ? copy(
+                                    "Mã theo VTHH trên MISA, không sửa được.",
+                                    "Code follows the MISA item and cannot be changed.",
+                                  )
+                                : undefined)
                           }
                         />
+                        {!editing && !misaSource && canManage ? (
+                          <MisaCodeSuggestion
+                            code={form.code}
+                            onPick={applyMisaPrefill}
+                          />
+                        ) : null}
                         <UiTextField
                           id="sku-name"
                           slotProps={{
@@ -2131,9 +2544,97 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     </Box>
                   </Grid>
                 </Grid>
+                {editing && accountingQuery.isError ? (
+                  <Box sx={{ mt: 2 }}>
+                    <UiAlert tone="warning">
+                      {copy(
+                        "Không tải được hồ sơ kế toán. Lưu lúc này chỉ cập nhật thông tin SKU.",
+                        "Could not load the accounting profile. Saving now only updates the SKU.",
+                      )}
+                    </UiAlert>
+                  </Box>
+                ) : null}
+                <SkuAccountingSection
+                  form={accounting}
+                  onChange={(patch) => {
+                    setAccounting((current) => ({ ...current, ...patch }));
+                    setFieldErrors((current) => {
+                      const keys = Object.keys(patch).map(
+                        (key) =>
+                          `accounting.${
+                            {
+                              inventoryItemType: "inventory_item_type",
+                              itemCategoryIds: "item_category_ids",
+                              defaultWarehouseId: "default_warehouse_id",
+                              taxRate: "tax_rate",
+                            }[key] ?? key
+                          }`,
+                      );
+                      if (!keys.some((key) => current[key])) return current;
+                      const next = { ...current };
+                      for (const key of keys) delete next[key];
+                      return next;
+                    });
+                  }}
+                  errors={fieldErrors}
+                  disabled={isSaving || !accountingReady}
+                  accountOptions={misaStatusQuery.data?.account_options ?? []}
+                  knownCategories={accountingProfile?.item_categories}
+                />
               </form>
             </div>
             <footer className="hn-sku-form-footer">
+              {canManage && misaPushOptions.length ? (
+                <div
+                  className="hn-sku-misa-push"
+                  role="group"
+                  aria-label={copy(
+                    "Tạo trên MISA sau khi lưu",
+                    "Create on MISA after saving",
+                  )}
+                >
+                  <span className="hn-sku-misa-push-title">
+                    {copy(
+                      "Tạo trên MISA sau khi lưu",
+                      "Create on MISA after saving",
+                    )}
+                  </span>
+                  {misaPushOptions.map((connection) => {
+                    const allowed = connection.can_push !== false;
+                    return (
+                      <FormControlLabel
+                        key={connection.key}
+                        className="hn-sku-misa-push-option"
+                        title={
+                          allowed
+                            ? connection.name
+                            : copy(
+                                `Bạn không ghi được kho của MISA ${connection.key}`,
+                                `You cannot write to the warehouse of MISA ${connection.key}`,
+                              )
+                        }
+                        control={
+                          <Checkbox
+                            size="small"
+                            checked={misaPushTargets.includes(connection.key)}
+                            disabled={!allowed || isSaving}
+                            onChange={(event) =>
+                              setMisaPushTargets((current) =>
+                                event.target.checked
+                                  ? [...current, connection.key]
+                                  : current.filter(
+                                      (key) => key !== connection.key,
+                                    ),
+                              )
+                            }
+                          />
+                        }
+                        label={connection.key}
+                      />
+                    );
+                  })}
+                </div>
+              ) : null}
               <ActionButton kind="cancel" onClick={close} disabled={isSaving}>
                 {t("masterData.common.cancel")}
               </ActionButton>

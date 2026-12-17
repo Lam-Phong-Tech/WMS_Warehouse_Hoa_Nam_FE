@@ -78,6 +78,8 @@ function canonicalSkuPayload(payload: SkuPayload) {
   }
   if (payload.min_stock !== undefined) body.min_stock = payload.min_stock;
   if (payload.max_stock !== undefined) body.max_stock = payload.max_stock;
+  if (payload.misa) body.misa = payload.misa;
+  if (payload.accounting) body.accounting = payload.accounting;
   return body;
 }
 export function getMvpSkus(params: MasterListParams) {

@@ -1,0 +1,350 @@
+/* MISA AMIS trên màn Danh sách SKU — xem SkuMisa.tsx. */
+.hn-sku-misa-muted {
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-sku-misa-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hn-sku-misa-badge .MuiChip-label::before {
+  content: "";
+  display: inline-block;
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 6px;
+}
+
+.hn-sku-misa-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hn-sku-misa-sync-summary {
+  color: var(--ops-muted);
+  font-size: 12px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hn-sku-misa-dialog-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.hn-sku-misa-dialog-bar > .MuiTextField-root {
+  flex: 1 1 240px;
+}
+.hn-sku-misa-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ops-text);
+  white-space: nowrap;
+}
+.hn-sku-misa-note {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-warning-soft);
+  color: var(--ops-warning-text);
+  font-size: 13px;
+}
+.hn-sku-misa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 420px;
+  overflow: auto;
+}
+.hn-sku-misa-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-surface);
+  color: var(--ops-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hn-sku-misa-item:hover:not(:disabled),
+.hn-sku-misa-item:focus-visible {
+  border-color: var(--ops-primary);
+  background: var(--ops-pale);
+}
+.hn-sku-misa-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.hn-sku-misa-item-main {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.hn-sku-misa-item-main b {
+  color: var(--ops-heading);
+}
+.hn-sku-misa-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ops-muted);
+  font-size: 12px;
+}
+.hn-sku-misa-item-meta em {
+  font-style: normal;
+  color: var(--ops-warning-text);
+}
+
+.hn-sku-misa-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-pale);
+  font-size: 13px;
+  color: var(--ops-text);
+}
+.hn-sku-misa-suggest button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ops-link);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Dải MISA AMIS ở đầu form Thêm/Sửa SKU. */
+.hn-sku-misa-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-pale);
+}
+.hn-sku-misa-strip-title {
+  font-weight: 800;
+  color: var(--ops-heading);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.hn-sku-misa-strip-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  color: var(--ops-text);
+  font-size: 13px;
+}
+.hn-sku-misa-strip-pick,
+.hn-sku-misa-strip-action {
+  margin-left: auto;
+}
+.hn-sku-misa-strip-action {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ops-link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Mục thu gọn của form SKU (phương án C): Thông tin kế toán, Thông tin ngầm định. */
+.hn-sku-accounting {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+.hn-sku-form-section {
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+}
+.hn-sku-form-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.hn-sku-form-section > summary::-webkit-details-marker {
+  display: none;
+}
+.hn-sku-form-section > summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--ops-muted);
+  border-bottom: 2px solid var(--ops-muted);
+  transform: rotate(-45deg);
+  transition: transform 150ms ease;
+  flex: none;
+}
+.hn-sku-form-section[open] > summary::before {
+  transform: rotate(45deg);
+}
+.hn-sku-form-section > summary:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: -2px;
+  border-radius: var(--ops-radius-card);
+}
+.hn-sku-form-section-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ops-heading);
+}
+.hn-sku-form-section-summary {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ops-muted);
+  font-size: 12px;
+}
+.hn-sku-form-section-body {
+  padding: 4px 16px 16px;
+}
+.hn-sku-form-section-group {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ops-muted);
+}
+.hn-sku-form-section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hn-sku-form-section-error {
+  margin-top: -12px;
+  color: var(--ops-danger-text);
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hn-sku-form-section > summary::before {
+    transition: none;
+  }
+}
+
+/* GĐ4 · "Tạo trên MISA sau khi lưu" ở chân drawer và lỗi gửi + "Gửi lại" ở dải MISA. */
+.hn-sku-misa-push {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-right: auto;
+  min-width: 0;
+}
+.hn-sku-misa-push-title {
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-sku-misa-push-option {
+  margin: 0;
+}
+.hn-sku-misa-strip-failed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hn-sku-misa-strip-error {
+  color: var(--ops-danger-text);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 360px;
+}
+
+/* GĐ5 · tab "Có trên MISA, chưa có SKU". */
+.hn-sku-tabs {
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--ops-line);
+}
+.hn-sku-misa-unlinked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hn-sku-misa-unlinked-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.hn-sku-misa-unlinked-search {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.hn-sku-misa-unlinked-result {
+  margin: 0;
+  padding-left: 18px;
+}
+.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(1) {
+  width: 5%;
+}
+.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(2) {
+  width: 16%;
+}
+.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(3) {
+  width: 27%;
+}
+.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(4) {
+  width: 8%;
+}
+.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(5) {
+  width: 14%;
+}
+.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(6) {
+  width: 10%;
+}
+.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(7) {
+  width: 10%;
+}
+.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(8) {
+  width: 10%;
+}
+.hn-sku-misa-unlinked-code {
+  color: var(--ops-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+.hn-sku-misa-unlinked-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hn-sku-misa-unlinked-empty {
+  padding: 32px 18px;
+  text-align: center;
+  color: var(--ops-muted);
+}

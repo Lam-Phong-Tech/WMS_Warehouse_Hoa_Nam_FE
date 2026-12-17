@@ -11,7 +11,7 @@ Nguồn chuẩn: `src/modules/master-data/pages/sku-list.css` và `ApiMasterScre
 - Điều khiển cao `48px`, nền `--ops-surface`, viền `--ops-line`, bo `--ops-radius-control` (`6px`); focus dùng `--ops-link` với quầng màu link 13%. Mọi thay đổi bộ lọc được áp dụng tự động; không cần nút `Áp dụng`. Nút `Xóa lọc` chỉ xuất hiện khi có điều kiện lọc.
 - Menu dropdown mở ra **rộng bằng đúng ô chọn**, giống hành vi popper của ô gõ-để-tìm; nhãn dài hơn ô thì xuống dòng trong lòng menu, không làm menu tràn ra ngoài ô.
 - Khi container hẹp, các ô xuống hàng; ô tìm kiếm chiếm trọn hàng đầu. Không làm trang tràn ngang vì bộ lọc.
-- Riêng Danh sách SKU: khi ghim mở sidebar trên desktop, chuyển ô `Thông tin` vào vùng mở bằng nút `Bộ lọc`; hàng chính giữ tìm kiếm, loại hàng, trạng thái và các nút lọc. Khi thu sidebar hoặc dùng menu dạng lớp phủ trên mobile, giữ `Thông tin` ở hàng chính. Chuyển trạng thái sidebar phải giữ nguyên giá trị lọc, chỉ render một ô `Thông tin`.
+- Riêng Danh sách SKU: khi ghim mở sidebar trên desktop, chuyển ô `MISA` vào vùng mở bằng nút `Bộ lọc`; hàng chính giữ tìm kiếm, loại hàng, trạng thái và các nút lọc. Khi thu sidebar hoặc dùng menu dạng lớp phủ trên mobile, giữ `MISA` ở hàng chính. Chuyển trạng thái sidebar phải giữ nguyên giá trị lọc, chỉ render một ô `MISA`. (17/12/2026: ô `MISA` thay ô `Thông tin` theo kế hoạch liên kết MISA AMIS; ô `Thông tin` chỉ còn hiện trong vùng `Bộ lọc` khi đến từ link "SKU chờ hoàn thiện" của Dashboard, để bỏ lọc được.)
 
 ## Bảng
 
