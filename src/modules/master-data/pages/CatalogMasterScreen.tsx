@@ -618,7 +618,7 @@ export function CatalogMasterScreen() {
       key: "stt",
       header: "#",
       align: "center",
-      width: "6%",
+      width: 64,
       hideOnMobile: true,
       // Số lấy theo VỊ TRÍ GỐC trong trang (trước khi bảng tự sắp xếp) nên nó
       // đi theo dòng khi bấm sắp xếp cột, không thành thang 1..n đứng yên.
@@ -627,8 +627,7 @@ export function CatalogMasterScreen() {
     {
       key: "code",
       header: activeTab.codeLabel,
-      width: supportsBrand ? "16%" : isUnit ? "22%" : "18%",
-      sortAccessor: (record) => record.code,
+      width: isUnit ? 240 : 200,
       render: (record) => (
         <span className="hn-catalog-code">
           <strong>{record.code}</strong>
@@ -641,8 +640,7 @@ export function CatalogMasterScreen() {
           {
             key: "name",
             header: activeTab.nameLabel,
-            width: supportsBrand ? "16%" : "18%",
-            sortAccessor: (record) => record.name,
+            width: 240,
             render: (record) => record.name,
           } satisfies ResponsiveTableColumn<CatalogMasterRecord>,
         ]),
@@ -651,9 +649,7 @@ export function CatalogMasterScreen() {
           {
             key: "brand",
             header: t("masterData.catalog.brand"),
-            width: "14%",
-            sortAccessor: (record) =>
-              brandNameById.get(record.brand_id ?? "") ?? "",
+            width: 180,
             // KHÔNG rơi xuống brand_id (UUID) khi chưa tra ra tên hãng.
             render: (record) => {
               const brandName = record.brand_id
@@ -673,8 +669,8 @@ export function CatalogMasterScreen() {
     {
       key: "description",
       header: t("masterData.common.description"),
-      width: supportsBrand || isUnit ? "26%" : "34%",
-      sortAccessor: (record) => record.description ?? "",
+      // Cột co giãn: nhận phần rộng còn lại, cuộn ngang khi màn hình hẹp.
+      width: "auto",
       // Mô tả được phép xuống tối đa hai dòng; phần dư cắt "…" và xem đủ ở
       // tooltip, tránh hàng cao vô hạn như trước.
       render: (record) =>
@@ -693,11 +689,7 @@ export function CatalogMasterScreen() {
           {
             key: "misa",
             header: t("masterData.catalog.misaColumn"),
-            width: "18%",
-            sortAccessor: (record) =>
-              record.misa
-                ?.map((link) => `${link.state}${link.connection}`)
-                .join() ?? "",
+            width: 220,
             render: (record) =>
               record.misa?.length ? (
                 <span className="hn-catalog-misa">
@@ -723,9 +715,7 @@ export function CatalogMasterScreen() {
     {
       key: "status",
       header: t("masterData.status.label"),
-      width: supportsBrand ? "14%" : "16%",
-      sortType: "value",
-      sortAccessor: (record) => record.status,
+      width: 180,
       render: (record) => (
         <span
           className="hn-catalog-status"
@@ -744,7 +734,7 @@ export function CatalogMasterScreen() {
       key: "actions",
       header: "",
       isAction: true,
-      width: isUnit ? "12%" : "8%",
+      width: isUnit ? 140 : 96,
       // Cột nút: không bọc lớp cắt chữ, tránh xén mất nút.
       truncate: 0,
       render: (record) =>
@@ -967,7 +957,10 @@ export function CatalogMasterScreen() {
         <CatalogFeedback {...feedback} />
       ) : (
         <UiCard disablePadding className="hn-catalog-table-card">
-          <div className="hn-catalog-table-wrap">
+          <div
+            className="hn-catalog-table-wrap"
+            data-sticky-name={isUnit ? undefined : ""}
+          >
             {listQuery.isLoading && !offline ? (
               <div
                 className="hn-catalog-skeleton"
