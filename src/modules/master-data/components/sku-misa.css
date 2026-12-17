@@ -536,3 +536,74 @@
   text-align: center;
   color: var(--ops-muted);
 }
+
+/* Mở rộng toàn màn: thẻ "Thu nhỏ" nằm trong mép trái, nội dung lùi vào nhường chỗ. */
+.hn-sku-form-drawer--expanded .hn-sku-form-expand {
+  left: 0;
+  z-index: 2;
+  border: 1px solid var(--ops-line);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+}
+.hn-sku-form-drawer--expanded .hn-sku-form-shell {
+  margin-left: 26px;
+}
+@media (max-width: 899.98px) {
+  .hn-sku-form-drawer--expanded .hn-sku-form-shell {
+    margin-left: 0;
+  }
+}
+
+/* Ô chọn trong form SKU theo HTML mẫu (them_sku_misa_phuong_an.html):
+   mũi tên nằm trong ô vuông nền nhạt, lựa chọn đang chọn có dấu ✓. */
+.hn-sku-form-drawer .MuiSelect-icon,
+.hn-sku-form-drawer .MuiAutocomplete-popupIndicator {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 4px;
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+}
+.hn-sku-form-drawer .MuiSelect-icon {
+  top: calc(50% - 12px);
+  right: 10px;
+}
+.hn-sku-form-drawer .MuiAutocomplete-popupIndicator svg,
+.hn-sku-form-drawer .MuiAutocomplete-popupIndicator i {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+.hn-sku-form-drawer .MuiSelect-icon.Mui-disabled,
+.hn-sku-form-drawer .MuiAutocomplete-popupIndicator.Mui-disabled {
+  opacity: 0.5;
+}
+body:has(.hn-sku-form-drawer) .MuiPopover-paper .MuiMenuItem-root.Mui-selected,
+body:has(.hn-sku-form-drawer)
+  .MuiAutocomplete-popper
+  .MuiAutocomplete-option[aria-selected="true"] {
+  font-weight: 600;
+}
+body:has(.hn-sku-form-drawer)
+  .MuiPopover-paper
+  .MuiMenuItem-root.Mui-selected::after,
+body:has(.hn-sku-form-drawer)
+  .MuiAutocomplete-popper
+  .MuiAutocomplete-option[aria-selected="true"]::after {
+  content: "✓";
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--ops-primary);
+  font-weight: 600;
+}
+
+/* Nút Hủy ở chân form SKU: viền và chữ xanh navy trên nền trắng, không dùng chữ đỏ. */
+.hn-sku-form-footer .hn-sku-form-cancel.MuiButton-root {
+  border: 1px solid var(--ops-primary);
+  background: var(--ops-surface);
+  color: var(--ops-primary);
+}
+.hn-sku-form-footer .hn-sku-form-cancel.MuiButton-root:hover {
+  background: var(--ops-pale);
+}

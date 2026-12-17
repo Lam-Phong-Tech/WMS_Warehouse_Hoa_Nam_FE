@@ -202,7 +202,13 @@ describe("MST-01 · tạo SKU trên MISA", { timeout: 60_000 }, () => {
     });
     const hn = within(group).getByRole("checkbox", { name: "HN" });
     expect(within(group).getByRole("checkbox", { name: "HCM" })).toBeDisabled();
+    const master = within(group).getByRole("checkbox", {
+      name: "Tạo trên MISA sau khi lưu:",
+    });
+    expect(master).not.toBeChecked();
     fireEvent.click(hn);
+    // Đã chọn ít nhất một kho thì ô tổng có dấu tick (như HTML mẫu).
+    expect(master).toBeChecked();
 
     await fillAndSubmit(dialog);
     await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));

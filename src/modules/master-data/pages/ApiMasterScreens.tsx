@@ -686,9 +686,9 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const misaPushAllowedKeys = misaPushOptions
     .filter((connection) => connection.can_push !== false)
     .map((connection) => connection.key);
-  const misaPushAllChecked =
-    misaPushAllowedKeys.length > 0 &&
-    misaPushAllowedKeys.every((key) => misaPushTargets.includes(key));
+  // Ô tổng "Tạo trên MISA sau khi lưu" là công tắc: có tick khi đã chọn ít nhất
+  // một kho (như HTML mẫu: tick tổng + tick HN), bỏ tick thì bỏ hết các kho.
+  const misaPushAnyChecked = misaPushTargets.some(canPushTo);
   const misaLinkedCodes = [
     ...new Set(
       editingMisaLinks
@@ -812,15 +812,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     pageSize: perPage,
     rowCount: apiRows.length,
   });
-  const { sortedRows, sortState, requestSort, originalIndexOf } = useClientSort(
-    rows,
-    {
-      skuCode: (r) => r.sku_code ?? r.code,
-      type: (r) => skuTypeLabel(r.sku_type, t),
-      brand: (r) => refLabel(brandIndex, r.brand_id),
-      status: (r) => r.status,
-    },
-  );
+  // Danh sách SKU không sắp xếp theo cột: giữ đúng thứ tự BE trả về.
 
   const togglePublish = async (record: SkuRecord) => {
     if (!canPublish) return;
@@ -1300,11 +1292,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     : [...MVP_PAGE_SIZE_OPTIONS, perPage].sort((a, b) => a - b);
 
   const hasFilters = Boolean(
-    keyword.trim() ||
-    status ||
-    type ||
-    brandId ||
-    misaState,
+    keyword.trim() || status || type || brandId || misaState,
   );
   const resetFilters = () => {
     setKeyword("");
@@ -1643,34 +1631,13 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
               <thead>
                 <tr>
                   <th className="stt-col">#</th>
-                  <SortableTh
-                    label="SKU"
-                    sortKey="skuCode"
-                    sortState={sortState}
-                    onSort={requestSort}
-                  />
-                  <SortableTh
-                    label={t("masterData.sku.colType")}
-                    sortKey="type"
-                    sortState={sortState}
-                    onSort={requestSort}
-                  />
+                  <th scope="col">SKU</th>
+                  <th scope="col">{t("masterData.sku.colType")}</th>
                   <th scope="col">{copy("Đơn vị", "Unit")}</th>
-                  <SortableTh
-                    label={copy("Hãng / Nhóm", "Brand / Category")}
-                    sortKey="brand"
-                    sortState={sortState}
-                    onSort={requestSort}
-                  />
+                  <th scope="col">{copy("Hãng / Nhóm", "Brand / Category")}</th>
                   <th scope="col">MISA</th>
                   <th scope="col">{copy("Khuyến mại", "Promotions")}</th>
-                  <SortableTh
-                    label={t("masterData.status.label")}
-                    sortKey="status"
-                    sortState={sortState}
-                    onSort={requestSort}
-                    sortType="value"
-                  />
+                  <th scope="col">{t("masterData.status.label")}</th>
                   <th aria-label={t("masterData.common.actionsAria")} />
                 </tr>
               </thead>
@@ -1690,8 +1657,8 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                       />
                     </td>
                   </tr>
-                ) : sortedRows.length > 0 ? (
-                  sortedRows.map((record) => {
+                ) : rows.length > 0 ? (
+                  rows.map((record, rowIndex) => {
                     const recordId = record.sku_id ?? record.id ?? "";
                     return (
                       <tr
@@ -1725,7 +1692,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                         }
                       >
                         <td className="stt-col">
-                          {mvpRowNumber(page, perPage, originalIndexOf(record))}
+                          {mvpRowNumber(page, perPage, rowIndex)}
                         </td>
                         <td className="name-col">
                           <div className="hn-sku-cell">
@@ -2076,9 +2043,9 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
           onClose={guardBackdropClose(close)}
           slotProps={{
             paper: {
-              // Mở rộng: chừa đúng phần thanh bên (300px khi ghim, 76px khi thu).
+              // Mở rộng: phủ toàn màn hình, che cả thanh điều hướng bên trái.
               style: {
-                "--hn-sku-form-expanded-width": `calc(100vw - ${sidebarPinned ? 300 : 76}px)`,
+                "--hn-sku-form-expanded-width": "100vw",
               } as CSSProperties,
               "aria-label": editing
                 ? t("masterData.sku.dialogEdit")
@@ -2764,10 +2731,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     control={
                       <Checkbox
                         size="small"
-                        checked={misaPushAllChecked}
-                        indeterminate={
-                          !misaPushAllChecked && misaPushTargets.some(canPushTo)
-                        }
+                        checked={misaPushAnyChecked}
                         disabled={!misaPushAllowedKeys.length || isSaving}
                         onChange={(event) =>
                           setMisaPushTargets(
@@ -2817,7 +2781,12 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                   })}
                 </div>
               ) : null}
-              <ActionButton kind="cancel" onClick={close} disabled={isSaving}>
+              <ActionButton
+                kind="cancel"
+                className="hn-sku-form-cancel"
+                onClick={close}
+                disabled={isSaving}
+              >
                 {t("masterData.common.cancel")}
               </ActionButton>
               <ActionButton
