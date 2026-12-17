@@ -166,7 +166,7 @@ import {
 import { NUMBER_RULES, checkNumber } from "@/shared/validation/number-rules";
 import { validatePhone } from "@/shared/constants/validation.constants";
 import { codeFormatError } from "@/shared/validation/text-rules";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { agencyPlaceLabel } from "@/shared/constants/agency-place-labels";
 import { tStatic as tUi } from "@/shared/i18n/useT";
@@ -526,44 +526,18 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   }, []);
   // Deep-link ?screen=MST-02 (mo modal tao) — page tu xu ly sau khi go bypass layout.
   const [skuSearchParams, setSkuSearchParams] = useSearchParams();
-  const skuLocation = useLocation();
   const openCreateRequested =
     openCreateOnMount || skuSearchParams.get("screen") === "MST-02";
-  // Deep-link ?filter=pending_info — Dashboard "Vấn đề cần xử lý" trỏ thẳng vào
-  // đây kèm bộ lọc đã bật sẵn, không bắt người dùng tự bấm lại nút lọc.
-  const pendingInfoRequested = skuSearchParams.get("filter") === "pending_info";
   const canManage = useCanManage("sku.manage");
   const { confirm: confirmAction, confirmDialog } = useUiConfirm();
   const canPublish = useCanManage(WMS_PERMISSION_CATALOG.PV_PUBLISH);
   const [keyword, setKeyword] = useState("");
-  const [status, setStatus] = useState<MasterStatus | "">(
-    pendingInfoRequested ? "ACTIVE" : "",
-  );
+  const [status, setStatus] = useState<MasterStatus | "">("");
   const [type, setType] = useState<SkuType | "">("");
   const [brandId, setBrandId] = useState("");
-  const [informationStatus, setInformationStatus] = useState<
-    "PENDING" | "COMPLETE" | ""
-  >(pendingInfoRequested ? "PENDING" : "");
   const [misaState, setMisaState] = useState<SkuMisaFilter | "">("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
-  useEffect(() => {
-    if (!pendingInfoRequested) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Apply an external Dashboard link on same-route navigation.
-    setStatus("ACTIVE");
-    setInformationStatus("PENDING");
-    setKeyword("");
-    setType("");
-    setBrandId("");
-    setPage(1);
-    setFiltersOpen(true);
-  }, [pendingInfoRequested, skuLocation.key]);
-  const clearPendingInfoLink = () => {
-    if (skuSearchParams.get("filter") !== "pending_info") return;
-    const next = new URLSearchParams(skuSearchParams);
-    next.delete("filter");
-    setSkuSearchParams(next, { replace: true });
-  };
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SkuRecord | null>(null);
   const [viewing, setViewing] = useState<SkuRecord | null>(null);
@@ -608,7 +582,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       status,
       sku_type: type,
       brand_id: brandId,
-      information_status: informationStatus,
       misa_state: misaState,
       page,
       per_page: perPage,
@@ -1331,7 +1304,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     status ||
     type ||
     brandId ||
-    informationStatus ||
     misaState,
   );
   const resetFilters = () => {
@@ -1339,9 +1311,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     setStatus("");
     setType("");
     setBrandId("");
-    setInformationStatus("");
     setMisaState("");
-    clearPendingInfoLink();
     setPage(1);
   };
   const refreshList = () => {
@@ -1354,38 +1324,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     ? normalizeError(query.error).status
     : undefined;
 
-  const informationFilter = (
-    <UiSelect
-      aria-label={copy(
-        "Lọc mức độ hoàn thiện thông tin",
-        "Filter information completeness",
-      )}
-      value={informationStatus}
-      onChange={(value) => {
-        setInformationStatus(value as "PENDING" | "COMPLETE" | "");
-        clearPendingInfoLink();
-        setPage(1);
-      }}
-      placeholder={copy("Thông tin: Tất cả", "Information: All")}
-      fullWidth
-      menuClassName="hn-sku-menu"
-      options={[
-        {
-          value: "PENDING",
-          label: copy(
-            "Thông tin: Chờ hoàn thiện",
-            "Information: Pending details",
-          ),
-        },
-        {
-          value: "COMPLETE",
-          label: copy("Thông tin: Đầy đủ", "Information: Complete"),
-        },
-      ]}
-    />
-  );
-  // Ô MISA thay chỗ ô "Thông tin" (kế hoạch MISA §4.4). Ô "Thông tin" chỉ còn
-  // hiện khi đến từ link "SKU chờ hoàn thiện" của Dashboard, để bỏ lọc được.
   const misaFilter = (
     <UiSelect
       aria-label={copy("Lọc theo liên kết MISA", "Filter by MISA link")}
@@ -1628,9 +1566,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             {informationInPanel ? (
               <div className="hn-sku-filter">{misaFilter}</div>
             ) : null}
-            {informationStatus ? (
-              <div className="hn-sku-filter">{informationFilter}</div>
-            ) : null}
             <div className="hn-sku-filter">
               <UiSelect
                 aria-label={t("masterData.sku.brandFilterAria")}
@@ -1758,11 +1693,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                 ) : sortedRows.length > 0 ? (
                   sortedRows.map((record) => {
                     const recordId = record.sku_id ?? record.id ?? "";
-                    const missingFields = [
-                      !record.brand_id && copy("Hãng", "Brand"),
-                      !record.category_id && copy("Nhóm hàng", "Category"),
-                      !record.model_id && copy("Dòng sản phẩm", "Model"),
-                    ].filter(Boolean);
                     return (
                       <tr
                         key={recordId}
@@ -1851,21 +1781,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                               tone={masterStatusTone(record.status)}
                               label={masterStatusLabel(record.status, t)}
                             />
-                            {missingFields.length > 0 ? (
-                              <UiStatusBadge
-                                tone="warning"
-                                label={copy(
-                                  "Chờ hoàn thiện",
-                                  "Pending details",
-                                )}
-                              />
-                            ) : null}
-                            {missingFields.length > 0 ? (
-                              <span className="hn-sku-missing-fields">
-                                {copy("Thiếu", "Missing")}:{" "}
-                                {missingFields.join(", ")}
-                              </span>
-                            ) : null}
                           </div>
                         </td>
                         <td className="actions-col">

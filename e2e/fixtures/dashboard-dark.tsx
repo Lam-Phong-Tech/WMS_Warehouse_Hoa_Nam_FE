@@ -213,15 +213,6 @@ const issues = [
     count: 9,
     route: "/reports/import-quality",
   },
-  {
-    id: "ISSUE-4",
-    severity: "P2" as const,
-    title: "Sản phẩm chờ bổ sung thông tin",
-    detail: "Chưa đủ thông tin sản phẩm · Không chứa dữ liệu cá nhân",
-    technical: "SKU_PENDING_INFO",
-    count: 10,
-    route: "/master-data",
-  },
 ];
 
 export function DashboardFixture() {
@@ -242,7 +233,6 @@ export function DashboardFixture() {
         loading={false}
         failed={false}
         forbidden={false}
-        liveRecent
         liveThreshold
         onRetry={() => undefined}
         onNavigate={() => undefined}

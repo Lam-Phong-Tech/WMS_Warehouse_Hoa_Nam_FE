@@ -87,27 +87,7 @@ test("dark dashboard text is light and readable", async ({ page }) => {
   });
 });
 
-test("tablet dashboard keeps link cards above recent transactions", async ({
-  page,
-}) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("hoa-nam-theme", "light"),
-  );
-  await page.setViewportSize({ width: 768, height: 1000 });
-  await page.goto("/e2e/fixtures/dashboard-dark.html", {
-    waitUntil: "domcontentloaded",
-  });
-
-  const linkCards = page.locator(".snapshot-link-cards");
-  const recent = page.locator(".snapshot-recent");
-  await expect(linkCards).toBeVisible();
-  await expect(recent).toBeVisible();
-  const linkBox = await linkCards.boundingBox();
-  const recentBox = await recent.boundingBox();
-  expect(linkBox!.y).toBeLessThan(recentBox!.y);
-});
-
-test("light dashboard recent table shows the status column", async ({
+test("light dashboard no longer renders recent transactions", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -118,20 +98,8 @@ test("light dashboard recent table shows the status column", async ({
     waitUntil: "domcontentloaded",
   });
 
-  const table = page.locator(".snapshot-recent-table");
-  await expect(table).toBeVisible();
-  const linkCards = page.locator(".snapshot-link-cards");
-  const recent = page.locator(".snapshot-recent");
-  await expect(linkCards).toBeVisible();
-  await expect(recent).toBeVisible();
-  const linkBox = await linkCards.boundingBox();
-  const recentBox = await recent.boundingBox();
-  expect(linkBox!.y).toBeLessThan(recentBox!.y);
-  await expect(
-    table.getByRole("columnheader", { name: "Trạng thái" }),
-  ).toBeVisible();
-  await expect(table.getByText("Đã nhập kho").first()).toBeVisible();
-  await expect(table.getByText("Đã xuất kho").first()).toBeVisible();
+  await expect(page.locator(".snapshot-link-cards")).toBeVisible();
+  await expect(page.locator(".snapshot-recent")).toHaveCount(0);
 
   await page.screenshot({
     path: "test-results/dashboard-dark/dashboard-light-1440.png",

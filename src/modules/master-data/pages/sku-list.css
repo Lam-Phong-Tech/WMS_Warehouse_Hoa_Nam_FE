@@ -345,13 +345,6 @@
   align-items: flex-start;
   gap: 6px;
 }
-.hn-sku-missing-fields {
-  color: var(--sku-muted);
-  font-size: 12px;
-  line-height: 18px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 .hn-sku-more-filters,
 .hn-sku-clear-filters {
   display: inline-flex;

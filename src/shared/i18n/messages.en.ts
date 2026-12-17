@@ -208,10 +208,6 @@ export const MESSAGES_EN: MessageTree = {
       invalidMaxDays: "The maximum date range is {days} days.",
       priorityTitle: "Priority work",
       viewAll: "View all",
-      recentDocsTitle: "Recent transactions",
-      recentDocsEmpty: "No recent documents",
-      recentDocsCopy:
-        "Recent documents will appear when the data source is connected.",
       stockCompositionTitle: "Stock status composition",
       thresholdSummaryTitle: "Stock threshold alerts",
       todayScope: "Today's figures",
@@ -549,8 +545,6 @@ export const MESSAGES_EN: MessageTree = {
       labelDetail: "Latest data after posting · Label printing failed",
       importTitle: "Import or matching errors",
       importDetail: "Imported data does not match · Needs rechecking",
-      skuTitle: "Products awaiting details",
-      skuDetail: "Product details incomplete · Contains no personal data",
     },
     signal: {
       mismatchTitle: "{count} stock reconciliation incidents",
@@ -597,7 +591,6 @@ export const MESSAGES_EN: MessageTree = {
       qualitySubtitle: "Signals to check so the data stays complete",
       qualityChip: "Monitor",
       qualityAction: "View exception report",
-      rowSkuPending: "Products awaiting details",
       rowImportError: "Import or matching errors",
       rowLastUpdated: "Data last updated",
     },

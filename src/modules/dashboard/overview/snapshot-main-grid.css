@@ -33,10 +33,6 @@
   padding-bottom: 8px;
   position: relative;
 }
-.hn-dashboard-snapshot .snapshot-main-grid > .snapshot-recent {
-  grid-column: 1 / -1;
-  grid-row: 4;
-}
 .hn-dashboard-snapshot .snapshot-main-grid > .snapshot-link-cards {
   grid-column: 1 / -1;
   grid-row: 3;
@@ -84,9 +80,6 @@
   .hn-dashboard-snapshot .snapshot-main-grid > .snapshot-stock {
     order: 3;
   }
-  .hn-dashboard-snapshot .snapshot-main-grid > .snapshot-recent {
-    order: 5;
-  }
   .hn-dashboard-snapshot
     .snapshot-main-grid
     > .snapshot-chart-card[data-flow-view="table"] {
@@ -116,9 +109,6 @@
   }
   .hn-dashboard-snapshot .snapshot-main-grid > .snapshot-stock {
     order: 3;
-  }
-  .hn-dashboard-snapshot .snapshot-main-grid > .snapshot-recent {
-    order: 5;
   }
   .hn-dashboard-snapshot
     .snapshot-main-grid

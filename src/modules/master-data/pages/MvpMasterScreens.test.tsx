@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter, Link, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import {
   AgencyMasterScreen,
   DefectMasterScreen,
@@ -483,7 +483,7 @@ describe("API-backed MVP master screens", () => {
     expect(misa).toHaveTextContent("MISA: Tất cả");
   });
 
-  it("shows missing model separately from the active usage badge", () => {
+  it("không còn hiển thị nhãn Chờ hoàn thiện ở danh sách SKU", () => {
     render(
       <MemoryRouter>
         <SkuMasterScreen />
@@ -491,108 +491,8 @@ describe("API-backed MVP master screens", () => {
     );
     const row = screen.getByText("DCH-DRILL-DJZ10A-220V-V1").closest("tr")!;
     expect(within(row).getByText("Đang sử dụng")).toBeVisible();
-    expect(within(row).getByText("Chờ hoàn thiện")).toBeVisible();
-    expect(within(row).getByText("Thiếu: Dòng sản phẩm")).toBeVisible();
-  });
-
-  it("opens dashboard pending link with active usage and pending information", () => {
-    render(
-      <MemoryRouter
-        initialEntries={["/master-data/skus?filter=pending_info&keep=1"]}
-      >
-        <PinnedSidebarContext.Provider value={true}>
-          <SkuMasterScreen />
-        </PinnedSidebarContext.Provider>
-        <CurrentSkuLocation />
-      </MemoryRouter>,
-    );
-    expect(
-      screen.getByRole("combobox", { name: "Lọc theo trạng thái" }),
-    ).toHaveTextContent("Trạng thái: Đang sử dụng");
-    expect(
-      screen.getByRole("combobox", { name: "Lọc mức độ hoàn thiện thông tin" }),
-    ).toHaveTextContent("Thông tin: Chờ hoàn thiện");
-    expect(screen.getByRole("button", { name: "Bộ lọc" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(
-      vi
-        .mocked(useMvpSkus)
-        .mock.calls.filter(([params]) => params?.per_page === 10)
-        .at(-1)?.[0],
-    ).toEqual(
-      expect.objectContaining({
-        status: "ACTIVE",
-        information_status: "PENDING",
-        page: 1,
-      }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
-    expect(screen.getByTestId("sku-location")).toHaveTextContent("?keep=1");
-    expect(screen.getByTestId("sku-location")).not.toHaveTextContent(
-      "pending_info",
-    );
-  });
-
-  it("applies dashboard filters when navigating to the same mounted SKU screen", () => {
-    render(
-      <MemoryRouter initialEntries={["/master-data/skus"]}>
-        <Link to="/master-data/skus?filter=pending_info">
-          Dashboard pending SKUs
-        </Link>
-        <SkuMasterScreen />
-        <CurrentSkuLocation />
-      </MemoryRouter>,
-    );
-    fireEvent.click(
-      screen.getByRole("link", { name: "Dashboard pending SKUs" }),
-    );
-    expect(
-      screen.getByRole("combobox", { name: "Lọc theo trạng thái" }),
-    ).toHaveTextContent("Trạng thái: Đang sử dụng");
-    expect(
-      screen.getByRole("combobox", { name: "Lọc mức độ hoàn thiện thông tin" }),
-    ).toHaveTextContent("Thông tin: Chờ hoàn thiện");
-    const usage = screen.getByRole("combobox", { name: "Lọc theo trạng thái" });
-    fireEvent.mouseDown(usage);
-    fireEvent.click(
-      screen.getByRole("option", {
-        name: "Trạng thái: Ngừng sử dụng",
-      }),
-    );
-    fireEvent.click(
-      screen.getByRole("link", { name: "Dashboard pending SKUs" }),
-    );
-    expect(usage).toHaveTextContent("Trạng thái: Đang sử dụng");
-    const information = screen.getByRole("combobox", {
-      name: "Lọc mức độ hoàn thiện thông tin",
-    });
-    fireEvent.mouseDown(information);
-    fireEvent.click(screen.getByRole("option", { name: "Thông tin: Đầy đủ" }));
-    expect(screen.getByTestId("sku-location")).not.toHaveTextContent(
-      "pending_info",
-    );
-    fireEvent.click(
-      screen.getByRole("link", { name: "Dashboard pending SKUs" }),
-    );
-    expect(information).toHaveTextContent("Thông tin: Chờ hoàn thiện");
-    expect(
-      vi
-        .mocked(useMvpSkus)
-        .mock.calls.filter(([params]) => params?.per_page === 10)
-        .at(-1)?.[0],
-    ).toEqual(
-      expect.objectContaining({
-        status: "ACTIVE",
-        information_status: "PENDING",
-        page: 1,
-      }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
-    expect(
-      screen.getByRole("combobox", { name: "Lọc theo trạng thái" }),
-    ).toHaveTextContent("Trạng thái: Tất cả");
+    expect(within(row).queryByText("Chờ hoàn thiện")).toBeNull();
+    expect(within(row).queryByText(/^Thiếu:/)).toBeNull();
   });
 
   it("opens SKU create and edit forms in a right-side drawer", async () => {

@@ -95,7 +95,6 @@ const overview = {
     import_error: 2,
     warranty_overdue: 137,
     print_failed: 1,
-    sku_pending_info: 4,
   },
 };
 
@@ -896,7 +895,6 @@ describe("DashboardPage MAP-01 — filter chart độc lập", () => {
       screen.getByText("Inbound - outbound - stock chart"),
     ).toBeInTheDocument();
     expect(screen.getByText("Priority work")).toBeInTheDocument();
-    expect(screen.getByText("Recent transactions")).toBeInTheDocument();
     expect(screen.getByText("Stock threshold alerts")).toBeInTheDocument();
     expect(
       screen.getByText("2 SKUs in stock · 800 products · 434 components"),
@@ -909,7 +907,7 @@ describe("DashboardPage MAP-01 — filter chart độc lập", () => {
       screen.getByText("2 SKU có tồn · 800 SP · 434 LK"),
     ).toBeInTheDocument();
     expect(screen.getByText("200 SP · 100 LK")).toBeInTheDocument();
-    expect(screen.getByText("Giao dịch gần đây")).toBeInTheDocument();
+    expect(screen.queryByText("Giao dịch gần đây")).toBeNull();
   });
 
   it("đổi 14 ngày chỉ tải lại chart, KPI Hôm nay và nguồn KPI không đổi", async () => {
@@ -1003,24 +1001,6 @@ describe("DashboardPage MAP-01 — filter chart độc lập", () => {
     );
     expect(screen.getByTestId("current-location").textContent).toBe(
       "/warranty?overdue=1",
-    );
-  });
-
-  it("opens the SKU priority action with pending information selected", async () => {
-    mockedGet.mockImplementation((url: string) => routeResponses(url));
-    renderDashboard("/dashboard?screen=MAP-01");
-    const priority = await waitFor(() => {
-      const element = document.querySelector(".snapshot-priority");
-      expect(element).not.toBeNull();
-      return element as HTMLElement;
-    });
-    fireEvent.click(
-      await within(priority).findByRole("button", {
-        name: /Sản phẩm chờ bổ sung thông tin/,
-      }),
-    );
-    expect(screen.getByTestId("current-location").textContent).toBe(
-      "/master-data/skus?filter=pending_info",
     );
   });
 

@@ -20,7 +20,6 @@ import { useAuthStore } from "@/shared/store/auth.store";
 import { useLogout } from "@/modules/auth/hooks/use-logout";
 import {
   ROUTES,
-  SKU_PENDING_INFO_ROUTE,
   WARRANTY_OVERDUE_ROUTE,
 } from "@/shared/constants/routes";
 import { EMPTY_TEXT } from "@/shared/constants/display";
@@ -463,15 +462,6 @@ export default function DashboardPage() {
         count: source.import_error,
         route: ROUTES.REPORTS_IMPORT_QUALITY,
       },
-      {
-        id: "DASH-KPI-16",
-        severity: "P2",
-        title: t("dashboard.issue.skuTitle"),
-        detail: t("dashboard.issue.skuDetail"),
-        technical: "PENDING_ENRICHMENT / no PII",
-        count: source.sku_pending_info,
-        route: SKU_PENDING_INFO_ROUTE,
-      },
     ];
     // Demo chỉ liệt kê việc CÓ số lượng — không dựng dòng rỗng cho vui mắt.
     return rows.filter((row) => row.count > 0);
@@ -520,14 +510,6 @@ export default function DashboardPage() {
 
   const signals = useMemo<SignalRow[]>(
     () => [
-      {
-        id: "DASH-KPI-16",
-        name: t("dashboard.insight.rowSkuPending"),
-        value: overviewData
-          ? String(overviewData.issues.sku_pending_info)
-          : EMPTY_TEXT,
-        icon: "package-search",
-      },
       {
         id: "DASH-KPI-17",
         name: t("dashboard.insight.rowImportError"),
@@ -789,7 +771,6 @@ export default function DashboardPage() {
           partial={partial}
           forbidden={forbidden}
           chartStateOverride={chartStateOverride}
-          liveRecent
           liveThreshold
           onRetry={refreshAll}
           onNavigate={navigate}

@@ -12,7 +12,6 @@ export interface MasterListParams {
   sku_type?: SkuType | "";
   /** MST-01 toolbar "Hãng" — gửi kèm GET /products để lọc theo Brand. */
   brand_id?: string;
-  information_status?: "PENDING" | "COMPLETE" | "";
   /** Trạng thái liên kết MISA trên bất kỳ kết nối nào (GET /products?misa_state=). */
   misa_state?: SkuMisaFilter | "";
   /** Exclude every SKU already assigned an App PV profile, before pagination. */

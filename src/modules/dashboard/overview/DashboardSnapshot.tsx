@@ -19,7 +19,6 @@ import type { CompositionRow } from "./OverviewComposition";
 import type { IssueRow } from "./OverviewOperations";
 import { SnapshotStockFlowPlot } from "./SnapshotStockFlowPlot";
 import { SnapshotFlowTable } from "./SnapshotFlowTable";
-import { SnapshotRecentTransactions } from "./SnapshotRecentTransactions";
 import { SnapshotThresholdSummary } from "./SnapshotThresholdSummary";
 import { greetingKeyForHour } from "./greeting";
 import { UiVuexyDateField } from "@/shared/ui";
@@ -302,7 +301,6 @@ export function DashboardSnapshot({
   partial = false,
   forbidden,
   chartStateOverride,
-  liveRecent = false,
   liveThreshold = false,
   onRetry,
   onNavigate,
@@ -324,7 +322,6 @@ export function DashboardSnapshot({
   partial?: boolean;
   forbidden: boolean;
   chartStateOverride?: ChartState;
-  liveRecent?: boolean;
   liveThreshold?: boolean;
   onRetry: () => void;
   onNavigate: (route: string) => void;
@@ -781,27 +778,6 @@ export function DashboardSnapshot({
                     <DashIcon name="arrow-right" />
                   </button>
                 </section>
-                {liveRecent ? (
-                  <SnapshotRecentTransactions onNavigate={onNavigate} />
-                ) : (
-                  <article className="snapshot-card snapshot-recent">
-                    <header>
-                      <h2>{t("dashboard.snapshot.recentDocsTitle")}</h2>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate("/inbound")}
-                      >
-                        {t("dashboard.snapshot.viewAll")}{" "}
-                        <DashIcon name="arrow-right" />
-                      </button>
-                    </header>
-                    <div className="snapshot-empty-table">
-                      <DashIcon name="inbox" />
-                      <strong>{t("dashboard.snapshot.recentDocsEmpty")}</strong>
-                      <span>{t("dashboard.snapshot.recentDocsCopy")}</span>
-                    </div>
-                  </article>
-                )}
                 {liveThreshold ? (
                   <SnapshotThresholdSummary onNavigate={onNavigate} />
                 ) : (
