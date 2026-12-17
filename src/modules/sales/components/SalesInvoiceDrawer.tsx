@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs, { type Dayjs } from "dayjs";
 import { toast } from "sonner";
-import { ActionButton } from "@/shared/components/actions";
+import { ActionButton, ActionIconButton } from "@/shared/components/actions";
+import { useT } from "@/shared/i18n/useT";
 import {
   UiAutocomplete,
   UiDrawer,
@@ -78,6 +79,7 @@ export function SalesInvoiceDrawer({
   canManage: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const copy = usePromotionCopy();
   const statusLabel = useStatusLabel();
   const queryClient = useQueryClient();
@@ -343,13 +345,21 @@ export function SalesInvoiceDrawer({
       width={820}
       title={title}
       headerEnd={
-        invoice ? (
-          <UiStatusBadge
-            size="small"
-            tone={STATUS_TONE[invoice.status]}
-            label={statusLabel(invoice.status)}
+        <>
+          {invoice ? (
+            <UiStatusBadge
+              size="small"
+              tone={STATUS_TONE[invoice.status]}
+              label={statusLabel(invoice.status)}
+            />
+          ) : null}
+          <ActionIconButton
+            kind="close"
+            label={t("common.close")}
+            disabled={busy}
+            onClick={onClose}
           />
-        ) : null
+        </>
       }
       actions={
         <div className="si-actions">
@@ -467,8 +477,8 @@ export function SalesInvoiceDrawer({
               }))}
               fullWidth
             />
-            <div>
-              <span className="si-label">
+            <div className="si-date">
+              <span className="si-date__label">
                 {copy("Ngày toa", "Invoice date")}
               </span>
               <UiVuexyDateField

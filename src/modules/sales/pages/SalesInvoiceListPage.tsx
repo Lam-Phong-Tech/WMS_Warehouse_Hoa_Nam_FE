@@ -119,16 +119,18 @@ export function SalesInvoiceListPage() {
         <UiSelect
           aria-label={copy("Trạng thái", "Status")}
           value={status}
-          minWidth={180}
+          minWidth={200}
+          placeholder={copy("Trạng thái: Tất cả", "Status: All")}
           onChange={(value) => {
             setStatus(value as SalesInvoiceStatus | "");
             setPage(1);
           }}
           options={[
-            { value: "", label: copy("Tất cả trạng thái", "All statuses") },
-            { value: "DRAFT", label: statusLabel("DRAFT") },
-            { value: "CONFIRMED", label: statusLabel("CONFIRMED") },
-            { value: "CANCELLED", label: statusLabel("CANCELLED") },
+            { value: "", label: copy("Trạng thái: Tất cả", "Status: All") },
+            ...(["DRAFT", "CONFIRMED", "CANCELLED"] as const).map((code) => ({
+              value: code,
+              label: `${copy("Trạng thái", "Status")}: ${statusLabel(code)}`,
+            })),
           ]}
         />
       </section>
@@ -147,13 +149,13 @@ export function SalesInvoiceListPage() {
           <table className="si-table">
             <colgroup>
               <col style={{ width: "5%" }} />
-              <col style={{ width: "17%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "9%" }} />
-              <col style={{ width: "25%" }} />
-              <col style={{ width: "13%" }} />
+              <col style={{ width: "21%" }} />
               <col style={{ width: "11%" }} />
-              <col style={{ width: "10%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "20%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "7%" }} />
             </colgroup>
             <thead>
               <tr>
@@ -203,8 +205,8 @@ export function SalesInvoiceListPage() {
                   <tr key={row.id}>
                     <td>{(page - 1) * perPage + index + 1}</td>
                     <td className="si-code">{row.invoice_no}</td>
-                    <td>{dmy(row.invoice_date)}</td>
-                    <td>{row.warehouse.code}</td>
+                    <td className="si-nowrap">{dmy(row.invoice_date)}</td>
+                    <td className="si-nowrap">{row.warehouse.code}</td>
                     <td>
                       {row.customer_code ? `${row.customer_code} · ` : ""}
                       {row.customer_name}

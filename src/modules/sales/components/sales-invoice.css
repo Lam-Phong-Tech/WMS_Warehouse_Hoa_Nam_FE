@@ -69,7 +69,16 @@
 .si-table tbody tr:hover {
   background: color-mix(in srgb, var(--ops-pale) 55%, var(--ops-surface));
 }
+/* Số toa, ngày, mã kho, số tiền: không bẻ dòng giữa chừng. */
+.si-table td.si-nowrap,
+.si-table td.n,
+.si-table th.n {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 .si-table .si-code {
+  white-space: nowrap;
+  overflow-wrap: normal;
   font-weight: 600;
   font-size: 15px;
   color: var(--ops-heading);
@@ -110,6 +119,22 @@
   margin: 0;
   font-size: 16px;
   color: var(--ops-heading);
+}
+/* Nhãn "Ngày toa" nằm trên viền như nhãn của ô outlined bên cạnh. */
+.si-date {
+  position: relative;
+}
+.si-date__label {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  z-index: 1;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ops-muted);
+  background: var(--ops-surface);
+  pointer-events: none;
 }
 .si-label {
   display: block;
