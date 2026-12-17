@@ -59,6 +59,12 @@ const ROUTES_WITH_OWN_HEADER: string[] = [
   ROUTES.INBOUND_QR_LABELS,
   ROUTES.REVERSE,
   ROUTES.PV_PRODUCT_CATALOG,
+  // Nhóm Zalo mini app PV: trang tự dựng tiêu đề (kèm nút Làm mới); không cần
+  // nhãn phạm vi dữ liệu của header chung.
+  ROUTES.PV_ORDERS,
+  ROUTES.PV_CUSTOMERS,
+  ROUTES.PV_QUOTE_REQUESTS,
+  ROUTES.PV_FULFILLMENT,
   ROUTES.DASHBOARD,
   // Tổng quan khay: panel "Sơ đồ khu vực khay" đóng vai trò header của trang.
   ROUTES.PUTAWAY_TRAYS,
