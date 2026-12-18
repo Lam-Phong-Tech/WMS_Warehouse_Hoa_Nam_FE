@@ -69,6 +69,9 @@ export interface InboundDocument {
   invoiceDate?: string;
   /** Tổng tiền hàng theo chứng từ — chỉ có khi priceVisible (danh sách). */
   totalAmount?: number | null;
+  lineNotes?: InboundLineNote[];
+  /** Có khi tạo phiếu bị tách theo kho: mọi phiếu đã tạo, phiếu đầu là phiếu trả về. */
+  splitDocuments?: InboundSplitDocument[];
   /** Lý do nhận thiếu ghi lúc Ghi nhận nhập kho (phiếu PLANNED). */
   shortageReason?: string;
 }
@@ -108,6 +111,22 @@ export interface InboundLine {
   /** Chỉ có khi người xem có quyền giá. */
   unitPrice?: number | null;
   priceSource?: InboundPriceSource | null;
+  /** TK Nợ / TK Có của dòng — chỉ có khi người xem có quyền giá. */
+  debitAccount?: string | null;
+  creditAccount?: string | null;
+}
+
+/** Dòng ghi chú (diễn giải MISA): position = số dòng hàng đứng trước nó. */
+export interface InboundLineNote {
+  position: number;
+  text: string;
+}
+
+/** Phiếu được tách theo kho khi tạo (dòng nhận vào nhiều kho). */
+export interface InboundSplitDocument {
+  id: string;
+  docNo: string;
+  warehouseId: string;
 }
 
 /** Payload bổ sung thông tin cho SKU mới của một dòng phiếu nhập. */
@@ -177,6 +196,10 @@ export interface InboundPlannedLinePayload {
   unit_price?: number | null;
   price_source?: InboundPriceSource | null;
   note?: string | null;
+  debit_account?: string | null;
+  credit_account?: string | null;
+  /** Chỉ khi tạo phiếu: kho nhận của dòng (khác nhau → tách mỗi kho một phiếu). */
+  warehouse_id?: string | null;
 }
 
 export type InboundPurchaseType = "DOMESTIC" | "IMPORT" | "OTHER";
@@ -206,6 +229,7 @@ export interface CreateInboundPayload extends InboundHeaderExtraPayload {
   note?: string | null;
   /** Có dòng → phiếu PLANNED; không gửi → phiếu cũ (dòng sinh từ quét). */
   lines?: InboundPlannedLinePayload[];
+  line_notes?: InboundLineNote[] | null;
 }
 
 export interface UpdateInboundPayload extends InboundHeaderExtraPayload {
@@ -216,6 +240,7 @@ export interface UpdateInboundPayload extends InboundHeaderExtraPayload {
   note?: string | null;
   /** Chỉ phiếu PLANNED (hoặc phiếu chưa có dòng) mới sửa được danh sách hàng. */
   lines?: InboundPlannedLinePayload[];
+  line_notes?: InboundLineNote[] | null;
 }
 
 /**

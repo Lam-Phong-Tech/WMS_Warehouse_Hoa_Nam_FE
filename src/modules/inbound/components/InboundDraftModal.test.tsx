@@ -29,6 +29,9 @@ vi.mock("@/shared/components/DocumentAttachmentsPanel", () => ({
 }));
 vi.mock("@/modules/inbound/services/inboundSkuLookupService", () => ({
   lookupInboundSkus: vi.fn(),
+  peekInboundNumbers: vi.fn(async (ids: string[]) =>
+    ids.map((id) => ({ warehouseId: id, docNo: id === "WH-2" ? "NK00001" : "NK00007" })),
+  ),
 }));
 
 import {
@@ -51,7 +54,7 @@ const sku = {
   fixedUnitPrice: 120000,
   lastUnitPrice: 115000,
 };
-const planned = [{ product_id: "SKU-1", qty_document: 1 }];
+const planned = [{ product_id: "SKU-1", qty_document: 1, warehouse_id: "WH-1" }];
 const headerExtra = {
   posting_date: expect.any(String),
   deliverer_name: null,
@@ -59,14 +62,12 @@ const headerExtra = {
   original_doc_count: null,
   purchase_type: "DOMESTIC",
   supplier_address: null,
-  invoice_status: "NO_INVOICE",
-  invoice_template: null,
-  invoice_series: null,
-  invoice_no: null,
-  invoice_date: null,
 };
 
-const warehouses = [{ id: "WH-1", code: "HN", name: "Kho Hoa Nam" }];
+const warehouses = [
+  { id: "WH-1", code: "HN", name: "Kho Hoa Nam" },
+  { id: "WH-2", code: "HCM", name: "Kho Hồ Chí Minh" },
+];
 const create = vi.fn();
 const update = vi.fn();
 
@@ -152,12 +153,6 @@ async function selectSupplier() {
   fireEvent.click(
     await screen.findByRole("option", { name: "NCC-001 - Honda" }),
   );
-  // Phiếu mới mặc định "Nhận kèm hóa đơn" (bắt nhập số HĐ); test tạo phiếu chọn "Không có hóa đơn".
-  const invoice = screen.queryByRole("combobox", { name: /Tình trạng hóa đơn/ });
-  if (invoice) {
-    fireEvent.mouseDown(invoice);
-    fireEvent.click(await screen.findByRole("option", { name: "Không có hóa đơn" }));
-  }
 }
 
 afterEach(() => {
@@ -287,6 +282,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
         note: null,
         ...headerExtra,
         lines: planned,
+        line_notes: [],
       });
       expect(onSaved).toHaveBeenCalledWith("IN-NEW");
     });
@@ -382,11 +378,6 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
           original_doc_count: null,
           purchase_type: null,
           supplier_address: null,
-          invoice_status: null,
-          invoice_template: null,
-          invoice_series: null,
-          invoice_no: null,
-          invoice_date: null,
         },
       });
     });
@@ -458,11 +449,6 @@ describe("IN-01 · nhà cung cấp", () => {
           original_doc_count: null,
           purchase_type: null,
           supplier_address: null,
-          invoice_status: null,
-          invoice_template: null,
-          invoice_series: null,
-          invoice_no: null,
-          invoice_date: null,
         },
       }),
     );
@@ -715,16 +701,57 @@ describe("IN-01 · attachments during creation", () => {
 });
 
 describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", () => {
-  it("không cho tạo phiếu khi dòng chưa chọn mã hàng", async () => {
+  it("bảng có sẵn một dòng trống; lưu khi chưa có mã hàng nào thì bị chặn", async () => {
     renderWithProviders(
       <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
     );
+    expect(await screen.findAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(1);
     await selectSupplier();
     fireEvent.click(
       screen.getByRole("button", { name: "Lưu & quét hàng" }),
     );
-    expect(await screen.findByText("Chưa chọn mã hàng.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Phiếu nhập phải có ít nhất một dòng hàng."),
+    ).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("không cho tạo phiếu khi dòng gõ mã không có trong danh mục", async () => {
+    renderWithProviders(
+      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    await selectSupplier();
+    const input = (await screen.findAllByRole("textbox", { name: "Mã hàng" }))[0];
+    fireEvent.change(input, { target: { value: "KHONG-CO" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+    expect(
+      await screen.findByText("Mã hàng không tồn tại trong danh mục."),
+    ).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("dòng ghi chú gửi theo vị trí, không tính vào số dòng hàng", async () => {
+    renderWithProviders(
+      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    await selectSupplier();
+    await selectSku();
+    fireEvent.click(screen.getByRole("button", { name: "Thêm ghi chú" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Nội dung ghi chú" }), {
+      target: { value: "Hàng về đợt 1" },
+    });
+    expect(
+      screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "Tổng số: 1 (1 ghi chú)"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lines: planned,
+          line_notes: [{ position: 1, text: "Hàng về đợt 1" }],
+        }),
+      ),
+    );
   });
 
   it("nhân viên kho không thấy cột giá và không gửi giá", async () => {
@@ -766,6 +793,9 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
             {
               product_id: "SKU-1",
               qty_document: 3,
+              warehouse_id: "WH-1",
+              debit_account: "1561",
+              credit_account: "3311",
               price_source: "MANUAL",
               unit_price: 99000,
             },
@@ -775,16 +805,91 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
   });
 
-  it("mua trong nước có hóa đơn kèm thì bắt nhập đủ thông tin hóa đơn", async () => {
+  it("ô Số chứng từ hiện số NK dự kiến theo kho, nhiều kho thì mỗi kho một số", async () => {
     renderWithProviders(
       <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
     );
-    fireEvent.mouseDown(await screen.findByRole("combobox", { name: /Nhà cung cấp/ }));
-    fireEvent.click(await screen.findByRole("option", { name: "NCC-001 - Honda" }));
+    const docNo = await screen.findByRole("textbox", { name: "Số chứng từ" });
+    await waitFor(() => expect(docNo).toHaveValue("NK00007"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Kho dòng 1" }), {
+      target: { value: "WH-2" },
+    });
+    await waitFor(() => expect(docNo).toHaveValue("NK00001"));
+    fireEvent.click(screen.getByRole("button", { name: "Thêm dòng" }));
+    await waitFor(() => expect(docNo).toHaveValue("HCM: NK00001 · HN: NK00007"));
+  });
+
+  it("bảng Hàng tiền phân trang 20 dòng, thêm dòng thứ 21 thì chuyển sang trang 2", async () => {
+    renderWithProviders(
+      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    expect(await screen.findByRole("heading", { name: "Hàng tiền" })).toBeInTheDocument();
+    const add = screen.getByRole("button", { name: "Thêm dòng" });
+    for (let i = 0; i < 20; i += 1) fireEvent.click(add);
+    expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Trang trước" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Trang đầu" }));
+    expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(20);
+    fireEvent.change(screen.getByRole("combobox", { name: "Số dòng mỗi trang" }), {
+      target: { value: "50" },
+    });
+    expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(21);
+  });
+
+  it("dòng chọn kho khác: cảnh báo nhiều kho và gửi kho theo từng dòng", async () => {
+    renderWithProviders(
+      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    await selectSupplier();
+    await selectSku();
+    fireEvent.click(screen.getByRole("button", { name: "Thêm dòng" }));
+    const second = (await screen.findAllByRole("textbox", { name: "Mã hàng" }))[1];
+    fireEvent.focus(second);
+    fireEvent.change(second, { target: { value: "HN" } });
+    fireEvent.click(await screen.findByRole("option", { name: /HN-001/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Kho dòng 2" }), {
+      target: { value: "WH-2" },
+    });
+    expect(screen.getByText("Phiếu nhận vào 2 kho: HN, HCM")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          dst_warehouse_id: "WH-1",
+          lines: [
+            { product_id: "SKU-1", qty_document: 1, warehouse_id: "WH-1" },
+            { product_id: "SKU-1", qty_document: 1, warehouse_id: "WH-2" },
+          ],
+        }),
+      ),
+    );
+  });
+
+  it("kế toán tắt công tắc Hiển thị tài khoản thì ẩn cột TK Nợ / TK Có", async () => {
+    useAuthStore.setState({
+      isSuperAdmin: false,
+      permissionCodes: [P.INBOUND_CREATE, "inbound.price.manage"],
+    });
+    renderWithProviders(
+      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    expect(await screen.findByRole("combobox", { name: "TK Nợ dòng 1" })).toHaveValue("1561");
+    expect(screen.getByRole("combobox", { name: "TK Có dòng 1" })).toHaveValue("3311");
+    fireEvent.click(screen.getByRole("switch", { name: "Hiển thị tài khoản" }));
+    expect(screen.queryByRole("combobox", { name: "TK Nợ dòng 1" })).toBeNull();
+  });
+
+  it("phiếu nhập không có thẻ Hóa đơn và không gửi thông tin hóa đơn", async () => {
+    renderWithProviders(
+      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    await selectSupplier();
+    expect(screen.queryByRole("region", { name: "Hóa đơn" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /Tình trạng hóa đơn/ })).toBeNull();
     await selectSku();
     fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
-    expect(await screen.findByText("Nhập số hóa đơn.")).toBeInTheDocument();
-    expect(create).not.toHaveBeenCalled();
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(Object.keys(vi.mocked(create).mock.calls[0][0])).not.toContain("invoice_status");
   });
 
   it("nhập khác không cần nhà cung cấp và không có thẻ hóa đơn", async () => {
@@ -801,7 +906,6 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
         expect.objectContaining({
           purchase_type: "OTHER",
           supplier_id: null,
-          invoice_status: null,
         }),
       ),
     );

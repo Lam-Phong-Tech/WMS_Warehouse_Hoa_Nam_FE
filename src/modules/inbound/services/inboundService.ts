@@ -266,6 +266,19 @@ function normalizeDocument(row: RawRecord): InboundDocument {
       row.total_amount === null || row.total_amount === undefined
         ? null
         : num(row.total_amount),
+    lineNotes: Array.isArray(row.line_notes)
+      ? (row.line_notes as RawRecord[])
+          .filter((note) => typeof note === "object" && note !== null)
+          .map((note) => ({ position: num(note.position), text: text(note.text) }))
+          .filter((note) => note.text !== "")
+      : undefined,
+    splitDocuments: Array.isArray(row.split_documents)
+      ? (row.split_documents as RawRecord[]).map((doc) => ({
+          id: text(doc.id),
+          docNo: text(doc.doc_no),
+          warehouseId: text(doc.dst_warehouse_id),
+        }))
+      : undefined,
   };
 }
 function normalizeLine(
@@ -317,6 +330,8 @@ function normalizeLine(
       priceSource === "FIXED" || priceSource === "LAST" || priceSource === "MANUAL"
         ? priceSource
         : null,
+    debitAccount: text(row.debit_account) || null,
+    creditAccount: text(row.credit_account) || null,
   };
 }
 function normalizeDetail(row: RawRecord): InboundDetail {

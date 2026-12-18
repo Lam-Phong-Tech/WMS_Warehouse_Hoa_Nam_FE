@@ -13,6 +13,8 @@ export interface InboundSkuOption {
   /** Chỉ có khi người dùng có quyền xem giá (inbound.price.manage). */
   fixedUnitPrice?: number | null;
   lastUnitPrice?: number | null;
+  /** TK kho của SKU (TK Nợ mặc định) — chỉ có khi có quyền giá. */
+  inventoryAccount?: string;
 }
 
 interface RawSku {
@@ -24,6 +26,7 @@ interface RawSku {
   stock_qty: number | null;
   fixed_unit_price?: number | null;
   last_unit_price?: number | null;
+  inventory_account?: string | null;
 }
 
 function optionOf(row: RawSku): InboundSkuOption {
@@ -38,6 +41,7 @@ function optionOf(row: RawSku): InboundSkuOption {
       ? {
           fixedUnitPrice: row.fixed_unit_price ?? null,
           lastUnitPrice: row.last_unit_price ?? null,
+          inventoryAccount: row.inventory_account ?? undefined,
         }
       : {}),
   };
@@ -68,4 +72,22 @@ export async function lookupInboundSkus(
     signal,
   });
   return (Array.isArray(rows) ? rows : []).map(optionOf);
+}
+
+/** Số NK dự kiến của một kho (chỉ xem trước, số chính thức cấp lúc lưu phiếu). */
+export interface InboundNextNumber {
+  warehouseId: string;
+  docNo: string | null;
+}
+
+export async function peekInboundNumbers(warehouseIds: string[]): Promise<InboundNextNumber[]> {
+  if (warehouseIds.length === 0) return [];
+  const rows = await http.get<{ warehouse_id: string; doc_no: string | null }[]>(
+    API_ENDPOINTS.INBOUND_NEXT_NUMBER,
+    { params: { warehouse_ids: warehouseIds } },
+  );
+  return (Array.isArray(rows) ? rows : []).map((row) => ({
+    warehouseId: String(row.warehouse_id),
+    docNo: row.doc_no ?? null,
+  }));
 }

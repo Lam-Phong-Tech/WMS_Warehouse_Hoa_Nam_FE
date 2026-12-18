@@ -21,10 +21,27 @@ export interface DraftLine {
   scanned: number;
   /** Người dùng đã rời ô Mã hàng mà chưa chọn mã. */
   touched?: boolean;
+  /** Kho nhận của dòng; khác nhau giữa các dòng thì khi lưu tách mỗi kho một phiếu. */
+  warehouseId: string;
+  /** TK Nợ (mặc định TK kho của SKU, trống thì 1561) và TK Có (mặc định 3311). */
+  debitAccount: string;
+  creditAccount: string;
+  /** Dòng ghi chú (diễn giải MISA): không mã hàng, không tính tiền, không quét. */
+  isNote?: boolean;
+  noteText?: string;
 }
 
-export function newDraftLine(): DraftLine {
+export const DEFAULT_DEBIT_ACCOUNT = "1561";
+export const DEFAULT_CREDIT_ACCOUNT = "3311";
+/** Gợi ý trong ô chọn TK (như mockup); vẫn giữ TK đang có nếu không nằm trong danh sách. */
+export const DEBIT_ACCOUNTS = ["1561", "1562", "152", "153"];
+export const CREDIT_ACCOUNTS = ["3311", "1111", "1121"];
+
+export function newDraftLine(warehouseId = ""): DraftLine {
   return {
+    warehouseId,
+    debitAccount: DEFAULT_DEBIT_ACCOUNT,
+    creditAccount: DEFAULT_CREDIT_ACCOUNT,
     key: crypto.randomUUID(),
     productId: "",
     skuCode: "",
@@ -38,6 +55,17 @@ export function newDraftLine(): DraftLine {
     lastPrice: null,
     scanned: 0,
   };
+}
+
+export function newNoteLine(): DraftLine {
+  return { ...newDraftLine(), isNote: true, noteText: "" };
+}
+
+/** Dòng hàng chưa nhập gì (dòng trống mặc định) — bỏ qua khi lưu. */
+export function isBlankLine(line: DraftLine): boolean {
+  return (
+    !line.isNote && !line.id && !line.productId && !line.skuText.trim() && line.scanned === 0
+  );
 }
 
 /** Giá mặc định theo SKU: giá mua cố định → trống thì giá mua gần nhất. */
@@ -57,6 +85,7 @@ export function applySku(line: DraftLine, sku: InboundSkuOption): DraftLine {
     fixedPrice: fixed,
     lastPrice: last,
     priceSource: source,
+    debitAccount: sku.inventoryAccount || line.debitAccount || DEFAULT_DEBIT_ACCOUNT,
     unitPrice:
       source === "FIXED" ? String(fixed) : source === "LAST" ? String(last) : "",
   };
@@ -65,7 +94,7 @@ export function applySku(line: DraftLine, sku: InboundSkuOption): DraftLine {
 export function lineAmount(line: DraftLine): number | null {
   const qty = Number(line.qty);
   const price = line.unitPrice === "" ? NaN : Number(line.unitPrice);
-  if (!line.productId || !Number.isFinite(qty) || !Number.isFinite(price)) {
+  if (line.isNote || !line.productId || !Number.isFinite(qty) || !Number.isFinite(price)) {
     return null;
   }
   return Math.round(qty * price);
@@ -78,8 +107,14 @@ export function validateDraftLines(
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const line of lines) {
+    if (line.isNote) {
+      if (!line.noteText?.trim()) errors[line.key] = "Nhập nội dung ghi chú hoặc xóa dòng.";
+      continue;
+    }
     const qty = Number(line.qty);
-    if (!line.productId) {
+    if (!line.warehouseId) {
+      errors[line.key] = "Chọn kho nhận cho dòng.";
+    } else if (!line.productId) {
       errors[line.key] = line.skuText.trim()
         ? "Mã hàng không tồn tại trong danh mục."
         : "Chưa chọn mã hàng.";

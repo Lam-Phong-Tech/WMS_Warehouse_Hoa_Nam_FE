@@ -64,6 +64,7 @@ export const API_ENDPOINTS = {
   INBOUND_QR_LABELS: "/inbound-qr-labels",
   /** Ô "Mã hàng" của bảng dòng hàng phiếu nhập (lập danh sách trước). */
   INBOUND_SKU_LOOKUP: "/inbound-sku-lookup",
+  INBOUND_NEXT_NUMBER: "/inbound-next-number",
   INBOUND_DOCUMENT: "/inbound-documents/:id",
   INBOUND_LINES: "/inbound-documents/:id",
   INBOUND_CANCEL: "/inbound-documents/:id/cancel",

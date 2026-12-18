@@ -5,6 +5,7 @@ import {
   Box,
   Grid,
   Stack,
+  Switch,
   UiAlert,
   UiAutocomplete,
   UiDrawer,
@@ -42,7 +43,7 @@ import {
 import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import type {
   CreateInboundPayload,
-  InboundInvoiceStatus,
+  InboundSplitDocument,
   InboundPurchaseType,
   InboundPlannedLinePayload,
   UpdateInboundPayload,
@@ -50,11 +51,17 @@ import type {
 import { InboundLinesEditor } from "@/modules/inbound/components/InboundLinesEditor";
 import {
   lineAmount,
+  isBlankLine,
   newDraftLine,
+  newNoteLine,
   validateDraftLines,
   type DraftLine,
 } from "@/modules/inbound/components/inbound-draft-lines";
-import { lookupInboundSkus } from "@/modules/inbound/services/inboundSkuLookupService";
+import {
+  lookupInboundSkus,
+  peekInboundNumbers,
+  type InboundNextNumber,
+} from "@/modules/inbound/services/inboundSkuLookupService";
 import { ActionButton, ActionIconButton } from "@/shared/components/actions";
 import { checkDate, pastDateBounds } from "@/shared/validation/date-rules";
 
@@ -75,11 +82,6 @@ interface FormValues {
   /** "" = phiếu cũ chưa chọn loại nhập (không tự gán, tránh bắt nhập hóa đơn khi sửa). */
   purchaseType: InboundPurchaseType | "";
   supplierAddress: string;
-  invoiceStatus: InboundInvoiceStatus;
-  invoiceTemplate: string;
-  invoiceSeries: string;
-  invoiceNo: string;
-  invoiceDate: string;
 }
 
 const PURCHASE_TYPE_OPTIONS: { value: InboundPurchaseType; label: string; help: string }[] = [
@@ -100,24 +102,6 @@ const PURCHASE_TYPE_OPTIONS: { value: InboundPurchaseType; label: string; help: 
   },
 ];
 
-const INVOICE_STATUS_OPTIONS: { value: InboundInvoiceStatus; label: string; help: string }[] = [
-  {
-    value: "WITH_INVOICE",
-    label: "Nhận kèm hóa đơn",
-    help: "Thông tin hóa đơn đi kèm đề nghị chứng từ MISA. Kế toán vẫn sửa được trước khi đẩy.",
-  },
-  {
-    value: "INVOICE_LATER",
-    label: "Hàng về trước, hóa đơn về sau",
-    help: "Đẩy sang MISA dạng “không kèm hóa đơn”. Khi hóa đơn về, kế toán làm “Nhận hóa đơn” trên MISA.",
-  },
-  {
-    value: "NO_INVOICE",
-    label: "Không có hóa đơn",
-    help: "Đẩy sang MISA dạng “không có hóa đơn”; kho MISA mặc định là “Kho không hóa đơn”.",
-  },
-];
-
 /** Quyền xem/sửa đơn giá dòng phiếu nhập (kế toán, quản lý). */
 const INBOUND_PRICE_PERMISSION = "inbound.price.manage";
 
@@ -128,6 +112,45 @@ export interface InboundDraftModalProps {
   /** "Lưu nháp": phiếu đã lưu, đóng form mà không mở màn quét. */
   onDraftSaved?: (documentId: string) => void;
   onBusyChange?: (busy: boolean) => void;
+}
+
+/**
+ * Tách bảng thành dòng hàng (bỏ dòng trống mặc định) và dòng ghi chú; vị trí ghi chú =
+ * số dòng hàng đứng trước nó (BE đặt lại ghi chú đúng chỗ khi mở phiếu).
+ */
+function splitDraft(lines: DraftLine[]): {
+  goods: DraftLine[];
+  notes: { position: number; text: string }[];
+} {
+  const goods: DraftLine[] = [];
+  const notes: { position: number; text: string }[] = [];
+  for (const line of lines) {
+    if (line.isNote) {
+      const text = line.noteText?.trim() ?? "";
+      if (text) notes.push({ position: goods.length, text });
+    } else if (!isBlankLine(line)) {
+      goods.push(line);
+    }
+  }
+  return { goods, notes };
+}
+
+/** Chèn dòng ghi chú đã lưu vào giữa dòng hàng theo position. */
+function withNotes(goods: DraftLine[], notes: { position: number; text: string }[]): DraftLine[] {
+  const out: DraftLine[] = [];
+  const sorted = [...notes].sort((a, b) => a.position - b.position);
+  let next = 0;
+  goods.forEach((line, index) => {
+    while (next < sorted.length && sorted[next].position <= index) {
+      out.push({ ...newNoteLine(), noteText: sorted[next].text });
+      next += 1;
+    }
+    out.push(line);
+  });
+  for (; next < sorted.length; next += 1) {
+    out.push({ ...newNoteLine(), noteText: sorted[next].text });
+  }
+  return out;
 }
 
 function localToday(): string {
@@ -156,30 +179,28 @@ const EMPTY_FORM: FormValues = {
   originalDocCount: "",
   purchaseType: "DOMESTIC",
   supplierAddress: "",
-  invoiceStatus: "WITH_INVOICE",
-  invoiceTemplate: "",
-  invoiceSeries: "",
-  invoiceNo: "",
-  invoiceDate: "",
 };
 
-/** Gợi ý Diễn giải như mockup: "Mua hàng của <NCC> theo HĐ <số>". */
-function memoFor(supplierLabel: string, invoiceNo = ""): string {
-  if (!supplierLabel) return "";
-  return invoiceNo.trim()
-    ? `Mua hàng của ${supplierLabel} theo HĐ ${invoiceNo.trim()}`
-    : `Mua hàng của ${supplierLabel}`;
+/** Gợi ý Diễn giải: "Mua hàng của <NCC>". */
+function memoFor(supplierLabel: string): string {
+  return supplierLabel ? `Mua hàng của ${supplierLabel}` : "";
 }
 
 function linePayload(
   line: DraftLine,
   priceVisible: boolean,
+  warehouseId?: string,
 ): InboundPlannedLinePayload {
   const payload: InboundPlannedLinePayload = {
     ...(line.id ? { id: line.id } : {}),
     product_id: line.productId,
     qty_document: Number(line.qty),
+    ...(warehouseId ? { warehouse_id: warehouseId } : {}),
   };
+  if (priceVisible) {
+    payload.debit_account = line.debitAccount || null;
+    payload.credit_account = line.creditAccount || null;
+  }
   // Người không có quyền giá: không gửi gì, BE tự lấy giá mặc định theo SKU.
   if (priceVisible && line.priceSource) {
     payload.price_source = line.priceSource;
@@ -217,11 +238,6 @@ const SERVER_FIELD_TO_FORM_FIELD: Record<string, keyof FormValues> = {
   originalDocCount: "originalDocCount",
   purchaseType: "purchaseType",
   supplierAddress: "supplierAddress",
-  invoiceStatus: "invoiceStatus",
-  invoiceTemplate: "invoiceTemplate",
-  invoiceSeries: "invoiceSeries",
-  invoiceNo: "invoiceNo",
-  invoiceDate: "invoiceDate",
 };
 
 const SERVER_ERROR_FIELDS = Object.keys(SERVER_FIELD_TO_FORM_FIELD);
@@ -240,7 +256,11 @@ export function InboundDraftModal({
   onBusyChange,
 }: InboundDraftModalProps) {
   const submittingRef = useRef(false);
-  const createdReceiptRef = useRef<{ id: string; code?: string } | null>(null);
+  const createdReceiptRef = useRef<{
+    id: string;
+    code?: string;
+    splitDocuments?: InboundSplitDocument[];
+  } | null>(null);
   const [createdReceipt, setCreatedReceipt] = useState<{
     id: string;
     code?: string;
@@ -262,6 +282,10 @@ export function InboundDraftModal({
   const [memoEdited, setMemoEdited] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [savingDraft, setSavingDraft] = useState(false);
+  /** Công tắc "Hiển thị tài khoản" ở chân form (cột TK Nợ / TK Có). */
+  const [showAccounts, setShowAccounts] = useState(true);
+  /** Tệp đã tải lên phiếu nào (phiếu tách theo kho) — thử lại không tải trùng. */
+  const uploadedRef = useRef(new Map<string, Set<string>>());
   const initializedRef = useRef<string | null>(null);
   const detailQuery = useInboundDetail(documentId);
   // Dùng chung query kho ACTIVE của toàn app (@/shared/data/reference-queries)
@@ -280,6 +304,13 @@ export function InboundDraftModal({
     detail && detail.document.lineMode !== "PLANNED" && (detail.lines?.length ?? 0) > 0,
   );
   const editLines = !legacyScanDriven;
+  /**
+   * Kho khóa cho mọi dòng: phiếu đã tạo luôn một kho; phiếu mới theo Kho nhận đầu phiếu nếu
+   * có chọn. Trống → mỗi dòng tự chọn kho, khác kho thì khi lưu tách mỗi kho một phiếu.
+   */
+  const lineWarehouse = documentId
+    ? (detail?.document.warehouseId ?? "")
+    : formValues.warehouseId;
   const status = detail?.document.status;
   const mutable = !documentId || status === "DRAFT" || status === "SCANNING";
   const saving =
@@ -314,12 +345,15 @@ export function InboundDraftModal({
       if (createdReceiptRef.current) return;
       const firstWarehouse = warehousesQuery.data?.[0] as
         Record<string, unknown> | undefined;
+      // Kho nhận đầu phiếu để trống (tùy chọn, như mockup): mỗi dòng tự chọn kho,
+      // mặc định kho đầu tiên. Bảng có sẵn một dòng trống để nhập ngay.
       setFormValues({
         ...EMPTY_FORM,
         documentDate: localToday(),
         postingDate: localToday(),
-        warehouseId: text(firstWarehouse?.id ?? firstWarehouse?.warehouse_id),
       });
+      setLines([newDraftLine(text(firstWarehouse?.id ?? firstWarehouse?.warehouse_id))]);
+      setLineErrors({});
       setSelectedSupplier(null);
       setFieldErrors({});
       return;
@@ -344,11 +378,6 @@ export function InboundDraftModal({
           : String(detail.document.originalDocCount),
       purchaseType: detail.document.purchaseType ?? "",
       supplierAddress: detail.document.supplierAddress ?? "",
-      invoiceStatus: detail.document.invoiceStatus ?? "WITH_INVOICE",
-      invoiceTemplate: detail.document.invoiceTemplate ?? "",
-      invoiceSeries: detail.document.invoiceSeries ?? "",
-      invoiceNo: detail.document.invoiceNo ?? "",
-      invoiceDate: detail.document.invoiceDate ?? "",
     });
     setMemoEdited(Boolean(detail.document.journalMemo));
     const loaded: DraftLine[] = (detail.lines ?? []).map((line) => ({
@@ -365,9 +394,12 @@ export function InboundDraftModal({
           ? ""
           : String(line.unitPrice),
       scanned: line.scanned,
+      warehouseId: detail.document.warehouseId,
+      debitAccount: line.debitAccount ?? "",
+      creditAccount: line.creditAccount ?? "",
     }));
     // Phiếu cũ chỉ có đầu phiếu: để trống, người dùng tự Thêm dòng nếu muốn lập danh sách.
-    setLines(loaded);
+    setLines(withNotes(loaded, detail.document.lineNotes ?? []));
     setLineErrors({});
     // Kế toán cần giá mua cố định / gần nhất của từng mã để đổi nguồn đơn giá.
     if (detail.document.priceVisible && loaded.length) {
@@ -422,6 +454,51 @@ export function InboundDraftModal({
         ]
       : warehouseOptions;
 
+  /**
+   * Số NK dự kiến hiện trong ô "Số chứng từ" khi tạo phiếu (như MISA hiện số kế tiếp):
+   * theo Kho nhận đầu phiếu, hoặc theo kho các dòng; nhiều kho thì mỗi kho một số.
+   */
+  const previewWarehouseIds = documentId
+    ? []
+    : lineWarehouse
+      ? [lineWarehouse]
+      : [
+          ...new Set(
+            lines.filter((line) => !line.isNote && line.warehouseId).map((line) => line.warehouseId),
+          ),
+        ];
+  const previewKey = previewWarehouseIds.join(",");
+  const [nextNumbers, setNextNumbers] = useState<InboundNextNumber[]>([]);
+  useEffect(() => {
+    if (!previewKey) return;
+    let active = true;
+    peekInboundNumbers(previewKey.split(","))
+      .then((rows) => {
+        if (active) setNextNumbers(rows);
+      })
+      .catch(() => {
+        if (active) setNextNumbers([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [previewKey]);
+  const shownNumbers = previewKey
+    ? previewKey
+        .split(",")
+        .map((id) => ({ id, docNo: nextNumbers.find((row) => row.warehouseId === id)?.docNo }))
+        .filter((row): row is { id: string; docNo: string } => Boolean(row.docNo))
+    : [];
+  const nextNumberText =
+    shownNumbers.length === 1
+      ? shownNumbers[0].docNo
+      : shownNumbers
+          .map(
+            (row) =>
+              `${warehouseOptions.find((option) => option.value === row.id)?.label.split(" · ")[0] ?? ""}: ${row.docNo}`,
+          )
+          .join(" · ");
+
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
     // Ngày chứng từ là ngày ĐÃ XẢY RA: kiểm bằng mốc chung (2000 → hôm nay)
@@ -446,29 +523,10 @@ export function InboundDraftModal({
             : dateCheck.message;
       }
     }
-    if (!documentId && !formValues.warehouseId) {
-      errors.warehouseId = t("inbound.draft.errWarehouse");
-    }
+    // Kho nhận đầu phiếu là tùy chọn: trống thì kho lấy theo từng dòng (cột Kho).
     // Nhập khác (hàng mượn, hàng gửi…) không cần nhà cung cấp — mockup ẩn ô này.
     if (!formValues.supplierId && formValues.purchaseType !== "OTHER") {
       errors.supplierId = t("inbound.draft.errSupplier");
-    }
-    if (formValues.purchaseType === "DOMESTIC" && formValues.invoiceStatus === "WITH_INVOICE") {
-      const required: [keyof FormValues, string][] = [
-        ["invoiceTemplate", "Nhập mẫu số hóa đơn."],
-        ["invoiceSeries", "Nhập ký hiệu hóa đơn."],
-        ["invoiceNo", "Nhập số hóa đơn."],
-        ["invoiceDate", "Chọn ngày hóa đơn."],
-      ];
-      for (const [field, message] of required) {
-        if (!String(formValues[field]).trim()) errors[field] = message;
-      }
-      if (
-        formValues.invoiceDate &&
-        !checkDate(formValues.invoiceDate, { ...pastDateBounds(), required: true }).ok
-      ) {
-        errors.invoiceDate = "Ngày hóa đơn không hợp lệ hoặc ở tương lai.";
-      }
     }
     if (
       formValues.postingDate &&
@@ -484,10 +542,19 @@ export function InboundDraftModal({
     }
     let linesOk = true;
     if (editLines) {
-      const nextLineErrors = validateDraftLines(lines, priceVisible);
+      // Dòng trống mặc định không tính; còn lại kiểm từng dòng (kể cả dòng ghi chú).
+      const checked = lines
+        .filter((line) => !isBlankLine(line))
+        .map((line) =>
+          lineWarehouse && !line.isNote ? { ...line, warehouseId: lineWarehouse } : line,
+        );
+      const nextLineErrors = validateDraftLines(checked, priceVisible);
       setLineErrors(nextLineErrors);
       // Phiếu mới / phiếu lập danh sách phải có dòng; phiếu cũ chỉ đầu phiếu được lưu không dòng.
-      if (lines.length === 0 && (!detail || detail.document.lineMode === "PLANNED")) {
+      if (
+        !checked.some((line) => !line.isNote) &&
+        (!detail || detail.document.lineMode === "PLANNED")
+      ) {
         errors.lines = "Phiếu nhập phải có ít nhất một dòng hàng.";
       }
       linesOk = Object.keys(nextLineErrors).length === 0;
@@ -521,25 +588,7 @@ export function InboundDraftModal({
     purchase_type: formValues.purchaseType || null,
     supplier_address:
       formValues.purchaseType === "OTHER" ? null : formValues.supplierAddress.trim() || null,
-    ...invoicePayload(),
   });
-
-  const invoicePayload = () => {
-    const domestic = formValues.purchaseType === "DOMESTIC";
-    const withInvoice = domestic && formValues.invoiceStatus === "WITH_INVOICE";
-    return {
-      invoice_status: domestic ? formValues.invoiceStatus : null,
-      invoice_template: withInvoice ? formValues.invoiceTemplate.trim() : null,
-      invoice_series: withInvoice ? formValues.invoiceSeries.trim() : null,
-      invoice_no: withInvoice ? formValues.invoiceNo.trim() : null,
-      invoice_date: withInvoice ? formValues.invoiceDate : null,
-    };
-  };
-
-  const supplierLabel = () =>
-    String(
-      supplierOptions.find((item) => item.value === formValues.supplierId)?.label ?? "",
-    );
 
   const setField = (field: keyof FormValues, value: string) => {
     setFormValues((current) => ({ ...current, [field]: value }));
@@ -558,6 +607,7 @@ export function InboundDraftModal({
     onBusyChange?.(true);
     setSubmitting(true);
     try {
+      const draft = splitDraft(lines);
       if (documentId) {
         if (!detail) return;
         const payload: UpdateInboundPayload = {
@@ -567,8 +617,11 @@ export function InboundDraftModal({
             formValues.purchaseType === "OTHER" ? null : formValues.supplierId || null,
           note: formValues.note?.trim() || null,
           ...headerExtra(),
-          ...(editLines && lines.length > 0
-            ? { lines: lines.map((line) => linePayload(line, priceVisible)) }
+          ...(editLines && draft.goods.length > 0
+            ? {
+                lines: draft.goods.map((line) => linePayload(line, priceVisible)),
+                line_notes: draft.notes,
+              }
             : {}),
         };
         const updated = await updateMutation.mutateAsync({
@@ -581,15 +634,17 @@ export function InboundDraftModal({
         return;
       }
 
+      const goodsWarehouse = (line: DraftLine) => lineWarehouse || line.warehouseId;
       const payload: CreateInboundPayload = {
         doc_date: formValues.documentDate || null,
-        dst_warehouse_id: formValues.warehouseId,
+        dst_warehouse_id: lineWarehouse || goodsWarehouse(draft.goods[0]),
         source_reference: formValues.sourceName?.trim() || null,
         supplier_id:
           formValues.purchaseType === "OTHER" ? null : formValues.supplierId || null,
         note: formValues.note?.trim() || null,
         ...headerExtra(),
-        lines: lines.map((line) => linePayload(line, priceVisible)),
+        lines: draft.goods.map((line) => linePayload(line, priceVisible, goodsWarehouse(line))),
+        line_notes: draft.notes,
       };
       let created = createdReceiptRef.current;
       if (!created) {
@@ -597,8 +652,16 @@ export function InboundDraftModal({
         // Retain identity before any upload; retries must never create a second receipt.
         createdReceiptRef.current = created;
         setCreatedReceipt(created);
-        toast.success(t("inbound.draft.created"));
+        const split = created.splitDocuments ?? [];
+        toast.success(
+          split.length > 1
+            ? `Đã tạo ${split.length} phiếu nhập, mỗi kho một phiếu: ${split.map((doc) => doc.docNo).join(", ")}.`
+            : t("inbound.draft.created"),
+        );
       }
+      // Phiếu tách theo kho: chứng từ đính kèm gắn vào từng phiếu.
+      const targets = (created.splitDocuments ?? []).map((doc) => doc.id);
+      const attachTo = targets.length ? targets : [created.id];
       let failed = false;
       for (const entry of pendingFiles) {
         if (entry.status === "uploaded") continue;
@@ -610,11 +673,17 @@ export function InboundDraftModal({
           ),
         );
         try {
-          await uploadDocumentAttachment({
-            documentType: "INBOUND",
-            documentId: created.id,
-            file: entry.file,
-          });
+          const done = uploadedRef.current.get(entry.id) ?? new Set<string>();
+          uploadedRef.current.set(entry.id, done);
+          for (const target of attachTo) {
+            if (done.has(target)) continue;
+            await uploadDocumentAttachment({
+              documentType: "INBOUND",
+              documentId: target,
+              file: entry.file,
+            });
+            done.add(target);
+          }
           setPendingFiles((current) =>
             current.map((item) =>
               item.id === entry.id ? { ...item, status: "uploaded" } : item,
@@ -691,6 +760,21 @@ export function InboundDraftModal({
       actions={
         mutable && canCreate ? (
           <>
+            {priceVisible && editLines ? (
+              <Box
+                component="label"
+                className="hn-inbound-draft__acc-switch"
+                title="Ẩn/hiện cột TK Nợ, TK Có"
+              >
+                <Switch
+                  size="small"
+                  checked={showAccounts}
+                  onChange={(event) => setShowAccounts(event.target.checked)}
+                  slotProps={{ input: { "aria-label": "Hiển thị tài khoản" } }}
+                />
+                Hiển thị tài khoản
+              </Box>
+            ) : null}
             {/* Nhãn mặc định của kind="cancel" (Hủy / Cancel) theo ngôn ngữ đang chọn. */}
             <ActionButton kind="cancel" appearance="tonal" onClick={dialog.close} disabled={saving} />
             {/* Lưu nháp chỉ khi tạo mới: sửa phiếu đã có thì "Lưu thông tin" như cũ. */}
@@ -899,24 +983,34 @@ export function InboundDraftModal({
             id="inbound-doc-no"
             label="Số chứng từ"
             fullWidth
-            value={detail?.document.code ?? ""}
+            value={detail?.document.code ?? createdReceipt?.code ?? nextNumberText}
             placeholder="Tự sinh khi lưu"
             disabled
-            helperText="Tự sinh khi lưu theo dãy NK của kho. Chứng từ MISA dùng đúng số này."
+            helperText={
+              detail || createdReceipt || !nextNumberText
+                ? "Tự sinh khi lưu theo dãy NK của kho. Chứng từ MISA dùng đúng số này."
+                : "Số dự kiến theo dãy NK của kho — cấp chính thức khi lưu (có thể nhảy số nếu người khác lưu phiếu cùng kho trước). Chứng từ MISA dùng đúng số này."
+            }
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           {/* Danh sách kho gõ-để-tìm: số kho tăng theo thời gian, cuộn tay
               hết menu là hỏng thao tác nhập nhanh. */}
           <UiAutocomplete
-            label={t("inbound.draft.warehouse")}
-            required
+            label={documentId ? t("inbound.draft.warehouse") : "Kho nhận (tùy chọn)"}
+            required={Boolean(documentId)}
             value={formValues.warehouseId || null}
             onChange={(next) => {
+              const id = next == null ? "" : String(next);
               setFormValues((current) => ({
                 ...current,
-                warehouseId: next == null ? "" : String(next),
+                warehouseId: id,
               }));
+              if (id) {
+                setLines((current) =>
+                  current.map((line) => (line.isNote ? line : { ...line, warehouseId: id })),
+                );
+              }
               if (fieldErrors.warehouseId) {
                 setFieldErrors((current) => ({
                   ...current,
@@ -926,8 +1020,15 @@ export function InboundDraftModal({
             }}
             disabled={!mutable || headerLocked || Boolean(documentId)}
             error={Boolean(fieldErrors.warehouseId)}
-            helperText={fieldErrors.warehouseId}
-            placeholder={t("inbound.draft.warehousePlaceholder")}
+            helperText={
+              fieldErrors.warehouseId ||
+              (documentId
+                ? undefined
+                : formValues.warehouseId
+                  ? "Mọi dòng hàng (cả dòng thêm sau) nhận vào kho này; cột Kho ở bảng bị khóa theo."
+                  : "Không chọn: mỗi dòng hàng tự chọn kho ở cột Kho; nhiều kho thì khi lưu tách mỗi kho một phiếu.")
+            }
+            placeholder={documentId ? t("inbound.draft.warehousePlaceholder") : "Không chọn — kho theo từng dòng"}
             options={warehouseSelectOptions.map((option) => ({
               value: option.value,
               label: option.label,
@@ -979,13 +1080,7 @@ export function InboundDraftModal({
                 setFormValues((current) => ({
                   ...current,
                   supplierId: id,
-                  journalMemo: memoFor(
-                    option ? String(option.label) : "",
-                    current.purchaseType === "DOMESTIC" &&
-                      current.invoiceStatus === "WITH_INVOICE"
-                      ? current.invoiceNo
-                      : "",
-                  ),
+                  journalMemo: memoFor(option ? String(option.label) : ""),
                 }));
               }
               if (fieldErrors.supplierId) {
@@ -1131,100 +1226,9 @@ export function InboundDraftModal({
             helperText={fieldErrors.sourceName}
           />
         </Grid>
-        {formValues.purchaseType === "DOMESTIC" ? (
-          <Grid size={12}>
-            <Box className="hn-inbound-draft__card" component="section" aria-label="Hóa đơn">
-              <Box component="h3" sx={{ m: 0, mb: 1.5, typography: "subtitle1", fontWeight: 700 }}>
-                Hóa đơn
-              </Box>
-              <Grid container spacing={2}>
-                <Grid size={12}>
-                  <UiSelect
-                    id="inbound-invoice-status"
-                    label="Tình trạng hóa đơn"
-                    required
-                    fullWidth
-                    value={formValues.invoiceStatus}
-                    onChange={(value) => setField("invoiceStatus", value)}
-                    disabled={!mutable || headerLocked}
-                    options={INVOICE_STATUS_OPTIONS.map(({ value, label }) => ({ value, label }))}
-                    helperText={
-                      INVOICE_STATUS_OPTIONS.find(
-                        (option) => option.value === formValues.invoiceStatus,
-                      )?.help
-                    }
-                  />
-                </Grid>
-                {formValues.invoiceStatus === "WITH_INVOICE" ? (
-                  <>
-                    {(
-                      [
-                        ["invoiceTemplate", "Mẫu số", 20],
-                        ["invoiceSeries", "Ký hiệu", 20],
-                        ["invoiceNo", "Số hóa đơn", 30],
-                      ] as const
-                    ).map(([field, label, max]) => (
-                      <Grid key={field} size={{ xs: 12, sm: 6, md: 3 }}>
-                        <UiTextField
-                          id={`inbound-${field}`}
-                          label={label}
-                          required
-                          fullWidth
-                          value={formValues[field]}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            setField(field, value);
-                            if (field === "invoiceNo" && !memoEdited) {
-                              setFormValues((current) => ({
-                                ...current,
-                                invoiceNo: value,
-                                journalMemo: memoFor(supplierLabel(), value),
-                              }));
-                            }
-                          }}
-                          disabled={!mutable || headerLocked}
-                          slotProps={{ htmlInput: { maxLength: max } }}
-                          error={Boolean(fieldErrors[field])}
-                          helperText={fieldErrors[field]}
-                        />
-                      </Grid>
-                    ))}
-                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                      <UiFormField
-                        label="Ngày hóa đơn"
-                        htmlFor="inbound-invoice-date"
-                        required
-                        error={Boolean(fieldErrors.invoiceDate)}
-                        helperText={fieldErrors.invoiceDate}
-                      >
-                        <Box className="hn-inbound-draft__date">
-                          <UiVuexyDateField
-                            id="inbound-invoice-date"
-                            field="inbound-invoice-date"
-                            aria-label="Ngày hóa đơn"
-                            value={formValues.invoiceDate ? dayjs(formValues.invoiceDate) : null}
-                            onChange={(next) =>
-                              setField("invoiceDate", next?.format("YYYY-MM-DD") ?? "")
-                            }
-                            minDate={documentDateBounds.minDate}
-                            maxDate={documentDateBounds.maxDate}
-                            disabled={!mutable || headerLocked}
-                          />
-                        </Box>
-                      </UiFormField>
-                    </Grid>
-                  </>
-                ) : null}
-              </Grid>
-            </Box>
-          </Grid>
-        ) : null}
         <Grid size={12}>
           <Box component="h3" sx={{ m: 0, mt: 1, typography: "subtitle1", fontWeight: 700 }}>
-            Hàng hóa theo chứng từ{" "}
-            <Box component="span" sx={{ typography: "body2", color: "text.secondary", fontWeight: 400 }}>
-              — lập trước như bảng “Hàng tiền” của MISA; khi quét, hệ thống đối chiếu với danh sách này
-            </Box>
+            Hàng tiền
           </Box>
           {editLines ? (
             <>
@@ -1246,13 +1250,20 @@ export function InboundDraftModal({
                       const kept: Record<string, string> = {};
                       for (const [key, message] of Object.entries(current)) {
                         const line = next.find((item) => item.key === key);
-                        if (keys.has(key) && line && !line.productId) kept[key] = message;
+                        if (keys.has(key) && line && (line.isNote ? !line.noteText?.trim() : !line.productId))
+                          kept[key] = message;
                       }
                       return kept;
                     });
                   }
                 }}
-                warehouseId={formValues.warehouseId}
+                defaultWarehouseId={lineWarehouse || warehouseOptions[0]?.value || ""}
+                lockedWarehouseId={lineWarehouse}
+                warehouses={warehouseOptions.map((option) => ({
+                  value: option.value,
+                  code: option.label.split(" · ")[0] || option.label,
+                }))}
+                showAccounts={showAccounts}
                 priceVisible={priceVisible}
                 disabled={!mutable || headerLocked}
                 errors={lineErrors}

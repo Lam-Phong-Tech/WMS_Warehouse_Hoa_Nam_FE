@@ -16,11 +16,64 @@
   min-width: 0;
 }
 
-.hn-inbound-lines__scroll {
-  overflow-x: auto;
+/* Khung bảng: bảng cuộn ngang + dòng "Tổng số / phân trang" bên dưới (như MISA). */
+.hn-inbound-lines__frame {
   border: 1px solid var(--il-line);
   border-radius: 8px;
   background: var(--il-surface);
+  overflow: hidden;
+}
+.hn-inbound-lines__scroll {
+  overflow-x: auto;
+  background: var(--il-surface);
+}
+.hn-inbound-lines__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-top: 1px solid var(--il-line);
+  font-size: 14px;
+}
+.hn-inbound-lines__pager-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hn-inbound-lines__pager-nav label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 12px;
+}
+.hn-inbound-lines__pager-nav .hn-inbound-lines__select {
+  min-width: 0;
+  width: 84px;
+}
+.hn-inbound-lines__pager-nav button {
+  min-width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hn-inbound-lines__pager-nav button:hover:not(:disabled) {
+  background: var(--il-foot);
+}
+.hn-inbound-lines__pager-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.hn-inbound-lines__page {
+  min-width: 28px;
+  text-align: center;
+  color: var(--ops-primary, #0b5e8a);
+  text-decoration: underline;
 }
 
 .hn-inbound-lines__table {
@@ -353,4 +406,43 @@
   font-weight: 600;
   color: var(--ops-warning-text, #8a5a00);
   background: var(--ops-warning-soft, #fff4d6);
+}
+
+/* Cảnh báo phiếu nhận vào nhiều kho (mockup: alert a-warn). */
+.hn-inbound-lines__multi {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--ops-warning-border, #f3d08a);
+  border-radius: var(--ops-radius-card, 10px);
+  background: var(--ops-warning-soft, #fff4d6);
+  color: var(--ops-warning-text, #6b4a00);
+  line-height: 1.5;
+}
+.hn-inbound-lines__multi b {
+  display: block;
+}
+/* Cột TK Nợ / TK Có nền xanh nhạt như MISA. */
+.hn-inbound-lines__table th.acc,
+.hn-inbound-lines__table td.acc {
+  background: var(--ops-success-soft, #eef8f1);
+}
+/* Dòng ghi chú: ô nhập trải từ cột Tên hàng tới hết bảng. */
+.hn-inbound-lines__table tr.is-note td {
+  background: var(--ops-surface-muted, #f7fafc);
+}
+.hn-inbound-lines__note {
+  width: 100%;
+  font-style: italic;
+}
+/* Ô chọn Kho / TK hẹp hơn ô Nguồn đơn giá (mockup: Kho ~150px, TK ~92px). */
+.hn-inbound-lines__table td.acc .hn-inbound-lines__select {
+  min-width: 0;
+  width: 92px;
+}
+.hn-inbound-lines__table .hn-inbound-lines__select.wh {
+  min-width: 0;
+  width: 150px;
 }

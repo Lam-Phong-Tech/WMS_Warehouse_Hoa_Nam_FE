@@ -385,3 +385,15 @@
     display: none;
   }
 }
+
+/* Công tắc "Hiển thị tài khoản" bên trái chân drawer (mockup .d-foot .left). */
+.hn-inbound-draft .hn-inbound-draft__acc-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--inbound-draft-ink);
+  cursor: pointer;
+}
