@@ -8,6 +8,7 @@ import {
   UiAlert,
   UiAutocomplete,
   UiDrawer,
+  UiSelect,
   UiFormField,
   UiVuexyDateField,
   UiTextField,
@@ -41,8 +42,19 @@ import {
 import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import type {
   CreateInboundPayload,
+  InboundInvoiceStatus,
+  InboundPurchaseType,
+  InboundPlannedLinePayload,
   UpdateInboundPayload,
 } from "@/modules/inbound/types";
+import { InboundLinesEditor } from "@/modules/inbound/components/InboundLinesEditor";
+import {
+  lineAmount,
+  newDraftLine,
+  validateDraftLines,
+  type DraftLine,
+} from "@/modules/inbound/components/inbound-draft-lines";
+import { lookupInboundSkus } from "@/modules/inbound/services/inboundSkuLookupService";
 import { ActionButton, ActionIconButton } from "@/shared/components/actions";
 import { checkDate, pastDateBounds } from "@/shared/validation/date-rules";
 
@@ -54,7 +66,60 @@ interface FormValues {
   supplierId: string;
   sourceName: string;
   note: string;
+  /** Ngày hạch toán (gửi MISA). */
+  postingDate: string;
+  delivererName: string;
+  /** Diễn giải — tự gợi ý theo NCC cho tới khi người dùng sửa. */
+  journalMemo: string;
+  originalDocCount: string;
+  /** "" = phiếu cũ chưa chọn loại nhập (không tự gán, tránh bắt nhập hóa đơn khi sửa). */
+  purchaseType: InboundPurchaseType | "";
+  supplierAddress: string;
+  invoiceStatus: InboundInvoiceStatus;
+  invoiceTemplate: string;
+  invoiceSeries: string;
+  invoiceNo: string;
+  invoiceDate: string;
 }
+
+const PURCHASE_TYPE_OPTIONS: { value: InboundPurchaseType; label: string; help: string }[] = [
+  {
+    value: "DOMESTIC",
+    label: "Mua hàng trong nước — đẩy sang MISA",
+    help: "Sau khi Ghi nhận nhập, hệ thống tạo đề nghị chứng từ “Mua hàng nhập kho” trên MISA của kho.",
+  },
+  {
+    value: "IMPORT",
+    label: "Mua hàng nhập khẩu — kế toán tự lập trên MISA",
+    help: "Phiếu vẫn nhập kho bình thường nhưng KHÔNG đẩy sang MISA (cần tờ khai, thuế nhập khẩu). Kế toán tự lập chứng từ trên MISA.",
+  },
+  {
+    value: "OTHER",
+    label: "Nhập khác — không đẩy MISA",
+    help: "Nhập khác (hàng mượn, hàng gửi…): chỉ tăng tồn WMS, không đẩy MISA.",
+  },
+];
+
+const INVOICE_STATUS_OPTIONS: { value: InboundInvoiceStatus; label: string; help: string }[] = [
+  {
+    value: "WITH_INVOICE",
+    label: "Nhận kèm hóa đơn",
+    help: "Thông tin hóa đơn đi kèm đề nghị chứng từ MISA. Kế toán vẫn sửa được trước khi đẩy.",
+  },
+  {
+    value: "INVOICE_LATER",
+    label: "Hàng về trước, hóa đơn về sau",
+    help: "Đẩy sang MISA dạng “không kèm hóa đơn”. Khi hóa đơn về, kế toán làm “Nhận hóa đơn” trên MISA.",
+  },
+  {
+    value: "NO_INVOICE",
+    label: "Không có hóa đơn",
+    help: "Đẩy sang MISA dạng “không có hóa đơn”; kho MISA mặc định là “Kho không hóa đơn”.",
+  },
+];
+
+/** Quyền xem/sửa đơn giá dòng phiếu nhập (kế toán, quản lý). */
+const INBOUND_PRICE_PERMISSION = "inbound.price.manage";
 
 export interface InboundDraftModalProps {
   documentId: string | null;
@@ -83,7 +148,45 @@ const EMPTY_FORM: FormValues = {
   supplierId: "",
   sourceName: "",
   note: "",
+  postingDate: "",
+  delivererName: "",
+  journalMemo: "",
+  originalDocCount: "",
+  purchaseType: "DOMESTIC",
+  supplierAddress: "",
+  invoiceStatus: "WITH_INVOICE",
+  invoiceTemplate: "",
+  invoiceSeries: "",
+  invoiceNo: "",
+  invoiceDate: "",
 };
+
+/** Gợi ý Diễn giải như mockup: "Mua hàng của <NCC> theo HĐ <số>". */
+function memoFor(supplierLabel: string, invoiceNo = ""): string {
+  if (!supplierLabel) return "";
+  return invoiceNo.trim()
+    ? `Mua hàng của ${supplierLabel} theo HĐ ${invoiceNo.trim()}`
+    : `Mua hàng của ${supplierLabel}`;
+}
+
+function linePayload(
+  line: DraftLine,
+  priceVisible: boolean,
+): InboundPlannedLinePayload {
+  const payload: InboundPlannedLinePayload = {
+    ...(line.id ? { id: line.id } : {}),
+    product_id: line.productId,
+    qty_document: Number(line.qty),
+  };
+  // Người không có quyền giá: không gửi gì, BE tự lấy giá mặc định theo SKU.
+  if (priceVisible && line.priceSource) {
+    payload.price_source = line.priceSource;
+    if (line.priceSource === "MANUAL") {
+      payload.unit_price = Number(line.unitPrice);
+    }
+  }
+  return payload;
+}
 
 /**
  * Nối tên trường của server về đúng ô nhập trên form.
@@ -106,13 +209,26 @@ const SERVER_FIELD_TO_FORM_FIELD: Record<string, keyof FormValues> = {
   sourceReference: "sourceName",
   sourceName: "sourceName",
   note: "note",
+  postingDate: "postingDate",
+  delivererName: "delivererName",
+  journalMemo: "journalMemo",
+  originalDocCount: "originalDocCount",
+  purchaseType: "purchaseType",
+  supplierAddress: "supplierAddress",
+  invoiceStatus: "invoiceStatus",
+  invoiceTemplate: "invoiceTemplate",
+  invoiceSeries: "invoiceSeries",
+  invoiceNo: "invoiceNo",
+  invoiceDate: "invoiceDate",
 };
 
 const SERVER_ERROR_FIELDS = Object.keys(SERVER_FIELD_TO_FORM_FIELD);
 
 /**
- * GĐ1 IN-02 — create/edit only the receipt header.
- * SKU and quantity are never entered here; scan is the authoritative source.
+ * Tạo/sửa phiếu nhập kiểu MISA (docs/MISA_AMIS_Inbound_Purchase_Plan.md §1 mục 7,
+ * mockup Hoa_Nam_UIUX_V2/nhap_kho/luong_nhap_kho_misa.html): đầu phiếu + danh sách
+ * hàng (mã hàng, số lượng chứng từ, đơn giá cho kế toán). Quét sau đó để đối chiếu.
+ * Phiếu cũ có dòng sinh từ quét chỉ sửa được đầu phiếu.
  */
 export function InboundDraftModal({
   documentId,
@@ -138,6 +254,10 @@ export function InboundDraftModal({
     label: string;
   } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [lines, setLines] = useState<DraftLine[]>(() => [newDraftLine()]);
+  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
+  const [memoEdited, setMemoEdited] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const initializedRef = useRef<string | null>(null);
   const detailQuery = useInboundDetail(documentId);
   // Dùng chung query kho ACTIVE của toàn app (@/shared/data/reference-queries)
@@ -148,7 +268,14 @@ export function InboundDraftModal({
   const updateMutation = useUpdateInbound();
   const supplierLookup = useInboundSupplierSearch(true);
   const canCreate = useInboundPermission(P.INBOUND_CREATE);
+  const canPrice = useInboundPermission(INBOUND_PRICE_PERMISSION);
   const detail = detailQuery.data;
+  const priceVisible = detail ? Boolean(detail.document.priceVisible) : canPrice;
+  // Phiếu cũ có dòng sinh từ quét: giữ cách cũ, không sửa danh sách hàng ở đây.
+  const legacyScanDriven = Boolean(
+    detail && detail.document.lineMode !== "PLANNED" && (detail.lines?.length ?? 0) > 0,
+  );
+  const editLines = !legacyScanDriven;
   const status = detail?.document.status;
   const mutable = !documentId || status === "DRAFT" || status === "SCANNING";
   const saving =
@@ -184,11 +311,10 @@ export function InboundDraftModal({
       const firstWarehouse = warehousesQuery.data?.[0] as
         Record<string, unknown> | undefined;
       setFormValues({
+        ...EMPTY_FORM,
         documentDate: localToday(),
+        postingDate: localToday(),
         warehouseId: text(firstWarehouse?.id ?? firstWarehouse?.warehouse_id),
-        supplierId: "",
-        sourceName: "",
-        note: "",
       });
       setSelectedSupplier(null);
       setFieldErrors({});
@@ -204,7 +330,61 @@ export function InboundDraftModal({
       supplierId: detailSupplier?.id ?? detail.document.supplierId ?? "",
       sourceName: detail.document.source === "-" ? "" : detail.document.source,
       note: detail.document.note ?? "",
+      postingDate: detail.document.postingDate ?? "",
+      delivererName: detail.document.delivererName ?? "",
+      journalMemo: detail.document.journalMemo ?? "",
+      originalDocCount:
+        detail.document.originalDocCount === null ||
+        detail.document.originalDocCount === undefined
+          ? ""
+          : String(detail.document.originalDocCount),
+      purchaseType: detail.document.purchaseType ?? "",
+      supplierAddress: detail.document.supplierAddress ?? "",
+      invoiceStatus: detail.document.invoiceStatus ?? "WITH_INVOICE",
+      invoiceTemplate: detail.document.invoiceTemplate ?? "",
+      invoiceSeries: detail.document.invoiceSeries ?? "",
+      invoiceNo: detail.document.invoiceNo ?? "",
+      invoiceDate: detail.document.invoiceDate ?? "",
     });
+    setMemoEdited(Boolean(detail.document.journalMemo));
+    const loaded: DraftLine[] = (detail.lines ?? []).map((line) => ({
+      ...newDraftLine(),
+      id: line.id,
+      productId: line.productId,
+      skuCode: line.sku,
+      skuName: line.skuName,
+      unit: line.productUnit,
+      qty: String(line.qtyDocument ?? line.expected),
+      priceSource: line.priceSource ?? "",
+      unitPrice:
+        line.unitPrice === null || line.unitPrice === undefined
+          ? ""
+          : String(line.unitPrice),
+      scanned: line.scanned,
+    }));
+    // Phiếu cũ chỉ có đầu phiếu: để trống, người dùng tự Thêm dòng nếu muốn lập danh sách.
+    setLines(loaded);
+    setLineErrors({});
+    // Kế toán cần giá mua cố định / gần nhất của từng mã để đổi nguồn đơn giá.
+    if (detail.document.priceVisible && loaded.length) {
+      void lookupInboundSkus({ ids: loaded.map((line) => line.productId) })
+        .then((options) => {
+          const byId = new Map(options.map((option) => [option.skuId, option]));
+          setLines((current) =>
+            current.map((line) => {
+              const option = byId.get(line.productId);
+              return option
+                ? {
+                    ...line,
+                    fixedPrice: option.fixedUnitPrice ?? null,
+                    lastPrice: option.lastUnitPrice ?? null,
+                  }
+                : line;
+            }),
+          );
+        })
+        .catch(() => undefined);
+    }
     setSelectedSupplier(
       detailSupplier
         ? {
@@ -265,11 +445,51 @@ export function InboundDraftModal({
     if (!documentId && !formValues.warehouseId) {
       errors.warehouseId = t("inbound.draft.errWarehouse");
     }
-    if (!formValues.supplierId) {
+    // Nhập khác (hàng mượn, hàng gửi…) không cần nhà cung cấp — mockup ẩn ô này.
+    if (!formValues.supplierId && formValues.purchaseType !== "OTHER") {
       errors.supplierId = t("inbound.draft.errSupplier");
     }
+    if (formValues.purchaseType === "DOMESTIC" && formValues.invoiceStatus === "WITH_INVOICE") {
+      const required: [keyof FormValues, string][] = [
+        ["invoiceTemplate", "Nhập mẫu số hóa đơn."],
+        ["invoiceSeries", "Nhập ký hiệu hóa đơn."],
+        ["invoiceNo", "Nhập số hóa đơn."],
+        ["invoiceDate", "Chọn ngày hóa đơn."],
+      ];
+      for (const [field, message] of required) {
+        if (!String(formValues[field]).trim()) errors[field] = message;
+      }
+      if (
+        formValues.invoiceDate &&
+        !checkDate(formValues.invoiceDate, { ...pastDateBounds(), required: true }).ok
+      ) {
+        errors.invoiceDate = "Ngày hóa đơn không hợp lệ hoặc ở tương lai.";
+      }
+    }
+    if (
+      formValues.postingDate &&
+      !checkDate(formValues.postingDate, { ...pastDateBounds(), required: true }).ok
+    ) {
+      errors.postingDate = "Ngày hạch toán không hợp lệ hoặc ở tương lai.";
+    }
+    if (
+      formValues.originalDocCount !== "" &&
+      !/^\d{1,3}$/.test(formValues.originalDocCount)
+    ) {
+      errors.originalDocCount = "Nhập số chứng từ gốc từ 0 đến 999.";
+    }
+    let linesOk = true;
+    if (editLines) {
+      const nextLineErrors = validateDraftLines(lines, priceVisible);
+      setLineErrors(nextLineErrors);
+      // Phiếu mới / phiếu lập danh sách phải có dòng; phiếu cũ chỉ đầu phiếu được lưu không dòng.
+      if (lines.length === 0 && (!detail || detail.document.lineMode === "PLANNED")) {
+        errors.lines = "Phiếu nhập phải có ít nhất một dòng hàng.";
+      }
+      linesOk = Object.keys(nextLineErrors).length === 0;
+    }
     setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    return Object.keys(errors).length === 0 && linesOk;
   };
 
   const selectFiles = (files: File[]) => {
@@ -286,6 +506,44 @@ export function InboundDraftModal({
     setPendingFiles((current) => [...current, ...accepted]);
   };
 
+  const headerExtra = () => ({
+    posting_date: formValues.postingDate || null,
+    deliverer_name: formValues.delivererName.trim() || null,
+    journal_memo: formValues.journalMemo.trim() || null,
+    original_doc_count:
+      formValues.originalDocCount === ""
+        ? null
+        : Number(formValues.originalDocCount),
+    purchase_type: formValues.purchaseType || null,
+    supplier_address:
+      formValues.purchaseType === "OTHER" ? null : formValues.supplierAddress.trim() || null,
+    ...invoicePayload(),
+  });
+
+  const invoicePayload = () => {
+    const domestic = formValues.purchaseType === "DOMESTIC";
+    const withInvoice = domestic && formValues.invoiceStatus === "WITH_INVOICE";
+    return {
+      invoice_status: domestic ? formValues.invoiceStatus : null,
+      invoice_template: withInvoice ? formValues.invoiceTemplate.trim() : null,
+      invoice_series: withInvoice ? formValues.invoiceSeries.trim() : null,
+      invoice_no: withInvoice ? formValues.invoiceNo.trim() : null,
+      invoice_date: withInvoice ? formValues.invoiceDate : null,
+    };
+  };
+
+  const supplierLabel = () =>
+    String(
+      supplierOptions.find((item) => item.value === formValues.supplierId)?.label ?? "",
+    );
+
+  const setField = (field: keyof FormValues, value: string) => {
+    setFormValues((current) => ({ ...current, [field]: value }));
+    if (fieldErrors[field]) {
+      setFieldErrors((current) => ({ ...current, [field]: "" }));
+    }
+  };
+
   const handleSave = async () => {
     if (submittingRef.current || !canCreate || !mutable) return;
     if (!createdReceiptRef.current && !validateForm()) return;
@@ -298,8 +556,13 @@ export function InboundDraftModal({
         const payload: UpdateInboundPayload = {
           doc_date: formValues.documentDate || null,
           source_reference: formValues.sourceName?.trim() || null,
-          supplier_id: formValues.supplierId || null,
+          supplier_id:
+            formValues.purchaseType === "OTHER" ? null : formValues.supplierId || null,
           note: formValues.note?.trim() || null,
+          ...headerExtra(),
+          ...(editLines && lines.length > 0
+            ? { lines: lines.map((line) => linePayload(line, priceVisible)) }
+            : {}),
         };
         const updated = await updateMutation.mutateAsync({
           id: documentId,
@@ -315,8 +578,11 @@ export function InboundDraftModal({
         doc_date: formValues.documentDate || null,
         dst_warehouse_id: formValues.warehouseId,
         source_reference: formValues.sourceName?.trim() || null,
-        supplier_id: formValues.supplierId || null,
+        supplier_id:
+          formValues.purchaseType === "OTHER" ? null : formValues.supplierId || null,
         note: formValues.note?.trim() || null,
+        ...headerExtra(),
+        lines: lines.map((line) => linePayload(line, priceVisible)),
       };
       let created = createdReceiptRef.current;
       if (!created) {
@@ -410,7 +676,7 @@ export function InboundDraftModal({
         if (!submittingRef.current) dialog.dialogProps.onClose(event, reason);
       }}
       anchor="right"
-      width={600}
+      width={expanded ? 1600 : 1040}
       className="hn-inbound-draft"
       slotProps={{
         paper: { role: "dialog", "aria-modal": true },
@@ -435,6 +701,18 @@ export function InboundDraftModal({
             direction="row"
             sx={{ alignItems: "center", gap: 1, ml: "auto" }}
           >
+            {priceVisible && editLines ? (
+              <Box sx={{ textAlign: "right", mr: 1, lineHeight: 1.2 }}>
+                <Box sx={{ typography: "caption", color: "text.secondary" }}>
+                  Tổng tiền
+                </Box>
+                <Box component="b" sx={{ fontSize: 20, color: "var(--ops-heading)" }}>
+                  {new Intl.NumberFormat("vi-VN").format(
+                    lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0),
+                  )}
+                </Box>
+              </Box>
+            ) : null}
             {mutable && canCreate ? (
               <ActionButton
                 kind="save"
@@ -452,6 +730,13 @@ export function InboundDraftModal({
                     : t("inbound.draft.submitCreate")}
               </ActionButton>
             ) : null}
+            <ActionButton
+              kind="view"
+              appearance="tonal"
+              onClick={() => setExpanded((current) => !current)}
+            >
+              {expanded ? "Thu gọn" : "Mở rộng"}
+            </ActionButton>
             <ActionIconButton
               kind="close"
               className="hn-inbound-draft__dismiss"
@@ -546,6 +831,44 @@ export function InboundDraftModal({
           </UiFormField>
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
+          <UiFormField
+            label="Ngày hạch toán"
+            htmlFor="inbound-posting-date"
+            required
+            error={Boolean(fieldErrors.postingDate)}
+            helperText={
+              fieldErrors.postingDate ||
+              "Gửi sang MISA làm ngày hạch toán. Mặc định = ngày lập phiếu; kế toán sửa được tới khi MISA sinh chứng từ."
+            }
+          >
+            <Box className="hn-inbound-draft__date">
+              <UiVuexyDateField
+                id="inbound-posting-date"
+                field="inbound-posting-date"
+                aria-label="Ngày hạch toán"
+                value={formValues.postingDate ? dayjs(formValues.postingDate) : null}
+                onChange={(next) =>
+                  setField("postingDate", next?.format("YYYY-MM-DD") ?? "")
+                }
+                minDate={documentDateBounds.minDate}
+                maxDate={documentDateBounds.maxDate}
+                disabled={!mutable || headerLocked}
+              />
+            </Box>
+          </UiFormField>
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <UiTextField
+            id="inbound-doc-no"
+            label="Số chứng từ"
+            fullWidth
+            value={detail?.document.code ?? ""}
+            placeholder="Tự sinh khi lưu"
+            disabled
+            helperText="Tự sinh khi lưu theo dãy NK của kho. Chứng từ MISA dùng đúng số này."
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6 }}>
           {/* Danh sách kho gõ-để-tìm: số kho tăng theo thời gian, cuộn tay
               hết menu là hỏng thao tác nhập nhanh. */}
           <UiAutocomplete
@@ -575,6 +898,36 @@ export function InboundDraftModal({
           />
         </Grid>
         <Grid size={12}>
+          <UiSelect
+            id="inbound-purchase-type"
+            label="Loại nhập"
+            required
+            fullWidth
+            value={formValues.purchaseType}
+            onChange={(value) => {
+              const next = value as InboundPurchaseType | "";
+              setFormValues((current) => ({ ...current, purchaseType: next }));
+              if (next === "OTHER" && fieldErrors.supplierId) {
+                setFieldErrors((current) => ({ ...current, supplierId: "" }));
+              }
+            }}
+            disabled={!mutable || headerLocked}
+            displayEmpty={formValues.purchaseType === ""}
+            options={[
+              ...(formValues.purchaseType === ""
+                ? [{ value: "", label: "— Chưa chọn (phiếu cũ) —" }]
+                : []),
+              ...PURCHASE_TYPE_OPTIONS.map(({ value, label }) => ({ value, label })),
+            ]}
+            helperText={
+              PURCHASE_TYPE_OPTIONS.find((option) => option.value === formValues.purchaseType)?.help
+            }
+          />
+        </Grid>
+        <Grid
+          size={12}
+          sx={formValues.purchaseType === "OTHER" ? { display: "none" } : undefined}
+        >
           <UiAutocomplete
             label={t("inbound.draft.supplier")}
             required
@@ -582,9 +935,22 @@ export function InboundDraftModal({
             onChange={(next) => {
               const id = next == null ? "" : String(next);
               setFormValues((current) => ({ ...current, supplierId: id }));
-              setSelectedSupplier(
-                supplierOptions.find((option) => option.value === id) ?? null,
-              );
+              const option =
+                supplierOptions.find((item) => item.value === id) ?? null;
+              setSelectedSupplier(option);
+              if (!memoEdited) {
+                setFormValues((current) => ({
+                  ...current,
+                  supplierId: id,
+                  journalMemo: memoFor(
+                    option ? String(option.label) : "",
+                    current.purchaseType === "DOMESTIC" &&
+                      current.invoiceStatus === "WITH_INVOICE"
+                      ? current.invoiceNo
+                      : "",
+                  ),
+                }));
+              }
               if (fieldErrors.supplierId) {
                 setFieldErrors((current) => ({ ...current, supplierId: "" }));
               }
@@ -626,6 +992,83 @@ export function InboundDraftModal({
             </UiAlert>
           ) : null}
         </Grid>
+        {formValues.purchaseType !== "OTHER" ? (
+          <Grid size={12}>
+            <UiTextField
+              id="inbound-supplier-address"
+              label="Địa chỉ"
+              fullWidth
+              value={formValues.supplierAddress}
+              onChange={(event) => setField("supplierAddress", event.target.value)}
+              disabled={!mutable || headerLocked}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              error={Boolean(fieldErrors.supplierAddress)}
+              helperText={
+                fieldErrors.supplierAddress ||
+                "Địa chỉ nhà cung cấp; gửi sang MISA ở trường địa chỉ đối tượng."
+              }
+            />
+          </Grid>
+        ) : null}
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <UiTextField
+            id="inbound-deliverer"
+            label="Người giao hàng"
+            fullWidth
+            placeholder="VD: Nguyễn Văn A – xe 29C-123.45"
+            value={formValues.delivererName}
+            onChange={(event) => setField("delivererName", event.target.value)}
+            disabled={!mutable || headerLocked}
+            slotProps={{ htmlInput: { maxLength: 200 } }}
+            error={Boolean(fieldErrors.delivererName)}
+            helperText={fieldErrors.delivererName}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <UiTextField
+            id="inbound-memo"
+            label="Diễn giải"
+            fullWidth
+            value={formValues.journalMemo}
+            onChange={(event) => {
+              setMemoEdited(true);
+              setField("journalMemo", event.target.value);
+            }}
+            disabled={!mutable || headerLocked}
+            slotProps={{ htmlInput: { maxLength: 500 } }}
+            error={Boolean(fieldErrors.journalMemo)}
+            helperText={
+              fieldErrors.journalMemo ||
+              "Tự gợi ý theo nhà cung cấp; gửi sang MISA làm diễn giải chứng từ."
+            }
+          />
+        </Grid>
+        <Grid size={12}>
+          <Stack direction="row" sx={{ alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+            <Box component="span" sx={{ color: "text.secondary" }}>
+              Kèm theo
+            </Box>
+            <UiTextField
+              id="inbound-original-docs"
+              aria-label="Số chứng từ gốc kèm theo"
+              placeholder="Số lượng"
+              value={formValues.originalDocCount}
+              onChange={(event) =>
+                setField("originalDocCount", event.target.value.replace(/[^\d]/g, ""))
+              }
+              disabled={!mutable || headerLocked}
+              slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 3 } }}
+              sx={{ width: 120 }}
+              error={Boolean(fieldErrors.originalDocCount)}
+            />
+            <span>chứng từ gốc</span>
+            {fieldErrors.originalDocCount ? (
+              <Box component="span" sx={{ color: "error.main", typography: "caption" }}>
+                {fieldErrors.originalDocCount}
+              </Box>
+            ) : null}
+          </Stack>
+        </Grid>
         <Grid size={12}>
           <UiTextField
             id="inbound-source"
@@ -651,10 +1094,145 @@ export function InboundDraftModal({
             helperText={fieldErrors.sourceName}
           />
         </Grid>
+        {formValues.purchaseType === "DOMESTIC" ? (
+          <Grid size={12}>
+            <Box className="hn-inbound-draft__card" component="section" aria-label="Hóa đơn">
+              <Box component="h3" sx={{ m: 0, mb: 1.5, typography: "subtitle1", fontWeight: 700 }}>
+                Hóa đơn
+              </Box>
+              <Grid container spacing={2}>
+                <Grid size={12}>
+                  <UiSelect
+                    id="inbound-invoice-status"
+                    label="Tình trạng hóa đơn"
+                    required
+                    fullWidth
+                    value={formValues.invoiceStatus}
+                    onChange={(value) => setField("invoiceStatus", value)}
+                    disabled={!mutable || headerLocked}
+                    options={INVOICE_STATUS_OPTIONS.map(({ value, label }) => ({ value, label }))}
+                    helperText={
+                      INVOICE_STATUS_OPTIONS.find(
+                        (option) => option.value === formValues.invoiceStatus,
+                      )?.help
+                    }
+                  />
+                </Grid>
+                {formValues.invoiceStatus === "WITH_INVOICE" ? (
+                  <>
+                    {(
+                      [
+                        ["invoiceTemplate", "Mẫu số", 20],
+                        ["invoiceSeries", "Ký hiệu", 20],
+                        ["invoiceNo", "Số hóa đơn", 30],
+                      ] as const
+                    ).map(([field, label, max]) => (
+                      <Grid key={field} size={{ xs: 12, sm: 6, md: 3 }}>
+                        <UiTextField
+                          id={`inbound-${field}`}
+                          label={label}
+                          required
+                          fullWidth
+                          value={formValues[field]}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            setField(field, value);
+                            if (field === "invoiceNo" && !memoEdited) {
+                              setFormValues((current) => ({
+                                ...current,
+                                invoiceNo: value,
+                                journalMemo: memoFor(supplierLabel(), value),
+                              }));
+                            }
+                          }}
+                          disabled={!mutable || headerLocked}
+                          slotProps={{ htmlInput: { maxLength: max } }}
+                          error={Boolean(fieldErrors[field])}
+                          helperText={fieldErrors[field]}
+                        />
+                      </Grid>
+                    ))}
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                      <UiFormField
+                        label="Ngày hóa đơn"
+                        htmlFor="inbound-invoice-date"
+                        required
+                        error={Boolean(fieldErrors.invoiceDate)}
+                        helperText={fieldErrors.invoiceDate}
+                      >
+                        <Box className="hn-inbound-draft__date">
+                          <UiVuexyDateField
+                            id="inbound-invoice-date"
+                            field="inbound-invoice-date"
+                            aria-label="Ngày hóa đơn"
+                            value={formValues.invoiceDate ? dayjs(formValues.invoiceDate) : null}
+                            onChange={(next) =>
+                              setField("invoiceDate", next?.format("YYYY-MM-DD") ?? "")
+                            }
+                            minDate={documentDateBounds.minDate}
+                            maxDate={documentDateBounds.maxDate}
+                            disabled={!mutable || headerLocked}
+                          />
+                        </Box>
+                      </UiFormField>
+                    </Grid>
+                  </>
+                ) : null}
+              </Grid>
+            </Box>
+          </Grid>
+        ) : null}
+        <Grid size={12}>
+          <Box component="h3" sx={{ m: 0, mt: 1, typography: "subtitle1", fontWeight: 700 }}>
+            Hàng hóa theo chứng từ{" "}
+            <Box component="span" sx={{ typography: "body2", color: "text.secondary", fontWeight: 400 }}>
+              — lập trước như bảng “Hàng tiền” của MISA; khi quét, hệ thống đối chiếu với danh sách này
+            </Box>
+          </Box>
+          {editLines ? (
+            <>
+              {fieldErrors.lines ? (
+                <Box sx={{ mt: 1 }}>
+                  <UiAlert tone="error">{fieldErrors.lines}</UiAlert>
+                </Box>
+              ) : null}
+              <InboundLinesEditor
+                lines={lines}
+                onChange={(next) => {
+                  setLines(next);
+                  if (fieldErrors.lines && next.length) {
+                    setFieldErrors((current) => ({ ...current, lines: "" }));
+                  }
+                  if (Object.keys(lineErrors).length) {
+                    setLineErrors((current) => {
+                      const keys = new Set(next.map((line) => line.key));
+                      const kept: Record<string, string> = {};
+                      for (const [key, message] of Object.entries(current)) {
+                        const line = next.find((item) => item.key === key);
+                        if (keys.has(key) && line && !line.productId) kept[key] = message;
+                      }
+                      return kept;
+                    });
+                  }
+                }}
+                warehouseId={formValues.warehouseId}
+                priceVisible={priceVisible}
+                disabled={!mutable || headerLocked}
+                errors={lineErrors}
+              />
+            </>
+          ) : (
+            <Box sx={{ mt: 1 }}>
+              <UiAlert tone="info">
+                Phiếu này lập theo cách cũ: dòng hàng hình thành từ lượt quét, không sửa ở đây.
+              </UiAlert>
+            </Box>
+          )}
+        </Grid>
         <Grid size={12}>
           <UiTextField
             id="inbound-note"
-            label={t("inbound.draft.note")}
+            label="Ghi chú nội bộ"
             fullWidth
             multiline
             minRows={3}
@@ -672,7 +1250,10 @@ export function InboundDraftModal({
             // Lỗi server (vd quá độ dài) chiếm chỗ helperText đếm ký tự —
             // báo sai ở đâu quan trọng hơn số ký tự còn lại.
             error={Boolean(fieldErrors.note)}
-            helperText={fieldErrors.note || `${formValues.note.length}/1000`}
+            helperText={
+              fieldErrors.note ||
+              `${formValues.note.length}/1000 · Chỉ lưu trên WMS, không gửi sang MISA (MISA dùng ô Diễn giải).`
+            }
             slotProps={{ htmlInput: { maxLength: 1000 } }}
           />
         </Grid>

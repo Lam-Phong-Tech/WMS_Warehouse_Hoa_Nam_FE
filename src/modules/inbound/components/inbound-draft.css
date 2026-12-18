@@ -309,3 +309,11 @@
     font-size: 18px;
   }
 }
+
+/* Thẻ "Hóa đơn" trên form phiếu nhập (mockup luong_nhap_kho_misa.html). */
+.hn-inbound-draft__card {
+  padding: 16px;
+  border: 1px solid var(--ops-line, #d9e8ef);
+  border-radius: var(--ops-radius-card, 10px);
+  background: var(--ops-surface, #fff);
+}

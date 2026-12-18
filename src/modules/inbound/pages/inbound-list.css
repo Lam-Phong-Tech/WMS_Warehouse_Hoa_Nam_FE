@@ -460,21 +460,56 @@
   border-bottom: 1px solid var(--in-line);
 }
 .hn-inbound-table .hn-inbound-col-code {
-  /* Mã phiếu mới PN-YYYYMMDDHHmmss ~18 ký tự; cột cố định vừa đủ, không giữ
+  /* Số chứng từ NK00001 (phiếu cũ PN-YYYYMMDDHHmmss ~18 ký tự); cột cố định vừa đủ, không giữ
      khoảng trống của format mã cũ dài hơn. */
   width: 210px;
 }
+/* Cột theo mockup luong_nhap_kho_misa.html (18/12): Ngày hạch toán, Số chứng từ, NCC,
+   Diễn giải, Tổng tiền (chỉ kế toán), Người giao, Loại nhập. Bảng cuộn ngang khi hẹp. */
+.hn-inbound-table .hn-inbound-col-posting-date {
+  width: 120px;
+}
 .hn-inbound-table .hn-inbound-col-supplier {
-  width: 24%;
+  width: 18%;
+}
+.hn-inbound-table .hn-inbound-col-memo {
+  width: 20%;
+}
+.hn-inbound-table .hn-inbound-col-amount {
+  width: 130px;
+  text-align: right;
+}
+.hn-inbound-table .hn-inbound-col-deliverer {
+  width: 130px;
+}
+.hn-inbound-table .hn-inbound-col-purchase-type {
+  width: 130px;
 }
 .hn-inbound-table .hn-inbound-col-progress {
-  width: 17%;
-}
-.hn-inbound-table .hn-inbound-col-created-date {
-  width: 14%;
+  width: 12%;
 }
 .hn-inbound-table .hn-inbound-col-actions {
-  width: 13%;
+  width: 160px;
+}
+.hn-inbound-table .hn-inbound-amount-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.hn-inbound-table .hn-inbound-memo-cell > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.hn-inbound-table .hn-inbound-posting-cell time {
+  display: block;
+  font-weight: 600;
+}
+.hn-inbound-table .hn-inbound-posting-by {
+  display: block;
+  font-size: 12px;
+  color: var(--in-muted, #6b7b86);
 }
 .hn-inbound-table .hn-sortable-th {
   gap: 4px;
@@ -1079,7 +1114,7 @@
   scrollbar-width: thin;
 }
 .hn-inbound-list table.hn-inbound-table {
-  min-width: 980px;
+  min-width: 1280px;
   color: var(--in-text);
 }
 .hn-inbound-list .hn-inbound-table :is(th, td) {
@@ -1143,11 +1178,11 @@
 }
 .hn-inbound-table .hn-inbound-col-index { width: 56px; }
 .hn-inbound-table .hn-inbound-col-code { width: 210px; }
+.hn-inbound-table .hn-inbound-col-posting-date { width: 140px; }
 .hn-inbound-table .hn-inbound-col-supplier { width: auto; }
-.hn-inbound-table .hn-inbound-col-product-type { width: 130px; }
-.hn-inbound-table .hn-inbound-col-progress { width: 18%; }
-.hn-inbound-table .hn-inbound-col-created-date { width: 150px; }
-.hn-inbound-table .hn-inbound-col-created { width: 190px; }
+.hn-inbound-table .hn-inbound-col-memo { width: 22%; }
+.hn-inbound-table .hn-inbound-col-product-type { width: 120px; }
+.hn-inbound-table .hn-inbound-col-progress { width: 150px; }
 .hn-inbound-table .hn-inbound-col-actions { width: 64px; }
 .hn-inbound-created-cell > span,
 .hn-inbound-created-date-cell > time {
@@ -1245,7 +1280,7 @@
     grid-column: 1 / -1;
     grid-row: 3;
   }
-  .hn-inbound-list .hn-inbound-created-date-cell,
+  .hn-inbound-list .hn-inbound-posting-cell,
   .hn-inbound-list .hn-inbound-actions-cell {
     grid-row: 4;
   }

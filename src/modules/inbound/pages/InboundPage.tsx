@@ -41,7 +41,7 @@ import { useInboundDocuments } from "@/modules/inbound/hooks/use-inbound";
 import { InboundScanModal } from "@/modules/inbound/pages/MvpInboundScreens";
 import type { InboundDocument } from "@/modules/inbound/types";
 import { formatQuantity } from "@/shared/utils/format-number";
-import { formatDateTime } from "@/shared/utils/format-date";
+import { formatDate, formatDateTime } from "@/shared/utils/format-date";
 import "./inbound-list.css";
 import { tStatic as tUi } from "@/shared/i18n/useT";
 
@@ -58,7 +58,16 @@ const SORT_ACCESSORS = {
   scanned: (row: InboundDocument) => row.scanned,
   status: (row: InboundDocument) => row.status,
   createdAt: (row: InboundDocument) => row.createdAt ?? "",
+  postingDate: (row: InboundDocument) => row.postingDate || row.createdAt || "",
+  totalAmount: (row: InboundDocument) => row.totalAmount ?? -1,
 };
+
+const PURCHASE_TYPE_LABEL: Record<string, string> = {
+  DOMESTIC: "Mua trong nước",
+  IMPORT: "Nhập khẩu",
+  OTHER: "Nhập khác",
+};
+const moneyFormat = new Intl.NumberFormat("vi-VN");
 
 function displayValue(value?: string) {
   return !value || value === "-" ? EMPTY_TEXT : value;
@@ -105,6 +114,8 @@ function InboundListScreen() {
     rows,
     SORT_ACCESSORS,
   );
+  // Cột "Tổng tiền" chỉ hiện khi BE xác nhận người xem có quyền giá (inbound.price.manage).
+  const showAmount = rows.some((row) => row.priceVisible);
   const loading = query.isLoading;
   const hasFilters = Boolean(
     searchInput ||
@@ -469,7 +480,12 @@ function InboundListScreen() {
               <tr>
                 <th className="hn-inbound-col-index">#</th>
                 {sortHeader(
-                  tUi("inbound.detail.fieldDocument"),
+                  "Ngày hạch toán",
+                  "postingDate",
+                  "hn-inbound-col-posting-date",
+                )}
+                {sortHeader(
+                  t("inbound.list.colDocumentNo"),
                   "code",
                   "hn-inbound-col-code",
                 )}
@@ -478,6 +494,16 @@ function InboundListScreen() {
                   "supplier",
                   "hn-inbound-col-supplier",
                 )}
+                <th className="hn-inbound-desktop hn-inbound-col-memo">Diễn giải</th>
+                {showAmount
+                  ? sortHeader(
+                      "Tổng tiền",
+                      "totalAmount",
+                      "hn-inbound-desktop hn-inbound-col-amount",
+                    )
+                  : null}
+                <th className="hn-inbound-desktop hn-inbound-col-deliverer">Người giao</th>
+                <th className="hn-inbound-desktop hn-inbound-col-purchase-type">Loại nhập</th>
                 <th className="hn-inbound-col-product-type">
                   {t("inbound.list.colProductType")}
                 </th>
@@ -486,14 +512,6 @@ function InboundListScreen() {
                   "scanned",
                   "hn-inbound-desktop hn-inbound-col-progress",
                 )}
-                {sortHeader(
-                  t("inbound.list.colCreated"),
-                  "createdAt",
-                  "hn-inbound-col-created-date",
-                )}
-                <th className="hn-inbound-col-created">
-                  {t("reverse.detail.fieldCreatedBy")}
-                </th>
                 <th
                   className="hn-inbound-col-actions"
                   aria-label={tUi("outbound.detail.colAction")}
@@ -508,6 +526,15 @@ function InboundListScreen() {
                 >
                   <td className="hn-inbound-index">
                     {(currentPage - 1) * perPage + index + 1}
+                  </td>
+                  <td
+                    className="hn-inbound-posting-cell"
+                    title={`${t("inbound.list.colCreated")}: ${formatDateTime(row.createdAt)} · ${t("reverse.detail.fieldCreatedBy")}: ${displayValue(row.createdBy)}`}
+                  >
+                    <time dateTime={row.postingDate || row.createdAt || undefined}>
+                      {row.postingDate ? formatDate(row.postingDate) : formatDate(row.createdAt)}
+                    </time>
+                    <span className="hn-inbound-posting-by">{displayValue(row.createdBy)}</span>
                   </td>
                   <td className="hn-inbound-code">
                     <button
@@ -534,6 +561,22 @@ function InboundListScreen() {
                     </span>
                     <span className="hn-inbound-compact">{progress(row)}</span>
                   </td>
+                  <td className="hn-inbound-desktop hn-inbound-memo-cell">
+                    <span title={row.journalMemo || undefined}>
+                      {displayValue(row.journalMemo)}
+                    </span>
+                  </td>
+                  {showAmount ? (
+                    <td className="hn-inbound-desktop hn-inbound-amount-cell">
+                      {row.totalAmount === null || row.totalAmount === undefined
+                        ? EMPTY_TEXT
+                        : moneyFormat.format(row.totalAmount)}
+                    </td>
+                  ) : null}
+                  <td className="hn-inbound-desktop">{displayValue(row.delivererName)}</td>
+                  <td className="hn-inbound-desktop">
+                    {row.purchaseType ? PURCHASE_TYPE_LABEL[row.purchaseType] : EMPTY_TEXT}
+                  </td>
                   <td className="hn-inbound-product-type-cell">
                     <span
                       className="hn-inbound-product-type"
@@ -546,14 +589,6 @@ function InboundListScreen() {
                     <div className="hn-inbound-progress-stack">
                       <span>{progress(row)}</span>
                     </div>
-                  </td>
-                  <td className="hn-inbound-created-date-cell">
-                    <time dateTime={row.createdAt || undefined}>
-                      {formatDateTime(row.createdAt)}
-                    </time>
-                  </td>
-                  <td className="hn-inbound-created-cell">
-                    <span>{displayValue(row.createdBy)}</span>
                   </td>
                   <td className="hn-inbound-actions-cell">{rowActions(row)}</td>
                 </tr>

@@ -48,7 +48,33 @@ export interface InboundDocument {
   pendingProductInfo: boolean;
   /** Số SKU đang thiếu thông tin trong phiếu (0 khi đã đủ). */
   pendingProductInfoCount: number;
+  /**
+   * PLANNED: phiếu lập danh sách hàng trước, quét để đối chiếu (từ 18/12/2026).
+   * SCAN_DRIVEN: phiếu cũ / mini app — dòng sinh từ lượt quét.
+   */
+  lineMode?: InboundLineMode;
+  /** BE cho biết người xem có quyền thấy đơn giá (inbound.price.manage) hay không. */
+  priceVisible?: boolean;
+  postingDate?: string;
+  delivererName?: string;
+  journalMemo?: string;
+  originalDocCount?: number | null;
+  /** Loại nhập: chỉ DOMESTIC (mua trong nước) đẩy chứng từ Mua hàng nhập kho sang MISA. */
+  purchaseType?: InboundPurchaseType;
+  supplierAddress?: string;
+  invoiceStatus?: InboundInvoiceStatus;
+  invoiceTemplate?: string;
+  invoiceSeries?: string;
+  invoiceNo?: string;
+  invoiceDate?: string;
+  /** Tổng tiền hàng theo chứng từ — chỉ có khi priceVisible (danh sách). */
+  totalAmount?: number | null;
+  /** Lý do nhận thiếu ghi lúc Ghi nhận nhập kho (phiếu PLANNED). */
+  shortageReason?: string;
 }
+
+export type InboundLineMode = "PLANNED" | "SCAN_DRIVEN";
+export type InboundPriceSource = "FIXED" | "LAST" | "MANUAL";
 
 export interface InboundLine {
   id: string;
@@ -77,6 +103,11 @@ export interface InboundLine {
   missingInfo: string[];
   selected: boolean;
   note?: string;
+  /** SL chứng từ (phiếu PLANNED); null với phiếu cũ. */
+  qtyDocument?: number | null;
+  /** Chỉ có khi người xem có quyền giá. */
+  unitPrice?: number | null;
+  priceSource?: InboundPriceSource | null;
 }
 
 /** Payload bổ sung thông tin cho SKU mới của một dòng phiếu nhập. */
@@ -136,25 +167,55 @@ export interface InboundLinePayload {
   note?: string | null;
 }
 
-export interface CreateInboundPayload {
+/** Dòng hàng của phiếu lập danh sách trước (PLANNED). */
+export interface InboundPlannedLinePayload {
+  id?: string;
+  product_id: string;
+  /** SL chứng từ. */
+  qty_document: number;
+  /** BE bỏ qua khi người gửi không có quyền giá; bỏ trống = giá mặc định theo SKU. */
+  unit_price?: number | null;
+  price_source?: InboundPriceSource | null;
+  note?: string | null;
+}
+
+export type InboundPurchaseType = "DOMESTIC" | "IMPORT" | "OTHER";
+export type InboundInvoiceStatus = "WITH_INVOICE" | "INVOICE_LATER" | "NO_INVOICE";
+
+/** Các ô đầu phiếu theo mẫu "Mua hàng nhập kho" của MISA. */
+export interface InboundHeaderExtraPayload {
+  posting_date?: string | null;
+  deliverer_name?: string | null;
+  journal_memo?: string | null;
+  original_doc_count?: number | null;
+  purchase_type?: InboundPurchaseType | null;
+  supplier_address?: string | null;
+  invoice_status?: InboundInvoiceStatus | null;
+  invoice_template?: string | null;
+  invoice_series?: string | null;
+  invoice_no?: string | null;
+  invoice_date?: string | null;
+}
+
+export interface CreateInboundPayload extends InboundHeaderExtraPayload {
   doc_no?: string | null;
   doc_date?: string | null;
   dst_warehouse_id: string;
   source_reference?: string | null;
   supplier_id?: string | null;
   note?: string | null;
-  /** Canonical GĐ1 create is header-only. */
-  lines?: InboundLinePayload[];
+  /** Có dòng → phiếu PLANNED; không gửi → phiếu cũ (dòng sinh từ quét). */
+  lines?: InboundPlannedLinePayload[];
 }
 
-export interface UpdateInboundPayload {
+export interface UpdateInboundPayload extends InboundHeaderExtraPayload {
   doc_no?: string | null;
   doc_date?: string | null;
   source_reference?: string | null;
   supplier_id?: string | null;
   note?: string | null;
-  /** Canonical GĐ1 update never edits expected lines. */
-  lines?: InboundLinePayload[];
+  /** Chỉ phiếu PLANNED (hoặc phiếu chưa có dòng) mới sửa được danh sách hàng. */
+  lines?: InboundPlannedLinePayload[];
 }
 
 /**
@@ -182,6 +243,8 @@ export interface InboundScanEntry {
   containerCode?: string;
   candidateItemUnique?: string;
   candidateSerialNumber?: string;
+  /** Số lô nhà sản xuất ghi lúc quét (nhiều chiếc dùng chung). */
+  lotNo?: string;
   sku: string;
   skuName: string;
   quantity: number;
@@ -223,7 +286,7 @@ export interface ReceiptEvidenceMovement {
 
 export interface ReceiptEvidence {
   receiptId: string;
-  /** doc_no đọc được (vd "PN-20260830153015-A1B2") — thiếu ở response cũ/replay trước khi BE thêm trường này. */
+  /** doc_no đọc được (vd "NK00001"; phiếu cũ "PN-20260830153015") — thiếu ở response cũ/replay trước khi BE thêm trường này. */
   receiptCode?: string;
   movementRef: string;
   movementRefs: string[];
@@ -238,6 +301,8 @@ export interface PostReceiptRequest {
   documentId: string;
   idempotencyKey: string;
   ifMatch: number;
+  /** Phiếu PLANNED nhận thiếu so với SL chứng từ: bắt buộc. */
+  shortageReason?: string;
 }
 
 export type InboundScanStatus = "VALID" | "DUPLICATE" | "UNKNOWN" | "INVALID";
@@ -250,6 +315,7 @@ export interface InboundScanResult {
   item_id?: string;
   item_unique?: string;
   serial_number?: string;
+  lot_no?: string;
   payload_format?: "COMPOSITE_V1" | "LEGACY_CODE_VALUE";
   resolution_status?: "NEW_ITEM_CANDIDATE" | "EXISTING_ITEM" | "LEGACY_ITEM";
   message?: string;

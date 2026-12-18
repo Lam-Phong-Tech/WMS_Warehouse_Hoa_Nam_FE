@@ -643,6 +643,7 @@ export const MESSAGES_EN: MessageTree = {
       colDocument: "Receipt note",
       colSource: "External document number",
       colSupplier: "Supplier",
+      colDocumentNo: "Voucher no.",
       colProductType: "Product type",
       colCreated: "Created on",
       colNote: "Note",
@@ -771,6 +772,11 @@ export const MESSAGES_EN: MessageTree = {
         "This code is already registered in the system and cannot be scanned into a new receipt.",
       emptyInput: "Please scan or type a code.",
       inputPlaceholder: "Scan a product or a component box code (BOX-…)",
+      lotLabel: "Lot number (optional)",
+      lotPlaceholder: "e.g. L0000251905",
+      lotHint:
+        "The lot number is kept and attached to every following scan until you change or clear it.",
+      lotInvalid: "A lot number may only contain letters, digits and . _ : / - (max 100 characters).",
       hint: "Scan a product or a component box code — the system detects it automatically: a labelled product/component records +1, a box code (BOX-…) opens a quantity field.",
       sectionTitle: "Record barcode / QR / box",
       cancelReasonShort: "The cancel reason must be at least {min} characters.",
@@ -895,6 +901,7 @@ export const MESSAGES_EN: MessageTree = {
       colNameType: "Name / type",
       colScannedQty: "Qty",
       colCode: "Code",
+      colLot: "Lot",
       colResult: "Result",
       colSource: "Source",
       colAction: "Action",
@@ -2005,7 +2012,7 @@ export const MESSAGES_EN: MessageTree = {
         "The warehouse starts accepting writes again as soon as you save.",
       fieldDocPrefix: "Document number prefix",
       docPrefixHelp:
-        "Uppercase letters/digits, up to 10 characters (e.g. HN, HCM). Numbers look like PN-HCM-…; it cannot change once the warehouse has documents.",
+        "Uppercase letters/digits, up to 10 characters (e.g. HN, HCM). Issue numbers look like PX-HCM-…; receipts use the warehouse's own NK00001 series. It cannot change once the warehouse has documents.",
       errDocPrefix:
         "The prefix uses uppercase letters or digits, starts with a letter, up to 10 characters.",
       errPrefixLocked:

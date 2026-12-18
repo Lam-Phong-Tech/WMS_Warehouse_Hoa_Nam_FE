@@ -629,6 +629,7 @@ export const MESSAGES_VI = {
       colDocument: "Phiếu nhập",
       colSource: "Mã chứng từ bên ngoài",
       colSupplier: "Nhà cung cấp",
+      colDocumentNo: "Số chứng từ",
       colProductType: "Loại sản phẩm",
       colCreated: "Ngày tạo",
       colNote: "Ghi chú",
@@ -638,7 +639,7 @@ export const MESSAGES_VI = {
       startScan: "Bắt đầu quét",
       continueScan: "Tiếp tục quét",
       editInfo: "Sửa thông tin",
-      searchPlaceholder: "Tìm mã phiếu / mã chứng từ bên ngoài...",
+      searchPlaceholder: "Tìm số chứng từ / mã chứng từ bên ngoài...",
       searchAria: "Tìm phiếu nhập",
       statusFilterAria: "Lọc trạng thái phiếu nhập",
       statusFilterPlaceholder: "Trạng thái: Tất cả",
@@ -756,6 +757,11 @@ export const MESSAGES_VI = {
         "Mã này đã được đăng ký trong hệ thống nên không thể quét vào phiếu nhập mới.",
       emptyInput: "Vui lòng quét hoặc nhập một mã.",
       inputPlaceholder: "Quét sản phẩm hoặc mã hộp linh kiện (BOX-…)",
+      lotLabel: "Số lô (tùy chọn)",
+      lotPlaceholder: "Vd L0000251905",
+      lotHint:
+        "Số lô được giữ lại và gắn cho mọi mã quét tiếp theo, tới khi bạn đổi hoặc xoá.",
+      lotInvalid: "Số lô chỉ gồm chữ, số và . _ : / - (tối đa 100 ký tự).",
       hint: "Quét sản phẩm hoặc mã hộp linh kiện — hệ thống tự nhận diện: sản phẩm/linh kiện dán mã ghi nhận +1, mã hộp (BOX-…) mở ô nhập số lượng.",
       sectionTitle: "Ghi nhận mã vạch / QR / hộp",
       cancelReasonShort: "Lý do hủy phải có ít nhất {min} ký tự.",
@@ -879,6 +885,7 @@ export const MESSAGES_VI = {
       colNameType: "Tên / loại",
       colScannedQty: "SL",
       colCode: "Mã",
+      colLot: "Số lô",
       colResult: "Kết quả",
       colSource: "Nguồn",
       colAction: "Hành động",
@@ -1990,7 +1997,7 @@ export const MESSAGES_VI = {
       confirmResumeBody: "Kho sẽ nhận lại thao tác ghi ngay sau khi lưu.",
       fieldDocPrefix: "Tiền tố số phiếu",
       docPrefixHelp:
-        "Chữ in hoa/số, tối đa 10 ký tự (vd HN, HCM). Số phiếu sẽ có dạng PN-HCM-…; không đổi được khi kho đã có phiếu.",
+        "Chữ in hoa/số, tối đa 10 ký tự (vd HN, HCM). Số phiếu xuất có dạng PX-HCM-…; phiếu nhập dùng dãy NK00001 riêng của kho. Không đổi được khi kho đã có phiếu.",
       errDocPrefix:
         "Tiền tố gồm chữ in hoa hoặc số, bắt đầu bằng chữ, tối đa 10 ký tự.",
       errPrefixLocked:

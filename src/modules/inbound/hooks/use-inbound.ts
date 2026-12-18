@@ -178,6 +178,7 @@ export function useScanInbound() {
       containerId,
       newSkuType,
       idempotencyKey,
+      lotNo,
     }: {
       id: string;
       code: string;
@@ -200,6 +201,8 @@ export function useScanInbound() {
        * đúng key đó khi gửi lại, để BE replay thay vì cộng đôi `scanned_qty`.
        */
       idempotencyKey?: string;
+      /** Số lô nhà sản xuất áp cho lần quét. */
+      lotNo?: string;
     }) =>
       scanInboundDocument(id, [code], {
         lineId,
@@ -209,6 +212,7 @@ export function useScanInbound() {
         containerId,
         newSkuType,
         idempotencyKey,
+        lotNo,
       }),
   );
 }

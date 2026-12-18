@@ -1184,3 +1184,101 @@ describe("IN-03 · thông tin phiếu trong drawer quét", () => {
     },
   );
 });
+
+/**
+ * Phiếu lập danh sách trước (line_mode PLANNED) — mockup luong_nhap_kho_misa.html:
+ * bảng hàng có SL chứng từ / Đã quét / Còn thiếu; ghi nhận khi còn thiếu phải nêu lý do.
+ */
+describe("IN-03 · đối chiếu chứng từ và nhận thiếu", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    grant([P.INBOUND_VIEW, P.INBOUND_SCAN, P.INBOUND_CREATE, P.INBOUND_POST]);
+  });
+
+  function mockPlanned(postMutate = vi.fn()) {
+    mockHooks([ACTIVE_ENTRY]);
+    vi.mocked(useInboundDetail).mockReturnValue({
+      data: {
+        ...DETAIL,
+        document: { ...DETAIL.document, lineMode: "PLANNED" },
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn().mockResolvedValue({}),
+    } as never);
+    vi.mocked(usePostInboundReceipt).mockReturnValue({
+      isPending: false,
+      mutateAsync: postMutate,
+    } as never);
+    return postMutate;
+  }
+
+  it("hiện số chứng từ và số còn thiếu theo dòng", async () => {
+    mockPlanned();
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    expect(await screen.findAllByText("SL chứng từ")).not.toHaveLength(0);
+    expect(screen.getAllByText("Còn thiếu").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/Đối chiếu chứng từ: 0\/1 dòng đã quét đủ/),
+    ).toBeInTheDocument();
+  });
+
+  it("bắt nhập lý do rồi mới ghi nhận theo số thực nhận", async () => {
+    const postMutate = mockPlanned(
+      vi.fn().mockResolvedValue({ documentId: "IN-1", replayed: false, movements: [] }),
+    );
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Ghi nhận nhập" }),
+    );
+    expect(
+      await screen.findByText("Chưa quét đủ theo chứng từ"),
+    ).toBeInTheDocument();
+    expect(postMutate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ghi nhận thiếu" }));
+    expect(
+      await screen.findByText("Nhập lý do nhận thiếu để ghi nhận."),
+    ).toBeInTheDocument();
+    expect(postMutate).not.toHaveBeenCalled();
+
+    fireEvent.change(await screen.findByLabelText(/Lý do nhận thiếu/), {
+      target: { value: "NCC giao thiếu 1 chiếc" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ghi nhận thiếu" }));
+    await waitFor(() =>
+      expect(postMutate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          documentId: "IN-1",
+          shortageReason: "NCC giao thiếu 1 chiếc",
+        }),
+      ),
+    );
+  });
+
+  it("phiếu quét kiểu cũ không hỏi lý do nhận thiếu", async () => {
+    const postMutate = vi
+      .fn()
+      .mockResolvedValue({ documentId: "IN-1", replayed: false, movements: [] });
+    mockHooks([ACTIVE_ENTRY]);
+    vi.mocked(usePostInboundReceipt).mockReturnValue({
+      isPending: false,
+      mutateAsync: postMutate,
+    } as never);
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Ghi nhận nhập" }),
+    );
+    await waitFor(() => expect(postMutate).toHaveBeenCalledOnce());
+    expect(screen.queryByText("Chưa quét đủ theo chứng từ")).toBeNull();
+    expect(postMutate.mock.calls[0][0]).not.toHaveProperty("shortageReason");
+  });
+});

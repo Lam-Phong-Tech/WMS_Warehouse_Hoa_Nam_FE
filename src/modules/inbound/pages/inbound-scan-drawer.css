@@ -443,3 +443,25 @@
     gap: 4px;
   }
 }
+
+/* Hộp "Chưa quét đủ theo chứng từ" (phiếu lập danh sách trước nhận thiếu). */
+.hn-inbound-short-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.hn-inbound-short-table th {
+  padding: 8px 10px;
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+  text-align: left;
+}
+.hn-inbound-short-table td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--ops-line);
+  vertical-align: top;
+}
+.hn-inbound-short-table th:not(:first-child),
+.hn-inbound-short-table td:not(:first-child) {
+  text-align: right;
+}

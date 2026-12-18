@@ -77,6 +77,11 @@ type ScanOptions = {
    * `scanned_qty` lần thứ hai (DEC-SCAN-IDEMP-001).
    */
   idempotencyKey?: string;
+  /**
+   * Số lô nhà sản xuất áp cho lần quét (vd L0000251905). Bỏ trống = không có
+   * lô; BE từ chối LOT_NO_MISMATCH nếu khác segment LOT= trong QR.
+   */
+  lotNo?: string;
 };
 
 export interface InboundListResult {
@@ -236,6 +241,31 @@ function normalizeDocument(row: RawRecord): InboundDocument {
     // gắn nhãn sai, còn bỏ sót thì mở phiếu ra vẫn thấy.
     pendingProductInfo: row.pending_product_info === true,
     pendingProductInfoCount: num(row.pending_product_info_count),
+    lineMode: text(row.line_mode).toUpperCase() === "PLANNED" ? "PLANNED" : "SCAN_DRIVEN",
+    priceVisible: row.price_visible === true,
+    postingDate: businessDateOnly(text(row.posting_date)) || undefined,
+    delivererName: text(row.deliverer_name) || undefined,
+    journalMemo: text(row.journal_memo) || undefined,
+    originalDocCount:
+      row.original_doc_count === null || row.original_doc_count === undefined
+        ? null
+        : num(row.original_doc_count),
+    shortageReason: text(row.shortage_reason) || undefined,
+    purchaseType: (["DOMESTIC", "IMPORT", "OTHER"] as const).find(
+      (value) => value === text(row.purchase_type).toUpperCase(),
+    ),
+    supplierAddress: text(row.supplier_address) || undefined,
+    invoiceStatus: (["WITH_INVOICE", "INVOICE_LATER", "NO_INVOICE"] as const).find(
+      (value) => value === text(row.invoice_status).toUpperCase(),
+    ),
+    invoiceTemplate: text(row.invoice_template) || undefined,
+    invoiceSeries: text(row.invoice_series) || undefined,
+    invoiceNo: text(row.invoice_no) || undefined,
+    invoiceDate: businessDateOnly(text(row.invoice_date)) || undefined,
+    totalAmount:
+      row.total_amount === null || row.total_amount === undefined
+        ? null
+        : num(row.total_amount),
   };
 }
 function normalizeLine(
@@ -243,9 +273,17 @@ function normalizeLine(
   documentId: string,
   status: InboundDocument["status"],
 ): InboundLine {
-  const expected = num(row.qty_planned ?? row.qty_expected ?? row.quantity);
+  // Phiếu PLANNED: "cần quét" là SL chứng từ (qty_document). Sau Ghi nhận,
+  // qty_planned hạ về số thực nhận nhưng qty_document vẫn giữ để thấy phần thiếu.
+  const qtyDocument =
+    row.qty_document === null || row.qty_document === undefined
+      ? null
+      : num(row.qty_document);
+  const expected =
+    qtyDocument ?? num(row.qty_planned ?? row.qty_expected ?? row.quantity);
   const scanned = num(row.scanned_qty ?? row.qty_scanned ?? 0);
   const posted = status === "POSTED" ? scanned : 0;
+  const priceSource = text(row.price_source).toUpperCase();
   return {
     id: text(row.id ?? row.stock_document_line_id),
     documentId,
@@ -270,6 +308,15 @@ function normalizeLine(
       : [],
     selected: false,
     note: text(row.note) || undefined,
+    qtyDocument,
+    unitPrice:
+      row.unit_price === null || row.unit_price === undefined
+        ? null
+        : Number(row.unit_price),
+    priceSource:
+      priceSource === "FIXED" || priceSource === "LAST" || priceSource === "MANUAL"
+        ? priceSource
+        : null,
   };
 }
 function normalizeDetail(row: RawRecord): InboundDetail {
@@ -666,6 +713,8 @@ export async function scanInboundDocument(
     if (options.lineId) body.line_id = options.lineId;
     if (options.containerId) body.container_id = options.containerId;
     if (options.newSkuType) body.new_sku_type = options.newSkuType;
+    const lotNo = options.lotNo?.trim().toUpperCase();
+    if (lotNo) body.lot_no = lotNo;
 
     // WWHN-187 (DEV187-P1-07) — mỗi hành động quét mang đúng một Idempotency-Key.
     //
@@ -703,6 +752,7 @@ export async function scanInboundDocument(
       item_id: text(response.item_id) || undefined,
       item_unique: text(response.item_unique) || undefined,
       serial_number: text(response.serial_number) || undefined,
+      lot_no: text(response.lot_no) || undefined,
       payload_format:
         (text(
           response.payload_format,
@@ -746,7 +796,9 @@ export async function postInboundReceipt(
   const result = await withConcurrencyContract(() =>
     http.postWithMeta<RawRecord>(
       endpoint(API_ENDPOINTS.INBOUND_POST_RECEIPT, documentId),
-      undefined,
+      request.shortageReason?.trim()
+        ? { shortage_reason: request.shortageReason.trim() }
+        : undefined,
       mutationHeaders(request.ifMatch, idempotencyKey),
     ),
   );
@@ -775,6 +827,7 @@ export async function fetchInboundScanEntries(
       serialNumber: text(row.serial_number) || undefined,
       candidateItemUnique: text(row.candidate_item_unique) || undefined,
       candidateSerialNumber: text(row.candidate_serial_number) || undefined,
+      lotNo: text(row.lot_no) || undefined,
       containerId: text(row.container_id) || undefined,
       containerCode: text(row.container_code) || undefined,
       sku: text(row.sku_code),

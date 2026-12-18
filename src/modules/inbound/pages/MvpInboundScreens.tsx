@@ -98,6 +98,13 @@ import {
 import { inboundHistory } from "../components/inbound-receipt-history";
 import "./inbound-scan-drawer.css";
 
+/** Số lô NSX: cùng bộ ký tự/trần độ dài với BE (scanPayload lot_no). */
+const LOT_NO_MAX = 100;
+const LOT_NO_PATTERN = /^[A-Z0-9][A-Z0-9._:/-]*$/;
+function isValidLotNo(value: string): boolean {
+  return value.length <= LOT_NO_MAX && LOT_NO_PATTERN.test(value);
+}
+
 /** Lý do hủy phiếu phải đủ ý — dưới ngưỡng này là "ok"/"x" vô nghĩa cho tra soát. */
 const CANCEL_REASON_MIN = 5;
 const CANCEL_REASON_MAX = 1000;
@@ -411,6 +418,10 @@ export function InboundScanModal({
   const cancelMutation = useCancelInbound();
   const completeCartonMutation = useCompleteInboundCartonScan();
   const [scanCode, setScanCode] = useState("");
+  // Số lô NSX "đang áp dụng": nhiều chiếc cùng lô nên giữ lại sau mỗi lần quét,
+  // người dùng nhập một lần rồi quét liên tiếp các serial của lô đó.
+  const [lotNo, setLotNo] = useState("");
+  const [lotError, setLotError] = useState<string | null>(null);
   // Linh kiện theo hộp đang chờ nhập số lượng: quét mã BOX-<SKU>-<seq> xong,
   // hệ thống mở ô số lượng + nút Xác nhận (mã hộp tự mang SKU linh kiện).
   const [pendingBox, setPendingBox] = useState<{
@@ -433,6 +444,10 @@ export function InboundScanModal({
   const [scanVersion, setScanVersion] = useState<number | null>(null);
   const [scanLog, setScanLog] = useState<ScanLogRow[]>([]);
   const [cancelOpen, setCancelOpen] = useState(false);
+  // Phiếu lập danh sách trước (PLANNED) nhận thiếu: hỏi lý do trước khi ghi nhận.
+  const [shortOpen, setShortOpen] = useState(false);
+  const [shortReason, setShortReason] = useState("");
+  const [shortReasonError, setShortReasonError] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelReasonError, setCancelReasonError] = useState<string | null>(
     null,
@@ -626,11 +641,19 @@ export function InboundScanModal({
     newSkuType?: "PRODUCT" | "COMPONENT";
   }): Promise<boolean> => {
     if (!detail || scanVersion === null) return false;
+    const scanLotNo = lotNo.trim().toUpperCase();
+    if (scanLotNo && !isValidLotNo(scanLotNo)) {
+      const message = t("inbound.scan.lotInvalid");
+      setLotError(message);
+      toast.error(message);
+      return false;
+    }
     const scanFingerprint = [
       code,
       scanQuantity,
       containerId ?? "",
       newSkuType ?? "",
+      scanLotNo,
     ].join("|");
     const pendingScanKey = scanKeyRef.current;
     const scanAttemptKey =
@@ -650,6 +673,7 @@ export function InboundScanModal({
         containerId,
         newSkuType,
         idempotencyKey: scanAttemptKey,
+        lotNo: scanLotNo || undefined,
       });
       const first = result[0];
       if (!first) throw new Error(t("inbound.scan.noResult"));
@@ -872,7 +896,12 @@ export function InboundScanModal({
     }
   };
 
-  const handlePost = async () => {
+  const plannedDocument = detail?.document.lineMode === "PLANNED";
+  const shortLines = plannedDocument
+    ? (detail?.lines ?? []).filter((line) => line.scanned < line.expected)
+    : [];
+
+  const handlePost = async (shortageReason?: string) => {
     if (
       !detail ||
       scanVersion === null ||
@@ -882,6 +911,11 @@ export function InboundScanModal({
       detail.document.status !== "SCANNING"
     )
       return;
+    if (shortLines.length > 0 && !shortageReason) {
+      setShortReasonError(null);
+      setShortOpen(true);
+      return;
+    }
     const idempotencyKey =
       postKeyRef.current ?? makeKey(`post-receipt-${documentId}`);
     postKeyRef.current = idempotencyKey;
@@ -890,8 +924,11 @@ export function InboundScanModal({
         documentId,
         idempotencyKey,
         ifMatch: scanVersion,
+        ...(shortageReason ? { shortageReason } : {}),
       });
       postKeyRef.current = null;
+      setShortOpen(false);
+      setShortReason("");
       setReceiptEvidence(evidence);
       toast.success(
         evidence.replayed
@@ -1022,6 +1059,17 @@ export function InboundScanModal({
       width: 48,
       render: (line) => line.productUnit || EMPTY_TEXT,
     },
+    ...(plannedDocument
+      ? ([
+          {
+            key: "document",
+            header: "SL chứng từ",
+            width: 56,
+            align: "right",
+            render: (line) => line.expected,
+          },
+        ] as ResponsiveTableColumn<InboundLine>[])
+      : []),
     {
       key: "scanned",
       header: t("inbound.detail.colScannedQty"),
@@ -1029,6 +1077,28 @@ export function InboundScanModal({
       align: "right",
       render: (line) => <strong>{line.scanned}</strong>,
     },
+    ...(plannedDocument
+      ? ([
+          {
+            key: "missing",
+            header: "Còn thiếu",
+            width: 56,
+            align: "right",
+            render: (line) => {
+              const missing = Math.max(line.expected - line.scanned, 0);
+              return missing > 0 ? (
+                <Box component="strong" sx={{ color: "error.main" }}>
+                  {missing}
+                </Box>
+              ) : (
+                <Box component="span" sx={{ color: "success.main" }}>
+                  Đủ
+                </Box>
+              );
+            },
+          },
+        ] as ResponsiveTableColumn<InboundLine>[])
+      : []),
     {
       key: "info",
       // Cột nút: không bọc lớp cắt chữ, tránh xén mất nút.
@@ -1094,6 +1164,17 @@ export function InboundScanModal({
             entry.candidateItemUnique ||
             entry.containerCode ||
             EMPTY_TEXT}
+        </Box>
+      ),
+    },
+    {
+      key: "lot",
+      header: t("inbound.detail.colLot"),
+      width: 110,
+      truncate: 0,
+      render: (entry) => (
+        <Box component="span" sx={{ fontFamily: "var(--wms-font-family)" }}>
+          {entry.lotNo || EMPTY_TEXT}
         </Box>
       ),
     },
@@ -1545,6 +1626,29 @@ export function InboundScanModal({
                                 onScan={(code) => void handleScan(code)}
                               />
                             </Box>
+                            <Box sx={{ width: 220, flexShrink: 0 }}>
+                              <UiTextField
+                                fullWidth
+                                value={lotNo}
+                                disabled={!canScan || busy}
+                                label={t("inbound.scan.lotLabel")}
+                                placeholder={t("inbound.scan.lotPlaceholder")}
+                                onChange={(event) => {
+                                  setLotNo(event.target.value.toUpperCase());
+                                  if (lotError) setLotError(null);
+                                }}
+                                slotProps={{
+                                  htmlInput: {
+                                    maxLength: LOT_NO_MAX,
+                                    "aria-label": t("inbound.scan.lotLabel"),
+                                  },
+                                }}
+                                error={Boolean(lotError)}
+                                helperText={
+                                  lotError ?? t("inbound.scan.lotHint")
+                                }
+                              />
+                            </Box>
                           </Stack>
                         </Box>
                       )}
@@ -1566,6 +1670,26 @@ export function InboundScanModal({
                     >
                       {t("inbound.detail.receivedTitle")}
                     </InboundSectionHeading>
+                    {plannedDocument && detail.document.shortageReason ? (
+                      <Box sx={{ mb: 2 }}>
+                        <UiAlert tone="warning">
+                          <Box sx={{ fontWeight: 700 }}>Nhận thiếu</Box>
+                          <Box sx={{ typography: "body2" }}>
+                            {detail.document.shortageReason}
+                          </Box>
+                        </UiAlert>
+                      </Box>
+                    ) : plannedDocument &&
+                      detail.document.status !== "POSTED" &&
+                      detail.document.status !== "CANCELLED" ? (
+                      <Box sx={{ mb: 2 }}>
+                        <UiAlert tone={shortLines.length ? "info" : "success"}>
+                          {shortLines.length
+                            ? `Đối chiếu chứng từ: ${detail.lines.length - shortLines.length}/${detail.lines.length} dòng đã quét đủ. Mã không có trên phiếu hoặc quét vượt số lượng sẽ bị chặn.`
+                            : `Khớp chứng từ: ${detail.lines.length} dòng đã quét đủ.`}
+                        </UiAlert>
+                      </Box>
+                    ) : null}
                     {hasMissingSkuInfo ? (
                       <Box sx={{ mb: 2 }}>
                         <UiAlert tone="warning">
@@ -1851,6 +1975,91 @@ export function InboundScanModal({
               {t("inbound.newSku.description")}
             </Box>
           </UiAlert>
+        </Stack>
+      </UiDialog>
+
+      <UiDialog
+        open={shortOpen}
+        onClose={guardBackdropClose(() => setShortOpen(false))}
+        maxWidth="sm"
+        fullWidth
+        title="Chưa quét đủ theo chứng từ"
+        actions={
+          <>
+            <ActionButton
+              kind="back"
+              onClick={() => setShortOpen(false)}
+              disabled={postMutation.isPending}
+            >
+              Quay lại quét
+            </ActionButton>
+            <ActionButton
+              kind="confirm"
+              disabled={postMutation.isPending}
+              onClick={() => {
+                const reason = shortReason.trim();
+                if (!reason) {
+                  setShortReasonError("Nhập lý do nhận thiếu để ghi nhận.");
+                  return;
+                }
+                void handlePost(reason);
+              }}
+            >
+              {postMutation.isPending ? t("inbound.detail.posting") : "Ghi nhận thiếu"}
+            </ActionButton>
+          </>
+        }
+      >
+        <Stack spacing={1.5}>
+          <Box component="table" className="hn-inbound-short-table">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>SL chứng từ</th>
+                <th>Đã quét</th>
+                <th>Thiếu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shortLines.map((line) => (
+                <tr key={line.id}>
+                  <td>
+                    <b>{line.sku}</b>
+                    <div>{line.skuName}</div>
+                  </td>
+                  <td>{line.expected}</td>
+                  <td>{line.scanned}</td>
+                  <td>
+                    <Box component="b" sx={{ color: "error.main" }}>
+                      {line.expected - line.scanned}
+                    </Box>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Box>
+          <Box sx={{ typography: "body2" }}>
+            Ghi nhận theo <b>số thực nhận</b>: tồn kho cộng{" "}
+            <b>{detail?.lines.reduce((sum, line) => sum + line.scanned, 0) ?? 0}</b>{" "}
+            chiếc. Số lượng chứng từ vẫn được lưu để đối chiếu; phiếu gắn nhãn “Nhận thiếu”.
+            Dòng chưa quét chiếc nào sẽ không cộng tồn.
+          </Box>
+          <UiTextField
+            fullWidth
+            multiline
+            minRows={3}
+            required
+            value={shortReason}
+            onChange={(event) => {
+              setShortReason(event.target.value);
+              if (shortReasonError) setShortReasonError(null);
+            }}
+            label="Lý do nhận thiếu"
+            placeholder="VD: NCC giao thiếu, hẹn giao bù chuyến sau"
+            slotProps={{ htmlInput: { maxLength: 1000 } }}
+            error={Boolean(shortReasonError)}
+            helperText={shortReasonError ?? `${shortReason.length}/1000`}
+          />
         </Stack>
       </UiDialog>
 

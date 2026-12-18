@@ -242,7 +242,7 @@ describe("inbound real API contract", () => {
       dst_warehouse_id: "WH-1",
       // Annex A / Annex D SCR-IN-01 đặt tên field là `source_reference`.
       source_reference: "NCC A",
-      lines: [{ product_id: "SKU-1", qty_planned: 2 }],
+      lines: [{ product_id: "SKU-1", qty_document: 2 }],
     });
 
     expect(http.post).toHaveBeenCalledWith(
@@ -250,7 +250,7 @@ describe("inbound real API contract", () => {
       expect.objectContaining({
         dst_warehouse_id: "WH-1",
         source_reference: "NCC A",
-        lines: [{ product_id: "SKU-1", qty_planned: 2 }],
+        lines: [{ product_id: "SKU-1", qty_document: 2 }],
       }),
       expect.objectContaining({
         headers: {
@@ -278,14 +278,14 @@ describe("inbound real API contract", () => {
     await updateInboundDocument(
       "DOC-1",
       {
-        lines: [{ id: "L-1", product_id: "SKU-1", qty_planned: 3 }],
+        lines: [{ id: "L-1", product_id: "SKU-1", qty_document: 3 }],
       },
       4,
     );
 
     expect(http.patch).toHaveBeenCalledWith(
       "/inbound-documents/DOC-1",
-      { lines: [{ id: "L-1", product_id: "SKU-1", qty_planned: 3 }] },
+      { lines: [{ id: "L-1", product_id: "SKU-1", qty_document: 3 }] },
       { headers: { "If-Match": "4" } },
     );
   });
@@ -669,6 +669,66 @@ describe("inbound real API contract", () => {
     await expect(unscanInboundEntry("DOC-1", "E-1", 6)).rejects.toMatchObject({
       code: "WMS_FE_INVALID_SCAN_RESPONSE",
     });
+  });
+
+  it("gửi số lô viết HOA kèm lần quét và đọc lại số lô từ response lẫn bảng mã đã quét", async () => {
+    vi.mocked(http.post).mockResolvedValue({
+      version: 5,
+      line_id: "L-1",
+      lot_no: "L0000251905",
+      stock_effect: "NONE",
+      movement_created: false,
+    });
+
+    const [result] = await scanInboundDocument(
+      "DOC-1",
+      ["HN1|SKU=D211508|ITEM=30476001007"],
+      {
+        ifMatch: 4,
+        includeCodeValue: true,
+        quantity: 1,
+        lotNo: " l0000251905 ",
+      },
+    );
+
+    expect(http.post).toHaveBeenCalledWith(
+      "/inbound-documents/DOC-1/scans",
+      {
+        qty: 1,
+        code_value: "HN1|SKU=D211508|ITEM=30476001007",
+        lot_no: "L0000251905",
+      },
+      expect.anything(),
+    );
+    expect(result.lot_no).toBe("L0000251905");
+
+    vi.mocked(http.post).mockClear();
+    await scanInboundDocument("DOC-1", ["BC-002"], {
+      ifMatch: 5,
+      includeCodeValue: true,
+      quantity: 1,
+      lotNo: "   ",
+    });
+    expect(vi.mocked(http.post).mock.calls[0][1]).not.toHaveProperty("lot_no");
+
+    vi.mocked(http.getPage).mockResolvedValue({
+      data: [
+        {
+          id: "E-9",
+          inbound_line_id: "L-1",
+          candidate_item_unique: "30476001007",
+          lot_no: "L0000251905",
+          quantity: 1,
+          scan_source: "CAMERA_OR_MANUAL_CODE",
+          status: "ACTIVE",
+          sku_code: "D211508",
+          sku_name: "Máy cắt gạch",
+        },
+      ],
+      meta: { current_page: 1, last_page: 1, total: 1 },
+    });
+    const [entry] = await fetchInboundScanEntries("DOC-1");
+    expect(entry.lotNo).toBe("L0000251905");
   });
 
   it("reads the document scan evidence table so it survives a page reload", async () => {

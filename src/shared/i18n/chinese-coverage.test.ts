@@ -56,7 +56,7 @@ const technicalTokens = new Set(
   Promise useUiConfirm Modal.confirm UiAppShell UiSidebarNav UiTopbar Vuexy
   inventory.view FormField TextField ID HTTP S3 MinIO zh-CN A Z OR AND
   IN-01 IN-02 20V D id X IP A-Z Z-A A-01 A03 SP-0001-20260822-AB12
-  SN-SP-0001-8F3C1A2B XK-2026-000123
+  SN-SP-0001-8F3C1A2B XK-2026-000123 HCM PX-HCM PN-HCM NK00001
 `
     .trim()
     .split(/\s+/),
