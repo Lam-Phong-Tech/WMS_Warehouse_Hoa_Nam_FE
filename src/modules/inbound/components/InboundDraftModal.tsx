@@ -125,6 +125,8 @@ export interface InboundDraftModalProps {
   documentId: string | null;
   onClose: () => void;
   onSaved: (documentId: string) => void;
+  /** "Lưu nháp": phiếu đã lưu, đóng form mà không mở màn quét. */
+  onDraftSaved?: (documentId: string) => void;
   onBusyChange?: (busy: boolean) => void;
 }
 
@@ -234,6 +236,7 @@ export function InboundDraftModal({
   documentId,
   onClose,
   onSaved,
+  onDraftSaved,
   onBusyChange,
 }: InboundDraftModalProps) {
   const submittingRef = useRef(false);
@@ -258,6 +261,7 @@ export function InboundDraftModal({
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [memoEdited, setMemoEdited] = useState(false);
   const [expanded, setExpanded] = useState(true);
+  const [savingDraft, setSavingDraft] = useState(false);
   const initializedRef = useRef<string | null>(null);
   const detailQuery = useInboundDetail(documentId);
   // Dùng chung query kho ACTIVE của toàn app (@/shared/data/reference-queries)
@@ -544,7 +548,10 @@ export function InboundDraftModal({
     }
   };
 
-  const handleSave = async () => {
+  /** openScan=false là "Lưu nháp": lưu xong đóng form, không mở màn quét. */
+  const handleSave = async (openScan = true) => {
+    const finish = (id: string) =>
+      openScan || !onDraftSaved ? onSaved(id) : onDraftSaved(id);
     if (submittingRef.current || !canCreate || !mutable) return;
     if (!createdReceiptRef.current && !validateForm()) return;
     submittingRef.current = true;
@@ -570,7 +577,7 @@ export function InboundDraftModal({
           ifMatch: detail.document.version,
         });
         toast.success(t("inbound.draft.updated"));
-        onSaved(updated.id);
+        finish(updated.id);
         return;
       }
 
@@ -631,7 +638,7 @@ export function InboundDraftModal({
           );
         }
       }
-      if (!failed) onSaved(created.id);
+      if (!failed) finish(created.id);
     } catch (error) {
       // Lỗi nhập liệu từ server phải hiện ngay dưới ô sai, không dồn hết vào
       // một câu tổng chung chung; `message` là phần còn lại không gắn được vào
@@ -677,10 +684,64 @@ export function InboundDraftModal({
       }}
       anchor="right"
       width={expanded ? 1600 : 1040}
-      className="hn-inbound-draft"
+      className={`hn-inbound-draft${expanded ? " is-expanded" : ""}`}
       slotProps={{
         paper: { role: "dialog", "aria-modal": true },
       }}
+      actions={
+        mutable && canCreate ? (
+          <>
+            {/* Nhãn mặc định của kind="cancel" (Hủy / Cancel) theo ngôn ngữ đang chọn. */}
+            <ActionButton kind="cancel" appearance="tonal" onClick={dialog.close} disabled={saving} />
+            {/* Lưu nháp chỉ khi tạo mới: sửa phiếu đã có thì "Lưu thông tin" như cũ. */}
+            {!documentId && !createdReceipt && onDraftSaved ? (
+              <ActionButton
+                kind="save"
+                appearance="tonal"
+                loading={saving && savingDraft}
+                disabled={saving}
+                onClick={() => {
+                  setSavingDraft(true);
+                  void handleSave(false).finally(() => setSavingDraft(false));
+                }}
+              >
+                {t("inbound.draft.saveDraft")}
+              </ActionButton>
+            ) : null}
+            <ActionButton
+              kind={documentId ? "save" : "scan"}
+              className="hn-inbound-draft__save"
+              loading={saving && !savingDraft}
+              onClick={() => void handleSave()}
+              disabled={saving}
+            >
+              {documentId
+                ? t("inbound.draft.submitEdit")
+                : createdReceipt
+                ? pendingFiles.some((entry) => entry.status !== "uploaded")
+                  ? t("inbound.draft.retryAttachments")
+                  : t("inbound.draft.continueScanning")
+                : t("inbound.draft.submitCreate")}
+            </ActionButton>
+          </>
+        ) : undefined
+      }
+      headerEnd={
+        <button
+          type="button"
+          className={`hn-inbound-draft__expand${expanded ? " is-expanded" : ""}`}
+          aria-expanded={expanded}
+          title={expanded ? "Thu nhỏ" : "Mở rộng"}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          <span aria-hidden="true" className="hn-inbound-draft__expand-chev">
+            ❮
+          </span>
+          <span className="hn-inbound-draft__expand-text">
+            {expanded ? "Thu nhỏ" : "Mở rộng"}
+          </span>
+        </button>
+      }
       title={
         <Stack
           className="hn-inbound-draft__header"
@@ -713,30 +774,6 @@ export function InboundDraftModal({
                 </Box>
               </Box>
             ) : null}
-            {mutable && canCreate ? (
-              <ActionButton
-                kind="save"
-                className="hn-inbound-draft__save"
-                loading={saving}
-                onClick={() => void handleSave()}
-                disabled={saving}
-              >
-                {documentId
-                  ? t("inbound.draft.submitEdit")
-                  : createdReceipt
-                    ? pendingFiles.some((entry) => entry.status !== "uploaded")
-                      ? t("inbound.draft.retryAttachments")
-                      : t("inbound.draft.continueScanning")
-                    : t("inbound.draft.submitCreate")}
-              </ActionButton>
-            ) : null}
-            <ActionButton
-              kind="view"
-              appearance="tonal"
-              onClick={() => setExpanded((current) => !current)}
-            >
-              {expanded ? "Thu gọn" : "Mở rộng"}
-            </ActionButton>
             <ActionIconButton
               kind="close"
               className="hn-inbound-draft__dismiss"

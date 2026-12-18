@@ -685,6 +685,10 @@ function InboundListScreen() {
           documentId={draftDocumentId}
           onClose={closeDraftModal}
           onSaved={handleSaved}
+          onDraftSaved={() => {
+            closeDraftModal();
+            void query.refetch();
+          }}
           onBusyChange={(busy) => {
             draftBusyRef.current = busy;
           }}

@@ -204,13 +204,17 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
         screen.getByRole("button", { name: "Lưu thông tin" }),
       ).toBeEnabled();
     });
+    // Theo mockup luong_nhap_kho_misa.html (18/12): nút lưu ở chân drawer, đầu drawer
+    // chỉ còn tiêu đề, tổng tiền và nút đóng.
+    expect(
+      screen
+        .getByRole("button", { name: "Lưu thông tin" })
+        .closest("[data-ui-drawer-actions]"),
+    ).not.toBeNull();
     expect(
       screen
         .getByRole("button", { name: "Lưu thông tin" })
         .closest(".hn-inbound-draft__header"),
-    ).not.toBeNull();
-    expect(
-      screen.getByRole("dialog").querySelector(".MuiDialogActions-root"),
     ).toBeNull();
     expect(screen.queryByText("Phiếu đã kết thúc và chỉ được xem")).toBeNull();
     expect(
@@ -271,7 +275,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
     await selectSupplier();
     await selectSku();
     fireEvent.click(
-      screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }),
+      screen.getByRole("button", { name: "Lưu & quét hàng" }),
     );
 
     await waitFor(() => {
@@ -300,7 +304,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
       await screen.findByRole("button", { name: /: Ngày chứng từ$/ }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }),
+      screen.getByRole("button", { name: "Lưu & quét hàng" }),
     );
 
     expect(await screen.findByText("Chọn ngày chứng từ.")).toBeInTheDocument();
@@ -418,7 +422,7 @@ describe("IN-01 · nhà cung cấp", () => {
     );
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Tạo phiếu & quét hàng" }),
+      await screen.findByRole("button", { name: "Lưu & quét hàng" }),
     );
 
     expect(await screen.findByText("Chọn nhà cung cấp.")).toBeInTheDocument();
@@ -617,7 +621,7 @@ describe("IN-01 · attachments during creation", () => {
     );
     const { onSaved, onBusyChange } = await setup([file]);
     const submit = screen.getByRole("button", {
-      name: "Tạo phiếu & quét hàng",
+      name: "Lưu & quét hàng",
     });
     fireEvent.click(submit);
     fireEvent.click(submit);
@@ -648,7 +652,7 @@ describe("IN-01 · attachments during creation", () => {
       .mockResolvedValueOnce({} as never);
     const { onSaved } = await setup([first, second]);
     fireEvent.click(
-      screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }),
+      screen.getByRole("button", { name: "Lưu & quét hàng" }),
     );
     const retry = await screen.findByRole("button", {
       name: "Thử tải lại & quét hàng",
@@ -671,7 +675,7 @@ describe("IN-01 · attachments during creation", () => {
       new File(["one"], "one.png", { type: "image/png" }),
     ]);
     fireEvent.click(
-      screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }),
+      screen.getByRole("button", { name: "Lưu & quét hàng" }),
     );
     await waitFor(() => expect(create).toHaveBeenCalledOnce());
     expect(uploadDocumentAttachment).not.toHaveBeenCalled();
@@ -679,7 +683,7 @@ describe("IN-01 · attachments during creation", () => {
     expect(screen.getByText("one.png")).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }),
+        screen.getByRole("button", { name: "Lưu & quét hàng" }),
       ).toBeEnabled(),
     );
   });
@@ -703,7 +707,7 @@ describe("IN-01 · attachments during creation", () => {
     );
     expect(screen.queryByText("remove.png")).not.toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }),
+      screen.getByRole("button", { name: "Lưu & quét hàng" }),
     );
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith("IN-NEW"));
     expect(uploadDocumentAttachment).not.toHaveBeenCalled();
@@ -717,7 +721,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
     await selectSupplier();
     fireEvent.click(
-      screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }),
+      screen.getByRole("button", { name: "Lưu & quét hàng" }),
     );
     expect(await screen.findByText("Chưa chọn mã hàng.")).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
@@ -753,7 +757,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     });
     expect(screen.getByText("Tổng tiền hàng 297.000 đ")).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }),
+      screen.getByRole("button", { name: "Lưu & quét hàng" }),
     );
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
@@ -778,7 +782,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     fireEvent.mouseDown(await screen.findByRole("combobox", { name: /Nhà cung cấp/ }));
     fireEvent.click(await screen.findByRole("option", { name: "NCC-001 - Honda" }));
     await selectSku();
-    fireEvent.click(screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     expect(await screen.findByText("Nhập số hóa đơn.")).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
   });
@@ -791,7 +795,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     fireEvent.click(await screen.findByRole("option", { name: /Nhập khác/ }));
     expect(screen.queryByRole("combobox", { name: /Tình trạng hóa đơn/ })).toBeNull();
     await selectSku();
-    fireEvent.click(screen.getByRole("button", { name: "Tạo phiếu & quét hàng" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -820,5 +824,39 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
       const cells = screen.getAllByRole("textbox", { name: "Mã hàng" });
       expect(cells.map((cell) => (cell as HTMLInputElement).value)).toEqual(["HN-001", "HN-002"]);
     });
+  });
+
+  it("Lưu nháp: tạo phiếu rồi đóng form, không mở màn quét", async () => {
+    const onSaved = vi.fn();
+    const onDraftSaved = vi.fn();
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={onSaved}
+        onDraftSaved={onDraftSaved}
+      />,
+    );
+    await selectSupplier();
+    await selectSku();
+    const draft = screen.getByRole("button", { name: "Lưu nháp" });
+    expect(draft.closest("[data-ui-drawer-actions]")).not.toBeNull();
+    fireEvent.click(draft);
+    await waitFor(() => expect(onDraftSaved).toHaveBeenCalled());
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("tab Mở rộng / Thu nhỏ bám mép trái đổi bề rộng drawer", async () => {
+    renderWithProviders(
+      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    const tab = await screen.findByRole("button", { name: "Thu nhỏ" });
+    expect(tab).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(tab);
+    expect(screen.getByRole("button", { name: "Mở rộng" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 });

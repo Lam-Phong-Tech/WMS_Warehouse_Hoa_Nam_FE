@@ -87,7 +87,7 @@ export const ZH_TERMINOLOGY: Record<string, string> = {
   "inbound.list.empty": "没有匹配的入库单",
   "inbound.list.itemLabel": "入库单",
   "inbound.draft.saveError": "无法保存入库单。",
-  "inbound.draft.submitCreate": "创建入库单并扫描商品",
+  "inbound.draft.submitCreate": "保存入库单并扫描商品",
   "inbound.draft.readonly": "该入库单已关闭且只读",
   "inbound.carton.wrongType":
     "“{code}”是{type}类型的容器，而不是产品入库流程的纸箱。",

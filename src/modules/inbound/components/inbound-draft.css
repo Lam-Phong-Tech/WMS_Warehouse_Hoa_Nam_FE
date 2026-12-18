@@ -317,3 +317,71 @@
   border-radius: var(--ops-radius-card, 10px);
   background: var(--ops-surface, #fff);
 }
+
+/* Tab dọc "Mở rộng / Thu nhỏ" bám mép trái drawer — theo mockup
+   luong_nhap_kho_misa.html (.expand). Thu nhỏ: tab thò ra ngoài mép trái;
+   mở rộng: tab nằm trong mép trái, nội dung lùi vào 48px. */
+.hn-inbound-draft .MuiDrawer-paper {
+  overflow: visible;
+}
+.hn-inbound-draft .hn-inbound-draft__expand {
+  position: absolute;
+  left: -26px;
+  top: 210px;
+  z-index: 2;
+  width: 26px;
+  height: 120px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--ops-line);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: var(--ops-surface, #fff);
+  color: var(--inbound-draft-ink);
+  box-shadow: -4px 0 10px rgb(0 0 0 / 12%);
+  cursor: pointer;
+  font: inherit;
+}
+.hn-inbound-draft .hn-inbound-draft__expand:hover {
+  background: var(--inbound-draft-soft);
+}
+.hn-inbound-draft .hn-inbound-draft__expand:focus-visible {
+  outline: 2px solid var(--inbound-draft-primary);
+  outline-offset: 2px;
+}
+.hn-inbound-draft .hn-inbound-draft__expand-chev {
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.25s;
+}
+.hn-inbound-draft .hn-inbound-draft__expand-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hn-inbound-draft.is-expanded .hn-inbound-draft__expand {
+  left: 0;
+  border: 1px solid var(--ops-line);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  box-shadow: 4px 0 10px rgb(0 0 0 / 12%);
+}
+.hn-inbound-draft.is-expanded .hn-inbound-draft__expand-chev {
+  transform: scaleX(-1);
+}
+@media (min-width: 1101px) {
+  .hn-inbound-draft.is-expanded :is(.ui-drawer-header, [data-ui-drawer-body], [data-ui-drawer-actions]) {
+    padding-left: 48px;
+  }
+}
+@media (max-width: 1100px) {
+  /* Màn hẹp: drawer đã chiếm gần hết màn, không còn gì để mở rộng — ẩn tab. */
+  .hn-inbound-draft .hn-inbound-draft__expand {
+    display: none;
+  }
+}
