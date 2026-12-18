@@ -222,6 +222,20 @@ describe("MST-01 · tạo SKU trên MISA", { timeout: 60_000 }, () => {
     );
   });
 
+  it("form Sửa SKU chưa liên kết cũng có cụm Tạo trên MISA", async () => {
+    renderScreen();
+    const row = screen.getByText("SKU-1").closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Sửa SKU" }));
+    const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
+    const group = await within(dialog).findByRole("group", {
+      name: "Tạo trên MISA sau khi lưu",
+    });
+    expect(within(group).getByRole("checkbox", { name: "HN" })).toBeEnabled();
+    expect(
+      within(dialog).getByRole("button", { name: "Hủy" }).style.color,
+    ).toBe("var(--ops-primary)");
+  });
+
   it("không tích thì không gửi gì sang MISA", async () => {
     await fillAndSubmit(openCreate());
     await waitFor(() => expect(mocks.createSku).toHaveBeenCalledTimes(1));

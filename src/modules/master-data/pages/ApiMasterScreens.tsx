@@ -2784,6 +2784,8 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
               <ActionButton
                 kind="cancel"
                 className="hn-sku-form-cancel"
+                // Nút Hủy chuẩn tô chữ đỏ bằng style inline; form SKU dùng navy.
+                style={isSaving ? undefined : { color: "var(--ops-primary)" }}
                 onClick={close}
                 disabled={isSaving}
               >
