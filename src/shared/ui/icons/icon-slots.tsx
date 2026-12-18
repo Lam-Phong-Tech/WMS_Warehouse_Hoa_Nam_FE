@@ -15,6 +15,7 @@
  *    override bằng glyph Flaticon trong src/index.css.
  */
 import { createFlatIcon } from "./flat-icon";
+import { SelectChevronIcon } from "./SelectChevronIcon";
 
 /**
  * REGISTRY slug — đổi bộ mặt icon của cả app chỉ bằng bảng này.
@@ -152,10 +153,11 @@ export const GreetingIcon = createFlatIcon(ICON_SLUGS.greeting, {
  * — import một component có icon mà chưa khai báo slot ở đây sẽ đỏ.
  */
 export const MUI_ICON_SLOTS = {
-  MuiSelect: { IconComponent: ExpandIcon },
-  MuiNativeSelect: { IconComponent: ExpandIcon },
+  // Mũi tên ô chọn vẽ bằng CSS theo HTML mẫu (không dùng glyph font).
+  MuiSelect: { IconComponent: SelectChevronIcon },
+  MuiNativeSelect: { IconComponent: SelectChevronIcon },
   MuiAutocomplete: {
-    popupIcon: <ExpandIcon />,
+    popupIcon: <SelectChevronIcon />,
     clearIcon: <ClearIcon />,
   },
   MuiCheckbox: {

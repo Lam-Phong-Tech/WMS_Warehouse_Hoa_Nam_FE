@@ -1,0 +1,57 @@
+/* Mũi tên ô chọn toàn app theo HTML mẫu (.cs-ar / .cs-ar::after). */
+.hn-select-chevron {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--ops-pale, #eaf5f8);
+}
+.hn-select-chevron::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid var(--ops-heading, #003b63);
+  border-bottom: 1.5px solid var(--ops-heading, #003b63);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+/* Ô chọn thường: căn giữa theo chiều cao ô 22px; MUI xoay cả icon khi mở,
+   mẫu chỉ xoay mũi tên bên trong. */
+.MuiSelect-icon.hn-select-chevron {
+  top: calc(50% - 11px);
+  right: 10px;
+}
+.MuiSelect-icon.MuiSelect-iconOpen.hn-select-chevron {
+  transform: none;
+}
+.MuiSelect-iconOpen.hn-select-chevron::after,
+.MuiAutocomplete-popupIndicatorOpen > .hn-select-chevron::after {
+  transform: translateY(3px) rotate(225deg);
+}
+.MuiSelect-icon.Mui-disabled.hn-select-chevron,
+.MuiAutocomplete-popupIndicator.Mui-disabled > .hn-select-chevron {
+  opacity: 0.5;
+}
+
+/* Ô có gõ tìm: nút chỉ là vùng bấm quanh ô vuông, không có nền tròn khi rê
+   chuột và không xoay cả nút khi mở. */
+.MuiAutocomplete-popupIndicator:has(> .hn-select-chevron) {
+  padding: 0;
+  margin-right: 2px;
+  border-radius: 4px;
+}
+.MuiAutocomplete-popupIndicator:has(> .hn-select-chevron):hover {
+  background: transparent;
+}
+.MuiAutocomplete-popupIndicator.MuiAutocomplete-popupIndicatorOpen:has(
+    > .hn-select-chevron
+  ) {
+  transform: none;
+}

@@ -12,6 +12,8 @@ import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import Checkbox from "@mui/material/Checkbox";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
+import Autocomplete from "@mui/material/Autocomplete";
+import TextField from "@mui/material/TextField";
 import { muiTheme } from "@/shared/ui/theme/mui-adapter";
 import { createFlatIcon } from "./flat-icon";
 import { ICON_SLUGS, MUI_ICON_SLOTS } from "./icon-slots";
@@ -58,18 +60,33 @@ describe("createFlatIcon", () => {
 });
 
 describe("slot icon nối vào theme MUI", () => {
-  it("Select dùng mũi tên Flaticon thay icon SVG nội bộ", () => {
+  it("Select dùng mũi tên vẽ bằng CSS theo mẫu, không có glyph hay SVG", () => {
     const { container } = renderUi(
       <Select value="a" label="Kho">
         <MenuItem value="a">Kho A</MenuItem>
       </Select>,
     );
     expect(container.querySelector("svg.MuiSvgIcon-root")).toBeNull();
+    const icon = container.querySelector(
+      "span.hn-select-chevron.MuiSelect-icon",
+    );
+    expect(icon).not.toBeNull();
+    expect(icon!.childElementCount).toBe(0);
+    expect(container.querySelector("i.fi")).toBeNull();
+  });
+
+  it("Autocomplete dùng cùng mũi tên trong nút mở danh sách", () => {
+    renderUi(
+      <Autocomplete
+        options={["Kho A"]}
+        renderInput={(params) => <TextField {...params} label="Kho" />}
+      />,
+    );
+    const button = screen.getByRole("button", { name: /open|mở/i });
     expect(
-      container.querySelector(
-        `i.fi.${ICON_FAMILY.prefix}-${ICON_SLUGS.expand}`,
-      ),
+      button.querySelector(":scope > span.hn-select-chevron"),
     ).not.toBeNull();
+    expect(button.querySelector("i.fi, svg")).toBeNull();
   });
 
   it("Checkbox đổi glyph theo trạng thái chọn", () => {
