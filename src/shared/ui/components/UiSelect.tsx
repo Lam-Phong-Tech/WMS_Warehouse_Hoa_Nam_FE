@@ -81,7 +81,25 @@ export interface UiSelectProps {
    */
   helperText?: ReactNode;
   "data-testid"?: string;
+  /**
+   * Tên bộ lọc hiện trong ô theo quy tắc ô lọc (docs/ui/sku-list-filter-table-style.md):
+   * `Trạng thái:` màu --ops-muted đậm 400, giá trị màu --ops-text đậm 500. `options` chỉ
+   * chứa giá trị; khi chưa chọn, `placeholder` (vd "Tất cả") hiện như một giá trị.
+   * Chỉ dùng cho dropdown thường (enum ngắn), không cho nhánh gõ-để-tìm.
+   */
+  filterLabel?: string;
 }
+
+/** Màu chữ ô lọc theo mockup nhập kho (19/12/2026). */
+const FILTER_NAME_STYLE = {
+  color: "var(--ops-muted, #627c8e)",
+  fontWeight: 400,
+} as const;
+const FILTER_VALUE_STYLE = {
+  color: "var(--ops-text, #12344b)",
+  fontWeight: 500,
+  marginLeft: 6,
+} as const;
 
 export function UiSelect({
   kind = "default",
@@ -103,6 +121,7 @@ export function UiSelect({
   error = false,
   helperText,
   "data-testid": dataTestId,
+  filterLabel,
 }: UiSelectProps) {
   const labelId = useId();
   const helperId = `${labelId}-helper`;
@@ -127,7 +146,7 @@ export function UiSelect({
   }, []);
   const pageSizeMode = kind === "page-size";
   const searchableMode =
-    !pageSizeMode && resolveSearchable(options, searchable);
+    !pageSizeMode && !filterLabel && resolveSearchable(options, searchable);
   /**
    * Bề rộng tối thiểu đi theo NHÃN chứ không theo con số từng màn đoán tay.
    * Dropdown thường tự nở theo chữ, nhưng ô gõ-để-tìm thì không — và ô này
@@ -140,7 +159,14 @@ export function UiSelect({
       ? undefined
       : fitSelectMinWidth({
           texts: [
-            placeholder ?? "",
+            filterLabel
+              ? `${filterLabel}: ${placeholder ?? ""}`
+              : (placeholder ?? ""),
+            ...(filterLabel
+              ? options.map(
+                  (option) => `${filterLabel}: ${measurableText(option.label)}`,
+                )
+              : []),
             measurableText(label),
             ...(pageSizeMode
               ? options.map((option) => measurableText(option.label))
@@ -270,7 +296,9 @@ export function UiSelect({
         notched={forceShrink}
         value={value}
         onChange={(event) => onChange(String(event.target.value))}
-        displayEmpty={displayEmpty ?? Boolean(placeholder)}
+        displayEmpty={
+          displayEmpty ?? (Boolean(placeholder) || Boolean(filterLabel))
+        }
         // aria-invalid/aria-describedby phải tự khai: MUI Select không tự gắn
         // như TextField, nên trình đọc màn hình sẽ không đọc câu lỗi nếu thiếu.
         inputProps={{
@@ -279,23 +307,44 @@ export function UiSelect({
           ...(helperText ? { "aria-describedby": helperId } : {}),
         }}
         renderValue={
-          placeholder
+          filterLabel
             ? (selected) => {
-                if (selected === "" || selected === undefined) {
-                  return (
-                    <span style={{ color: S.textDisabled }}>{placeholder}</span>
-                  );
-                }
                 const match = options.find((o) => o.value === selected);
-                return <>{match?.label ?? String(selected)}</>;
+                const text =
+                  selected === "" || selected === undefined || !match
+                    ? (placeholder ?? "")
+                    : match.label;
+                return (
+                  <>
+                    <span style={FILTER_NAME_STYLE}>{filterLabel}:</span>
+                    <span style={FILTER_VALUE_STYLE}>{text}</span>
+                  </>
+                );
               }
-            : undefined
+            : placeholder
+              ? (selected) => {
+                  if (selected === "" || selected === undefined) {
+                    return (
+                      <span style={{ color: S.textDisabled }}>
+                        {placeholder}
+                      </span>
+                    );
+                  }
+                  const match = options.find((o) => o.value === selected);
+                  return <>{match?.label ?? String(selected)}</>;
+                }
+              : undefined
         }
         data-testid={dataTestId}
       >
         {showPlaceholderChoice ? (
           <MenuItem value="">
-            <span style={{ color: S.textDisabled }}>{placeholder}</span>
+            {/* Ô lọc: "Tất cả" là một lựa chọn thật, không làm mờ như placeholder. */}
+            {filterLabel ? (
+              placeholder
+            ) : (
+              <span style={{ color: S.textDisabled }}>{placeholder}</span>
+            )}
           </MenuItem>
         ) : null}
         {options.map((option) => (

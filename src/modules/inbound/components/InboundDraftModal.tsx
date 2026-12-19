@@ -9,6 +9,7 @@ import {
   UiAlert,
   UiAutocomplete,
   UiDrawer,
+  UiIcon,
   UiSelect,
   UiFormField,
   UiVuexyDateField,
@@ -84,7 +85,11 @@ interface FormValues {
   supplierAddress: string;
 }
 
-const PURCHASE_TYPE_OPTIONS: { value: InboundPurchaseType; label: string; help: string }[] = [
+const PURCHASE_TYPE_OPTIONS: {
+  value: InboundPurchaseType;
+  label: string;
+  help: string;
+}[] = [
   {
     value: "DOMESTIC",
     label: "Mua hàng trong nước — đẩy sang MISA",
@@ -136,7 +141,10 @@ function splitDraft(lines: DraftLine[]): {
 }
 
 /** Chèn dòng ghi chú đã lưu vào giữa dòng hàng theo position. */
-function withNotes(goods: DraftLine[], notes: { position: number; text: string }[]): DraftLine[] {
+function withNotes(
+  goods: DraftLine[],
+  notes: { position: number; text: string }[],
+): DraftLine[] {
   const out: DraftLine[] = [];
   const sorted = [...notes].sort((a, b) => a.position - b.position);
   let next = 0;
@@ -298,10 +306,14 @@ export function InboundDraftModal({
   const canCreate = useInboundPermission(P.INBOUND_CREATE);
   const canPrice = useInboundPermission(INBOUND_PRICE_PERMISSION);
   const detail = detailQuery.data;
-  const priceVisible = detail ? Boolean(detail.document.priceVisible) : canPrice;
+  const priceVisible = detail
+    ? Boolean(detail.document.priceVisible)
+    : canPrice;
   // Phiếu cũ có dòng sinh từ quét: giữ cách cũ, không sửa danh sách hàng ở đây.
   const legacyScanDriven = Boolean(
-    detail && detail.document.lineMode !== "PLANNED" && (detail.lines?.length ?? 0) > 0,
+    detail &&
+    detail.document.lineMode !== "PLANNED" &&
+    (detail.lines?.length ?? 0) > 0,
   );
   const editLines = !legacyScanDriven;
   /**
@@ -352,7 +364,9 @@ export function InboundDraftModal({
         documentDate: localToday(),
         postingDate: localToday(),
       });
-      setLines([newDraftLine(text(firstWarehouse?.id ?? firstWarehouse?.warehouse_id))]);
+      setLines([
+        newDraftLine(text(firstWarehouse?.id ?? firstWarehouse?.warehouse_id)),
+      ]);
       setLineErrors({});
       setSelectedSupplier(null);
       setFieldErrors({});
@@ -464,7 +478,9 @@ export function InboundDraftModal({
       ? [lineWarehouse]
       : [
           ...new Set(
-            lines.filter((line) => !line.isNote && line.warehouseId).map((line) => line.warehouseId),
+            lines
+              .filter((line) => !line.isNote && line.warehouseId)
+              .map((line) => line.warehouseId),
           ),
         ];
   const previewKey = previewWarehouseIds.join(",");
@@ -486,8 +502,13 @@ export function InboundDraftModal({
   const shownNumbers = previewKey
     ? previewKey
         .split(",")
-        .map((id) => ({ id, docNo: nextNumbers.find((row) => row.warehouseId === id)?.docNo }))
-        .filter((row): row is { id: string; docNo: string } => Boolean(row.docNo))
+        .map((id) => ({
+          id,
+          docNo: nextNumbers.find((row) => row.warehouseId === id)?.docNo,
+        }))
+        .filter((row): row is { id: string; docNo: string } =>
+          Boolean(row.docNo),
+        )
     : [];
   const nextNumberText =
     shownNumbers.length === 1
@@ -530,7 +551,10 @@ export function InboundDraftModal({
     }
     if (
       formValues.postingDate &&
-      !checkDate(formValues.postingDate, { ...pastDateBounds(), required: true }).ok
+      !checkDate(formValues.postingDate, {
+        ...pastDateBounds(),
+        required: true,
+      }).ok
     ) {
       errors.postingDate = "Ngày hạch toán không hợp lệ hoặc ở tương lai.";
     }
@@ -546,7 +570,9 @@ export function InboundDraftModal({
       const checked = lines
         .filter((line) => !isBlankLine(line))
         .map((line) =>
-          lineWarehouse && !line.isNote ? { ...line, warehouseId: lineWarehouse } : line,
+          lineWarehouse && !line.isNote
+            ? { ...line, warehouseId: lineWarehouse }
+            : line,
         );
       const nextLineErrors = validateDraftLines(checked, priceVisible);
       setLineErrors(nextLineErrors);
@@ -587,7 +613,9 @@ export function InboundDraftModal({
         : Number(formValues.originalDocCount),
     purchase_type: formValues.purchaseType || null,
     supplier_address:
-      formValues.purchaseType === "OTHER" ? null : formValues.supplierAddress.trim() || null,
+      formValues.purchaseType === "OTHER"
+        ? null
+        : formValues.supplierAddress.trim() || null,
   });
 
   const setField = (field: keyof FormValues, value: string) => {
@@ -614,12 +642,16 @@ export function InboundDraftModal({
           doc_date: formValues.documentDate || null,
           source_reference: formValues.sourceName?.trim() || null,
           supplier_id:
-            formValues.purchaseType === "OTHER" ? null : formValues.supplierId || null,
+            formValues.purchaseType === "OTHER"
+              ? null
+              : formValues.supplierId || null,
           note: formValues.note?.trim() || null,
           ...headerExtra(),
           ...(editLines && draft.goods.length > 0
             ? {
-                lines: draft.goods.map((line) => linePayload(line, priceVisible)),
+                lines: draft.goods.map((line) =>
+                  linePayload(line, priceVisible),
+                ),
                 line_notes: draft.notes,
               }
             : {}),
@@ -634,16 +666,21 @@ export function InboundDraftModal({
         return;
       }
 
-      const goodsWarehouse = (line: DraftLine) => lineWarehouse || line.warehouseId;
+      const goodsWarehouse = (line: DraftLine) =>
+        lineWarehouse || line.warehouseId;
       const payload: CreateInboundPayload = {
         doc_date: formValues.documentDate || null,
         dst_warehouse_id: lineWarehouse || goodsWarehouse(draft.goods[0]),
         source_reference: formValues.sourceName?.trim() || null,
         supplier_id:
-          formValues.purchaseType === "OTHER" ? null : formValues.supplierId || null,
+          formValues.purchaseType === "OTHER"
+            ? null
+            : formValues.supplierId || null,
         note: formValues.note?.trim() || null,
         ...headerExtra(),
-        lines: draft.goods.map((line) => linePayload(line, priceVisible, goodsWarehouse(line))),
+        lines: draft.goods.map((line) =>
+          linePayload(line, priceVisible, goodsWarehouse(line)),
+        ),
         line_notes: draft.notes,
       };
       let created = createdReceiptRef.current;
@@ -776,7 +813,12 @@ export function InboundDraftModal({
               </Box>
             ) : null}
             {/* Nhãn mặc định của kind="cancel" (Hủy / Cancel) theo ngôn ngữ đang chọn. */}
-            <ActionButton kind="cancel" appearance="tonal" onClick={dialog.close} disabled={saving} />
+            <ActionButton
+              kind="cancel"
+              appearance="tonal"
+              onClick={dialog.close}
+              disabled={saving}
+            />
             {/* Lưu nháp chỉ khi tạo mới: sửa phiếu đã có thì "Lưu thông tin" như cũ. */}
             {!documentId && !createdReceipt && onDraftSaved ? (
               <ActionButton
@@ -802,10 +844,10 @@ export function InboundDraftModal({
               {documentId
                 ? t("inbound.draft.submitEdit")
                 : createdReceipt
-                ? pendingFiles.some((entry) => entry.status !== "uploaded")
-                  ? t("inbound.draft.retryAttachments")
-                  : t("inbound.draft.continueScanning")
-                : t("inbound.draft.submitCreate")}
+                  ? pendingFiles.some((entry) => entry.status !== "uploaded")
+                    ? t("inbound.draft.retryAttachments")
+                    : t("inbound.draft.continueScanning")
+                  : t("inbound.draft.submitCreate")}
             </ActionButton>
           </>
         ) : undefined
@@ -819,7 +861,7 @@ export function InboundDraftModal({
           onClick={() => setExpanded((current) => !current)}
         >
           <span aria-hidden="true" className="hn-inbound-draft__expand-chev">
-            ❮
+            <UiIcon name="angle-left" size="sm" />
           </span>
           <span className="hn-inbound-draft__expand-text">
             {expanded ? "Thu nhỏ" : "Mở rộng"}
@@ -851,9 +893,15 @@ export function InboundDraftModal({
                 <Box sx={{ typography: "caption", color: "text.secondary" }}>
                   Tổng tiền
                 </Box>
-                <Box component="b" sx={{ fontSize: 20, color: "var(--ops-heading)" }}>
+                <Box
+                  component="b"
+                  sx={{ fontSize: 20, color: "var(--ops-heading)" }}
+                >
                   {new Intl.NumberFormat("vi-VN").format(
-                    lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0),
+                    lines.reduce(
+                      (sum, line) => sum + (lineAmount(line) ?? 0),
+                      0,
+                    ),
                   )}
                 </Box>
               </Box>
@@ -967,7 +1015,9 @@ export function InboundDraftModal({
                 id="inbound-posting-date"
                 field="inbound-posting-date"
                 aria-label="Ngày hạch toán"
-                value={formValues.postingDate ? dayjs(formValues.postingDate) : null}
+                value={
+                  formValues.postingDate ? dayjs(formValues.postingDate) : null
+                }
                 onChange={(next) =>
                   setField("postingDate", next?.format("YYYY-MM-DD") ?? "")
                 }
@@ -983,7 +1033,9 @@ export function InboundDraftModal({
             id="inbound-doc-no"
             label="Số chứng từ"
             fullWidth
-            value={detail?.document.code ?? createdReceipt?.code ?? nextNumberText}
+            value={
+              detail?.document.code ?? createdReceipt?.code ?? nextNumberText
+            }
             placeholder="Tự sinh khi lưu"
             disabled
             helperText={
@@ -997,7 +1049,9 @@ export function InboundDraftModal({
           {/* Danh sách kho gõ-để-tìm: số kho tăng theo thời gian, cuộn tay
               hết menu là hỏng thao tác nhập nhanh. */}
           <UiAutocomplete
-            label={documentId ? t("inbound.draft.warehouse") : "Kho nhận (tùy chọn)"}
+            label={
+              documentId ? t("inbound.draft.warehouse") : "Kho nhận (tùy chọn)"
+            }
             required={Boolean(documentId)}
             value={formValues.warehouseId || null}
             onChange={(next) => {
@@ -1008,7 +1062,9 @@ export function InboundDraftModal({
               }));
               if (id) {
                 setLines((current) =>
-                  current.map((line) => (line.isNote ? line : { ...line, warehouseId: id })),
+                  current.map((line) =>
+                    line.isNote ? line : { ...line, warehouseId: id },
+                  ),
                 );
               }
               if (fieldErrors.warehouseId) {
@@ -1028,7 +1084,11 @@ export function InboundDraftModal({
                   ? "Mọi dòng hàng (cả dòng thêm sau) nhận vào kho này; cột Kho ở bảng bị khóa theo."
                   : "Không chọn: mỗi dòng hàng tự chọn kho ở cột Kho; nhiều kho thì khi lưu tách mỗi kho một phiếu.")
             }
-            placeholder={documentId ? t("inbound.draft.warehousePlaceholder") : "Không chọn — kho theo từng dòng"}
+            placeholder={
+              documentId
+                ? t("inbound.draft.warehousePlaceholder")
+                : "Không chọn — kho theo từng dòng"
+            }
             options={warehouseSelectOptions.map((option) => ({
               value: option.value,
               label: option.label,
@@ -1055,16 +1115,25 @@ export function InboundDraftModal({
               ...(formValues.purchaseType === ""
                 ? [{ value: "", label: "— Chưa chọn (phiếu cũ) —" }]
                 : []),
-              ...PURCHASE_TYPE_OPTIONS.map(({ value, label }) => ({ value, label })),
+              ...PURCHASE_TYPE_OPTIONS.map(({ value, label }) => ({
+                value,
+                label,
+              })),
             ]}
             helperText={
-              PURCHASE_TYPE_OPTIONS.find((option) => option.value === formValues.purchaseType)?.help
+              PURCHASE_TYPE_OPTIONS.find(
+                (option) => option.value === formValues.purchaseType,
+              )?.help
             }
           />
         </Grid>
         <Grid
           size={12}
-          sx={formValues.purchaseType === "OTHER" ? { display: "none" } : undefined}
+          sx={
+            formValues.purchaseType === "OTHER"
+              ? { display: "none" }
+              : undefined
+          }
         >
           <UiAutocomplete
             label={t("inbound.draft.supplier")}
@@ -1131,7 +1200,9 @@ export function InboundDraftModal({
               label="Địa chỉ"
               fullWidth
               value={formValues.supplierAddress}
-              onChange={(event) => setField("supplierAddress", event.target.value)}
+              onChange={(event) =>
+                setField("supplierAddress", event.target.value)
+              }
               disabled={!mutable || headerLocked}
               slotProps={{ htmlInput: { maxLength: 500 } }}
               error={Boolean(fieldErrors.supplierAddress)}
@@ -1176,7 +1247,10 @@ export function InboundDraftModal({
           />
         </Grid>
         <Grid size={12}>
-          <Stack direction="row" sx={{ alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+          <Stack
+            direction="row"
+            sx={{ alignItems: "center", gap: 1.5, flexWrap: "wrap" }}
+          >
             <Box component="span" sx={{ color: "text.secondary" }}>
               Kèm theo
             </Box>
@@ -1186,7 +1260,10 @@ export function InboundDraftModal({
               placeholder="Số lượng"
               value={formValues.originalDocCount}
               onChange={(event) =>
-                setField("originalDocCount", event.target.value.replace(/[^\d]/g, ""))
+                setField(
+                  "originalDocCount",
+                  event.target.value.replace(/[^\d]/g, ""),
+                )
               }
               disabled={!mutable || headerLocked}
               slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 3 } }}
@@ -1195,7 +1272,10 @@ export function InboundDraftModal({
             />
             <span>chứng từ gốc</span>
             {fieldErrors.originalDocCount ? (
-              <Box component="span" sx={{ color: "error.main", typography: "caption" }}>
+              <Box
+                component="span"
+                sx={{ color: "error.main", typography: "caption" }}
+              >
                 {fieldErrors.originalDocCount}
               </Box>
             ) : null}
@@ -1227,7 +1307,10 @@ export function InboundDraftModal({
           />
         </Grid>
         <Grid size={12}>
-          <Box component="h3" sx={{ m: 0, mt: 1, typography: "subtitle1", fontWeight: 700 }}>
+          <Box
+            component="h3"
+            sx={{ m: 0, mt: 1, typography: "subtitle1", fontWeight: 700 }}
+          >
             Hàng tiền
           </Box>
           {editLines ? (
@@ -1250,14 +1333,22 @@ export function InboundDraftModal({
                       const kept: Record<string, string> = {};
                       for (const [key, message] of Object.entries(current)) {
                         const line = next.find((item) => item.key === key);
-                        if (keys.has(key) && line && (line.isNote ? !line.noteText?.trim() : !line.productId))
+                        if (
+                          keys.has(key) &&
+                          line &&
+                          (line.isNote
+                            ? !line.noteText?.trim()
+                            : !line.productId)
+                        )
                           kept[key] = message;
                       }
                       return kept;
                     });
                   }
                 }}
-                defaultWarehouseId={lineWarehouse || warehouseOptions[0]?.value || ""}
+                defaultWarehouseId={
+                  lineWarehouse || warehouseOptions[0]?.value || ""
+                }
                 lockedWarehouseId={lineWarehouse}
                 warehouses={warehouseOptions.map((option) => ({
                   value: option.value,
@@ -1272,7 +1363,8 @@ export function InboundDraftModal({
           ) : (
             <Box sx={{ mt: 1 }}>
               <UiAlert tone="info">
-                Phiếu này lập theo cách cũ: dòng hàng hình thành từ lượt quét, không sửa ở đây.
+                Phiếu này lập theo cách cũ: dòng hàng hình thành từ lượt quét,
+                không sửa ở đây.
               </UiAlert>
             </Box>
           )}

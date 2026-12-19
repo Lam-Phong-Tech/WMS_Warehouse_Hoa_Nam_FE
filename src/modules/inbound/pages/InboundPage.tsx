@@ -333,12 +333,10 @@ function InboundListScreen() {
               fullWidth
               value={status ?? ""}
               aria-label={t("inbound.list.statusFilterAria")}
-              placeholder={t("inbound.list.statusFilterPlaceholder")}
+              filterLabel={tUi("dashboard.composition.colStatus")}
+              placeholder={t("shared.table.filterAll")}
               menuClassName="hn-inbound-menu"
-              options={getSTATUS_OPTIONS().map((option) => ({
-                ...option,
-                label: `${tUi("dashboard.composition.colStatus")}: ${option.label}`,
-              }))}
+              options={getSTATUS_OPTIONS()}
               onChange={(value) => {
                 setStatus(value || undefined);
                 setPage(1);
@@ -351,17 +349,12 @@ function InboundListScreen() {
               fullWidth
               value={pendingInfo === undefined ? "" : pendingInfo ? "1" : "0"}
               aria-label={t("inbound.list.infoFilterAria")}
-              placeholder={t("inbound.list.infoFilterPlaceholder")}
+              filterLabel={tUi("inbound.detail.colInfo")}
+              placeholder={t("shared.table.filterAll")}
               menuClassName="hn-inbound-menu"
               options={[
-                {
-                  value: "1",
-                  label: `${tUi("inbound.detail.colInfo")}: ${t("inbound.list.infoFilterPending")}`,
-                },
-                {
-                  value: "0",
-                  label: `${tUi("inbound.detail.colInfo")}: ${t("inbound.list.infoFilterComplete")}`,
-                },
+                { value: "1", label: t("inbound.list.infoFilterPending") },
+                { value: "0", label: t("inbound.list.infoFilterComplete") },
               ]}
               onChange={(value) => {
                 setPendingInfo(value === "" ? undefined : value === "1");
@@ -397,6 +390,7 @@ function InboundListScreen() {
           <UiSelect
             value={sortOrder}
             aria-label={t("inbound.list.sortAria")}
+            filterLabel={t("shared.table.sortLabel")}
             menuClassName="hn-inbound-menu"
             options={[
               { value: "desc", label: tUi("updatedUi.text_83ddf4187c12") },
@@ -408,12 +402,10 @@ function InboundListScreen() {
             }}
           />
           <div className="hn-inbound-date-filter">
-            <span className="hn-inbound-date-label">
-              {t("inbound.list.dateFrom")}
-            </span>
             <UiVuexyDateField
               id="hn-inbound-created-from"
               field="inbound-created-from"
+              filterLabel={t("inbound.list.dateFrom")}
               aria-label={t("inbound.list.dateFromAria")}
               value={createdFrom}
               maxDate={createdTo ?? businessToday()}
@@ -426,12 +418,10 @@ function InboundListScreen() {
             />
           </div>
           <div className="hn-inbound-date-filter">
-            <span className="hn-inbound-date-label">
-              {t("inbound.list.dateTo")}
-            </span>
             <UiVuexyDateField
               id="hn-inbound-created-to"
               field="inbound-created-to"
+              filterLabel={t("inbound.list.dateTo")}
               aria-label={t("inbound.list.dateToAria")}
               value={createdTo}
               minDate={createdFrom}
@@ -494,7 +484,9 @@ function InboundListScreen() {
                   "supplier",
                   "hn-inbound-col-supplier",
                 )}
-                <th className="hn-inbound-desktop hn-inbound-col-memo">Diễn giải</th>
+                <th className="hn-inbound-desktop hn-inbound-col-memo">
+                  Diễn giải
+                </th>
                 {showAmount
                   ? sortHeader(
                       "Tổng tiền",
@@ -502,8 +494,12 @@ function InboundListScreen() {
                       "hn-inbound-desktop hn-inbound-col-amount",
                     )
                   : null}
-                <th className="hn-inbound-desktop hn-inbound-col-deliverer">Người giao</th>
-                <th className="hn-inbound-desktop hn-inbound-col-purchase-type">Loại nhập</th>
+                <th className="hn-inbound-desktop hn-inbound-col-deliverer">
+                  Người giao
+                </th>
+                <th className="hn-inbound-desktop hn-inbound-col-purchase-type">
+                  Loại nhập
+                </th>
                 <th className="hn-inbound-col-product-type">
                   {t("inbound.list.colProductType")}
                 </th>
@@ -531,10 +527,16 @@ function InboundListScreen() {
                     className="hn-inbound-posting-cell"
                     title={`${t("inbound.list.colCreated")}: ${formatDateTime(row.createdAt)} · ${t("reverse.detail.fieldCreatedBy")}: ${displayValue(row.createdBy)}`}
                   >
-                    <time dateTime={row.postingDate || row.createdAt || undefined}>
-                      {row.postingDate ? formatDate(row.postingDate) : formatDate(row.createdAt)}
+                    <time
+                      dateTime={row.postingDate || row.createdAt || undefined}
+                    >
+                      {row.postingDate
+                        ? formatDate(row.postingDate)
+                        : formatDate(row.createdAt)}
                     </time>
-                    <span className="hn-inbound-posting-by">{displayValue(row.createdBy)}</span>
+                    <span className="hn-inbound-posting-by">
+                      {displayValue(row.createdBy)}
+                    </span>
                   </td>
                   <td className="hn-inbound-code">
                     <button
@@ -573,9 +575,13 @@ function InboundListScreen() {
                         : moneyFormat.format(row.totalAmount)}
                     </td>
                   ) : null}
-                  <td className="hn-inbound-desktop">{displayValue(row.delivererName)}</td>
                   <td className="hn-inbound-desktop">
-                    {row.purchaseType ? PURCHASE_TYPE_LABEL[row.purchaseType] : EMPTY_TEXT}
+                    {displayValue(row.delivererName)}
+                  </td>
+                  <td className="hn-inbound-desktop">
+                    {row.purchaseType
+                      ? PURCHASE_TYPE_LABEL[row.purchaseType]
+                      : EMPTY_TEXT}
                   </td>
                   <td className="hn-inbound-product-type-cell">
                     <span

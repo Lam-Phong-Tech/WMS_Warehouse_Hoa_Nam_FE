@@ -330,11 +330,13 @@ describe("IN-01 · filters and live states", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Go to page 2" }));
     expectLatestQuery({ page: 2 });
-    fireEvent.mouseDown(screen.getByLabelText("Lọc trạng thái phiếu nhập"));
-    fireEvent.click(
-      await screen.findByRole("option", { name: "Trạng thái: Nháp" }),
-    );
+    const statusFilter = screen.getByLabelText("Lọc trạng thái phiếu nhập");
+    // Quy tắc ô lọc: ô hiện "Trạng thái:" + giá trị; menu chỉ liệt kê giá trị.
+    expect(statusFilter).toHaveTextContent("Trạng thái:Tất cả");
+    fireEvent.mouseDown(statusFilter);
+    fireEvent.click(await screen.findByRole("option", { name: "Nháp" }));
     expectLatestQuery({ status: "DRAFT", page: 1 });
+    expect(statusFilter).toHaveTextContent("Trạng thái:Nháp");
 
     fireEvent.mouseDown(screen.getByLabelText("Số dòng mỗi trang"));
     fireEvent.click(await screen.findByRole("option", { name: "20 / trang" }));

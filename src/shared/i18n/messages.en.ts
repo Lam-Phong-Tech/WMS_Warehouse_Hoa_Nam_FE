@@ -777,7 +777,8 @@ export const MESSAGES_EN: MessageTree = {
       lotPlaceholder: "e.g. L0000251905",
       lotHint:
         "The lot number is kept and attached to every following scan until you change or clear it.",
-      lotInvalid: "A lot number may only contain letters, digits and . _ : / - (max 100 characters).",
+      lotInvalid:
+        "A lot number may only contain letters, digits and . _ : / - (max 100 characters).",
       hint: "Scan a product or a component box code — the system detects it automatically: a labelled product/component records +1, a box code (BOX-…) opens a quantity field.",
       sectionTitle: "Record barcode / QR / box",
       cancelReasonShort: "The cancel reason must be at least {min} characters.",
@@ -4783,6 +4784,8 @@ export const MESSAGES_EN: MessageTree = {
       perPage: "{size} / page",
       perPageAria: "Records per page",
       rowsPerPageAria: "Rows per page",
+      filterAll: "All",
+      sortLabel: "Sort",
     },
     apiError: {
       invalidAuthResponse:
@@ -5380,10 +5383,12 @@ export const MESSAGES_EN: MessageTree = {
     },
     productCatalog: {
       warehousePrice: "Warehouse price (by SKU)",
-      warehousePriceHint: "SKU selling price 1, for reference only. Customers never see it.",
+      warehousePriceHint:
+        "SKU selling price 1, for reference only. Customers never see it.",
       noWarehousePrice: "No price yet",
       appPrice: "Price shown on App PV",
-      appPriceHint: "Customers see and order at this price. Leave empty to show \"Contact us\".",
+      appPriceHint:
+        'Customers see and order at this price. Leave empty to show "Contact us".',
       useWarehousePrice: "Use warehouse price",
       errAppPrice: "Price must be a whole number of zero or more.",
       currencySuffix: "VND",
@@ -6507,8 +6512,10 @@ export const MESSAGES_EN: MessageTree = {
       all: "All",
       loadError: "Could not load data. Please try again.",
       empty: "No data yet",
-      stale: "Someone else just updated this record. The latest version has been reloaded.",
-      piiMasked: "Phone numbers and addresses are masked because you lack full-view permission.",
+      stale:
+        "Someone else just updated this record. The latest version has been reloaded.",
+      piiMasked:
+        "Phone numbers and addresses are masked because you lack full-view permission.",
       currency: "{value} VND",
       noPrice: "No price",
       edit: "Open details",
@@ -6561,7 +6568,8 @@ export const MESSAGES_EN: MessageTree = {
     },
     orders: {
       title: "PV App orders",
-      subtitle: "Orders placed on the Zalo PV mini app — refreshed every minute.",
+      subtitle:
+        "Orders placed on the Zalo PV mini app — refreshed every minute.",
       kpiNew: "New orders awaiting confirmation",
       kpiDueToday: "Due for delivery or pickup today",
       kpiTodayNew: "Orders placed today",
@@ -6600,7 +6608,8 @@ export const MESSAGES_EN: MessageTree = {
       subtotal: "Subtotal",
       shipping: "Shipping fee",
       total: "Total",
-      unpricedWarning: "Some products have no sale price — quote them when calling to confirm.",
+      unpricedWarning:
+        "Some products have no sale price — quote them when calling to confirm.",
       name: "Full name",
       phone: "Phone",
       zalo: "Zalo name",
@@ -6634,7 +6643,8 @@ export const MESSAGES_EN: MessageTree = {
     },
     customers: {
       title: "PV App customers",
-      subtitle: "Customers who ordered on the mini app, grouped by phone number.",
+      subtitle:
+        "Customers who ordered on the mini app, grouped by phone number.",
       searchPlaceholder: "Search by phone number",
       colName: "Customer",
       colPhone: "Phone",
@@ -6686,7 +6696,8 @@ export const MESSAGES_EN: MessageTree = {
       tabSettings: "Delivery settings",
       addPoint: "Add pickup store",
       editPoint: "Edit pickup store",
-      emptyPoints: "No pickup stores yet. Customers can only choose home delivery.",
+      emptyPoints:
+        "No pickup stores yet. Customers can only choose home delivery.",
       visible: "Visible",
       hidden: "Hidden",
       openOrders: "{count} orders in progress",
@@ -6732,7 +6743,8 @@ export const MESSAGES_EN: MessageTree = {
       checkoutNote: "Note shown at checkout",
       settingsSaved: "Delivery settings saved.",
       readOnly: "You can only view these settings.",
-      preview: "Customers see: fee {fee}, free from {free}, receive in {from} to {to} days.",
+      preview:
+        "Customers see: fee {fee}, free from {free}, receive in {from} to {to} days.",
     },
   },
 };

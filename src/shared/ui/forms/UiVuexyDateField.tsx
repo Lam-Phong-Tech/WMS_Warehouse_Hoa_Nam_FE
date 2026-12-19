@@ -56,6 +56,12 @@ export interface UiVuexyDateFieldProps {
   minDate?: Dayjs | null;
   /** Chặn chọn ngày sau mốc này (dùng cho ô "Từ ngày"). */
   maxDate?: Dayjs | null;
+  /**
+   * Dùng làm ô lọc (quy tắc ô lọc, docs/ui/sku-list-filter-table-style.md): tên bộ lọc
+   * hiện TRONG ô (`Từ ngày:` màu --ops-muted đậm 400), ngày đã chọn màu --ops-text đậm
+   * 500, cao 48px như hàng lọc. Không đặt nhãn rời bên ngoài ô.
+   */
+  filterLabel?: string;
 }
 
 function buildCalendarDays(month: Dayjs) {
@@ -74,6 +80,7 @@ export function UiVuexyDateField({
   id,
   minDate: minDateProp = null,
   maxDate: maxDateProp = null,
+  filterLabel,
 }: UiVuexyDateFieldProps) {
   const t = useT();
   // Không ô ngày nào được "vô hạn": màn không truyền mốc thì áp cửa sổ chung
@@ -120,10 +127,12 @@ export function UiVuexyDateField({
         sx={{
           width: "100%",
           minWidth: 0,
-          height: CONTROL.height,
-          px: 1.25,
+          height: filterLabel ? 48 : CONTROL.height,
+          px: filterLabel ? 1.5 : 1.25,
           display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) auto",
+          gridTemplateColumns: filterLabel
+            ? "auto minmax(0, 1fr) auto"
+            : "minmax(0, 1fr) auto",
           alignItems: "center",
           gap: 1,
           border: `1px solid ${open ? S.primary : S.borderInput}`,
@@ -144,14 +153,31 @@ export function UiVuexyDateField({
           },
         }}
       >
+        {filterLabel ? (
+          <Box
+            component="span"
+            sx={{
+              color: "var(--ops-muted, #627c8e)",
+              fontSize: 14,
+              fontWeight: 400,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {filterLabel}:
+          </Box>
+        ) : null}
         <Box
           component="span"
           data-date-value={field}
           sx={{
             overflow: "hidden",
-            color: value ? S.textHigh : S.textDisabled,
+            color: value
+              ? filterLabel
+                ? "var(--ops-text, #12344b)"
+                : S.textHigh
+              : S.textDisabled,
             fontSize: 14,
-            fontWeight: 400,
+            fontWeight: filterLabel && value ? 500 : 400,
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           }}

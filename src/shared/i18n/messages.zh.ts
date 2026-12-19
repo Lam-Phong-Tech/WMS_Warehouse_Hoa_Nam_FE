@@ -5094,6 +5094,8 @@ const MESSAGES_ZH_BASE: MessageTree = {
       perPage: "{size} / 页",
       perPageAria: "每页记录数",
       rowsPerPageAria: "每页行数",
+      filterAll: "全部",
+      sortLabel: "排序",
     },
     apiError: {
       invalidAuthResponse: "服务器返回的身份验证响应无效，请重试。",
@@ -6879,7 +6881,8 @@ const MESSAGES_ZH_BASE: MessageTree = {
       checkoutNote: "下单页提示",
       settingsSaved: "配送设置已保存。",
       readOnly: "您只能查看此设置。",
-      preview: "客户看到：运费 {fee}，满 {free} 免运费，{from} 至 {to} 天内收货。",
+      preview:
+        "客户看到：运费 {fee}，满 {free} 免运费，{from} 至 {to} 天内收货。",
     },
   },
 };

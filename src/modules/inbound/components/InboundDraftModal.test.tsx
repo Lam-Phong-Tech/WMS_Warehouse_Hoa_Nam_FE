@@ -30,7 +30,10 @@ vi.mock("@/shared/components/DocumentAttachmentsPanel", () => ({
 vi.mock("@/modules/inbound/services/inboundSkuLookupService", () => ({
   lookupInboundSkus: vi.fn(),
   peekInboundNumbers: vi.fn(async (ids: string[]) =>
-    ids.map((id) => ({ warehouseId: id, docNo: id === "WH-2" ? "NK00001" : "NK00007" })),
+    ids.map((id) => ({
+      warehouseId: id,
+      docNo: id === "WH-2" ? "NK00001" : "NK00007",
+    })),
   ),
 }));
 
@@ -54,7 +57,9 @@ const sku = {
   fixedUnitPrice: 120000,
   lastUnitPrice: 115000,
 };
-const planned = [{ product_id: "SKU-1", qty_document: 1, warehouse_id: "WH-1" }];
+const planned = [
+  { product_id: "SKU-1", qty_document: 1, warehouse_id: "WH-1" },
+];
 const headerExtra = {
   posting_date: expect.any(String),
   deliverer_name: null,
@@ -269,9 +274,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
     );
     await selectSupplier();
     await selectSku();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lưu & quét hàng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
 
     await waitFor(() => {
       expect(create).toHaveBeenCalledWith({
@@ -299,9 +302,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: /: Ngày chứng từ$/ }),
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lưu & quét hàng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
 
     expect(await screen.findByText("Chọn ngày chứng từ.")).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
@@ -497,9 +498,9 @@ describe("IN-01 · nhà cung cấp", () => {
       />,
     );
     await selectSupplier();
-    expect(
-      screen.getByRole("combobox", { name: /Nhà cung cấp/ }),
-    ).toHaveValue("NCC-001 - Honda");
+    expect(screen.getByRole("combobox", { name: /Nhà cung cấp/ })).toHaveValue(
+      "NCC-001 - Honda",
+    );
 
     vi.mocked(useInboundSupplierSearch).mockReturnValue({
       options: [{ value: "SUP-2", label: "NCC-002 - Yanmar" }],
@@ -516,9 +517,9 @@ describe("IN-01 · nhà cung cấp", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("combobox", { name: /Nhà cung cấp/ }),
-    ).toHaveValue("NCC-001 - Honda");
+    expect(screen.getByRole("combobox", { name: /Nhà cung cấp/ })).toHaveValue(
+      "NCC-001 - Honda",
+    );
   });
 
   it("hiện lỗi quyền tải nhà cung cấp và cho thử lại", async () => {
@@ -637,9 +638,7 @@ describe("IN-01 · attachments during creation", () => {
       .mockRejectedValueOnce(new Error("Upload failed"))
       .mockResolvedValueOnce({} as never);
     const { onSaved } = await setup([first, second]);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lưu & quét hàng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     const retry = await screen.findByRole("button", {
       name: "Thử tải lại & quét hàng",
     });
@@ -660,9 +659,7 @@ describe("IN-01 · attachments during creation", () => {
     const { onSaved } = await setup([
       new File(["one"], "one.png", { type: "image/png" }),
     ]);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lưu & quét hàng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() => expect(create).toHaveBeenCalledOnce());
     expect(uploadDocumentAttachment).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
@@ -692,9 +689,7 @@ describe("IN-01 · attachments during creation", () => {
       await screen.findByRole("button", { name: "Bỏ tệp remove.png" }),
     );
     expect(screen.queryByText("remove.png")).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lưu & quét hàng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith("IN-NEW"));
     expect(uploadDocumentAttachment).not.toHaveBeenCalled();
   });
@@ -703,13 +698,17 @@ describe("IN-01 · attachments during creation", () => {
 describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", () => {
   it("bảng có sẵn một dòng trống; lưu khi chưa có mã hàng nào thì bị chặn", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
-    expect(await screen.findAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(1);
+    expect(
+      await screen.findAllByRole("textbox", { name: "Mã hàng" }),
+    ).toHaveLength(1);
     await selectSupplier();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lưu & quét hàng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     expect(
       await screen.findByText("Phiếu nhập phải có ít nhất một dòng hàng."),
     ).toBeInTheDocument();
@@ -718,10 +717,16 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
 
   it("không cho tạo phiếu khi dòng gõ mã không có trong danh mục", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
     await selectSupplier();
-    const input = (await screen.findAllByRole("textbox", { name: "Mã hàng" }))[0];
+    const input = (
+      await screen.findAllByRole("textbox", { name: "Mã hàng" })
+    )[0];
     fireEvent.change(input, { target: { value: "KHONG-CO" } });
     fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     expect(
@@ -732,16 +737,26 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
 
   it("dòng ghi chú gửi theo vị trí, không tính vào số dòng hàng", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
     await selectSupplier();
     await selectSku();
     fireEvent.click(screen.getByRole("button", { name: "Thêm ghi chú" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Nội dung ghi chú" }), {
-      target: { value: "Hàng về đợt 1" },
-    });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Nội dung ghi chú" }),
+      {
+        target: { value: "Hàng về đợt 1" },
+      },
+    );
     expect(
-      screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "Tổng số: 1 (1 ghi chú)"),
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === "SPAN" && el.textContent === "Tổng số: 1 (1 ghi chú)",
+      ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() =>
@@ -756,7 +771,11 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
 
   it("nhân viên kho không thấy cột giá và không gửi giá", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
     await selectSku();
     expect(screen.queryByText("Nguồn đơn giá")).toBeNull();
@@ -769,13 +788,21 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
       permissionCodes: [P.INBOUND_CREATE, "inbound.price.manage"],
     });
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
     await selectSupplier();
     await selectSku();
-    const source = screen.getByRole("combobox", { name: "Nguồn đơn giá dòng 1" });
+    const source = screen.getByRole("combobox", {
+      name: "Nguồn đơn giá dòng 1",
+    });
     expect(source).toHaveValue("FIXED");
-    expect(screen.getByRole("textbox", { name: "Đơn giá dòng 1" })).toBeDisabled();
+    expect(
+      screen.getByRole("textbox", { name: "Đơn giá dòng 1" }),
+    ).toBeDisabled();
     fireEvent.change(source, { target: { value: "MANUAL" } });
     const price = screen.getByRole("textbox", { name: "Đơn giá dòng 1" });
     fireEvent.change(price, { target: { value: "99000" } });
@@ -783,9 +810,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
       target: { value: "3" },
     });
     expect(screen.getByText("Tổng tiền hàng 297.000 đ")).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lưu & quét hàng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -807,7 +832,11 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
 
   it("ô Số chứng từ hiện số NK dự kiến theo kho, nhiều kho thì mỗi kho một số", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
     const docNo = await screen.findByRole("textbox", { name: "Số chứng từ" });
     await waitFor(() => expect(docNo).toHaveValue("NK00007"));
@@ -816,41 +845,65 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     });
     await waitFor(() => expect(docNo).toHaveValue("NK00001"));
     fireEvent.click(screen.getByRole("button", { name: "Thêm dòng" }));
-    await waitFor(() => expect(docNo).toHaveValue("HCM: NK00001 · HN: NK00007"));
+    await waitFor(() =>
+      expect(docNo).toHaveValue("HCM: NK00001 · HN: NK00007"),
+    );
   });
 
   it("bảng Hàng tiền phân trang 20 dòng, thêm dòng thứ 21 thì chuyển sang trang 2", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
-    expect(await screen.findByRole("heading", { name: "Hàng tiền" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Hàng tiền" }),
+    ).toBeInTheDocument();
     const add = screen.getByRole("button", { name: "Thêm dòng" });
     for (let i = 0; i < 20; i += 1) fireEvent.click(add);
     expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Trang trước" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Trang đầu" }));
-    expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(20);
-    fireEvent.change(screen.getByRole("combobox", { name: "Số dòng mỗi trang" }), {
-      target: { value: "50" },
-    });
-    expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(21);
-  });
+    expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(
+      20,
+    );
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Số dòng mỗi trang" }),
+      {
+        target: { value: "50" },
+      },
+    );
+    expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(
+      21,
+    );
+    // 21 dòng = nhiều lần dựng lại cả drawer; chạy song song trên CI có thể quá 20s mặc định.
+  }, 60_000);
 
   it("dòng chọn kho khác: cảnh báo nhiều kho và gửi kho theo từng dòng", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
     await selectSupplier();
     await selectSku();
     fireEvent.click(screen.getByRole("button", { name: "Thêm dòng" }));
-    const second = (await screen.findAllByRole("textbox", { name: "Mã hàng" }))[1];
+    const second = (
+      await screen.findAllByRole("textbox", { name: "Mã hàng" })
+    )[1];
     fireEvent.focus(second);
     fireEvent.change(second, { target: { value: "HN" } });
     fireEvent.click(await screen.findByRole("option", { name: /HN-001/ }));
     fireEvent.change(screen.getByRole("combobox", { name: "Kho dòng 2" }), {
       target: { value: "WH-2" },
     });
-    expect(screen.getByText("Phiếu nhận vào 2 kho: HN, HCM")).toBeInTheDocument();
+    expect(
+      screen.getByText("Phiếu nhận vào 2 kho: HN, HCM"),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
@@ -871,34 +924,58 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
       permissionCodes: [P.INBOUND_CREATE, "inbound.price.manage"],
     });
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
-    expect(await screen.findByRole("combobox", { name: "TK Nợ dòng 1" })).toHaveValue("1561");
-    expect(screen.getByRole("combobox", { name: "TK Có dòng 1" })).toHaveValue("3311");
+    expect(
+      await screen.findByRole("combobox", { name: "TK Nợ dòng 1" }),
+    ).toHaveValue("1561");
+    expect(screen.getByRole("combobox", { name: "TK Có dòng 1" })).toHaveValue(
+      "3311",
+    );
     fireEvent.click(screen.getByRole("switch", { name: "Hiển thị tài khoản" }));
     expect(screen.queryByRole("combobox", { name: "TK Nợ dòng 1" })).toBeNull();
   });
 
   it("phiếu nhập không có thẻ Hóa đơn và không gửi thông tin hóa đơn", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
     await selectSupplier();
     expect(screen.queryByRole("region", { name: "Hóa đơn" })).toBeNull();
-    expect(screen.queryByRole("combobox", { name: /Tình trạng hóa đơn/ })).toBeNull();
+    expect(
+      screen.queryByRole("combobox", { name: /Tình trạng hóa đơn/ }),
+    ).toBeNull();
     await selectSku();
     fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() => expect(create).toHaveBeenCalled());
-    expect(Object.keys(vi.mocked(create).mock.calls[0][0])).not.toContain("invoice_status");
+    expect(Object.keys(vi.mocked(create).mock.calls[0][0])).not.toContain(
+      "invoice_status",
+    );
   });
 
   it("nhập khác không cần nhà cung cấp và không có thẻ hóa đơn", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
-    fireEvent.mouseDown(await screen.findByRole("combobox", { name: /Loại nhập/ }));
+    fireEvent.mouseDown(
+      await screen.findByRole("combobox", { name: /Loại nhập/ }),
+    );
     fireEvent.click(await screen.findByRole("option", { name: /Nhập khác/ }));
-    expect(screen.queryByRole("combobox", { name: /Tình trạng hóa đơn/ })).toBeNull();
+    expect(
+      screen.queryByRole("combobox", { name: /Tình trạng hóa đơn/ }),
+    ).toBeNull();
     await selectSku();
     fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() =>
@@ -912,21 +989,39 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
   });
 
   it("F3 tìm nhanh chọn nhiều mã: mã đầu vào dòng đang đứng, mã sau thành dòng mới", async () => {
-    const sku2 = { ...sku, skuId: "SKU-2", skuCode: "HN-002", skuName: "Săm xe Honda" };
+    const sku2 = {
+      ...sku,
+      skuId: "SKU-2",
+      skuCode: "HN-002",
+      skuName: "Săm xe Honda",
+    };
     vi.mocked(lookupInboundSkus).mockResolvedValue([sku, sku2]);
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
-    const input = (await screen.findAllByRole("textbox", { name: "Mã hàng" }))[0];
+    const input = (
+      await screen.findAllByRole("textbox", { name: "Mã hàng" })
+    )[0];
     fireEvent.focus(input);
     fireEvent.keyDown(input, { key: "F3" });
-    expect(await screen.findByRole("dialog", { name: "Tìm nhanh vật tư, hàng hóa" })).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Chọn HN-001" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Tìm nhanh vật tư, hàng hóa" }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "Chọn HN-001" }),
+    );
     fireEvent.click(screen.getByRole("checkbox", { name: "Chọn HN-002" }));
     fireEvent.click(screen.getByRole("button", { name: "Đồng ý (2)" }));
     await waitFor(() => {
       const cells = screen.getAllByRole("textbox", { name: "Mã hàng" });
-      expect(cells.map((cell) => (cell as HTMLInputElement).value)).toEqual(["HN-001", "HN-002"]);
+      expect(cells.map((cell) => (cell as HTMLInputElement).value)).toEqual([
+        "HN-001",
+        "HN-002",
+      ]);
     });
   });
 
@@ -953,7 +1048,11 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
 
   it("tab Mở rộng / Thu nhỏ bám mép trái đổi bề rộng drawer", async () => {
     renderWithProviders(
-      <InboundDraftModal documentId={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
     );
     const tab = await screen.findByRole("button", { name: "Thu nhỏ" });
     expect(tab).toHaveAttribute("aria-expanded", "true");

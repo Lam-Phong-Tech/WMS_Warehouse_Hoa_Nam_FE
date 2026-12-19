@@ -1004,13 +1004,19 @@
   min-width: 0;
 }
 .hn-inbound-filters {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1.3fr) max-content;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(
+      0,
+      1.3fr
+    ) max-content;
   align-items: center;
   gap: 12px;
   margin: 0;
 }
 .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1.3fr) max-content max-content;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(
+      0,
+      1.3fr
+    ) max-content max-content;
 }
 .hn-inbound-list .hn-inbound-search-panel .MuiInputBase-root {
   min-height: 48px;
@@ -1029,14 +1035,19 @@
 .hn-inbound-search-panel .MuiInputBase-root.Mui-focused {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ops-link) 13%, transparent);
 }
-.hn-inbound-search-panel .MuiInputBase-root.Mui-focused .MuiOutlinedInput-notchedOutline,
-.hn-inbound-search-panel .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline {
+.hn-inbound-search-panel
+  .MuiInputBase-root.Mui-focused
+  .MuiOutlinedInput-notchedOutline,
+.hn-inbound-search-panel
+  .MuiInputBase-root:hover
+  .MuiOutlinedInput-notchedOutline {
   border-color: var(--ops-link);
 }
 .hn-inbound-search-field > i {
   top: 50%;
   transform: translateY(-50%);
-  color: var(--ops-link);
+  /* Quy tắc ô lọc: biểu tượng và gợi ý tìm kiếm màu --ops-muted. */
+  color: var(--ops-muted);
 }
 .hn-inbound-search-clear {
   top: 8px;
@@ -1066,16 +1077,18 @@
 .hn-inbound-more-filters > svg {
   font-size: 18px;
 }
+/* Vùng mở bằng nút "Bộ lọc": KHÔNG có hộp bao; các ô cùng kiểu, cùng cao 48px với hàng lọc
+   phía trên (quy tắc ô lọc trong docs/ui/sku-list-filter-table-style.md). */
 .hn-inbound-extra-filters {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--in-line);
-  border-radius: var(--ops-radius-card);
-  background: var(--in-surface);
+}
+.hn-inbound-extra-filters > * {
+  flex: 0 1 260px;
+  min-width: 0;
 }
 .hn-inbound-extra-filters[hidden] {
   display: none;
@@ -1086,16 +1099,10 @@
   gap: 8px;
   min-width: 0;
 }
-.hn-inbound-date-label {
-  color: var(--in-ink);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 600;
-  white-space: nowrap;
-}
 .hn-inbound-extra-filters .hn-vuexy-date-field {
-  min-height: 44px;
-  min-width: 150px;
+  border-color: var(--ops-line);
+  border-radius: var(--ops-radius-control, 6px);
+  background: var(--in-surface);
 }
 .hn-inbound-list-card {
   padding: 0;
@@ -1176,14 +1183,30 @@
   justify-content: center;
   gap: 4px;
 }
-.hn-inbound-table .hn-inbound-col-index { width: 56px; }
-.hn-inbound-table .hn-inbound-col-code { width: 210px; }
-.hn-inbound-table .hn-inbound-col-posting-date { width: 140px; }
-.hn-inbound-table .hn-inbound-col-supplier { width: auto; }
-.hn-inbound-table .hn-inbound-col-memo { width: 22%; }
-.hn-inbound-table .hn-inbound-col-product-type { width: 120px; }
-.hn-inbound-table .hn-inbound-col-progress { width: 150px; }
-.hn-inbound-table .hn-inbound-col-actions { width: 64px; }
+.hn-inbound-table .hn-inbound-col-index {
+  width: 56px;
+}
+.hn-inbound-table .hn-inbound-col-code {
+  width: 210px;
+}
+.hn-inbound-table .hn-inbound-col-posting-date {
+  width: 140px;
+}
+.hn-inbound-table .hn-inbound-col-supplier {
+  width: auto;
+}
+.hn-inbound-table .hn-inbound-col-memo {
+  width: 22%;
+}
+.hn-inbound-table .hn-inbound-col-product-type {
+  width: 120px;
+}
+.hn-inbound-table .hn-inbound-col-progress {
+  width: 150px;
+}
+.hn-inbound-table .hn-inbound-col-actions {
+  width: 64px;
+}
 .hn-inbound-created-cell > span,
 .hn-inbound-created-date-cell > time {
   display: block;
@@ -1204,7 +1227,9 @@
   padding: 2px 8px;
   font-size: 11px;
 }
-.hn-inbound-list .hn-inbound-table .hn-inbound-actions-cell { text-align: center; }
+.hn-inbound-list .hn-inbound-table .hn-inbound-actions-cell {
+  text-align: center;
+}
 .hn-inbound-list .hn-inbound-table th .hn-sortable-th {
   font: inherit;
   font-weight: inherit;
@@ -1239,8 +1264,12 @@
 }
 
 @container hn-inbound (max-width: 1180px) {
-  .hn-inbound-table .hn-inbound-col-code { width: 210px; }
-  .hn-inbound-table .hn-inbound-col-created { width: 180px; }
+  .hn-inbound-table .hn-inbound-col-code {
+    width: 210px;
+  }
+  .hn-inbound-table .hn-inbound-col-created {
+    width: 180px;
+  }
 }
 /* Wrap only when the content area cannot keep the controls readable. */
 @container hn-inbound (max-width: 900px) {
@@ -1248,7 +1277,9 @@
   .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .hn-inbound-search { grid-column: 1 / -1; }
+  .hn-inbound-search {
+    grid-column: 1 / -1;
+  }
   .hn-inbound-more-filters,
   .hn-inbound-clear-filters {
     justify-self: start;
@@ -1257,20 +1288,37 @@
 }
 @container hn-inbound (max-width: 700px) {
   .hn-inbound-table .hn-inbound-col-created,
-  .hn-inbound-table .hn-inbound-created-cell { display: none; }
-}@container hn-inbound (max-width: 560px) {
-  .hn-inbound-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hn-inbound-filter:not(.hn-inbound-search) { grid-column: 1 / -1; }
-  .hn-inbound-extra-filters { align-items: stretch; }
-  .hn-inbound-date-filter { flex: 1 1 100%; }
+  .hn-inbound-table .hn-inbound-created-cell {
+    display: none;
+  }
+}
+@container hn-inbound (max-width: 560px) {
+  .hn-inbound-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hn-inbound-filter:not(.hn-inbound-search) {
+    grid-column: 1 / -1;
+  }
+  .hn-inbound-extra-filters {
+    align-items: stretch;
+  }
+  .hn-inbound-extra-filters > * {
+    flex: 1 1 100%;
+  }
   .hn-inbound-extra-filters .hn-vuexy-date-field {
     flex: 1 1 auto;
     min-width: 0;
     width: auto;
   }
-  .hn-inbound-list .hn-inbound-table { min-width: 0; }
-  .hn-inbound-list .hn-inbound-index { display: none; }
-  .hn-inbound-list .hn-inbound-table tbody tr { height: auto; }
+  .hn-inbound-list .hn-inbound-table {
+    min-width: 0;
+  }
+  .hn-inbound-list .hn-inbound-index {
+    display: none;
+  }
+  .hn-inbound-list .hn-inbound-table tbody tr {
+    height: auto;
+  }
   .hn-inbound-list .hn-inbound-table .hn-inbound-created-cell {
     display: block;
     grid-column: 1 / -1;
@@ -1284,7 +1332,9 @@
   .hn-inbound-list .hn-inbound-actions-cell {
     grid-row: 4;
   }
-  .hn-inbound-pagination-controls { width: auto; }
+  .hn-inbound-pagination-controls {
+    width: auto;
+  }
 }
 
 /* Tablet 621–979px: ô tìm kiếm (ngắn lại) và nút Bộ lọc cùng hàng đầu; hai ô
@@ -1310,4 +1360,18 @@
     grid-column: 2;
     grid-row: 2;
   }
+}
+
+/* Quy tắc viền bảng (docs/ui/sku-list-filter-table-style.md, 19/12/2026): viền bao ngoài
+   nét liền (thẻ bảng), vạch chia cột ở đầu bảng nét liền, vạch chia cột trong thân bảng
+   nét đứt, và một dải xanh 2px ngăn đầu bảng với nội dung. */
+.hn-inbound-list .hn-inbound-table thead th {
+  border-bottom: 2px solid var(--ops-link);
+}
+.hn-inbound-list .hn-inbound-table thead th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-inbound-list .hn-inbound-table tbody td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
 }

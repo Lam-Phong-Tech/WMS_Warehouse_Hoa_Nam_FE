@@ -2048,7 +2048,8 @@ export const MESSAGES_VI = {
       itemCategoryItem: "nhóm VTHH",
       itemCategoryCode: "Mã nhóm VTHH",
       itemCategoryName: "Tên nhóm VTHH",
-      itemCategoryManaged: "Do MISA quản lý — thêm/sửa trên AMIS rồi bấm Đồng bộ MISA",
+      itemCategoryManaged:
+        "Do MISA quản lý — thêm/sửa trên AMIS rồi bấm Đồng bộ MISA",
       errUnitInUse: "Đơn vị tính đang được SKU sử dụng nên không đổi tên được.",
       misaColumn: "MISA",
       misaLinked: "Đã liên kết",
@@ -4760,6 +4761,8 @@ export const MESSAGES_VI = {
       perPage: "{size} / trang",
       perPageAria: "Số bản ghi mỗi trang",
       rowsPerPageAria: "Số dòng mỗi trang",
+      filterAll: "Tất cả",
+      sortLabel: "Sắp xếp",
     },
     apiError: {
       invalidAuthResponse:
@@ -5361,10 +5364,12 @@ export const MESSAGES_VI = {
     // chữ của màn quản trị (và ngược lại).
     productCatalog: {
       warehousePrice: "Giá trong kho (theo SKU)",
-      warehousePriceHint: "Giá bán 1 của SKU, chỉ để tham khảo. Khách không thấy giá này.",
+      warehousePriceHint:
+        "Giá bán 1 của SKU, chỉ để tham khảo. Khách không thấy giá này.",
       noWarehousePrice: "Chưa có giá",
       appPrice: "Giá hiển thị trên App PV",
-      appPriceHint: "Khách thấy và đặt hàng theo giá này. Để trống thì App PV hiện \"Liên hệ\".",
+      appPriceHint:
+        'Khách thấy và đặt hàng theo giá này. Để trống thì App PV hiện "Liên hệ".',
       useWarehousePrice: "Dùng giá kho",
       errAppPrice: "Giá phải là số nguyên không âm.",
       currencySuffix: "đ",
@@ -6499,7 +6504,8 @@ export const MESSAGES_VI = {
       loadError: "Không tải được dữ liệu. Vui lòng thử lại.",
       empty: "Chưa có dữ liệu",
       stale: "Dữ liệu vừa được người khác cập nhật. Đã tải lại bản mới nhất.",
-      piiMasked: "Số điện thoại và địa chỉ đang được che vì bạn không có quyền xem đầy đủ.",
+      piiMasked:
+        "Số điện thoại và địa chỉ đang được che vì bạn không có quyền xem đầy đủ.",
       currency: "{value} đ",
       noPrice: "Chưa có giá",
       edit: "Mở chi tiết",
@@ -6591,7 +6597,8 @@ export const MESSAGES_VI = {
       subtotal: "Tạm tính",
       shipping: "Phí giao hàng",
       total: "Tổng cộng",
-      unpricedWarning: "Đơn có sản phẩm chưa có giá bán — báo giá cho khách khi gọi xác nhận.",
+      unpricedWarning:
+        "Đơn có sản phẩm chưa có giá bán — báo giá cho khách khi gọi xác nhận.",
       name: "Họ tên",
       phone: "Điện thoại",
       zalo: "Tên Zalo",
@@ -6671,13 +6678,15 @@ export const MESSAGES_VI = {
     },
     fulfillment: {
       title: "Điểm nhận & giao hàng",
-      subtitle: "Cửa hàng cho khách đến nhận và cấu hình giao hàng hiển thị trên mini app.",
+      subtitle:
+        "Cửa hàng cho khách đến nhận và cấu hình giao hàng hiển thị trên mini app.",
       tabsAria: "Chọn mục cấu hình",
       tabPoints: "Điểm nhận hàng",
       tabSettings: "Cấu hình giao hàng",
       addPoint: "Thêm điểm nhận",
       editPoint: "Sửa điểm nhận",
-      emptyPoints: "Chưa có điểm nhận hàng nào. Khách chỉ chọn được giao tận nơi.",
+      emptyPoints:
+        "Chưa có điểm nhận hàng nào. Khách chỉ chọn được giao tận nơi.",
       visible: "Đang hiển thị",
       hidden: "Đang ẩn",
       openOrders: "{count} đơn đang xử lý",
@@ -6723,7 +6732,8 @@ export const MESSAGES_VI = {
       checkoutNote: "Ghi chú hiển thị ở bước đặt hàng",
       settingsSaved: "Đã lưu cấu hình giao hàng.",
       readOnly: "Bạn chỉ có quyền xem cấu hình này.",
-      preview: "Khách đang thấy: phí {fee}, miễn phí từ {free}, nhận từ {from} đến {to} ngày tới.",
+      preview:
+        "Khách đang thấy: phí {fee}, miễn phí từ {free}, nhận từ {from} đến {to} ngày tới.",
     },
   },
 } as const;

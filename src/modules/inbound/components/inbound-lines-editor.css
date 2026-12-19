@@ -446,3 +446,19 @@
   min-width: 0;
   width: 150px;
 }
+
+/* Quy tắc viền bảng (docs/ui/sku-list-filter-table-style.md, 19/12/2026): khung ngoài nét
+   liền, chia cột đầu bảng nét liền, chia cột thân bảng nét đứt, dải xanh 2px dưới đầu bảng. */
+.hn-inbound-lines__table thead th {
+  border-bottom: 2px solid var(--ops-link);
+}
+.hn-inbound-lines__table thead th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-inbound-lines__table tbody td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.hn-inbound-lines__table tbody tr.is-note td + td {
+  border-left-color: transparent;
+}

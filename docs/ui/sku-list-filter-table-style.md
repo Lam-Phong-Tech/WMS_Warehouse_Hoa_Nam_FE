@@ -6,6 +6,14 @@ Nguồn chuẩn: `src/modules/master-data/pages/sku-list.css` và `ApiMasterScre
 
 - Một hàng điều khiển nằm trực tiếp trên bảng, khoảng cách giữa các ô `12px`; không có thẻ bao có viền, tiêu đề bộ lọc hoặc dải chip nhắc lại điều kiện đã chọn.
 - Ô tìm kiếm rộng hơn ô chọn, tự lọc khi nhập. Ô chọn hiển thị tên trường và giá trị ngay trong ô, ví dụ `Trạng thái: Tất cả`; không đặt nhãn ở hàng phía trên.
+- **Màu và kiểu chữ trong ô lọc (chốt 19/12/2026 theo mockup `Hoa_Nam_UIUX_V2/nhap_kho/luong_nhap_kho_misa.html`):**
+  - Tên bộ lọc kèm dấu hai chấm (`Trạng thái:`) màu `--ops-muted` (#627C8E), đậm **400**.
+  - Giá trị đang chọn (`Tất cả`, `Nháp`…) màu `--ops-text` (#12344B), đậm **500**, cách tên `6px`. Giá trị mặc định `Tất cả` vẫn hiện như một giá trị, không làm mờ như placeholder.
+  - Chữ 14px/22px, Inter như phần còn lại của trang; không viết hoa, không in nghiêng.
+  - Gợi ý trong ô tìm kiếm và biểu tượng kính lúp màu `--ops-muted`; chữ người dùng gõ màu `--ops-text`.
+  - Menu mở ra chỉ liệt kê giá trị (`Tất cả`, `Nháp`…), **không** lặp tên bộ lọc ở từng mục.
+  - **Vùng mở bằng nút `Bộ lọc`** (sắp xếp, từ ngày, đến ngày…) theo đúng quy tắc trên: **không** có hộp trắng có viền bao ngoài, không nhãn rời bên ngoài ô (`Từ ngày` đặt trong ô: `Từ ngày: Chọn ngày`). Các ô cao 48px, cùng viền `--ops-line`, bo `6px`, nền `--ops-surface`, cách nhau `12px`, như hàng lọc chính. Ô ngày dùng `UiVuexyDateField` với `filterLabel`; khi chưa chọn, chữ `Chọn ngày` mờ như gợi ý.
+  - Cách làm: dùng `UiSelect` với prop `filterLabel="Trạng thái"` và để `options` chỉ chứa giá trị. Không ghép chuỗi `Trạng thái: ${label}` vào nhãn option (cách cũ làm cả ô một màu, menu lặp tên). Khi sửa một màn có bộ lọc kiểu cũ, chuyển sang `filterLabel`.
 - **Không lặp lựa chọn trong menu:** khi đóng, ô lọc vẫn hiển thị `Tên bộ lọc: Tất cả`. Khi mở, chỉ có **một** mục tương ứng; không thêm dòng placeholder trùng với lựa chọn đã có trong `options` (kể cả khi giá trị là `""` hoặc sentinel như `ALL`). Placeholder dùng để hiển thị khi chưa chọn, không phải lý do để sinh thêm một lựa chọn trùng.
 - Khi sửa bộ lọc dùng chung, kiểm tra dropdown thường và dropdown có tìm kiếm, giao diện sáng/tối; chọn một giá trị rồi chọn lại `Tất cả` phải trả đúng giá trị bỏ lọc của màn hình. Không để mất khả năng bỏ lọc hoặc tạo hai mục cùng giá trị rỗng.
 - Điều khiển cao `48px`, nền `--ops-surface`, viền `--ops-line`, bo `--ops-radius-control` (`6px`); focus dùng `--ops-link` với quầng màu link 13%. Mọi thay đổi bộ lọc được áp dụng tự động; không cần nút `Áp dụng`. Nút `Xóa lọc` chỉ xuất hiện khi có điều kiện lọc.
@@ -29,6 +37,21 @@ Nguồn chuẩn: `src/modules/master-data/pages/sku-list.css` và `ApiMasterScre
 | Trang hẹp          | Bảng có chiều rộng tối thiểu và được cuộn ngang hoặc chuyển thành card theo component hiện có; không ép chữ thành cột dọc.                                                                             |
 
 **Mã chính — đối chiếu runtime ngày 04/11/2026:** `SKU-DEMO-003` ở Danh sách SKU có computed style **Inter, 15px, cao dòng 22px, đậm 600**. Cỡ 15px đến từ `.hn-sku-cell-text > :first-child`; `SkuLink` bên trong đặt đậm 600, dù phần tử bao có đậm 700. Đây là mẫu áp dụng cho mã SKU/mã phiếu ở các bảng được chỉnh sửa, gồm `WC-*` tại WAR-01, trên desktop và card mobile. Thay quy tắc mã chính 14/22px đậm 700 trước đây bằng số đo của chữ SKU thực tế; không đổi chữ dữ liệu thường 14/22px đậm 400. Tránh `<strong>`/`<b>` lồng trong nút mã có `font-weight` vì `bolder` có thể tạo chữ đậm 900; chữ mã phải kế thừa đúng một mức đậm. Mã có tương tác không gạch chân khi hover hoặc focus, không thay cỡ/độ đậm; giữ viền focus bàn phím rõ và hành vi mở chi tiết. Mã tương tác khi hover dùng `--ops-link` theo theme, đạt tương phản chữ tối thiểu 4.5:1 trên nền hàng. Kiểm tra computed style của chính chữ mã cùng hover/focus ở hai theme; chỉ xem selector hoặc phần tử bao chưa đủ.
+
+### Viền bảng — phương án chốt 19/12/2026
+
+Chỉ thêm viền; không đổi màu nền, chữ, khoảng cách đã quy định ở trên.
+
+| Vị trí                                  | Quy cách                                                                                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Viền bao ngoài bảng (thẻ bảng)          | **Nét liền** `1px solid --ops-line`, bo `--ops-radius-card`.                                                                                   |
+| Vạch chia cột trong **đầu bảng**        | **Nét liền** `1px`, màu `--ops-divider` pha 35% (`color-mix(in srgb, var(--ops-divider) 35%, transparent)`); không có vạch trước cột đầu tiên. |
+| Vạch chia cột trong **thân bảng**       | **Nét đứt** `1px dashed`, màu `--ops-divider` pha 45%; thẳng hàng với vạch đầu bảng.                                                           |
+| Đường ngang chia giữa các dòng nội dung | **Nét liền** `1px solid --ops-line` (không dùng nét đứt cho đường ngang).                                                                      |
+| Giữa đầu bảng và nội dung               | Một dải **xanh** `2px solid --ops-link` (màu xanh theo bảng màu chung, đổi theo theme); không dùng màu xanh lá của MISA.                       |
+| Dòng ghi chú / ô gộp nhiều cột          | Không vẽ vạch chia bên trong ô gộp.                                                                                                            |
+
+Khai màu qua token như trên để đúng dark mode. Đang áp: Danh sách phiếu nhập (IN-01) và bảng Hàng tiền trong phiếu nhập; bảng khác chuyển dần khi được sửa.
 
 Các cột của mỗi bảng phải có kế hoạch chiều rộng đầy đủ, tổng tỷ lệ bằng `100%`. Cột không khai độ rộng sẽ nhận phần dư và tạo khoảng trắng lớn giữa các cột, như trường hợp `Tên hãng` trên tab Hãng.
 

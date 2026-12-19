@@ -23,6 +23,7 @@ import {
   type ExcelImportedLine,
 } from "./InboundLinesExcelImport";
 
+import { UiIcon } from "@/shared/ui";
 import "./inbound-lines-editor.css";
 
 const money = new Intl.NumberFormat("vi-VN");
@@ -140,9 +141,7 @@ function SkuCell({
     // Chọn xong nhảy sang ô số lượng cùng dòng, như MISA.
     window.requestAnimationFrame(() => {
       const row = inputRef.current?.closest("tr");
-      row
-        ?.querySelector<HTMLInputElement>("input[data-cell='qty']")
-        ?.select();
+      row?.querySelector<HTMLInputElement>("input[data-cell='qty']")?.select();
     });
   };
 
@@ -202,50 +201,53 @@ function SkuCell({
             onMouseDown={(event) => event.preventDefault()}
           >
             <div className="hn-inbound-lines__popup-list">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã hàng</th>
-                  <th>Tên hàng</th>
-                  <th className="num">
-                    {warehouseId ? "Số lượng tồn" : "Tồn (mọi kho)"}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {options.map((option, index) => (
-                  <tr
-                    key={option.skuId}
-                    role="option"
-                    aria-selected={index === active}
-                    className={index === active ? "is-active" : undefined}
-                    onMouseEnter={() => setActive(index)}
-                    onClick={() => pick(option)}
-                  >
-                    <td>
-                      <b>
-                        <Highlight text={option.skuCode} keyword={debounced} />
-                      </b>
-                    </td>
-                    <td>
-                      <Highlight text={option.skuName} keyword={debounced} />
-                    </td>
-                    <td className="num">{fmt(option.stockQty)}</td>
-                  </tr>
-                ))}
-                {options.length === 0 ? (
+              <table>
+                <thead>
                   <tr>
-                    <td colSpan={3} className="hn-inbound-lines__popup-empty">
-                      {query.isFetching
-                        ? "Đang tìm…"
-                        : query.isError
-                          ? "Không tải được danh sách mã hàng."
-                          : "Không có mã hàng phù hợp."}
-                    </td>
+                    <th>Mã hàng</th>
+                    <th>Tên hàng</th>
+                    <th className="num">
+                      {warehouseId ? "Số lượng tồn" : "Tồn (mọi kho)"}
+                    </th>
                   </tr>
-                ) : null}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {options.map((option, index) => (
+                    <tr
+                      key={option.skuId}
+                      role="option"
+                      aria-selected={index === active}
+                      className={index === active ? "is-active" : undefined}
+                      onMouseEnter={() => setActive(index)}
+                      onClick={() => pick(option)}
+                    >
+                      <td>
+                        <b>
+                          <Highlight
+                            text={option.skuCode}
+                            keyword={debounced}
+                          />
+                        </b>
+                      </td>
+                      <td>
+                        <Highlight text={option.skuName} keyword={debounced} />
+                      </td>
+                      <td className="num">{fmt(option.stockQty)}</td>
+                    </tr>
+                  ))}
+                  {options.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="hn-inbound-lines__popup-empty">
+                        {query.isFetching
+                          ? "Đang tìm…"
+                          : query.isError
+                            ? "Không tải được danh sách mã hàng."
+                            : "Không có mã hàng phù hợp."}
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
             </div>
             <div className="hn-inbound-lines__popup-foot">
               <label>
@@ -355,18 +357,26 @@ export function InboundLinesEditor({
   const accounts = priceVisible && showAccounts;
   /** Bảng luôn còn ít nhất một dòng hàng trống để nhập ngay, như MISA. */
   const keepOne = (next: DraftLine[]) =>
-    next.some((line) => !line.isNote) ? next : [newDraftLine(warehouseId), ...next];
-  const codeOf = (id: string) => warehouses.find((item) => item.value === id)?.code ?? id;
+    next.some((line) => !line.isNote)
+      ? next
+      : [newDraftLine(warehouseId), ...next];
+  const codeOf = (id: string) =>
+    warehouses.find((item) => item.value === id)?.code ?? id;
   const usedWarehouses = [
-    ...new Set(lines.filter((line) => !line.isNote && line.warehouseId).map((line) => line.warehouseId)),
+    ...new Set(
+      lines
+        .filter((line) => !line.isNote && line.warehouseId)
+        .map((line) => line.warehouseId),
+    ),
   ];
   const scrollRef = useRef<HTMLDivElement>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [shade, setShade] = useState({ left: false, right: false });
   /** Hộp Tìm nhanh (F3): dòng đang đứng (null = mở từ nút) và từ khóa ban đầu. */
-  const [quick, setQuick] = useState<{ lineKey: string | null; keyword: string } | null>(
-    null,
-  );
+  const [quick, setQuick] = useState<{
+    lineKey: string | null;
+    keyword: string;
+  } | null>(null);
   const [excelOpen, setExcelOpen] = useState(false);
   /** Phân trang như bảng Hàng tiền của MISA (mặc định 20 dòng/trang). */
   const [pageSize, setPageSize] = useState(20);
@@ -404,7 +414,9 @@ export function InboundLinesEditor({
   }, []);
 
   const patch = (key: string, next: Partial<DraftLine>) =>
-    onChange(lines.map((line) => (line.key === key ? { ...line, ...next } : line)));
+    onChange(
+      lines.map((line) => (line.key === key ? { ...line, ...next } : line)),
+    );
 
   const addLine = () => {
     const line = newDraftLine(warehouseId);
@@ -427,7 +439,10 @@ export function InboundLinesEditor({
     const anchorIndex = quick?.lineKey
       ? lines.findIndex((line) => line.key === quick.lineKey)
       : -1;
-    const anchor = anchorIndex >= 0 && !lines[anchorIndex].isNote ? lines[anchorIndex] : undefined;
+    const anchor =
+      anchorIndex >= 0 && !lines[anchorIndex].isNote
+        ? lines[anchorIndex]
+        : undefined;
     const next = [...lines];
     let rest = skus;
     let insertAt = anchorIndex >= 0 ? anchorIndex + 1 : next.length;
@@ -446,33 +461,50 @@ export function InboundLinesEditor({
       }
     }
     const lineWarehouse = anchor?.warehouseId || warehouseId;
-    next.splice(insertAt, 0, ...rest.map((sku) => applySku(newDraftLine(lineWarehouse), sku)));
+    next.splice(
+      insertAt,
+      0,
+      ...rest.map((sku) => applySku(newDraftLine(lineWarehouse), sku)),
+    );
     onChange(next);
     setQuick(null);
   };
 
-  const applyExcel = (imported: ExcelImportedLine[], mode: "append" | "replace") => {
+  const applyExcel = (
+    imported: ExcelImportedLine[],
+    mode: "append" | "replace",
+  ) => {
     const made = imported.map(({ sku, qty, price }) => {
       const line = applySku(newDraftLine(warehouseId), sku);
       return {
         ...line,
         qty: String(qty),
-        ...(price !== null ? { priceSource: "MANUAL" as const, unitPrice: String(price) } : {}),
+        ...(price !== null
+          ? { priceSource: "MANUAL" as const, unitPrice: String(price) }
+          : {}),
       };
     });
     const kept =
       mode === "replace"
         ? []
-        : lines.filter((line) => line.isNote || line.productId || line.scanned > 0);
+        : lines.filter(
+            (line) => line.isNote || line.productId || line.scanned > 0,
+          );
     onChange([...kept, ...made]);
     setExcelOpen(false);
   };
 
   const goods = lines.filter((line) => !line.isNote);
   const noteCount = lines.length - goods.length;
-  const totalQty = goods.reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
+  const totalQty = goods.reduce(
+    (sum, line) => sum + (Number(line.qty) || 0),
+    0,
+  );
   const amounts = lines.map(lineAmount);
-  const totalAmount = amounts.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  const totalAmount = amounts.reduce<number>(
+    (sum, value) => sum + (value ?? 0),
+    0,
+  );
   const missingPrice = lines.filter(
     (line, index) => line.productId && amounts[index] === null,
   ).length;
@@ -488,390 +520,473 @@ export function InboundLinesEditor({
     <section className="hn-inbound-lines" aria-label="Danh sách hàng">
       {usedWarehouses.length > 1 ? (
         <div className="hn-inbound-lines__multi" role="status">
-          <span aria-hidden="true">⚠</span>
+          <UiIcon name="exclamation" aria-hidden="true" />
           <div>
             <b>
-              Phiếu nhận vào {usedWarehouses.length} kho: {usedWarehouses.map(codeOf).join(", ")}
+              Phiếu nhận vào {usedWarehouses.length} kho:{" "}
+              {usedWarehouses.map(codeOf).join(", ")}
             </b>
             <div>
-              Khi lưu, hệ thống tách thành {usedWarehouses.length} phiếu — mỗi kho một phiếu NK
-              riêng, kho nào quét phần hàng của kho đó. Dòng ghi chú đi theo dòng hàng đứng ngay
-              trước nó.
+              Khi lưu, hệ thống tách thành {usedWarehouses.length} phiếu — mỗi
+              kho một phiếu NK riêng, kho nào quét phần hàng của kho đó. Dòng
+              ghi chú đi theo dòng hàng đứng ngay trước nó.
             </div>
           </div>
         </div>
       ) : null}
       <div className="hn-inbound-lines__frame">
-      <div
-        ref={scrollRef}
-        className={`hn-inbound-lines__scroll${shade.left ? " sl" : ""}${shade.right ? " sr" : ""}`}
-        onScroll={updateShade}
-      >
-        <table className="hn-inbound-lines__table">
-          <thead>
-            <tr>
-              <th className="stk stk-0">#</th>
-              <th className="stk stk-1">
-                Mã hàng <i className="req">*</i>
-              </th>
-              <th>Tên hàng</th>
-              <th>Kho</th>
-              {accounts ? (
-                <>
-                  <th className="acc">TK Nợ</th>
-                  <th className="acc">TK Có</th>
-                </>
-              ) : null}
-              <th>ĐVT</th>
-              <th className="num">
-                Số lượng <i className="req">*</i>
-              </th>
-              {priceVisible ? (
-                <>
-                  <th>Nguồn đơn giá</th>
-                  <th className="num">Đơn giá</th>
-                  <th className="num">Thành tiền</th>
-                </>
-              ) : null}
-              <th className="stk stk-r" aria-label="Xóa dòng" />
-            </tr>
-          </thead>
-          <tbody>
-            {lines.slice(pageStart, pageStart + pageSize).map((line, offset) => {
-              const index = pageStart + offset;
-              const error = errors[line.key];
-              if (line.isNote) {
-                return (
-                  <tr key={line.key} className={`is-note${error ? " is-error" : ""}`}>
-                    <td className="stk stk-0" />
-                    <td className="stk stk-1" />
-                    <td colSpan={columnCount - 3}>
-                      <input
-                        className="hn-inbound-lines__in hn-inbound-lines__note"
-                        aria-label="Nội dung ghi chú"
-                        placeholder="Nhập ghi chú (gửi sang MISA dạng dòng diễn giải)"
-                        maxLength={500}
-                        autoFocus={focusKey === line.key}
-                        value={line.noteText ?? ""}
-                        disabled={disabled}
-                        onChange={(event) => patch(line.key, { noteText: event.target.value })}
-                      />
-                      {error ? (
-                        <div className="hn-inbound-lines__err" role="alert">
-                          {error}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="stk stk-r">
-                      <ActionIconButton
-                        kind="delete"
-                        label="Xóa dòng ghi chú"
-                        disabled={disabled}
-                        onClick={() =>
-                          onChange(keepOne(lines.filter((current) => current.key !== line.key)))
-                        }
-                      />
-                    </td>
-                  </tr>
-                );
-              }
-              const goodsNo = goodsNumbers[index];
-              const locked = line.scanned > 0;
-              const amount = amounts[index];
-              return (
-                <tr key={line.key} className={error ? "is-error" : undefined}>
-                  <td className="stk stk-0">{goodsNo}</td>
-                  <td className="stk stk-1">
-                    <SkuCell
-                      line={line}
-                      warehouseId={line.warehouseId || warehouseId}
-                      disabled={disabled}
-                      locked={locked}
-                      invalid={Boolean(error) && !line.productId}
-                      autoFocus={focusKey === line.key}
-                      onQuickSearch={(keyword) => setQuick({ lineKey: line.key, keyword })}
-                      onPick={(sku) => {
-                        onChange(
-                          lines.map((current) =>
-                            current.key === line.key ? applySku(current, sku) : current,
-                          ),
-                        );
-                        setFocusKey(null);
-                      }}
-                      onText={(text) =>
-                        patch(line.key, {
-                          skuText: text,
-                          productId: "",
-                          skuCode: "",
-                          skuName: "",
-                          unit: "",
-                        })
-                      }
-                      onLeave={() => patch(line.key, { touched: true })}
-                    />
-                    {error ? (
-                      <div className="hn-inbound-lines__err" role="alert">
-                        {error}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td>
-                    <div className="hn-inbound-lines__name" title={line.skuName}>
-                      {line.skuName}
-                    </div>
-                  </td>
-                  <td>
-                    <select
-                      className="hn-inbound-lines__select wh"
-                      aria-label={`Kho dòng ${goodsNo}`}
-                      value={lockedWarehouseId || line.warehouseId}
-                      disabled={disabled || Boolean(lockedWarehouseId) || locked}
-                      title={lockedWarehouseId ? "Theo Kho nhận của phiếu" : undefined}
-                      onChange={(event) => patch(line.key, { warehouseId: event.target.value })}
-                    >
-                      {!(lockedWarehouseId || line.warehouseId) ? (
-                        <option value="">— Chọn kho —</option>
-                      ) : null}
-                      {warehouses.map((item) => (
-                        <option key={item.value} value={item.value}>
-                          {item.code}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  {accounts ? (
-                    <>
-                      <td className="acc">
-                        <select
-                          className="hn-inbound-lines__select"
-                          aria-label={`TK Nợ dòng ${goodsNo}`}
-                          value={line.debitAccount}
-                          disabled={disabled}
-                          onChange={(event) => patch(line.key, { debitAccount: event.target.value })}
-                        >
-                          {optionsWith(DEBIT_ACCOUNTS, line.debitAccount).map((account) => (
-                            <option key={account} value={account}>
-                              {account}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="acc">
-                        <select
-                          className="hn-inbound-lines__select"
-                          aria-label={`TK Có dòng ${goodsNo}`}
-                          value={line.creditAccount}
-                          disabled={disabled}
-                          onChange={(event) => patch(line.key, { creditAccount: event.target.value })}
-                        >
-                          {optionsWith(CREDIT_ACCOUNTS, line.creditAccount).map((account) => (
-                            <option key={account} value={account}>
-                              {account}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                    </>
-                  ) : null}
-                  <td>{line.unit}</td>
-                  <td className="num">
-                    <input
-                      className="hn-inbound-lines__in num"
-                      data-cell="qty"
-                      inputMode="numeric"
-                      aria-label={`Số lượng dòng ${goodsNo}`}
-                      value={line.qty}
-                      disabled={disabled}
-                      onChange={(event) =>
-                        patch(line.key, {
-                          qty: event.target.value.replace(/[^\d]/g, ""),
-                        })
-                      }
-                    />
-                    {locked ? (
-                      <div className="hn-inbound-lines__hint">
-                        Đã quét {line.scanned}
-                      </div>
-                    ) : null}
-                  </td>
-                  {priceVisible ? (
-                    line.productId ? (
-                      <>
-                        <td>
-                          <select
-                            className="hn-inbound-lines__select"
-                            aria-label={`Nguồn đơn giá dòng ${goodsNo}`}
-                            value={line.priceSource}
-                            disabled={disabled}
-                            onChange={(event) => {
-                              const source = event.target.value as InboundPriceSource | "";
-                              patch(line.key, {
-                                priceSource: source,
-                                unitPrice:
-                                  source === "FIXED"
-                                    ? String(line.fixedPrice ?? "")
-                                    : source === "LAST"
-                                      ? String(line.lastPrice ?? "")
-                                      : line.unitPrice,
-                              });
-                            }}
-                          >
-                            {line.priceSource === "" ? (
-                              <option value="">— Chọn nguồn đơn giá —</option>
-                            ) : null}
-                            <option value="FIXED" disabled={line.fixedPrice === null}>
-                              Giá mua cố định ·{" "}
-                              {line.fixedPrice === null ? "(trống)" : fmt(line.fixedPrice)}
-                            </option>
-                            <option value="LAST" disabled={line.lastPrice === null}>
-                              Giá mua gần nhất ·{" "}
-                              {line.lastPrice === null ? "(trống)" : fmt(line.lastPrice)}
-                            </option>
-                            <option value="MANUAL">Nhập giá khác</option>
-                          </select>
-                        </td>
-                        <td className="num">
+        <div
+          ref={scrollRef}
+          className={`hn-inbound-lines__scroll${shade.left ? " sl" : ""}${shade.right ? " sr" : ""}`}
+          onScroll={updateShade}
+        >
+          <table className="hn-inbound-lines__table">
+            <thead>
+              <tr>
+                <th className="stk stk-0">#</th>
+                <th className="stk stk-1">
+                  Mã hàng <i className="req">*</i>
+                </th>
+                <th>Tên hàng</th>
+                <th>Kho</th>
+                {accounts ? (
+                  <>
+                    <th className="acc">TK Nợ</th>
+                    <th className="acc">TK Có</th>
+                  </>
+                ) : null}
+                <th>ĐVT</th>
+                <th className="num">
+                  Số lượng <i className="req">*</i>
+                </th>
+                {priceVisible ? (
+                  <>
+                    <th>Nguồn đơn giá</th>
+                    <th className="num">Đơn giá</th>
+                    <th className="num">Thành tiền</th>
+                  </>
+                ) : null}
+                <th className="stk stk-r" aria-label="Xóa dòng" />
+              </tr>
+            </thead>
+            <tbody>
+              {lines
+                .slice(pageStart, pageStart + pageSize)
+                .map((line, offset) => {
+                  const index = pageStart + offset;
+                  const error = errors[line.key];
+                  if (line.isNote) {
+                    return (
+                      <tr
+                        key={line.key}
+                        className={`is-note${error ? " is-error" : ""}`}
+                      >
+                        <td className="stk stk-0" />
+                        <td className="stk stk-1" />
+                        <td colSpan={columnCount - 3}>
                           <input
-                            className="hn-inbound-lines__in num wide"
-                            inputMode="decimal"
-                            aria-label={`Đơn giá dòng ${goodsNo}`}
-                            value={
-                              line.priceSource === "MANUAL"
-                                ? line.unitPrice
-                                : fmt(line.unitPrice === "" ? null : Number(line.unitPrice))
-                            }
-                            placeholder={line.priceSource === "" ? "Để trống" : undefined}
-                            disabled={disabled || line.priceSource !== "MANUAL"}
+                            className="hn-inbound-lines__in hn-inbound-lines__note"
+                            aria-label="Nội dung ghi chú"
+                            placeholder="Nhập ghi chú (gửi sang MISA dạng dòng diễn giải)"
+                            maxLength={500}
+                            autoFocus={focusKey === line.key}
+                            value={line.noteText ?? ""}
+                            disabled={disabled}
                             onChange={(event) =>
-                              patch(line.key, {
-                                unitPrice: event.target.value.replace(/[^\d.]/g, ""),
-                              })
+                              patch(line.key, { noteText: event.target.value })
+                            }
+                          />
+                          {error ? (
+                            <div className="hn-inbound-lines__err" role="alert">
+                              {error}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="stk stk-r">
+                          <ActionIconButton
+                            kind="delete"
+                            label="Xóa dòng ghi chú"
+                            disabled={disabled}
+                            onClick={() =>
+                              onChange(
+                                keepOne(
+                                  lines.filter(
+                                    (current) => current.key !== line.key,
+                                  ),
+                                ),
+                              )
                             }
                           />
                         </td>
-                        <td className="num">{fmt(amount)}</td>
-                      </>
-                    ) : (
-                      <>
-                        <td colSpan={2} className="hn-inbound-lines__muted">
-                          Chọn mã hàng để lấy giá
-                        </td>
-                        <td />
-                      </>
-                    )
-                  ) : null}
-                  <td className="stk stk-r">
-                    <ActionIconButton
-                      kind="delete"
-                      label={
-                        locked
-                          ? "Dòng đã quét: gỡ mã đã quét trước khi xóa"
-                          : `Xóa dòng ${goodsNo}`
-                      }
-                      disabled={disabled || locked}
-                      onClick={() =>
-                        onChange(keepOne(lines.filter((current) => current.key !== line.key)))
-                      }
-                    />
+                      </tr>
+                    );
+                  }
+                  const goodsNo = goodsNumbers[index];
+                  const locked = line.scanned > 0;
+                  const amount = amounts[index];
+                  return (
+                    <tr
+                      key={line.key}
+                      className={error ? "is-error" : undefined}
+                    >
+                      <td className="stk stk-0">{goodsNo}</td>
+                      <td className="stk stk-1">
+                        <SkuCell
+                          line={line}
+                          warehouseId={line.warehouseId || warehouseId}
+                          disabled={disabled}
+                          locked={locked}
+                          invalid={Boolean(error) && !line.productId}
+                          autoFocus={focusKey === line.key}
+                          onQuickSearch={(keyword) =>
+                            setQuick({ lineKey: line.key, keyword })
+                          }
+                          onPick={(sku) => {
+                            onChange(
+                              lines.map((current) =>
+                                current.key === line.key
+                                  ? applySku(current, sku)
+                                  : current,
+                              ),
+                            );
+                            setFocusKey(null);
+                          }}
+                          onText={(text) =>
+                            patch(line.key, {
+                              skuText: text,
+                              productId: "",
+                              skuCode: "",
+                              skuName: "",
+                              unit: "",
+                            })
+                          }
+                          onLeave={() => patch(line.key, { touched: true })}
+                        />
+                        {error ? (
+                          <div className="hn-inbound-lines__err" role="alert">
+                            {error}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td>
+                        <div
+                          className="hn-inbound-lines__name"
+                          title={line.skuName}
+                        >
+                          {line.skuName}
+                        </div>
+                      </td>
+                      <td>
+                        <select
+                          className="hn-inbound-lines__select wh"
+                          aria-label={`Kho dòng ${goodsNo}`}
+                          value={lockedWarehouseId || line.warehouseId}
+                          disabled={
+                            disabled || Boolean(lockedWarehouseId) || locked
+                          }
+                          title={
+                            lockedWarehouseId
+                              ? "Theo Kho nhận của phiếu"
+                              : undefined
+                          }
+                          onChange={(event) =>
+                            patch(line.key, { warehouseId: event.target.value })
+                          }
+                        >
+                          {!(lockedWarehouseId || line.warehouseId) ? (
+                            <option value="">— Chọn kho —</option>
+                          ) : null}
+                          {warehouses.map((item) => (
+                            <option key={item.value} value={item.value}>
+                              {item.code}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      {accounts ? (
+                        <>
+                          <td className="acc">
+                            <select
+                              className="hn-inbound-lines__select"
+                              aria-label={`TK Nợ dòng ${goodsNo}`}
+                              value={line.debitAccount}
+                              disabled={disabled}
+                              onChange={(event) =>
+                                patch(line.key, {
+                                  debitAccount: event.target.value,
+                                })
+                              }
+                            >
+                              {optionsWith(
+                                DEBIT_ACCOUNTS,
+                                line.debitAccount,
+                              ).map((account) => (
+                                <option key={account} value={account}>
+                                  {account}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="acc">
+                            <select
+                              className="hn-inbound-lines__select"
+                              aria-label={`TK Có dòng ${goodsNo}`}
+                              value={line.creditAccount}
+                              disabled={disabled}
+                              onChange={(event) =>
+                                patch(line.key, {
+                                  creditAccount: event.target.value,
+                                })
+                              }
+                            >
+                              {optionsWith(
+                                CREDIT_ACCOUNTS,
+                                line.creditAccount,
+                              ).map((account) => (
+                                <option key={account} value={account}>
+                                  {account}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                        </>
+                      ) : null}
+                      <td>{line.unit}</td>
+                      <td className="num">
+                        <input
+                          className="hn-inbound-lines__in num"
+                          data-cell="qty"
+                          inputMode="numeric"
+                          aria-label={`Số lượng dòng ${goodsNo}`}
+                          value={line.qty}
+                          disabled={disabled}
+                          onChange={(event) =>
+                            patch(line.key, {
+                              qty: event.target.value.replace(/[^\d]/g, ""),
+                            })
+                          }
+                        />
+                        {locked ? (
+                          <div className="hn-inbound-lines__hint">
+                            Đã quét {line.scanned}
+                          </div>
+                        ) : null}
+                      </td>
+                      {priceVisible ? (
+                        line.productId ? (
+                          <>
+                            <td>
+                              <select
+                                className="hn-inbound-lines__select"
+                                aria-label={`Nguồn đơn giá dòng ${goodsNo}`}
+                                value={line.priceSource}
+                                disabled={disabled}
+                                onChange={(event) => {
+                                  const source = event.target.value as
+                                    InboundPriceSource | "";
+                                  patch(line.key, {
+                                    priceSource: source,
+                                    unitPrice:
+                                      source === "FIXED"
+                                        ? String(line.fixedPrice ?? "")
+                                        : source === "LAST"
+                                          ? String(line.lastPrice ?? "")
+                                          : line.unitPrice,
+                                  });
+                                }}
+                              >
+                                {line.priceSource === "" ? (
+                                  <option value="">
+                                    — Chọn nguồn đơn giá —
+                                  </option>
+                                ) : null}
+                                <option
+                                  value="FIXED"
+                                  disabled={line.fixedPrice === null}
+                                >
+                                  Giá mua cố định ·{" "}
+                                  {line.fixedPrice === null
+                                    ? "(trống)"
+                                    : fmt(line.fixedPrice)}
+                                </option>
+                                <option
+                                  value="LAST"
+                                  disabled={line.lastPrice === null}
+                                >
+                                  Giá mua gần nhất ·{" "}
+                                  {line.lastPrice === null
+                                    ? "(trống)"
+                                    : fmt(line.lastPrice)}
+                                </option>
+                                <option value="MANUAL">Nhập giá khác</option>
+                              </select>
+                            </td>
+                            <td className="num">
+                              <input
+                                className="hn-inbound-lines__in num wide"
+                                inputMode="decimal"
+                                aria-label={`Đơn giá dòng ${goodsNo}`}
+                                value={
+                                  line.priceSource === "MANUAL"
+                                    ? line.unitPrice
+                                    : fmt(
+                                        line.unitPrice === ""
+                                          ? null
+                                          : Number(line.unitPrice),
+                                      )
+                                }
+                                placeholder={
+                                  line.priceSource === ""
+                                    ? "Để trống"
+                                    : undefined
+                                }
+                                disabled={
+                                  disabled || line.priceSource !== "MANUAL"
+                                }
+                                onChange={(event) =>
+                                  patch(line.key, {
+                                    unitPrice: event.target.value.replace(
+                                      /[^\d.]/g,
+                                      "",
+                                    ),
+                                  })
+                                }
+                              />
+                            </td>
+                            <td className="num">{fmt(amount)}</td>
+                          </>
+                        ) : (
+                          <>
+                            <td colSpan={2} className="hn-inbound-lines__muted">
+                              Chọn mã hàng để lấy giá
+                            </td>
+                            <td />
+                          </>
+                        )
+                      ) : null}
+                      <td className="stk stk-r">
+                        <ActionIconButton
+                          kind="delete"
+                          label={
+                            locked
+                              ? "Dòng đã quét: gỡ mã đã quét trước khi xóa"
+                              : `Xóa dòng ${goodsNo}`
+                          }
+                          disabled={disabled || locked}
+                          onClick={() =>
+                            onChange(
+                              keepOne(
+                                lines.filter(
+                                  (current) => current.key !== line.key,
+                                ),
+                              ),
+                            )
+                          }
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              {lines.length === 0 ? (
+                <tr>
+                  <td colSpan={columnCount} className="hn-inbound-lines__empty">
+                    Chưa có dòng hàng. Bấm <b>Thêm dòng</b> để bắt đầu.
                   </td>
                 </tr>
-              );
-            })}
-            {lines.length === 0 ? (
-              <tr>
-                <td colSpan={columnCount} className="hn-inbound-lines__empty">
-                  Chưa có dòng hàng. Bấm <b>Thêm dòng</b> để bắt đầu.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td className="stk stk-0" />
-              <td className="stk stk-1" />
-              <td colSpan={3 + (accounts ? 2 : 0)} />
-              <td className="num">{fmt(totalQty)}</td>
-              {priceVisible ? (
-                <>
-                  <td colSpan={2} className="num">
-                    {missingPrice ? (
-                      <span className="hn-inbound-lines__warn">
-                        {missingPrice} dòng chưa có giá
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="num">{fmt(totalAmount)}</td>
-                </>
               ) : null}
-              <td className="stk stk-r" />
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <div className="hn-inbound-lines__pager">
-        <span>
-          Tổng số: <b>{goods.length}</b>
-          {noteCount ? ` (${noteCount} ghi chú)` : ""}
-        </span>
-        <span className="hn-inbound-lines__pager-nav">
-          <label>
-            Số dòng/trang
-            <select
-              className="hn-inbound-lines__select"
-              aria-label="Số dòng mỗi trang"
-              value={pageSize}
-              onChange={(event) => {
-                setPageSize(Number(event.target.value));
-                setPage(1);
-              }}
-            >
-              {[20, 50, 100].map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </label>
-          {(
-            [
-              ["Trang đầu", "|‹", 1],
-              ["Trang trước", "‹", currentPage - 1],
-            ] as const
-          ).map(([label, text, target]) => (
-            <button
-              key={label}
-              type="button"
-              aria-label={label}
-              disabled={currentPage <= 1}
-              onClick={() => setPage(target)}
-            >
-              {text}
-            </button>
-          ))}
-          <b className="hn-inbound-lines__page" aria-current="page">
-            {currentPage}
-          </b>
-          {(
-            [
-              ["Trang sau", "›", currentPage + 1],
-              ["Trang cuối", "›|", pageCount],
-            ] as const
-          ).map(([label, text, target]) => (
-            <button
-              key={label}
-              type="button"
-              aria-label={label}
-              disabled={currentPage >= pageCount}
-              onClick={() => setPage(target)}
-            >
-              {text}
-            </button>
-          ))}
-        </span>
-      </div>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td className="stk stk-0" />
+                <td className="stk stk-1" />
+                <td colSpan={3 + (accounts ? 2 : 0)} />
+                <td className="num">{fmt(totalQty)}</td>
+                {priceVisible ? (
+                  <>
+                    <td colSpan={2} className="num">
+                      {missingPrice ? (
+                        <span className="hn-inbound-lines__warn">
+                          {missingPrice} dòng chưa có giá
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="num">{fmt(totalAmount)}</td>
+                  </>
+                ) : null}
+                <td className="stk stk-r" />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div className="hn-inbound-lines__pager">
+          <span>
+            Tổng số: <b>{goods.length}</b>
+            {noteCount ? ` (${noteCount} ghi chú)` : ""}
+          </span>
+          <span className="hn-inbound-lines__pager-nav">
+            <label>
+              Số dòng/trang
+              <select
+                className="hn-inbound-lines__select"
+                aria-label="Số dòng mỗi trang"
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(1);
+                }}
+              >
+                {[20, 50, 100].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {(
+              [
+                ["Trang đầu", "|‹", 1],
+                ["Trang trước", "‹", currentPage - 1],
+              ] as const
+            ).map(([label, text, target]) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={label}
+                disabled={currentPage <= 1}
+                onClick={() => setPage(target)}
+              >
+                {text}
+              </button>
+            ))}
+            <b className="hn-inbound-lines__page" aria-current="page">
+              {currentPage}
+            </b>
+            {(
+              [
+                ["Trang sau", "›", currentPage + 1],
+                ["Trang cuối", "›|", pageCount],
+              ] as const
+            ).map(([label, text, target]) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={label}
+                disabled={currentPage >= pageCount}
+                onClick={() => setPage(target)}
+              >
+                {text}
+              </button>
+            ))}
+          </span>
+        </div>
       </div>
       <div className="hn-inbound-lines__actions">
-        <ActionButton kind="create" appearance="tonal" onClick={addLine} disabled={disabled}>
+        <ActionButton
+          kind="create"
+          appearance="tonal"
+          onClick={addLine}
+          disabled={disabled}
+        >
           Thêm dòng
         </ActionButton>
         <ActionButton
@@ -898,11 +1013,18 @@ export function InboundLinesEditor({
         >
           Xóa hết dòng
         </ActionButton>
-        <ActionButton kind="create" appearance="tonal" onClick={addNote} disabled={disabled}>
+        <ActionButton
+          kind="create"
+          appearance="tonal"
+          onClick={addNote}
+          disabled={disabled}
+        >
           Thêm ghi chú
         </ActionButton>
         {priceVisible ? (
-          <b className="hn-inbound-lines__total">Tổng tiền hàng {fmt(totalAmount)} đ</b>
+          <b className="hn-inbound-lines__total">
+            Tổng tiền hàng {fmt(totalAmount)} đ
+          </b>
         ) : null}
       </div>
       <p className="hn-inbound-lines__help">
@@ -915,7 +1037,9 @@ export function InboundLinesEditor({
           open
           initialKeyword={quick.keyword}
           warehouseId={warehouseId}
-          existingIds={new Set(goods.map((line) => line.productId).filter(Boolean))}
+          existingIds={
+            new Set(goods.map((line) => line.productId).filter(Boolean))
+          }
           onClose={() => setQuick(null)}
           onPick={applyQuickPick}
         />
