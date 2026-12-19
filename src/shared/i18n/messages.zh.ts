@@ -5096,6 +5096,13 @@ const MESSAGES_ZH_BASE: MessageTree = {
       rowsPerPageAria: "每页行数",
       filterAll: "全部",
       sortLabel: "排序",
+      columnNoSort: "不排序",
+      columnSortAsc: "升序",
+      columnSortDesc: "降序",
+      pinColumn: "固定列",
+      unpinColumn: "取消固定列",
+      columnMenuAria: "{label} 列选项",
+      actionsColumn: "操作",
     },
     apiError: {
       invalidAuthResponse: "服务器返回的身份验证响应无效，请重试。",

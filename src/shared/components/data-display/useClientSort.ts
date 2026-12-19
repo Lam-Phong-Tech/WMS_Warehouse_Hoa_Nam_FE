@@ -90,5 +90,10 @@ export function useClientSort<T>(
     [originalIndex],
   );
 
-  return { sortedRows, sortState, requestSort, originalIndexOf };
+  /** Đặt thẳng chiều sắp xếp (menu tiêu đề cột: Không sắp xếp / Tăng dần / Giảm dần). */
+  const setSort = useCallback((key: string, direction: SortDirection) => {
+    setSortState(direction ? { key, direction } : { direction: undefined });
+  }, []);
+
+  return { sortedRows, sortState, requestSort, setSort, originalIndexOf };
 }

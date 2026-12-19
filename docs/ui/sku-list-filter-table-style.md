@@ -53,6 +53,15 @@ Chỉ thêm viền; không đổi màu nền, chữ, khoảng cách đã quy đ�
 
 Khai màu qua token như trên để đúng dark mode. Đang áp: Danh sách phiếu nhập (IN-01) và bảng Hàng tiền trong phiếu nhập; bảng khác chuyển dần khi được sửa.
 
+### Menu tiêu đề cột, ghim cột, cột Chức năng, dòng tổng — chốt 19/12/2026
+
+- **Bấm vào ô tiêu đề** mở hộp trắng (bo `12px`, bóng `--ops-shadow-floating`): `Không sắp xếp` / `Tăng dần` / `Giảm dần` (chỉ khi cột sắp xếp được), vạch ngăn, rồi `Ghim cột` / `Bỏ ghim cột`. Mục đang áp dụng màu `--ops-link`, có dấu ✓ bên phải. Dùng `ColumnMenuTh` (`src/shared/components/data-display`). Bỏ kiểu bấm tiêu đề để xoay vòng sắp xếp trên bảng đã chuyển sang menu.
+- **Ghim cột:** cột ghim dồn sang trái theo **thứ tự ghim** (ghim trước đứng trước), có icon ghim trước nhãn, dính khi cuộn ngang, cột ghim cuối có bóng mép. Bỏ ghim thì cột về chỗ cũ. Lựa chọn lưu theo trình duyệt (localStorage). Dùng `usePinnedColumns` + `usePinnedOffsets`.
+- **Mặc định ghim:** `#`, `Ngày hạch toán`, `Số chứng từ` (người dùng bỏ ghim được). Cột **Chức năng** luôn ghim phải, tiêu đề ghi `Chức năng`, không có menu.
+- **Cột Chức năng:** nút chữ `Xem` (mở phiếu) + nút `▾` mở menu chức năng khác. Menu chỉ liệt kê việc **đã làm được** và người dùng **có quyền**; không đặt mục chưa có chức năng.
+- **Bảng hẹp thì cuộn ngang, không ép chữ:** `table-layout: auto`, tiêu đề `white-space: nowrap`, bề rộng tối thiểu từng cột khai **một lần** ở cuối file CSS của màn (không khai lại trong container query).
+- **Dòng tổng cuối bảng:** chỉ hiện tổng tiền của các phiếu đang hiển thị, chữ `Tổng` ở cột đầu; chỉ hiện khi người xem thấy cột Tổng tiền.
+
 Các cột của mỗi bảng phải có kế hoạch chiều rộng đầy đủ, tổng tỷ lệ bằng `100%`. Cột không khai độ rộng sẽ nhận phần dư và tạo khoảng trắng lớn giữa các cột, như trường hợp `Tên hãng` trên tab Hãng.
 
 ### Cột có sắp xếp và bảng dùng component chung

@@ -4763,6 +4763,13 @@ export const MESSAGES_VI = {
       rowsPerPageAria: "Số dòng mỗi trang",
       filterAll: "Tất cả",
       sortLabel: "Sắp xếp",
+      columnNoSort: "Không sắp xếp",
+      columnSortAsc: "Tăng dần",
+      columnSortDesc: "Giảm dần",
+      pinColumn: "Ghim cột",
+      unpinColumn: "Bỏ ghim cột",
+      columnMenuAria: "Tùy chọn cột {label}",
+      actionsColumn: "Chức năng",
     },
     apiError: {
       invalidAuthResponse:

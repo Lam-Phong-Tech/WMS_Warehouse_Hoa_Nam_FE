@@ -429,8 +429,11 @@
 }
 .hn-inbound-list table.hn-inbound-table {
   width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
+  /* Cột co theo nội dung, tiêu đề không xuống dòng; bảng rộng hơn khung thì cuộn ngang
+     (mockup luong_nhap_kho_misa.html). separate để cột ghim (sticky) giữ được viền. */
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 14px;
 }
 .hn-inbound-list .hn-inbound-table :is(th, td) {
@@ -459,38 +462,8 @@
 .hn-inbound-list .hn-inbound-table tr:last-child td {
   border-bottom: 1px solid var(--in-line);
 }
-.hn-inbound-table .hn-inbound-col-code {
-  /* Số chứng từ NK00001 (phiếu cũ PN-YYYYMMDDHHmmss ~18 ký tự); cột cố định vừa đủ, không giữ
-     khoảng trống của format mã cũ dài hơn. */
-  width: 210px;
-}
 /* Cột theo mockup luong_nhap_kho_misa.html (18/12): Ngày hạch toán, Số chứng từ, NCC,
    Diễn giải, Tổng tiền (chỉ kế toán), Người giao, Loại nhập. Bảng cuộn ngang khi hẹp. */
-.hn-inbound-table .hn-inbound-col-posting-date {
-  width: 120px;
-}
-.hn-inbound-table .hn-inbound-col-supplier {
-  width: 18%;
-}
-.hn-inbound-table .hn-inbound-col-memo {
-  width: 20%;
-}
-.hn-inbound-table .hn-inbound-col-amount {
-  width: 130px;
-  text-align: right;
-}
-.hn-inbound-table .hn-inbound-col-deliverer {
-  width: 130px;
-}
-.hn-inbound-table .hn-inbound-col-purchase-type {
-  width: 130px;
-}
-.hn-inbound-table .hn-inbound-col-progress {
-  width: 12%;
-}
-.hn-inbound-table .hn-inbound-col-actions {
-  width: 160px;
-}
 .hn-inbound-table .hn-inbound-amount-cell {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -782,29 +755,11 @@
     border-left: 0;
     padding-left: 4px;
   }
-  .hn-inbound-list .hn-inbound-desktop {
-    display: none;
-  }
-  .hn-inbound-list .hn-inbound-compact {
-    display: block;
-    font-size: 12px;
-    line-height: 18px;
-  }
+  /* Không ẩn cột khi hẹp: bảng cuộn ngang, cột ghim giữ #/Ngày/Số CT và Chức năng
+     (quy tắc ghim cột, docs/ui/sku-list-filter-table-style.md). */
   .hn-inbound-supplier-name {
     -webkit-line-clamp: 1;
     font-weight: 600;
-  }
-  .hn-inbound-table .hn-inbound-col-code {
-    width: 20%;
-  }
-  .hn-inbound-table .hn-inbound-col-supplier {
-    width: 36%;
-  }
-  .hn-inbound-table .hn-inbound-col-status {
-    width: 22%;
-  }
-  .hn-inbound-table .hn-inbound-col-actions {
-    width: 22%;
   }
   .hn-inbound-list .hn-inbound-reset {
     border-color: var(--in-line);
@@ -821,18 +776,6 @@
   }
   .hn-inbound-list-card {
     padding-inline: 12px;
-  }
-  .hn-inbound-table .hn-inbound-col-code {
-    width: 20%;
-  }
-  .hn-inbound-table .hn-inbound-col-supplier {
-    width: 34%;
-  }
-  .hn-inbound-table .hn-inbound-col-status {
-    width: 23%;
-  }
-  .hn-inbound-table .hn-inbound-col-actions {
-    width: 23%;
   }
   .hn-inbound-list .hn-inbound-table :is(th, td) {
     padding-inline: 6px;
@@ -1004,19 +947,17 @@
   min-width: 0;
 }
 .hn-inbound-filters {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(
-      0,
-      1.3fr
-    ) max-content;
+  grid-template-columns:
+    minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1.3fr)
+    max-content;
   align-items: center;
   gap: 12px;
   margin: 0;
 }
 .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(
-      0,
-      1.3fr
-    ) max-content max-content;
+  grid-template-columns:
+    minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1.3fr)
+    max-content max-content;
 }
 .hn-inbound-list .hn-inbound-search-panel .MuiInputBase-root {
   min-height: 48px;
@@ -1121,7 +1062,7 @@
   scrollbar-width: thin;
 }
 .hn-inbound-list table.hn-inbound-table {
-  min-width: 1280px;
+  min-width: 100%;
   color: var(--in-text);
 }
 .hn-inbound-list .hn-inbound-table :is(th, td) {
@@ -1183,30 +1124,6 @@
   justify-content: center;
   gap: 4px;
 }
-.hn-inbound-table .hn-inbound-col-index {
-  width: 56px;
-}
-.hn-inbound-table .hn-inbound-col-code {
-  width: 210px;
-}
-.hn-inbound-table .hn-inbound-col-posting-date {
-  width: 140px;
-}
-.hn-inbound-table .hn-inbound-col-supplier {
-  width: auto;
-}
-.hn-inbound-table .hn-inbound-col-memo {
-  width: 22%;
-}
-.hn-inbound-table .hn-inbound-col-product-type {
-  width: 120px;
-}
-.hn-inbound-table .hn-inbound-col-progress {
-  width: 150px;
-}
-.hn-inbound-table .hn-inbound-col-actions {
-  width: 64px;
-}
 .hn-inbound-created-cell > span,
 .hn-inbound-created-date-cell > time {
   display: block;
@@ -1263,14 +1180,6 @@
   min-height: 32px;
 }
 
-@container hn-inbound (max-width: 1180px) {
-  .hn-inbound-table .hn-inbound-col-code {
-    width: 210px;
-  }
-  .hn-inbound-table .hn-inbound-col-created {
-    width: 180px;
-  }
-}
 /* Wrap only when the content area cannot keep the controls readable. */
 @container hn-inbound (max-width: 900px) {
   .hn-inbound-filters,
@@ -1374,4 +1283,114 @@
 .hn-inbound-list .hn-inbound-table tbody td + td {
   border-left: 1px dashed
     color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+
+/* ĐỘ RỘNG CỘT — khai MỘT lần ở đây, theo mockup luong_nhap_kho_misa.html (.lgrid).
+   Bảng table-layout:auto nên đây là bề rộng tối thiểu; bảng hẹp hơn tổng thì cuộn ngang. */
+.hn-inbound-list .hn-inbound-table th {
+  white-space: nowrap;
+}
+.hn-inbound-table .hn-inbound-col-index {
+  width: 56px;
+  min-width: 56px;
+}
+.hn-inbound-table .hn-inbound-col-posting-date {
+  min-width: 150px;
+}
+.hn-inbound-table .hn-inbound-col-code {
+  min-width: 220px;
+}
+.hn-inbound-table .hn-inbound-col-supplier {
+  min-width: 220px;
+}
+.hn-inbound-table .hn-inbound-col-memo {
+  min-width: 240px;
+  max-width: 320px;
+}
+.hn-inbound-table .hn-inbound-col-amount {
+  min-width: 140px;
+  text-align: right;
+}
+.hn-inbound-table .hn-inbound-col-deliverer {
+  min-width: 130px;
+}
+.hn-inbound-table .hn-inbound-col-purchase-type {
+  min-width: 140px;
+}
+.hn-inbound-table .hn-inbound-col-product-type {
+  min-width: 130px;
+}
+.hn-inbound-table .hn-inbound-col-progress {
+  min-width: 160px;
+}
+.hn-inbound-table .hn-inbound-col-actions {
+  width: 120px;
+  min-width: 120px;
+}
+
+/* Cột ghim: nền đặc theo vùng (đầu bảng / thân / dòng tổng). */
+.hn-inbound-list .hn-inbound-table thead th.hn-col-pinned,
+.hn-inbound-list .hn-inbound-table thead th.hn-col-pinned-right {
+  background: var(--ops-table-header);
+}
+.hn-inbound-list .hn-inbound-table tbody td.hn-col-pinned,
+.hn-inbound-list .hn-inbound-table tbody td.hn-col-pinned-right {
+  background: var(--in-surface);
+}
+.hn-inbound-list .hn-inbound-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--in-pale) 55%, var(--in-surface));
+}
+/* Chức năng luôn ghim phải, bóng mép bên trái. */
+.hn-inbound-list .hn-inbound-table .hn-col-pinned-right {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  box-shadow: -6px 0 8px -6px
+    color-mix(in srgb, var(--ops-heading) 28%, transparent);
+}
+.hn-inbound-list .hn-inbound-table thead .hn-col-pinned-right {
+  z-index: 3;
+}
+
+/* Nút "Xem ▾" (mockup: linkbtn + l-more). */
+.hn-inbound-row-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.hn-inbound-row-view > button {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ops-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hn-inbound-row-view > button:hover,
+.hn-inbound-row-view > button[aria-expanded="true"] {
+  background: var(--in-pale);
+}
+.hn-inbound-row-view > button:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 1px;
+}
+.hn-inbound-row-view .hn-inbound-row-more {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 4px;
+}
+
+/* Dòng tổng cuối bảng: chỉ tổng tiền. */
+.hn-inbound-list .hn-inbound-table tfoot td {
+  background: color-mix(in srgb, var(--in-pale) 60%, var(--in-surface));
+  border-top: 1px solid var(--in-line);
+  font-weight: 700;
+  color: var(--ops-heading);
+}
+.hn-inbound-list .hn-inbound-table tfoot td.hn-inbound-amount-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

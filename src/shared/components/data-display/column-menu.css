@@ -1,0 +1,93 @@
+/* Menu tiêu đề cột + ghim cột — quy tắc trong docs/ui/sku-list-filter-table-style.md. */
+.hn-col-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hn-col-menu__trigger:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.hn-col-menu__pin {
+  font-size: 14px;
+  color: var(--ops-muted);
+}
+.hn-col-menu.MuiPaper-root {
+  min-width: 220px;
+  margin-top: 6px;
+  border-radius: 12px;
+  background: var(--ops-surface);
+  box-shadow: var(--ops-shadow-floating);
+}
+.hn-col-menu .MuiList-root {
+  padding: 6px 0;
+}
+.hn-col-menu .hn-col-menu__item {
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 16px;
+  color: var(--ops-text);
+  font-size: 14px;
+  line-height: 22px;
+}
+.hn-col-menu .hn-col-menu__item.is-active {
+  color: var(--ops-link);
+  font-weight: 500;
+}
+.hn-col-menu .hn-col-menu__icon {
+  min-width: 18px;
+  color: var(--ops-muted);
+  font-size: 16px;
+}
+.hn-col-menu .hn-col-menu__item.is-active .hn-col-menu__icon {
+  color: var(--ops-link);
+}
+.hn-col-menu__text {
+  flex: 1 1 auto;
+}
+.hn-col-menu__check {
+  color: var(--ops-link);
+  font-size: 14px;
+}
+.hn-col-menu .hn-col-menu__divider {
+  margin: 6px 16px;
+  border-color: var(--ops-line);
+}
+/* "Bỏ ghim": icon ghim có gạch chéo. */
+.hn-col-menu__unpin {
+  position: relative;
+  display: inline-flex;
+}
+.hn-col-menu__unpin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1.5px;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+
+/* Ô ghim trái: dính khi cuộn ngang, nền đặc để không lộ chữ cột chạy bên dưới. */
+.hn-col-pinned {
+  position: sticky;
+  z-index: 2;
+}
+thead .hn-col-pinned {
+  z-index: 3;
+}
+.hn-col-pin-edge {
+  box-shadow: 6px 0 8px -6px
+    color-mix(in srgb, var(--ops-heading) 28%, transparent);
+}

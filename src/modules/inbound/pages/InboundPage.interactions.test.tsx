@@ -209,7 +209,7 @@ describe("IN-01 · preserved receipt actions", () => {
 
   it("opens DRAFT details and reaches editing from the detail drawer", () => {
     renderPage();
-    fireEvent.click(row("DRAFT").getByRole("button", { name: "Chi tiết" }));
+    fireEvent.click(row("DRAFT").getByRole("button", { name: "Xem" }));
     expect(
       screen.getByRole("dialog", { name: "Nhận hàng kiểm thử" }),
     ).toHaveTextContent("DRAFT");
@@ -221,7 +221,7 @@ describe("IN-01 · preserved receipt actions", () => {
 
   it("opens SCANNING details and keeps editing in the detail drawer", () => {
     renderPage();
-    fireEvent.click(row("SCANNING").getByRole("button", { name: "Chi tiết" }));
+    fireEvent.click(row("SCANNING").getByRole("button", { name: "Xem" }));
     expect(
       screen.getByRole("dialog", { name: "Nhận hàng kiểm thử" }),
     ).toHaveTextContent("SCANNING");
@@ -233,14 +233,34 @@ describe("IN-01 · preserved receipt actions", () => {
 
   it("opens POSTED details and does not offer an edit action", () => {
     renderPage();
-    fireEvent.click(row("POSTED").getByRole("button", { name: "Chi tiết" }));
+    fireEvent.click(row("POSTED").getByRole("button", { name: "Xem" }));
     expect(
       screen.getByRole("dialog", { name: "Nhận hàng kiểm thử" }),
     ).toHaveTextContent("POSTED");
     expect(
       screen.queryByRole("button", { name: "Sửa thông tin" }),
     ).not.toBeInTheDocument();
-    expect(row("POSTED").getAllByRole("button")).toHaveLength(2);
+    // Số chứng từ + "Xem" + "▾" (menu chức năng khác).
+    expect(row("POSTED").getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("menu ▾ chỉ hiện việc làm được theo trạng thái và quyền", async () => {
+    renderPage();
+    fireEvent.click(
+      row("DRAFT").getByRole("button", { name: /Chức năng khác/ }),
+    );
+    const menu = await screen.findByRole("menu", {
+      name: "Chức năng phiếu nhập",
+    });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Xem", "Tiếp tục quét hàng", "Sửa"]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Sửa" }));
+    expect(
+      screen.getByRole("dialog", { name: "Phiếu nháp kiểm thử" }),
+    ).toHaveTextContent("DRAFT");
   });
 
   it("retains view access without create/scan permissions and hides mutating actions", () => {
@@ -250,7 +270,7 @@ describe("IN-01 · preserved receipt actions", () => {
     expect(
       screen.queryByRole("button", { name: "Tạo phiếu nhập" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(row("DRAFT").getByRole("button", { name: "Chi tiết" }));
+    fireEvent.click(row("DRAFT").getByRole("button", { name: "Xem" }));
     expect(
       screen.getByRole("dialog", { name: "Nhận hàng kiểm thử" }),
     ).toHaveTextContent("DRAFT");
@@ -298,10 +318,72 @@ describe("IN-01 · preserved receipt actions", () => {
 
   it("dismisses the opened overlay on browser Back", () => {
     renderPage();
-    fireEvent.click(row("POSTED").getByRole("button", { name: "Chi tiết" }));
+    fireEvent.click(row("POSTED").getByRole("button", { name: "Xem" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent(window, new PopStateEvent("popstate", { state: {} }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("IN-01 · ghim và sắp xếp cột", () => {
+  beforeEach(() => window.localStorage.clear());
+  const headers = () =>
+    screen
+      .getAllByRole("columnheader")
+      .map((th) => th.getAttribute("data-col"));
+
+  it("mặc định ghim #, Ngày hạch toán, Số chứng từ; cột Chức năng có tiêu đề", () => {
+    renderPage();
+    const pinned = screen
+      .getAllByRole("columnheader")
+      .filter((th) => th.classList.contains("hn-col-pinned"))
+      .map((th) => th.getAttribute("data-col"));
+    expect(pinned).toEqual(["index", "postingDate", "code"]);
+    expect(screen.getByRole("columnheader", { name: "Chức năng" })).toHaveClass(
+      "hn-col-pinned-right",
+    );
+  });
+
+  it("ghim thêm cột thì dời sang trái theo thứ tự ghim; bỏ ghim trả về chỗ cũ", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Số chứng từ" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Bỏ ghim cột" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Nhà cung cấp" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Ghim cột" }),
+    );
+    expect(headers().slice(0, 4)).toEqual([
+      "index",
+      "postingDate",
+      "supplier",
+      "code",
+    ]);
+    expect(
+      JSON.parse(
+        window.localStorage.getItem("hn.inbound.list.pinnedColumns") ?? "[]",
+      ),
+    ).toEqual(["index", "postingDate", "supplier"]);
+  });
+
+  it("sắp xếp từ menu tiêu đề: Giảm dần rồi Không sắp xếp", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Số chứng từ" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Giảm dần" }),
+    );
+    const th = screen.getByRole("columnheader", { name: /Số chứng từ/ });
+    expect(th).toHaveAttribute("aria-sort", "descending");
+    fireEvent.click(screen.getByRole("button", { name: "Số chứng từ" }));
+    const active = await screen.findByRole("menuitemradio", {
+      name: "Giảm dần",
+    });
+    expect(active).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "Không sắp xếp" }),
+    );
+    expect(th).not.toHaveAttribute("aria-sort");
   });
 });
 

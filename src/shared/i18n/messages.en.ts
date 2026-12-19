@@ -4786,6 +4786,13 @@ export const MESSAGES_EN: MessageTree = {
       rowsPerPageAria: "Rows per page",
       filterAll: "All",
       sortLabel: "Sort",
+      columnNoSort: "No sorting",
+      columnSortAsc: "Ascending",
+      columnSortDesc: "Descending",
+      pinColumn: "Pin column",
+      unpinColumn: "Unpin column",
+      columnMenuAria: "Column options for {label}",
+      actionsColumn: "Actions",
     },
     apiError: {
       invalidAuthResponse:

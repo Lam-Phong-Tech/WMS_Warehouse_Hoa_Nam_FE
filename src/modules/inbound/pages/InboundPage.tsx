@@ -1,8 +1,11 @@
 import { localizedValue as localizedUiValue } from "@/shared/i18n/localized-value";
-import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ROUTES } from "@/shared/constants/routes";
 import type { Dayjs } from "dayjs";
 import {
+  Menu,
+  MenuItem,
   UiIcon,
   UiPagination,
   UiSelect,
@@ -12,13 +15,14 @@ import {
 import { businessToday } from "@/shared/utils/date-time";
 import { ActionButton } from "@/shared/components/actions";
 import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
-import { SortableTh } from "@/shared/components/data-display/SortableTh";
-import { rowActivationProps } from "@/shared/components/data-display/row-activation";
+import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
 import {
-  ArrowRightOutlined,
-  BarChartOutlined,
-  FilterOutlined,
-} from "@/shared/components/icons";
+  pinnedCellProps,
+  usePinnedColumns,
+  usePinnedOffsets,
+} from "@/shared/components/data-display/usePinnedColumns";
+import { rowActivationProps } from "@/shared/components/data-display/row-activation";
+import { BarChartOutlined, FilterOutlined } from "@/shared/components/icons";
 import { useClientSort } from "@/shared/components/data-display/useClientSort";
 import { MVP_PAGE_SIZE_OPTIONS } from "@/shared/components/mvp/mvp-pagination";
 import {
@@ -62,6 +66,25 @@ const SORT_ACCESSORS = {
   totalAmount: (row: InboundDocument) => row.totalAmount ?? -1,
 };
 
+/** Thứ tự gốc các cột (trừ cột Chức năng luôn ghim phải). */
+const INBOUND_COLUMN_KEYS = [
+  "index",
+  "postingDate",
+  "code",
+  "supplier",
+  "memo",
+  "totalAmount",
+  "deliverer",
+  "purchaseType",
+  "productType",
+  "scanned",
+] as const;
+const INBOUND_COLUMN_KEYS_NO_AMOUNT = INBOUND_COLUMN_KEYS.filter(
+  (key) => key !== "totalAmount",
+);
+/** Mặc định ghim #, Ngày hạch toán, Số chứng từ (người dùng bỏ ghim được). */
+const INBOUND_DEFAULT_PINNED = ["index", "postingDate", "code"] as const;
+
 const PURCHASE_TYPE_LABEL: Record<string, string> = {
   DOMESTIC: "Mua trong nước",
   IMPORT: "Nhập khẩu",
@@ -96,6 +119,8 @@ function InboundListScreen() {
   const [draftDocumentId, setDraftDocumentId] = useState<string | null>(null);
   const [scanDocumentId, setScanDocumentId] = useState<string | null>(null);
   const canCreate = useInboundPermission(P.INBOUND_CREATE);
+  const canScan = useInboundPermission(P.INBOUND_SCAN);
+  const canReverse = useInboundPermission(P.REVERSAL_POST);
   const query = useInboundDocuments({
     search: search || undefined,
     status,
@@ -110,12 +135,24 @@ function InboundListScreen() {
   const meta = query.data?.meta;
   const total = Number(meta?.total ?? rows.length);
   const currentPage = Number(meta?.current_page ?? page);
-  const { sortedRows, sortState, requestSort } = useClientSort(
+  const { sortedRows, sortState, setSort } = useClientSort(
     rows,
     SORT_ACCESSORS,
   );
   // Cột "Tổng tiền" chỉ hiện khi BE xác nhận người xem có quyền giá (inbound.price.manage).
   const showAmount = rows.some((row) => row.priceVisible);
+  const pins = usePinnedColumns(
+    "hn.inbound.list.pinnedColumns",
+    showAmount ? INBOUND_COLUMN_KEYS : INBOUND_COLUMN_KEYS_NO_AMOUNT,
+    INBOUND_DEFAULT_PINNED,
+  );
+  const tableRef = useRef<HTMLTableElement>(null);
+  const navigate = useNavigate();
+  const [rowMenu, setRowMenu] = useState<{
+    anchor: HTMLElement;
+    row: InboundDocument;
+  } | null>(null);
+  usePinnedOffsets(tableRef, pins.pinned);
   const loading = query.isLoading;
   const hasFilters = Boolean(
     searchInput ||
@@ -225,32 +262,201 @@ function InboundListScreen() {
     (row.productTypes ?? [])
       .map((type) => businessLabel(SKU_TYPE_LABELS, type, type))
       .join(" · ");
-  const rowActions = (row: InboundDocument) => {
-    return (
+  // Chức năng theo mockup: "Xem" + "▾" mở menu. Chỉ liệt kê việc đã làm được trên FE.
+  const rowMenuItems = (row: InboundDocument) =>
+    [
+      { key: "view", label: "Xem", run: () => openDocument(row.id) },
+      canScan && (row.status === "DRAFT" || row.status === "SCANNING")
+        ? {
+            key: "scan",
+            label: "Tiếp tục quét hàng",
+            run: () => openDocument(row.id),
+          }
+        : null,
+      canCreate && row.status === "DRAFT"
+        ? { key: "edit", label: "Sửa", run: () => editDocument(row.id) }
+        : null,
+      canReverse && row.status === "POSTED"
+        ? {
+            key: "reverse",
+            label: "Đảo phiếu",
+            run: () => navigate(`${ROUTES.REVERSE}?screen=REV-01`),
+          }
+        : null,
+    ].filter((item): item is { key: string; label: string; run: () => void } =>
+      Boolean(item),
+    );
+  const rowActions = (row: InboundDocument) => (
+    <div className="hn-inbound-row-view" onClick={(e) => e.stopPropagation()}>
+      <button type="button" onClick={() => openDocument(row.id)}>
+        Xem
+      </button>
       <button
         type="button"
-        className="hn-inbound-detail-link"
-        aria-label={tUi("reports.importMatchReport.detail")}
-        title={tUi("reports.importMatchReport.detail")}
-        onClick={() => openDocument(row.id)}
+        className="hn-inbound-row-more"
+        aria-label={`Chức năng khác · ${displayValue(row.code)}`}
+        title="Chức năng khác"
+        aria-haspopup="menu"
+        aria-expanded={rowMenu?.row.id === row.id}
+        onClick={(event) => setRowMenu({ anchor: event.currentTarget, row })}
       >
-        <ArrowRightOutlined aria-hidden="true" />
+        <UiIcon name="angle-small-down" aria-hidden="true" />
       </button>
-    );
-  };
-  const sortHeader = (
-    label: string,
-    key: keyof typeof SORT_ACCESSORS,
-    className?: string,
-  ) => (
-    <SortableTh
-      label={label}
-      sortKey={key}
-      sortState={sortState}
-      onSort={requestSort}
-      className={className}
-      sortType={key === "scanned" ? "value" : "text"}
-    />
+    </div>
+  );
+  // Cột bảng: định nghĩa một lần để menu tiêu đề sắp xếp/ghim và dời cột ghim sang trái
+  // theo thứ tự ghim. Cột Chức năng cuối bảng luôn ghim phải (không có menu).
+  const columns: Array<{
+    key: string;
+    label: string;
+    thClass: string;
+    tdClass?: string;
+    sortable?: boolean;
+    cellTitle?: (row: InboundDocument) => string | undefined;
+    cell: (row: InboundDocument, index: number) => ReactNode;
+  }> = [
+    {
+      key: "index",
+      label: "#",
+      thClass: "hn-inbound-col-index",
+      tdClass: "hn-inbound-index",
+      cell: (_row, index) => (currentPage - 1) * perPage + index + 1,
+    },
+    {
+      key: "postingDate",
+      label: "Ngày hạch toán",
+      thClass: "hn-inbound-col-posting-date",
+      tdClass: "hn-inbound-posting-cell",
+      sortable: true,
+      cellTitle: (row) =>
+        `${t("inbound.list.colCreated")}: ${formatDateTime(row.createdAt)} · ${t("reverse.detail.fieldCreatedBy")}: ${displayValue(row.createdBy)}`,
+      cell: (row) => (
+        <>
+          <time dateTime={row.postingDate || row.createdAt || undefined}>
+            {row.postingDate
+              ? formatDate(row.postingDate)
+              : formatDate(row.createdAt)}
+          </time>
+          <span className="hn-inbound-posting-by">
+            {displayValue(row.createdBy)}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "code",
+      label: t("inbound.list.colDocumentNo"),
+      thClass: "hn-inbound-col-code",
+      tdClass: "hn-inbound-code",
+      sortable: true,
+      cell: (row) => (
+        <>
+          <button
+            type="button"
+            onClick={() => openDocument(row.id)}
+            title={displayValue(row.code)}
+          >
+            {displayValue(row.code)}
+          </button>
+          <div className="hn-inbound-code-status">{statusBadge(row)}</div>
+        </>
+      ),
+    },
+    {
+      key: "supplier",
+      label: t("inbound.list.colSupplier"),
+      thClass: "hn-inbound-col-supplier",
+      tdClass: "hn-inbound-supplier",
+      sortable: true,
+      cell: (row) => (
+        <>
+          <span
+            className="hn-inbound-supplier-name"
+            title={displayValue(
+              row.supplier?.displayName || row.supplier?.name,
+            )}
+          >
+            {displayValue(row.supplier?.displayName || row.supplier?.name)}
+          </span>
+          <span className="hn-inbound-compact">{progress(row)}</span>
+        </>
+      ),
+    },
+    {
+      key: "memo",
+      label: "Diễn giải",
+      thClass: "hn-inbound-desktop hn-inbound-col-memo",
+      tdClass: "hn-inbound-desktop hn-inbound-memo-cell",
+      cell: (row) => (
+        <span title={row.journalMemo || undefined}>
+          {displayValue(row.journalMemo)}
+        </span>
+      ),
+    },
+    ...(showAmount
+      ? [
+          {
+            key: "totalAmount",
+            label: "Tổng tiền",
+            thClass: "hn-inbound-desktop hn-inbound-col-amount",
+            tdClass: "hn-inbound-desktop hn-inbound-amount-cell",
+            sortable: true,
+            cell: (row: InboundDocument) =>
+              row.totalAmount === null || row.totalAmount === undefined
+                ? EMPTY_TEXT
+                : moneyFormat.format(row.totalAmount),
+          },
+        ]
+      : []),
+    {
+      key: "deliverer",
+      label: "Người giao",
+      thClass: "hn-inbound-desktop hn-inbound-col-deliverer",
+      tdClass: "hn-inbound-desktop",
+      cell: (row) => displayValue(row.delivererName),
+    },
+    {
+      key: "purchaseType",
+      label: "Loại nhập",
+      thClass: "hn-inbound-desktop hn-inbound-col-purchase-type",
+      tdClass: "hn-inbound-desktop",
+      cell: (row) =>
+        row.purchaseType ? PURCHASE_TYPE_LABEL[row.purchaseType] : EMPTY_TEXT,
+    },
+    {
+      key: "productType",
+      label: t("inbound.list.colProductType"),
+      thClass: "hn-inbound-col-product-type",
+      tdClass: "hn-inbound-product-type-cell",
+      cell: (row) => (
+        <span
+          className="hn-inbound-product-type"
+          data-testid="inbound-product-type"
+        >
+          {productTypeText(row) || EMPTY_TEXT}
+        </span>
+      ),
+    },
+    {
+      key: "scanned",
+      label: tUi("updatedUi.text_5306083bc2fb"),
+      thClass: "hn-inbound-desktop hn-inbound-col-progress",
+      tdClass: "hn-inbound-desktop hn-inbound-progress-cell",
+      sortable: true,
+      cell: (row) => (
+        <div className="hn-inbound-progress-stack">
+          <span>{progress(row)}</span>
+        </div>
+      ),
+    },
+  ];
+  const orderedColumns = pins.order
+    .map((key) => columns.find((column) => column.key === key))
+    .filter((column): column is (typeof columns)[number] => Boolean(column));
+  // Dòng tổng: chỉ tổng tiền của các phiếu đang hiển thị (trang hiện tại).
+  const pageAmountTotal = sortedRows.reduce(
+    (sum, row) => sum + (row.priceVisible ? Number(row.totalAmount ?? 0) : 0),
+    0,
   );
   const first = rows.length ? (currentPage - 1) * perPage + 1 : 0;
   const last = rows.length ? Math.min(total, first + rows.length - 1) : 0;
@@ -465,53 +671,27 @@ function InboundListScreen() {
                 : tUi("updatedUi.text_ed527a82edf6")}
             </div>
           ) : null}
-          <table className="hn-inbound-table">
+          <table className="hn-inbound-table" ref={tableRef}>
             <thead>
               <tr>
-                <th className="hn-inbound-col-index">#</th>
-                {sortHeader(
-                  "Ngày hạch toán",
-                  "postingDate",
-                  "hn-inbound-col-posting-date",
-                )}
-                {sortHeader(
-                  t("inbound.list.colDocumentNo"),
-                  "code",
-                  "hn-inbound-col-code",
-                )}
-                {sortHeader(
-                  t("inbound.list.colSupplier"),
-                  "supplier",
-                  "hn-inbound-col-supplier",
-                )}
-                <th className="hn-inbound-desktop hn-inbound-col-memo">
-                  Diễn giải
+                {orderedColumns.map((column) => (
+                  <ColumnMenuTh
+                    key={column.key}
+                    colKey={column.key}
+                    label={column.label}
+                    className={column.thClass}
+                    sortable={column.sortable}
+                    sortState={sortState}
+                    onSort={setSort}
+                    pinned={pins.isPinned(column.key)}
+                    pinEdge={pins.lastPinned === column.key}
+                    onPin={pins.pin}
+                    onUnpin={pins.unpin}
+                  />
+                ))}
+                <th className="hn-inbound-col-actions hn-col-pinned-right">
+                  {t("shared.table.actionsColumn")}
                 </th>
-                {showAmount
-                  ? sortHeader(
-                      "Tổng tiền",
-                      "totalAmount",
-                      "hn-inbound-desktop hn-inbound-col-amount",
-                    )
-                  : null}
-                <th className="hn-inbound-desktop hn-inbound-col-deliverer">
-                  Người giao
-                </th>
-                <th className="hn-inbound-desktop hn-inbound-col-purchase-type">
-                  Loại nhập
-                </th>
-                <th className="hn-inbound-col-product-type">
-                  {t("inbound.list.colProductType")}
-                </th>
-                {sortHeader(
-                  tUi("updatedUi.text_5306083bc2fb"),
-                  "scanned",
-                  "hn-inbound-desktop hn-inbound-col-progress",
-                )}
-                <th
-                  className="hn-inbound-col-actions"
-                  aria-label={tUi("outbound.detail.colAction")}
-                />
               </tr>
             </thead>
             <tbody>
@@ -520,87 +700,101 @@ function InboundListScreen() {
                   key={row.id}
                   {...rowActivationProps(() => openDocument(row.id))}
                 >
-                  <td className="hn-inbound-index">
-                    {(currentPage - 1) * perPage + index + 1}
+                  {orderedColumns.map((column) => {
+                    const pin = pinnedCellProps(
+                      column.key,
+                      pins.isPinned(column.key),
+                      pins.lastPinned === column.key,
+                    );
+                    return (
+                      <td
+                        key={column.key}
+                        data-col={pin["data-col"]}
+                        style={pin.style}
+                        title={column.cellTitle?.(row)}
+                        className={
+                          [column.tdClass, pin.className]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
+                      >
+                        {column.cell(row, index)}
+                      </td>
+                    );
+                  })}
+                  <td className="hn-inbound-actions-cell hn-col-pinned-right">
+                    {rowActions(row)}
                   </td>
-                  <td
-                    className="hn-inbound-posting-cell"
-                    title={`${t("inbound.list.colCreated")}: ${formatDateTime(row.createdAt)} · ${t("reverse.detail.fieldCreatedBy")}: ${displayValue(row.createdBy)}`}
-                  >
-                    <time
-                      dateTime={row.postingDate || row.createdAt || undefined}
-                    >
-                      {row.postingDate
-                        ? formatDate(row.postingDate)
-                        : formatDate(row.createdAt)}
-                    </time>
-                    <span className="hn-inbound-posting-by">
-                      {displayValue(row.createdBy)}
-                    </span>
-                  </td>
-                  <td className="hn-inbound-code">
-                    <button
-                      type="button"
-                      onClick={() => openDocument(row.id)}
-                      title={displayValue(row.code)}
-                    >
-                      {displayValue(row.code)}
-                    </button>
-                    <div className="hn-inbound-code-status">
-                      {statusBadge(row)}
-                    </div>
-                  </td>
-                  <td className="hn-inbound-supplier">
-                    <span
-                      className="hn-inbound-supplier-name"
-                      title={displayValue(
-                        row.supplier?.displayName || row.supplier?.name,
-                      )}
-                    >
-                      {displayValue(
-                        row.supplier?.displayName || row.supplier?.name,
-                      )}
-                    </span>
-                    <span className="hn-inbound-compact">{progress(row)}</span>
-                  </td>
-                  <td className="hn-inbound-desktop hn-inbound-memo-cell">
-                    <span title={row.journalMemo || undefined}>
-                      {displayValue(row.journalMemo)}
-                    </span>
-                  </td>
-                  {showAmount ? (
-                    <td className="hn-inbound-desktop hn-inbound-amount-cell">
-                      {row.totalAmount === null || row.totalAmount === undefined
-                        ? EMPTY_TEXT
-                        : moneyFormat.format(row.totalAmount)}
-                    </td>
-                  ) : null}
-                  <td className="hn-inbound-desktop">
-                    {displayValue(row.delivererName)}
-                  </td>
-                  <td className="hn-inbound-desktop">
-                    {row.purchaseType
-                      ? PURCHASE_TYPE_LABEL[row.purchaseType]
-                      : EMPTY_TEXT}
-                  </td>
-                  <td className="hn-inbound-product-type-cell">
-                    <span
-                      className="hn-inbound-product-type"
-                      data-testid="inbound-product-type"
-                    >
-                      {productTypeText(row) || EMPTY_TEXT}
-                    </span>
-                  </td>
-                  <td className="hn-inbound-desktop hn-inbound-progress-cell">
-                    <div className="hn-inbound-progress-stack">
-                      <span>{progress(row)}</span>
-                    </div>
-                  </td>
-                  <td className="hn-inbound-actions-cell">{rowActions(row)}</td>
                 </tr>
               ))}
             </tbody>
+            {showAmount && sortedRows.length ? (
+              <tfoot>
+                <tr>
+                  {orderedColumns.map((column, index) => {
+                    const pin = pinnedCellProps(
+                      column.key,
+                      pins.isPinned(column.key),
+                      pins.lastPinned === column.key,
+                    );
+                    const isAmount = column.key === "totalAmount";
+                    return (
+                      <td
+                        key={column.key}
+                        data-col={pin["data-col"]}
+                        style={pin.style}
+                        className={
+                          [
+                            isAmount
+                              ? "hn-inbound-desktop hn-inbound-amount-cell"
+                              : column.tdClass?.includes("hn-inbound-desktop")
+                                ? "hn-inbound-desktop"
+                                : undefined,
+                            pin.className,
+                          ]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
+                      >
+                        {index === 0
+                          ? "Tổng"
+                          : isAmount
+                            ? moneyFormat.format(pageAmountTotal)
+                            : null}
+                      </td>
+                    );
+                  })}
+                  <td className="hn-col-pinned-right" />
+                </tr>
+              </tfoot>
+            ) : null}
           </table>
+          <Menu
+            anchorEl={rowMenu?.anchor ?? null}
+            open={Boolean(rowMenu)}
+            onClose={() => setRowMenu(null)}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+            slotProps={{
+              paper: { className: "hn-col-menu" },
+              list: { "aria-label": "Chức năng phiếu nhập" },
+            }}
+          >
+            {rowMenu
+              ? rowMenuItems(rowMenu.row).map((item) => (
+                  <MenuItem
+                    key={item.key}
+                    className="hn-col-menu__item"
+                    onClick={() => {
+                      setRowMenu(null);
+                      item.run();
+                    }}
+                  >
+                    {item.label}
+                  </MenuItem>
+                ))
+              : null}
+          </Menu>
           {!rows.length && !loading ? (
             <div
               className="hn-inbound-empty"
