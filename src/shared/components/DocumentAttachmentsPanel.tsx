@@ -65,6 +65,8 @@ export interface DocumentAttachmentsPanelProps {
    * (vd drawer quét nhập kho), nơi khối rỗng "Chưa có chứng từ" chỉ làm rối.
    */
   hideWhenEmpty?: boolean;
+  /** Ẩn tiêu đề nội bộ khi khối đã có nhãn trường bên ngoài (vd thẻ gộp Tổng quan (MISA)). */
+  hideTitle?: boolean;
 }
 
 /**
@@ -175,6 +177,7 @@ export function DocumentAttachmentsPanel({
   disabled = false,
   dialogClassName,
   hideWhenEmpty = false,
+  hideTitle = false,
 }: DocumentAttachmentsPanelProps) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -264,25 +267,31 @@ export function DocumentAttachmentsPanel({
 
   return (
     <Stack spacing={1.25}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <PaperClipOutlined style={{ fontSize: 16 }} />
-        <Typography sx={{ fontWeight: 700 }}>
-          {`${t("shared.attachments.title")}${attachments.length ? ` (${attachments.length})` : ""}`}
-        </Typography>
-        {evidenceStatus === "PENDING" ? (
-          <Chip
-            size="small"
-            color="warning"
-            label={t("shared.attachments.evidencePending")}
-          />
-        ) : evidenceStatus === "PROVIDED" ? (
-          <Chip
-            size="small"
-            color="success"
-            label={t("shared.attachments.evidenceProvided")}
-          />
-        ) : null}
-      </Stack>
+      {hideTitle && !evidenceStatus ? null : (
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          {hideTitle ? null : (
+            <>
+              <PaperClipOutlined style={{ fontSize: 16 }} />
+              <Typography sx={{ fontWeight: 700 }}>
+                {`${t("shared.attachments.title")}${attachments.length ? ` (${attachments.length})` : ""}`}
+              </Typography>
+            </>
+          )}
+          {evidenceStatus === "PENDING" ? (
+            <Chip
+              size="small"
+              color="warning"
+              label={t("shared.attachments.evidencePending")}
+            />
+          ) : evidenceStatus === "PROVIDED" ? (
+            <Chip
+              size="small"
+              color="success"
+              label={t("shared.attachments.evidenceProvided")}
+            />
+          ) : null}
+        </Stack>
+      )}
 
       {evidenceStatus === "PENDING" ? (
         <Alert severity="warning">

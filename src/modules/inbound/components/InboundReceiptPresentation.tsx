@@ -20,6 +20,7 @@ import {
 } from "@/shared/constants/business-labels";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
+import { formatQuantity } from "@/shared/utils/format-number";
 import { inboundTime } from "./inbound-receipt-history";
 import type {
   InboundDetail,
@@ -168,9 +169,6 @@ export function InboundReceiptOverview({
   events: InboundOperationEvent[];
 }) {
   const t = useT();
-  const cancel = [...events]
-    .reverse()
-    .find((event) => event.action === "CANCEL");
   return (
     <>
       <section className="hn-inbound-section">
@@ -210,30 +208,129 @@ export function InboundReceiptOverview({
           <InboundReceiptNote note={detail.document.note} />
         </div>
       </section>
-      {detail.document.status === "CANCELLED" ? (
-        <section className="hn-inbound-section">
-          <InboundSectionHeading icon={<CloseCircleOutlined />}>
-            {t("inbound.detail.cancelInfo")}
-          </InboundSectionHeading>
-          <div className="hn-inbound-info-panel">
-            <dl className="hn-inbound-info-grid">
-              {detail.document.cancelledBy || cancel?.actorName ? (
-                <Field label={t("inbound.detail.fieldCancelledBy")}>
-                  {detail.document.cancelledBy || cancel?.actorName}
-                </Field>
-              ) : null}
-              <Field label={t("inbound.detail.cancelledAt")}>
-                {inboundTime(cancel?.occurredAt)}
-              </Field>
-              <Field label={t("inbound.detail.cancelReason")}>
-                <span className="hn-inbound-history-note">
-                  {cancel?.note || EMPTY_TEXT}
-                </span>
-              </Field>
-            </dl>
-          </div>
-        </section>
-      ) : null}
+      <InboundCancelInfo detail={detail} events={events} />
+    </>
+  );
+}
+
+function InboundCancelInfo({
+  detail,
+  events,
+}: {
+  detail: InboundDetail;
+  events: InboundOperationEvent[];
+}) {
+  const t = useT();
+  const cancel = [...events]
+    .reverse()
+    .find((event) => event.action === "CANCEL");
+  if (detail.document.status !== "CANCELLED") return null;
+  return (
+    <section className="hn-inbound-section">
+      <InboundSectionHeading icon={<CloseCircleOutlined />}>
+        {t("inbound.detail.cancelInfo")}
+      </InboundSectionHeading>
+      <div className="hn-inbound-info-panel">
+        <dl className="hn-inbound-info-grid">
+          {detail.document.cancelledBy || cancel?.actorName ? (
+            <Field label={t("inbound.detail.fieldCancelledBy")}>
+              {detail.document.cancelledBy || cancel?.actorName}
+            </Field>
+          ) : null}
+          <Field label={t("inbound.detail.cancelledAt")}>
+            {inboundTime(cancel?.occurredAt)}
+          </Field>
+          <Field label={t("inbound.detail.cancelReason")}>
+            <span className="hn-inbound-history-note">
+              {cancel?.note || EMPTY_TEXT}
+            </span>
+          </Field>
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function latestPostedEvent(events: InboundOperationEvent[]) {
+  return events
+    .filter((event) => event.action === "POST" && event.occurredAt)
+    .reduce<InboundOperationEvent | undefined>(
+      (latest, event) =>
+        !latest ||
+        Date.parse(event.occurredAt ?? "") >=
+          Date.parse(latest.occurredAt ?? "")
+          ? event
+          : latest,
+      undefined,
+    );
+}
+
+function quantitySummary(detail: InboundDetail, t: TranslateFn) {
+  const lines = detail.lines;
+  const units = new Set(
+    lines.map((line) => line.productUnit?.trim()).filter(Boolean),
+  );
+  const unit = units.size === 1 ? ` ${[...units][0]}` : "";
+  const totalDocument = lines.reduce(
+    (sum, line) => sum + (line.qtyDocument ?? line.expected),
+    0,
+  );
+  const lineCount = t("inbound.detail.infoLineCount", { count: lines.length });
+  if (detail.document.status === "POSTED") {
+    const totalPosted = lines.reduce((sum, line) => sum + line.posted, 0);
+    return `${lineCount} · ${formatQuantity(totalPosted)}/${formatQuantity(totalDocument)}${unit}`;
+  }
+  return `${lineCount} · ${t("inbound.detail.infoQtyDocument", {
+    quantity: `${formatQuantity(totalDocument)}${unit}`,
+  })}`;
+}
+
+/**
+ * Tab "Tổng quan (MISA)" cho kế toán/quản lý (BE bật priceVisible): thẻ gộp
+ * cuối tab gồm thông tin thật từ phiếu WMS. Chưa có dữ liệu MISA từ BE nên
+ * không dựng khối Kế toán (MISA)/trạng thái giả ở đây.
+ */
+export function InboundReceiptMisaOverview({
+  detail,
+  warehouseName,
+  events,
+  attachments,
+}: {
+  detail: InboundDetail;
+  warehouseName: string;
+  events: InboundOperationEvent[];
+  attachments?: ReactNode;
+}) {
+  const t = useT();
+  const posted = latestPostedEvent(events);
+  const postedAt = posted
+    ? [inboundTime(posted.occurredAt), posted.actorName]
+        .filter(Boolean)
+        .join(" · ")
+    : t("inbound.detail.infoNotPostedYet");
+  return (
+    <>
+      <section className="hn-inbound-section hn-inbound-misa-overview">
+        <div className="hn-inbound-info-panel">
+          <dl className="hn-inbound-info-grid">
+            <Field label={t("inbound.detail.infoPostedAt")}>{postedAt}</Field>
+            <Field label={t("inbound.detail.infoReceivedWarehouse")}>
+              {warehouseName}
+            </Field>
+            <Field label={t("inbound.detail.fieldSource")}>
+              {detail.document.sourceReference ||
+                (detail.document.source === "-" ? "" : detail.document.source)}
+            </Field>
+            <Field label={t("inbound.detail.infoQuantity")}>
+              {quantitySummary(detail, t)}
+            </Field>
+            <Field label={t("shared.attachments.title")} wide>
+              {attachments}
+            </Field>
+          </dl>
+        </div>
+      </section>
+      <InboundCancelInfo detail={detail} events={events} />
     </>
   );
 }

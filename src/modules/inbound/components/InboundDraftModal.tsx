@@ -92,18 +92,18 @@ const PURCHASE_TYPE_OPTIONS: {
 }[] = [
   {
     value: "DOMESTIC",
-    label: "Mua hàng trong nước — đẩy sang MISA",
+    label: "Mua hàng trong nước — gửi sang MISA",
     help: "Sau khi Ghi nhận nhập, hệ thống tạo đề nghị chứng từ “Mua hàng nhập kho” trên MISA của kho.",
   },
   {
     value: "IMPORT",
     label: "Mua hàng nhập khẩu — kế toán tự lập trên MISA",
-    help: "Phiếu vẫn nhập kho bình thường nhưng KHÔNG đẩy sang MISA (cần tờ khai, thuế nhập khẩu). Kế toán tự lập chứng từ trên MISA.",
+    help: "Phiếu vẫn nhập kho bình thường nhưng KHÔNG gửi sang MISA (cần tờ khai, thuế nhập khẩu). Kế toán tự lập chứng từ trên MISA.",
   },
   {
     value: "OTHER",
-    label: "Nhập khác — không đẩy MISA",
-    help: "Nhập khác (hàng mượn, hàng gửi…): chỉ tăng tồn WMS, không đẩy MISA.",
+    label: "Nhập khác — không gửi MISA",
+    help: "Nhập khác (hàng mượn, hàng gửi…): chỉ tăng tồn WMS, không gửi MISA.",
   },
 ];
 

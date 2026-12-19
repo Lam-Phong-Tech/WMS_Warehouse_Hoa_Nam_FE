@@ -988,6 +988,39 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
   });
 
+  it("dùng chữ gửi thay vì đẩy ở ô Loại nhập và gợi ý", async () => {
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    const select = await screen.findByRole("combobox", { name: /Loại nhập/ });
+    expect(select).toHaveTextContent("Mua hàng trong nước — gửi sang MISA");
+    fireEvent.mouseDown(select);
+    expect(
+      await screen.findByRole("option", {
+        name: "Mua hàng trong nước — gửi sang MISA",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/đẩy/i)).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("option", {
+        name: "Mua hàng nhập khẩu — kế toán tự lập trên MISA",
+      }),
+    );
+    expect(await screen.findByText(/KHÔNG gửi sang MISA/)).toBeInTheDocument();
+    expect(screen.queryByText(/đẩy/i)).toBeNull();
+
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: /Loại nhập/ }));
+    expect(
+      await screen.findByRole("option", { name: "Nhập khác — không gửi MISA" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/đẩy/i)).toBeNull();
+  });
+
   it("F3 tìm nhanh chọn nhiều mã: mã đầu vào dòng đang đứng, mã sau thành dòng mới", async () => {
     const sku2 = {
       ...sku,

@@ -91,6 +91,7 @@ import { NUMBER_RULES, checkNumber } from "@/shared/validation/number-rules";
 import {
   InboundReceiptProgress,
   InboundReceiptOverview,
+  InboundReceiptMisaOverview,
   InboundReceiptHistory,
   InboundReceiptStatus,
   InboundSectionHeading,
@@ -467,6 +468,11 @@ export function InboundScanModal({
   const { confirm, confirmDialog } = useUiConfirm();
 
   const detail = detailQuery.data;
+  /** Kế toán/quản lý (có quyền giá do BE trả) dùng tab "Tổng quan (MISA)". */
+  const isAccountingView = Boolean(detail?.document.priceVisible);
+  const overviewTabLabel = isAccountingView
+    ? t("inbound.detail.tabOverviewMisa")
+    : t("inbound.detail.tabOverview");
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const warehouse = warehousesQuery.data?.find(
     (row) =>
@@ -1373,7 +1379,7 @@ export function InboundScanModal({
                         label: (
                           <span className="hn-inbound-tab-label">
                             <FileTextOutlined />
-                            {t("inbound.detail.tabOverview")}
+                            {overviewTabLabel}
                           </span>
                         ),
                       },
@@ -1414,26 +1420,45 @@ export function InboundScanModal({
                 ) : null}
                 <section
                   role="tabpanel"
-                  aria-label={t("inbound.detail.tabOverview")}
+                  aria-label={overviewTabLabel}
                   hidden={shownTab !== "overview"}
                   className="hn-inbound-tab-panel"
                   tabIndex={0}
                 >
-                  <InboundReceiptOverview
-                    detail={detail}
-                    warehouseName={warehouseName}
-                    events={operationHistory}
-                  />
-                  {/* Chứng từ đính kèm: chỉ xem/tải ngay trong drawer quét và chỉ
-                  hiện khi phiếu thật sự có tệp (hideWhenEmpty). */}
-                  <Box className="hn-inbound-scan-attachments">
-                    <DocumentAttachmentsPanel
-                      documentType="INBOUND"
-                      documentId={documentId}
-                      disabled
-                      hideWhenEmpty
+                  {isAccountingView ? (
+                    <InboundReceiptMisaOverview
+                      detail={detail}
+                      warehouseName={warehouseName}
+                      events={operationHistory}
+                      attachments={
+                        <DocumentAttachmentsPanel
+                          documentType="INBOUND"
+                          documentId={documentId}
+                          disabled
+                          hideWhenEmpty
+                          hideTitle
+                        />
+                      }
                     />
-                  </Box>
+                  ) : (
+                    <>
+                      <InboundReceiptOverview
+                        detail={detail}
+                        warehouseName={warehouseName}
+                        events={operationHistory}
+                      />
+                      {/* Chứng từ đính kèm: chỉ xem/tải ngay trong drawer quét và chỉ
+                      hiện khi phiếu thật sự có tệp (hideWhenEmpty). */}
+                      <Box className="hn-inbound-scan-attachments">
+                        <DocumentAttachmentsPanel
+                          documentType="INBOUND"
+                          documentId={documentId}
+                          disabled
+                          hideWhenEmpty
+                        />
+                      </Box>
+                    </>
+                  )}
                 </section>
                 <section
                   role="tabpanel"

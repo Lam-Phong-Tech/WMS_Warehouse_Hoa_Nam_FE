@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { ApiEnvelopeError } from "@/shared/api/api-error";
 import { renderWithProviders } from "@/test/test-utils";
 import { cleanupTestState } from "@/test/setup";
@@ -19,6 +19,7 @@ vi.mock("@/shared/components/DocumentAttachmentsPanel", () => ({
     documentId: string;
     disabled?: boolean;
     hideWhenEmpty?: boolean;
+    hideTitle?: boolean;
   }) => (
     <div
       data-testid="attachments-panel"
@@ -26,6 +27,7 @@ vi.mock("@/shared/components/DocumentAttachmentsPanel", () => ({
       data-document-id={props.documentId}
       data-disabled={String(props.disabled)}
       data-hide-when-empty={String(props.hideWhenEmpty)}
+      data-hide-title={String(Boolean(props.hideTitle))}
     />
   ),
 }));
@@ -1280,5 +1282,201 @@ describe("IN-03 · đối chiếu chứng từ và nhận thiếu", () => {
     await waitFor(() => expect(postMutate).toHaveBeenCalledOnce());
     expect(screen.queryByText("Chưa quét đủ theo chứng từ")).toBeNull();
     expect(postMutate.mock.calls[0][0]).not.toHaveProperty("shortageReason");
+  });
+});
+
+/**
+ * Quyết định 20/12: kế toán/quản lý có quyền giá thấy tab "Tổng quan (MISA)",
+ * bỏ thẻ "Thông tin phiếu" và gộp thông tin thật vào thẻ cuối; nhân viên kho giữ
+ * nguyên tab "Tổng quan" + "Thông tin phiếu". Chưa có dữ liệu MISA từ BE nên
+ * không dựng khối/trạng thái MISA giả.
+ */
+describe("IN-03 · Tổng quan (MISA) theo quyền giá", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    grant([P.INBOUND_VIEW, P.INBOUND_SCAN, P.INBOUND_CREATE, P.INBOUND_POST]);
+  });
+
+  afterEach(() => {
+    cleanupTestState();
+  });
+
+  it("kế toán thấy tab Tổng quan (MISA), thẻ gộp 5 mục và không còn Thông tin phiếu", async () => {
+    mockHooks([ACTIVE_ENTRY]);
+    vi.mocked(useInboundDetail).mockReturnValue({
+      data: {
+        ...DETAIL,
+        document: {
+          ...DETAIL.document,
+          status: "POSTED",
+          priceVisible: true,
+          sourceReference: "HD-164",
+        },
+        lines: [
+          {
+            ...DETAIL.lines[0],
+            expected: 180,
+            qtyDocument: 180,
+            scanned: 180,
+            posted: 180,
+            productUnit: "Chiếc",
+          },
+          {
+            ...DETAIL.lines[0],
+            id: "L-2",
+            productId: "SKU-2",
+            sku: "SKU-2",
+            skuName: "Máy khoan thứ hai",
+            qtyDocument: 222,
+            expected: 222,
+            scanned: 222,
+            posted: 222,
+            productUnit: "Chiếc",
+          },
+        ],
+        operationHistory: [
+          {
+            id: "post-1",
+            action: "POST",
+            actorName: "Nguyễn Văn Kho",
+            occurredAt: "2026-12-18T03:42:00Z",
+            note: "",
+          },
+          {
+            id: "scan-1",
+            action: "SCAN",
+            actorName: "An quét",
+            occurredAt: "2026-12-18T04:00:00Z",
+            note: "",
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never);
+
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+
+    expect(
+      await screen.findByRole("tab", { name: "Tổng quan (MISA)" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Tổng quan" })).toBeNull();
+    const overview = screen.getByRole("tabpanel", {
+      name: "Tổng quan (MISA)",
+    });
+    expect(within(overview).queryByText("Thông tin phiếu")).toBeNull();
+    expect(
+      within(overview).getByText("Ghi nhận lúc").parentElement,
+    ).toHaveTextContent("18/12/2026 10:42 · Nguyễn Văn Kho");
+    expect(
+      within(overview).getByText("Kho nhận (WMS)").parentElement,
+    ).toHaveTextContent("Kho tổng Hoa Nam");
+    expect(
+      within(overview).getByText("Mã chứng từ bên ngoài").parentElement,
+    ).toHaveTextContent("HD-164");
+    expect(
+      within(overview).getByText("Số lượng").parentElement,
+    ).toHaveTextContent("2 dòng · 402/402 Chiếc");
+    const panel = within(overview).getByTestId("attachments-panel");
+    expect(
+      within(overview).getByText("Chứng từ đính kèm").parentElement,
+    ).toContainElement(panel);
+    expect(panel).toHaveAttribute("data-disabled", "true");
+    expect(panel).toHaveAttribute("data-hide-when-empty", "true");
+    expect(panel).toHaveAttribute("data-hide-title", "true");
+  });
+
+  it("kế toán thấy Chưa ghi nhận và SL theo chứng từ khi chưa nhập kho, không lấy updatedAt", async () => {
+    mockHooks();
+    vi.mocked(useInboundDetail).mockReturnValue({
+      data: {
+        ...DETAIL,
+        document: {
+          ...DETAIL.document,
+          priceVisible: true,
+          updatedAt: "2026-12-19T10:00:00Z",
+        },
+        lines: [
+          {
+            ...DETAIL.lines[0],
+            expected: 2,
+            qtyDocument: 2,
+            scanned: 1,
+            posted: 0,
+            productUnit: "Cái",
+          },
+        ],
+        operationHistory: [
+          {
+            id: "create-1",
+            action: "CREATE",
+            actorName: "Người lập",
+            occurredAt: "2026-12-18T03:00:00Z",
+            note: "",
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never);
+
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("tab", { name: "Tổng quan (MISA)" }),
+    );
+    const overview = screen.getByRole("tabpanel", {
+      name: "Tổng quan (MISA)",
+    });
+    expect(
+      within(overview).getByText("Ghi nhận lúc").parentElement,
+    ).toHaveTextContent("Chưa ghi nhận");
+    expect(
+      within(overview).getByText("Ghi nhận lúc").parentElement,
+    ).not.toHaveTextContent("19/12/2026");
+    expect(
+      within(overview).getByText("Số lượng").parentElement,
+    ).toHaveTextContent("1 dòng · 2 Cái theo chứng từ");
+  });
+
+  it("nhân viên kho giữ tab Tổng quan và thẻ Thông tin phiếu, không có thẻ gộp", async () => {
+    mockHooks();
+    vi.mocked(useInboundDetail).mockReturnValue({
+      data: {
+        ...DETAIL,
+        document: { ...DETAIL.document, priceVisible: false },
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never);
+
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+
+    expect(
+      await screen.findByRole("tab", { name: "Tổng quan" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Tổng quan (MISA)" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Tổng quan" }));
+    const overview = screen.getByRole("tabpanel", { name: "Tổng quan" });
+    expect(within(overview).getByText("Thông tin phiếu")).toBeInTheDocument();
+    expect(within(overview).queryByText("Ghi nhận lúc")).toBeNull();
+    expect(within(overview).queryByText("Kho nhận (WMS)")).toBeNull();
+    expect(within(overview).queryByText("Chứng từ đính kèm")).toBeNull();
+    expect(screen.getByTestId("attachments-panel")).toHaveAttribute(
+      "data-hide-title",
+      "false",
+    );
   });
 });

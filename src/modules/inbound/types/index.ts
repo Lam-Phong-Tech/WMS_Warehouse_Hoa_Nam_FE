@@ -59,7 +59,7 @@ export interface InboundDocument {
   delivererName?: string;
   journalMemo?: string;
   originalDocCount?: number | null;
-  /** Loại nhập: chỉ DOMESTIC (mua trong nước) đẩy chứng từ Mua hàng nhập kho sang MISA. */
+  /** Loại nhập: chỉ DOMESTIC (mua trong nước) gửi chứng từ Mua hàng nhập kho sang MISA. */
   purchaseType?: InboundPurchaseType;
   supplierAddress?: string;
   invoiceStatus?: InboundInvoiceStatus;
