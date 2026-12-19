@@ -43,8 +43,6 @@ export function ActionIconButton({
   const Icon = spec.icon;
   const text = label ?? spec.label;
   const tonal = appearance === "tonal";
-  const isStandardCancel =
-    kind === "cancel" && text.trim() === ACTION_KINDS.cancel.label;
 
   return (
     <IconButton
@@ -55,15 +53,10 @@ export function ActionIconButton({
       size="small"
       title={title ?? text}
       aria-label={ariaLabel ?? text}
-      style={{
-        ...(isStandardCancel && !iconButtonProps.disabled
-          ? { color: "var(--wms-error-text)" }
-          : {}),
-        ...(style ?? {}),
-      }}
+      style={style}
       sx={{
         ...(tonal ? actionSurfaceSx(kind) : null),
-        ...(kind === "cancel" && !isStandardCancel
+        ...(kind === "cancel"
           ? { "&:hover": { color: "var(--wms-link)" } }
           : null),
         ...iconButtonProps.sx,

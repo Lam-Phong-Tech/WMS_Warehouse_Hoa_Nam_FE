@@ -25,9 +25,8 @@ describe("dismiss buttons", () => {
       const footer = screen.getByRole("button", { name: "Hủy" });
       const header = screen.getByRole("button", { name: "Đóng hộp thoại" });
       expect(footer).toHaveAttribute("data-action-tone", "neutral");
-      expect(footer.style.color).toBe(
-        kind === "cancel" ? "var(--wms-error-text)" : "",
-      );
+      // Hủy không còn chữ đỏ (19/12/2026): màu trung tính như nút phụ.
+      expect(footer.style.color).toBe("");
       expect(footer.querySelector(".MuiButton-startIcon")).toBeNull();
       expect(
         header.querySelector(`.${ICON_FAMILY.prefix}-cross`),

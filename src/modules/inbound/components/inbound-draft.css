@@ -140,6 +140,36 @@
   background: color-mix(in srgb, var(--inbound-draft-primary) 85%, black);
 }
 
+/* "Lưu nháp" là nút lưu PHỤ: bề mặt trung tính như nút Hủy, không nền xanh — chỉ
+   "Lưu & quét hàng" là nút nền đậm (docs/ui/DESIGN_FOUNDATIONS.md §7). Selector đủ mạnh
+   để thắng quy tắc tô nền chung cho nút save ở operations-ui.css. */
+body
+  .hn-inbound-draft
+  .MuiButton-root.hn-inbound-draft__secondary[data-action-kind]:not(
+    .Mui-disabled
+  ),
+body:has(.hn-system-shell)
+  .hn-inbound-draft
+  .MuiButton-root.hn-inbound-draft__secondary[data-action-kind]:not(
+    .Mui-disabled
+  ) {
+  background-color: color-mix(in srgb, var(--ops-muted) 12%, transparent);
+  color: var(--ops-heading);
+}
+body
+  .hn-inbound-draft
+  .MuiButton-root.hn-inbound-draft__secondary[data-action-kind]:not(
+    .Mui-disabled
+  ):hover,
+body:has(.hn-system-shell)
+  .hn-inbound-draft
+  .MuiButton-root.hn-inbound-draft__secondary[data-action-kind]:not(
+    .Mui-disabled
+  ):hover {
+  background-color: color-mix(in srgb, var(--ops-muted) 22%, transparent);
+  color: var(--ops-link);
+}
+
 .hn-inbound-draft .hn-inbound-draft__save.Mui-disabled {
   background: var(--inbound-draft-soft);
   color: var(--inbound-draft-muted);
@@ -375,7 +405,8 @@
   transform: scaleX(-1);
 }
 @media (min-width: 1101px) {
-  .hn-inbound-draft.is-expanded :is(.ui-drawer-header, [data-ui-drawer-body], [data-ui-drawer-actions]) {
+  .hn-inbound-draft.is-expanded
+    :is(.ui-drawer-header, [data-ui-drawer-body], [data-ui-drawer-actions]) {
     padding-left: 48px;
   }
 }

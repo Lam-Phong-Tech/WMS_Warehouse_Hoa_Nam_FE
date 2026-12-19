@@ -824,6 +824,7 @@ export function InboundDraftModal({
               <ActionButton
                 kind="save"
                 appearance="tonal"
+                className="hn-inbound-draft__secondary"
                 loading={saving && savingDraft}
                 disabled={saving}
                 onClick={() => {

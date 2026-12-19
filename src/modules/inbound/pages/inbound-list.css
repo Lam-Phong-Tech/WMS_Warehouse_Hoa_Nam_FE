@@ -1340,11 +1340,14 @@
 .hn-inbound-list .hn-inbound-table tbody tr:hover td {
   background: color-mix(in srgb, var(--in-pale) 55%, var(--in-surface));
 }
-/* Chức năng luôn ghim phải; không vẽ bóng mép (chốt 19/12). */
+/* Chức năng luôn ghim phải, có bóng mép bên trái để thấy cột chạy dưới nó khi cuộn
+   ngang. Cột ghim trái KHÔNG có bóng (chốt 19/12). */
 .hn-inbound-list .hn-inbound-table .hn-col-pinned-right {
   position: sticky;
   right: 0;
   z-index: 2;
+  box-shadow: -6px 0 8px -6px
+    color-mix(in srgb, var(--ops-heading) 28%, transparent);
 }
 .hn-inbound-list .hn-inbound-table thead .hn-col-pinned-right {
   z-index: 3;
@@ -1391,4 +1394,59 @@
 .hn-inbound-list .hn-inbound-table tfoot td.hn-inbound-amount-cell {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* ── Danh sách vừa một màn hình (chốt 19/12/2026) ─────────────────────────────
+   Trang tự đo chiều cao còn lại của vùng nội dung (useFitPageToViewport). Tiêu đề,
+   bộ lọc, đầu bảng, dòng tổng và phân trang luôn thấy; thân bảng cuộn TRONG bảng. */
+.hn-system-shell main:has(.hn-inbound-list.is-fit-viewport) > .MuiBox-root {
+  padding-top: 12px;
+  padding-bottom: 0;
+}
+.hn-inbound-list.is-fit-viewport {
+  overflow: hidden;
+}
+.hn-inbound-list.is-fit-viewport > * {
+  flex-shrink: 0;
+}
+.hn-inbound-list.is-fit-viewport > .hn-inbound-list-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hn-inbound-list.is-fit-viewport .hn-inbound-table-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.hn-inbound-list.is-fit-viewport .hn-inbound-pagination {
+  flex-shrink: 0;
+}
+/* Đầu bảng dính trên, dòng tổng dính dưới khi cuộn dọc trong bảng. */
+.hn-inbound-list.is-fit-viewport .hn-inbound-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.hn-inbound-list.is-fit-viewport .hn-inbound-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+.hn-inbound-list.is-fit-viewport
+  .hn-inbound-table
+  thead
+  :is(.hn-col-pinned, .hn-col-pinned-right),
+.hn-inbound-list.is-fit-viewport
+  .hn-inbound-table
+  tfoot
+  :is(.hn-col-pinned, .hn-col-pinned-right) {
+  z-index: 5;
+}
+.hn-inbound-list.is-fit-viewport
+  .hn-inbound-table
+  tfoot
+  td.hn-col-pinned-right {
+  right: 0;
 }
