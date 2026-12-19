@@ -344,7 +344,7 @@ describe("IN-01 · ghim và sắp xếp cột", () => {
     );
   });
 
-  it("ghim thêm cột thì dời sang trái theo thứ tự ghim; bỏ ghim trả về chỗ cũ", async () => {
+  it("ghim thêm cột thì dời sang trái, sau các cột ghim đứng trước nó", async () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Số chứng từ" }));
     fireEvent.click(
@@ -365,6 +365,20 @@ describe("IN-01 · ghim và sắp xếp cột", () => {
         window.localStorage.getItem("hn.inbound.list.pinnedColumns") ?? "[]",
       ),
     ).toEqual(["index", "postingDate", "supplier"]);
+  });
+
+  it("bỏ ghim rồi ghim lại thì cột về đúng vị trí gốc", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Ngày hạch toán" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Bỏ ghim cột" }),
+    );
+    expect(headers().slice(0, 3)).toEqual(["index", "code", "postingDate"]);
+    fireEvent.click(screen.getByRole("button", { name: "Ngày hạch toán" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Ghim cột" }),
+    );
+    expect(headers().slice(0, 3)).toEqual(["index", "postingDate", "code"]);
   });
 
   it("sắp xếp từ menu tiêu đề: Giảm dần rồi Không sắp xếp", async () => {

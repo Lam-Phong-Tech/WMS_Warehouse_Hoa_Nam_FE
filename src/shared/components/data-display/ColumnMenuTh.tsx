@@ -1,7 +1,6 @@
 import { useState, type MouseEvent } from "react";
 import { Divider, ListItemIcon, Menu, MenuItem, UiIcon } from "@/shared/ui";
 import { useT } from "@/shared/i18n/useT";
-import { renderSortIcon } from "./renderSortIcon";
 import type { ClientSortState, SortDirection } from "./useClientSort";
 import { pinnedCellProps } from "./usePinnedColumns";
 import "./column-menu.css";
@@ -27,7 +26,7 @@ export interface ColumnMenuThProps {
  * docs/ui/sku-list-filter-table-style.md): bấm vào tiêu đề mở hộp trắng gồm
  * Không sắp xếp / Tăng dần / Giảm dần (nếu cột sắp xếp được) và Ghim cột / Bỏ ghim cột.
  * Mục đang áp dụng tô màu --ops-link và có dấu ✓ bên phải. Cột ghim có icon ghim
- * cạnh nhãn.
+ * cạnh nhãn. Tiêu đề KHÔNG vẽ mũi tên sắp xếp; chiều đang sắp xếp xem trong menu.
  */
 export function ColumnMenuTh({
   colKey,
@@ -108,16 +107,6 @@ export function ColumnMenuTh({
           />
         ) : null}
         <span className="hn-col-menu__label">{label}</span>
-        {sortable
-          ? renderSortIcon({
-              sortOrder:
-                direction === "asc"
-                  ? "ascend"
-                  : direction === "desc"
-                    ? "descend"
-                    : null,
-            })
-          : null}
       </button>
       <Menu
         anchorEl={anchor}

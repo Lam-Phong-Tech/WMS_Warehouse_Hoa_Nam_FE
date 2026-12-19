@@ -87,7 +87,4 @@
 thead .hn-col-pinned {
   z-index: 3;
 }
-.hn-col-pin-edge {
-  box-shadow: 6px 0 8px -6px
-    color-mix(in srgb, var(--ops-heading) 28%, transparent);
-}
+/* Không vẽ bóng mép cột ghim (chốt 19/12): ranh giới chỉ là vạch chia cột thường. */

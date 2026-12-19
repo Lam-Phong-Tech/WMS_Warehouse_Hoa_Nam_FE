@@ -1340,13 +1340,11 @@
 .hn-inbound-list .hn-inbound-table tbody tr:hover td {
   background: color-mix(in srgb, var(--in-pale) 55%, var(--in-surface));
 }
-/* Chức năng luôn ghim phải, bóng mép bên trái. */
+/* Chức năng luôn ghim phải; không vẽ bóng mép (chốt 19/12). */
 .hn-inbound-list .hn-inbound-table .hn-col-pinned-right {
   position: sticky;
   right: 0;
   z-index: 2;
-  box-shadow: -6px 0 8px -6px
-    color-mix(in srgb, var(--ops-heading) 28%, transparent);
 }
 .hn-inbound-list .hn-inbound-table thead .hn-col-pinned-right {
   z-index: 3;

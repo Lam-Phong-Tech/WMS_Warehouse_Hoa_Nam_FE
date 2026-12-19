@@ -20,9 +20,7 @@ export function isNestedControlTarget(target: EventTarget | null): boolean {
  * Space while leaving nested links/buttons/fields to handle their own
  * interaction.
  */
-export function rowActivationProps<
-  T extends HTMLElement = HTMLTableRowElement,
->(
+export function rowActivationProps<T extends HTMLElement = HTMLTableRowElement>(
   onActivate: () => void,
   enabled = true,
 ): RowActivationProps<T> {

@@ -424,11 +424,7 @@
 .hn-inbound-lines__multi b {
   display: block;
 }
-/* Cột TK Nợ / TK Có nền xanh nhạt như MISA. */
-.hn-inbound-lines__table th.acc,
-.hn-inbound-lines__table td.acc {
-  background: var(--ops-success-soft, #eef8f1);
-}
+/* Cột TK Nợ / TK Có cùng màu với các cột khác của bảng (bỏ nền xanh lá, chốt 19/12). */
 /* Dòng ghi chú: ô nhập trải từ cột Tên hàng tới hết bảng. */
 .hn-inbound-lines__table tr.is-note td {
   background: var(--ops-surface-muted, #f7fafc);

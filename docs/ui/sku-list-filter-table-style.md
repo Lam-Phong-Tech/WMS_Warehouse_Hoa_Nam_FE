@@ -56,7 +56,9 @@ Khai màu qua token như trên để đúng dark mode. Đang áp: Danh sách phi
 ### Menu tiêu đề cột, ghim cột, cột Chức năng, dòng tổng — chốt 19/12/2026
 
 - **Bấm vào ô tiêu đề** mở hộp trắng (bo `12px`, bóng `--ops-shadow-floating`): `Không sắp xếp` / `Tăng dần` / `Giảm dần` (chỉ khi cột sắp xếp được), vạch ngăn, rồi `Ghim cột` / `Bỏ ghim cột`. Mục đang áp dụng màu `--ops-link`, có dấu ✓ bên phải. Dùng `ColumnMenuTh` (`src/shared/components/data-display`). Bỏ kiểu bấm tiêu đề để xoay vòng sắp xếp trên bảng đã chuyển sang menu.
-- **Ghim cột:** cột ghim dồn sang trái theo **thứ tự ghim** (ghim trước đứng trước), có icon ghim trước nhãn, dính khi cuộn ngang, cột ghim cuối có bóng mép. Bỏ ghim thì cột về chỗ cũ. Lựa chọn lưu theo trình duyệt (localStorage). Dùng `usePinnedColumns` + `usePinnedOffsets`.
+- **Ghim cột:** cột ghim dồn sang trái nhưng **giữ thứ tự gốc** của bảng giữa các cột ghim (bỏ ghim `Ngày hạch toán` rồi ghim lại thì nó vẫn đứng giữa `#` và `Số chứng từ`). Có icon ghim trước nhãn, dính khi cuộn ngang. **Không** vẽ bóng mép ở cột ghim trái hay cột Chức năng. Bỏ ghim thì cột về chỗ cũ.
+- **Tiêu đề không có icon mũi tên lên/xuống** sắp xếp; chiều sắp xếp đang áp dụng xem bằng dấu ✓ trong menu.
+- **Không tô màu riêng cho từng cột** (vd. TK Nợ/TK Có nền xanh lá như MISA): mọi cột cùng nền với bảng. Lựa chọn lưu theo trình duyệt (localStorage). Dùng `usePinnedColumns` + `usePinnedOffsets`.
 - **Mặc định ghim:** `#`, `Ngày hạch toán`, `Số chứng từ` (người dùng bỏ ghim được). Cột **Chức năng** luôn ghim phải, tiêu đề ghi `Chức năng`, không có menu.
 - **Cột Chức năng:** nút chữ `Xem` (mở phiếu) + nút `▾` mở menu chức năng khác. Menu chỉ liệt kê việc **đã làm được** và người dùng **có quyền**; không đặt mục chưa có chức năng.
 - **Bảng hẹp thì cuộn ngang, không ép chữ:** `table-layout: auto`, tiêu đề `white-space: nowrap`, bề rộng tối thiểu từng cột khai **một lần** ở cuối file CSS của màn (không khai lại trong container query).

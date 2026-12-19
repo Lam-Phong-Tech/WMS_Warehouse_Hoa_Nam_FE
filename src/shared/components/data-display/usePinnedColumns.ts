@@ -9,8 +9,8 @@ import {
 /**
  * Ghim cột cho bảng HTML thô (quy tắc "Ghim cột" trong
  * docs/ui/sku-list-filter-table-style.md):
- * - Cột ghim dồn sang trái theo THỨ TỰ GHIM (ghim trước đứng trước), cột còn lại giữ
- *   thứ tự gốc. Cột thao tác cuối bảng do màn tự ghim phải, không nằm trong danh sách này.
+ * - Cột ghim dồn sang trái nhưng GIỮ THỨ TỰ GỐC giữa chúng (bỏ ghim rồi ghim lại thì
+ *   cột về đúng vị trí mặc định), cột còn lại giữ thứ tự gốc. Cột thao tác cuối bảng do màn tự ghim phải, không nằm trong danh sách này.
  * - Lựa chọn lưu theo `storageKey` (localStorage) để mở lại trang vẫn giữ.
  */
 export function usePinnedColumns(
@@ -59,8 +59,8 @@ export function usePinnedColumns(
     [pinned, save],
   );
 
-  /** Thứ tự hiển thị: cột ghim (theo thứ tự ghim) rồi tới cột thường (thứ tự gốc). */
-  const visiblePinned = pinned.filter((key) => allKeys.includes(key));
+  /** Thứ tự hiển thị: cột ghim rồi cột thường, cả hai nhóm theo thứ tự gốc của bảng. */
+  const visiblePinned = allKeys.filter((key) => pinned.includes(key));
   const order = [
     ...visiblePinned,
     ...allKeys.filter((key) => !visiblePinned.includes(key)),

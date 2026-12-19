@@ -285,9 +285,7 @@ describe("ResponsiveDataTable · cắt chữ trong ô", () => {
   it("cột chữ dài mặc định được hai dòng", () => {
     render(
       <ResponsiveDataTable<Row>
-        columns={[
-          { key: "description", header: "Mô tả", render: () => LONG },
-        ]}
+        columns={[{ key: "description", header: "Mô tả", render: () => LONG }]}
         rows={[ROWS[0]]}
         rowKey={(row) => row.id}
       />,
