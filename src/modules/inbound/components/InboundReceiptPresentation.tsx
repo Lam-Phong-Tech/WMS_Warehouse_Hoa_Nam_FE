@@ -22,11 +22,23 @@ import { EMPTY_TEXT } from "@/shared/constants/display";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import { formatQuantity } from "@/shared/utils/format-number";
 import { inboundTime } from "./inbound-receipt-history";
+import { InboundMisaAccounting as InboundMisaAccountingBlock } from "./InboundMisaAccounting";
+import type { InboundMisaDraft } from "../utils/misaAccounting";
 import type {
   InboundDetail,
+  InboundMisaAccounting,
   InboundOperationEvent,
   InboundStatus,
 } from "../types";
+
+export interface InboundMisaView {
+  accounting: InboundMisaAccounting;
+  draft: InboundMisaDraft;
+  editable: boolean;
+  busy?: boolean;
+  onDraftChange: (next: InboundMisaDraft) => void;
+  onRequestEdit: () => void;
+}
 
 export function InboundReceiptNote({ note }: { note?: string }) {
   const t = useT();
@@ -295,11 +307,13 @@ export function InboundReceiptMisaOverview({
   warehouseName,
   events,
   attachments,
+  misa,
 }: {
   detail: InboundDetail;
   warehouseName: string;
   events: InboundOperationEvent[];
   attachments?: ReactNode;
+  misa?: InboundMisaView;
 }) {
   const t = useT();
   const posted = latestPostedEvent(events);
@@ -310,6 +324,17 @@ export function InboundReceiptMisaOverview({
     : t("inbound.detail.infoNotPostedYet");
   return (
     <>
+      {misa ? (
+        <InboundMisaAccountingBlock
+          key={misa.accounting.state}
+          accounting={misa.accounting}
+          draft={misa.draft}
+          editable={misa.editable}
+          busy={misa.busy}
+          onDraftChange={misa.onDraftChange}
+          onRequestEdit={misa.onRequestEdit}
+        />
+      ) : null}
       <section className="hn-inbound-section hn-inbound-misa-overview">
         <div className="hn-inbound-info-panel">
           <dl className="hn-inbound-info-grid">

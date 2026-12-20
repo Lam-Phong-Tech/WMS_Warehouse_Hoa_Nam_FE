@@ -959,6 +959,11 @@ function InboundListScreen() {
           documentId={scanDocumentId}
           onClose={() => setScanDocumentId(null)}
           onChanged={() => void query.refetch()}
+          onReverse={
+            canReverse
+              ? () => navigate(`${ROUTES.REVERSE}?screen=REV-01`)
+              : undefined
+          }
           onEdit={
             canCreate &&
             !rows.some(

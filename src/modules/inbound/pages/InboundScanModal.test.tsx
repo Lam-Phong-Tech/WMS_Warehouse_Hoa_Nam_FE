@@ -78,6 +78,9 @@ vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
 vi.mock("@/modules/scan/services/scanService", () => ({
   classifyScanCodes: vi.fn(),
 }));
+vi.mock("@/shared/utils/print-html", () => ({
+  printElement: vi.fn(),
+}));
 
 import {
   useCancelInbound,
@@ -92,6 +95,7 @@ import {
 import { classifyScanCodes } from "@/modules/scan/services/scanService";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions";
+import { printElement } from "@/shared/utils/print-html";
 import { InboundScanModal } from "./MvpInboundScreens";
 
 const SKU_ROW = {
@@ -540,11 +544,19 @@ describe("IN-03 · bảng mã đã quét và gỡ mã trước Post", () => {
     expect(await screen.findByText("ITEM-BC-000008")).toBeInTheDocument();
     // BR-REV-01: sau Post phải đi Reversal, không được gỡ mã.
     expect(screen.queryByRole("button", { name: /Gỡ mã/ })).toBeNull();
-    // Phiếu đã nhập kho chỉ cần dấu X ở tiêu đề, không có chân ngăn trống.
-    expect(screen.getByRole("button", { name: "Đóng" })).toBeInTheDocument();
+    // Phiếu đã nhập kho chỉ còn hành động xem/in ở chân (In phiếu) — không còn
+    // các nút sửa/hủy/ghi nhận của phiếu đang quét.
+    const footer = screen
+      .getByRole("dialog")
+      .querySelector(".hn-inbound-scan-footer");
+    expect(footer).not.toBeNull();
     expect(
-      screen.getByRole("dialog").querySelector(".hn-inbound-scan-footer"),
-    ).toBeNull();
+      within(footer as HTMLElement).getByRole("button", { name: "In phiếu" }),
+    ).toBeInTheDocument();
+    for (const name of ["Sửa thông tin", "Hủy phiếu", "Ghi nhận nhập"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.getByRole("button", { name: "Đóng" })).toBeInTheDocument();
   });
 });
 
@@ -1230,7 +1242,11 @@ describe("IN-03 · đối chiếu chứng từ và nhận thiếu", () => {
 
   it("bắt nhập lý do rồi mới ghi nhận theo số thực nhận", async () => {
     const postMutate = mockPlanned(
-      vi.fn().mockResolvedValue({ documentId: "IN-1", replayed: false, movements: [] }),
+      vi.fn().mockResolvedValue({
+        documentId: "IN-1",
+        replayed: false,
+        movements: [],
+      }),
     );
     renderWithProviders(
       <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
@@ -1265,9 +1281,11 @@ describe("IN-03 · đối chiếu chứng từ và nhận thiếu", () => {
   });
 
   it("phiếu quét kiểu cũ không hỏi lý do nhận thiếu", async () => {
-    const postMutate = vi
-      .fn()
-      .mockResolvedValue({ documentId: "IN-1", replayed: false, movements: [] });
+    const postMutate = vi.fn().mockResolvedValue({
+      documentId: "IN-1",
+      replayed: false,
+      movements: [],
+    });
     mockHooks([ACTIVE_ENTRY]);
     vi.mocked(usePostInboundReceipt).mockReturnValue({
       isPending: false,
@@ -1478,5 +1496,613 @@ describe("IN-03 · Tổng quan (MISA) theo quyền giá", () => {
       "data-hide-title",
       "false",
     );
+  });
+});
+
+describe("IN-03 · Kế toán (MISA) từ dữ liệu BE", () => {
+  const MISA_ACCOUNTING = {
+    state: "SENT",
+    availableActions: [
+      "SAVE_DRAFT",
+      "SAVE_AND_SCAN",
+      "EDIT_HEADER",
+      "SAVE_AND_RESUBMIT",
+      "MARK_DIFF_RESOLVED",
+      "RETRY_SYNC",
+    ],
+    connection: { id: "conn-1", name: "MISA HN - Hoa Nam" },
+    header: {
+      supplierId: "sup-1",
+      supplierName: "Kubota Việt Nam",
+      warehouseCode: "KM",
+      warehouseName: "Kho máy - Hoa Nam",
+      voucherDate: "2026-12-18",
+      accountingDate: "2026-12-18",
+      voucherNo: "PN00012",
+      description: "Mua hàng theo HĐ 164",
+      debitAccount: "1561 (theo SKU)",
+      creditAccount: "3311",
+      vatAccount: "1331",
+      purchaseGroupLabel: "1 · Dùng riêng cho SXKD chịu thuế",
+    },
+    lines: [
+      {
+        lineId: "L-1",
+        sku: "DCH-DRILL-DJZ10A-220V-V1",
+        skuName: "Máy khoan DJZ10A",
+        lotNo: "L0000251906",
+        warehouseId: "WH-1",
+        warehouseName: "Kho tổng Hoa Nam",
+        debitAccount: "1561",
+        creditAccount: "3311",
+        qty: 60,
+        unit: "Chiếc",
+        priceSource: "FIXED",
+        priceOptions: { fixed: 1000, last: 950 },
+        unitPrice: 1000,
+        amount: 60000,
+      },
+    ],
+    events: [
+      {
+        id: "ev-1",
+        occurredAt: "2026-12-18T03:20:00Z",
+        message: "Tạo phiếu – MISA nhận đề nghị",
+        actorName: "Hệ thống",
+      },
+    ],
+    sentAt: "2026-12-18T03:20:00Z",
+    voucherCreatedAt: "2026-12-18T07:20:00Z",
+  };
+
+  function mockPostedDetail(misa?: unknown, priceVisible = true) {
+    mockHooks();
+    vi.mocked(useInboundDetail).mockReturnValue({
+      data: {
+        ...DETAIL,
+        document: {
+          ...DETAIL.document,
+          status: "POSTED",
+          priceVisible,
+          sourceReference: "HD-164",
+        },
+        lines: [
+          {
+            ...DETAIL.lines[0],
+            expected: 60,
+            qtyDocument: 60,
+            scanned: 60,
+            posted: 60,
+            remaining: 0,
+            productUnit: "Chiếc",
+          },
+        ],
+        operationHistory: [
+          {
+            id: "post-1",
+            action: "POST",
+            actorName: "Nguyễn Văn Kho",
+            occurredAt: "2026-12-18T03:42:00Z",
+            note: "",
+          },
+        ],
+        ...(misa ? { misa } : {}),
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never);
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    grant([P.INBOUND_VIEW, P.INBOUND_SCAN, P.INBOUND_CREATE, P.INBOUND_POST]);
+  });
+
+  afterEach(() => {
+    cleanupTestState();
+  });
+
+  it("không có detail.misa thì không có khối Kế toán (MISA)", async () => {
+    mockPostedDetail();
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    const overview = await screen.findByRole("tabpanel", {
+      name: "Tổng quan (MISA)",
+    });
+    expect(within(overview).queryByText(/Kế toán \(MISA\)/)).toBeNull();
+    expect(within(overview).queryByText("Chứng từ MISA")).toBeNull();
+    expect(within(overview).getByText("Ghi nhận lúc")).toBeInTheDocument();
+  });
+
+  it("kế toán thấy khối MISA trước thẻ gộp 5 mục", async () => {
+    mockPostedDetail(MISA_ACCOUNTING);
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    const overview = await screen.findByRole("tabpanel", {
+      name: "Tổng quan (MISA)",
+    });
+    const heading = within(overview).getByRole("heading", {
+      level: 2,
+      name: "Kế toán (MISA)",
+    });
+    const banner = within(overview).getByRole("alert");
+    expect(banner).toHaveTextContent("Đã tự gửi đề nghị lúc 18/12/2026 10:20");
+    const header = within(overview).getByRole("heading", {
+      level: 3,
+      name: "Chứng từ MISA",
+    });
+    const table = within(overview).getByRole("heading", {
+      level: 3,
+      name: /Dòng hàng gửi sang MISA/,
+    });
+    const history = within(overview).getByRole("button", {
+      name: /Nhật ký đồng bộ MISA/,
+    });
+    const merged = within(overview).getByText("Ghi nhận lúc");
+
+    const follows = (first: Element, second: Element) =>
+      Boolean(
+        first.compareDocumentPosition(second) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    expect(follows(heading, banner)).toBe(true);
+    expect(follows(banner, header)).toBe(true);
+    expect(follows(header, table)).toBe(true);
+    expect(follows(table, history)).toBe(true);
+    expect(follows(history, merged)).toBe(true);
+    expect(within(overview).getByText("Kubota Việt Nam")).toBeInTheDocument();
+    expect(within(overview).getByText("L0000251906")).toBeInTheDocument();
+  });
+
+  it("NV kho không thấy khối MISA dù payload có", async () => {
+    mockPostedDetail(MISA_ACCOUNTING, false);
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    expect(
+      await screen.findByRole("tab", { name: "Tổng quan" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Tổng quan (MISA)" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Tổng quan" }));
+    const overview = screen.getByRole("tabpanel", { name: "Tổng quan" });
+    expect(within(overview).getByText("Thông tin phiếu")).toBeInTheDocument();
+    expect(within(overview).queryByText(/Kế toán \(MISA\)/)).toBeNull();
+    expect(within(overview).queryByText("Chứng từ MISA")).toBeNull();
+    expect(within(overview).queryByText("L0000251906")).toBeNull();
+    expect(
+      screen.queryByText("Chờ kế toán sinh chứng từ trên MISA."),
+    ).toBeNull();
+  });
+
+  it("bấm Sửa ở SENT mở khóa chỉnh header, chọn nguồn giá ghi nhận vào draft", async () => {
+    mockPostedDetail(MISA_ACCOUNTING);
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    const overview = await screen.findByRole("tabpanel", {
+      name: "Tổng quan (MISA)",
+    });
+    expect(
+      within(overview).getByText("Mua hàng theo HĐ 164"),
+    ).toBeInTheDocument();
+    expect(within(overview).queryByLabelText("Diễn giải")).toBeNull();
+    expect(
+      within(overview).queryByRole("combobox", { name: "Nguồn đơn giá 1" }),
+    ).toBeNull();
+
+    fireEvent.click(within(overview).getByRole("button", { name: "Sửa" }));
+    expect(within(overview).queryByRole("button", { name: "Sửa" })).toBeNull();
+    const description = within(overview).getByLabelText("Diễn giải");
+    fireEvent.change(description, { target: { value: "Nội dung mới" } });
+    expect(description).toHaveValue("Nội dung mới");
+
+    fireEvent.mouseDown(
+      within(overview).getByRole("combobox", { name: "Nguồn đơn giá 1" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("option", { name: "Nhập giá khác" }),
+    );
+    const price = await within(overview).findByRole("textbox", {
+      name: "Đơn giá 1",
+    });
+    fireEvent.change(price, { target: { value: "1234" } });
+    expect(within(overview).getByLabelText("Diễn giải")).toHaveValue(
+      "Nội dung mới",
+    );
+    expect(within(overview).getByText("74.040")).toBeInTheDocument();
+    expect(within(overview).getByText("74.040 đ")).toBeInTheDocument();
+  });
+
+  it("CREATED không có nút/ô sửa dù availableActions có EDIT_HEADER", async () => {
+    mockPostedDetail({ ...MISA_ACCOUNTING, state: "CREATED" });
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    const overview = await screen.findByRole("tabpanel", {
+      name: "Tổng quan (MISA)",
+    });
+    expect(within(overview).queryByRole("button", { name: "Sửa" })).toBeNull();
+    expect(within(overview).queryByLabelText("Diễn giải")).toBeNull();
+    expect(within(overview).queryAllByRole("combobox")).toHaveLength(0);
+    expect(
+      within(overview).getByText("Mua hàng theo HĐ 164"),
+    ).toBeInTheDocument();
+    expect(within(overview).getByRole("alert")).toHaveTextContent(
+      "MISA đã sinh chứng từ lúc 18/12/2026 14:20",
+    );
+  });
+
+  const ALL_ACTIONS = [
+    "SAVE_DRAFT",
+    "SAVE_AND_SCAN",
+    "EDIT_HEADER",
+    "SAVE_AND_RESUBMIT",
+    "MARK_DIFF_RESOLVED",
+    "RETRY_SYNC",
+    "REVERSE",
+  ];
+
+  it("footer MISA đúng nút và ghi chú từng trạng thái", async () => {
+    const cases: Array<{
+      state: string;
+      note: string;
+      buttons: string[];
+      absent: string[];
+    }> = [
+      {
+        state: "MISSING",
+        note: "Gửi MISA thành công mới tạo phiếu.",
+        buttons: ["Lưu nháp", "Lưu & quét hàng"],
+        absent: ["Hủy sửa", "Lưu & gửi lại", "Đã xử lý trên MISA"],
+      },
+      {
+        state: "READY",
+        note: "Đang gửi sang MISA…",
+        buttons: [],
+        absent: [
+          "Lưu nháp",
+          "Lưu & quét hàng",
+          "Hủy sửa",
+          "Lưu & gửi lại",
+          "Đã xử lý trên MISA",
+        ],
+      },
+      {
+        state: "CREATED",
+        note: "Đã khóa – chứng từ đã hạch toán trên MISA.",
+        buttons: [],
+        absent: [
+          "Lưu nháp",
+          "Lưu & quét hàng",
+          "Hủy sửa",
+          "Lưu & gửi lại",
+          "Đã xử lý trên MISA",
+        ],
+      },
+      {
+        state: "DIFF",
+        note: "Chứng từ MISA đã khóa – điều chỉnh trên MISA.",
+        buttons: ["Đã xử lý trên MISA"],
+        absent: ["Lưu nháp", "Lưu & quét hàng", "Hủy sửa", "Lưu & gửi lại"],
+      },
+      {
+        state: "ERROR",
+        note: "Cập nhật lỗi sau 3 lần tự thử.",
+        buttons: ["Lưu & gửi lại"],
+        absent: [
+          "Lưu nháp",
+          "Lưu & quét hàng",
+          "Hủy sửa",
+          "Đã xử lý trên MISA",
+        ],
+      },
+      {
+        state: "IMPORT",
+        note: "Không gửi sang MISA.",
+        buttons: [],
+        absent: [
+          "Lưu nháp",
+          "Lưu & quét hàng",
+          "Hủy sửa",
+          "Lưu & gửi lại",
+          "Đã xử lý trên MISA",
+        ],
+      },
+    ];
+
+    for (const { state, note, buttons, absent } of cases) {
+      mockPostedDetail({
+        ...MISA_ACCOUNTING,
+        state,
+        availableActions: ALL_ACTIONS,
+      });
+      const view = renderWithProviders(
+        <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+      );
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      for (const name of buttons) {
+        expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      }
+      for (const name of absent) {
+        expect(screen.queryByRole("button", { name })).toBeNull();
+      }
+      view.unmount();
+    }
+
+    mockPostedDetail({
+      ...MISA_ACCOUNTING,
+      state: "SENT",
+      availableActions: ALL_ACTIONS,
+    });
+    const sent = renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    expect(
+      await screen.findByText("Chờ kế toán sinh chứng từ trên MISA."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hủy sửa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lưu & gửi lại" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sửa" }));
+    expect(
+      screen.queryByText("Chờ kế toán sinh chứng từ trên MISA."),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Hủy sửa" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Lưu & gửi lại" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hủy sửa" }));
+    expect(
+      screen.getByText("Chờ kế toán sinh chứng từ trên MISA."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hủy sửa" })).toBeNull();
+    sent.unmount();
+  });
+
+  it("Lưu & quét hàng bị chặn khi thiếu giá", async () => {
+    mockPostedDetail({
+      ...MISA_ACCOUNTING,
+      state: "MISSING",
+      availableActions: ALL_ACTIONS,
+      lines: [
+        {
+          ...MISA_ACCOUNTING.lines[0],
+          priceSource: undefined,
+          unitPrice: null,
+        },
+      ],
+    });
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    expect(
+      await screen.findByRole("button", { name: "Lưu & quét hàng" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Lưu nháp" })).toBeEnabled();
+  });
+
+  it("bấm nút gọi onMisaAction với đúng action + draft", async () => {
+    const onMisaAction = vi.fn();
+    mockPostedDetail({
+      ...MISA_ACCOUNTING,
+      state: "MISSING",
+      availableActions: ALL_ACTIONS,
+    });
+    const missing = renderWithProviders(
+      <InboundScanModal
+        documentId="IN-1"
+        onClose={vi.fn()}
+        onMisaAction={onMisaAction}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Lưu nháp" }));
+    expect(onMisaAction).toHaveBeenCalledWith(
+      "SAVE_DRAFT",
+      expect.objectContaining({
+        header: expect.objectContaining({
+          description: "Mua hàng theo HĐ 164",
+        }),
+        lines: expect.objectContaining({
+          "L-1": expect.objectContaining({
+            priceSource: "FIXED",
+            unitPrice: 1000,
+          }),
+        }),
+      }),
+    );
+    missing.unmount();
+
+    const resubmit = vi.fn();
+    mockPostedDetail({
+      ...MISA_ACCOUNTING,
+      state: "SENT",
+      availableActions: ALL_ACTIONS,
+    });
+    const sent = renderWithProviders(
+      <InboundScanModal
+        documentId="IN-1"
+        onClose={vi.fn()}
+        onMisaAction={resubmit}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Sửa" }));
+    fireEvent.change(screen.getByLabelText("Diễn giải"), {
+      target: { value: "Sửa rồi gửi lại" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & gửi lại" }));
+    expect(resubmit).toHaveBeenCalledWith(
+      "SAVE_AND_RESUBMIT",
+      expect.objectContaining({
+        header: expect.objectContaining({ description: "Sửa rồi gửi lại" }),
+      }),
+    );
+    sent.unmount();
+  });
+
+  it("no MISA → không có nút/ghi chú MISA", async () => {
+    mockPostedDetail();
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    await screen.findByRole("tabpanel", { name: "Tổng quan (MISA)" });
+    for (const note of [
+      "Gửi MISA thành công mới tạo phiếu.",
+      "Đang gửi sang MISA…",
+      "Chờ kế toán sinh chứng từ trên MISA.",
+      "Đã khóa – chứng từ đã hạch toán trên MISA.",
+      "Chứng từ MISA đã khóa – điều chỉnh trên MISA.",
+      "Cập nhật lỗi sau 3 lần tự thử.",
+      "Không gửi sang MISA.",
+    ]) {
+      expect(screen.queryByText(note)).toBeNull();
+    }
+    for (const name of [
+      "Lưu nháp",
+      "Lưu & quét hàng",
+      "Hủy sửa",
+      "Lưu & gửi lại",
+      "Đã xử lý trên MISA",
+    ]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+  });
+});
+
+describe("IN-03 · Đảo phiếu ở footer chi tiết", () => {
+  function mockDetail(status: "POSTED" | "SCANNING") {
+    mockHooks();
+    vi.mocked(useInboundDetail).mockReturnValue({
+      data: {
+        ...DETAIL,
+        document: {
+          ...DETAIL.document,
+          status,
+          priceVisible: true,
+        },
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never);
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    grant([
+      P.INBOUND_VIEW,
+      P.INBOUND_SCAN,
+      P.INBOUND_CREATE,
+      P.INBOUND_POST,
+      P.REVERSAL_POST,
+    ]);
+  });
+
+  afterEach(() => {
+    cleanupTestState();
+  });
+
+  it("POSTED + quyền đảo hiện nút Đảo phiếu và gọi onReverse", async () => {
+    mockDetail("POSTED");
+    const onReverse = vi.fn();
+    renderWithProviders(
+      <InboundScanModal
+        documentId="IN-1"
+        onClose={vi.fn()}
+        onReverse={onReverse}
+      />,
+    );
+    const button = await screen.findByRole("button", { name: /Đảo phiếu/ });
+    fireEvent.click(button);
+    expect(onReverse).toHaveBeenCalledOnce();
+  });
+
+  it("không có quyền đảo thì không có nút Đảo phiếu", async () => {
+    grant([P.INBOUND_VIEW, P.INBOUND_SCAN, P.INBOUND_CREATE, P.INBOUND_POST]);
+    mockDetail("POSTED");
+    renderWithProviders(
+      <InboundScanModal
+        documentId="IN-1"
+        onClose={vi.fn()}
+        onReverse={vi.fn()}
+      />,
+    );
+    await screen.findByRole("tabpanel", { name: "Tổng quan (MISA)" });
+    expect(screen.queryByRole("button", { name: /Đảo phiếu/ })).toBeNull();
+  });
+
+  it("chưa POSTED thì không có nút Đảo phiếu dù có quyền", async () => {
+    mockDetail("SCANNING");
+    renderWithProviders(
+      <InboundScanModal
+        documentId="IN-1"
+        onClose={vi.fn()}
+        onReverse={vi.fn()}
+      />,
+    );
+    await screen.findByRole("tab", { name: "Quét hàng" });
+    expect(screen.queryByRole("button", { name: /Đảo phiếu/ })).toBeNull();
+  });
+});
+
+describe("IN-03 · In phiếu ở footer chi tiết", () => {
+  function mockDetail(status: "POSTED" | "SCANNING") {
+    mockHooks();
+    vi.mocked(useInboundDetail).mockReturnValue({
+      data: {
+        ...DETAIL,
+        document: {
+          ...DETAIL.document,
+          status,
+          priceVisible: true,
+          postingDate: "2026-12-18",
+        },
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never);
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(printElement).mockReturnValue(new Promise(() => {}));
+    grant([P.INBOUND_VIEW, P.INBOUND_SCAN, P.INBOUND_CREATE, P.INBOUND_POST]);
+  });
+
+  afterEach(() => {
+    cleanupTestState();
+  });
+
+  it("POSTED có nút In phiếu và bấm gọi printElement với tiêu đề mã phiếu", async () => {
+    mockDetail("POSTED");
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    const button = await screen.findByRole("button", { name: "In phiếu" });
+    fireEvent.click(button);
+
+    expect(printElement).toHaveBeenCalledTimes(1);
+    const [node, options] = vi.mocked(printElement).mock.calls[0];
+    expect(options).toEqual({ title: "Phieu_nhap_IN-20260810-003" });
+    expect(node).toHaveTextContent("Phiếu nhập kho");
+    expect(node).toHaveTextContent("IN-20260810-003");
+    expect(node).toHaveTextContent("Máy khoan DJZ10A");
+    expect(node).toHaveTextContent("Kho tổng Hoa Nam");
+  });
+
+  it("chưa POSTED thì không có nút In phiếu", async () => {
+    mockDetail("SCANNING");
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    await screen.findByRole("tab", { name: "Quét hàng" });
+    expect(screen.queryByRole("button", { name: "In phiếu" })).toBeNull();
   });
 });

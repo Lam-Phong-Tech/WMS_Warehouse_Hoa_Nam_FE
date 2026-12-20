@@ -13,6 +13,7 @@ import {
 } from "@/shared/api/wms-contract";
 import { WMS_ACTION_PERMISSIONS } from "@/shared/constants/wms-permissions";
 import type { ApiMeta } from "@/shared/types/api-response";
+import { normalizeMisaAccounting } from "./inboundMisaNormalize";
 import type {
   CompleteInboundLineSkuPayload,
   CompleteInboundLineSkuResult,
@@ -241,7 +242,10 @@ function normalizeDocument(row: RawRecord): InboundDocument {
     // gắn nhãn sai, còn bỏ sót thì mở phiếu ra vẫn thấy.
     pendingProductInfo: row.pending_product_info === true,
     pendingProductInfoCount: num(row.pending_product_info_count),
-    lineMode: text(row.line_mode).toUpperCase() === "PLANNED" ? "PLANNED" : "SCAN_DRIVEN",
+    lineMode:
+      text(row.line_mode).toUpperCase() === "PLANNED"
+        ? "PLANNED"
+        : "SCAN_DRIVEN",
     priceVisible: row.price_visible === true,
     postingDate: businessDateOnly(text(row.posting_date)) || undefined,
     delivererName: text(row.deliverer_name) || undefined,
@@ -255,9 +259,9 @@ function normalizeDocument(row: RawRecord): InboundDocument {
       (value) => value === text(row.purchase_type).toUpperCase(),
     ),
     supplierAddress: text(row.supplier_address) || undefined,
-    invoiceStatus: (["WITH_INVOICE", "INVOICE_LATER", "NO_INVOICE"] as const).find(
-      (value) => value === text(row.invoice_status).toUpperCase(),
-    ),
+    invoiceStatus: (
+      ["WITH_INVOICE", "INVOICE_LATER", "NO_INVOICE"] as const
+    ).find((value) => value === text(row.invoice_status).toUpperCase()),
     invoiceTemplate: text(row.invoice_template) || undefined,
     invoiceSeries: text(row.invoice_series) || undefined,
     invoiceNo: text(row.invoice_no) || undefined,
@@ -269,7 +273,10 @@ function normalizeDocument(row: RawRecord): InboundDocument {
     lineNotes: Array.isArray(row.line_notes)
       ? (row.line_notes as RawRecord[])
           .filter((note) => typeof note === "object" && note !== null)
-          .map((note) => ({ position: num(note.position), text: text(note.text) }))
+          .map((note) => ({
+            position: num(note.position),
+            text: text(note.text),
+          }))
           .filter((note) => note.text !== "")
       : undefined,
     splitDocuments: Array.isArray(row.split_documents)
@@ -327,7 +334,9 @@ function normalizeLine(
         ? null
         : Number(row.unit_price),
     priceSource:
-      priceSource === "FIXED" || priceSource === "LAST" || priceSource === "MANUAL"
+      priceSource === "FIXED" ||
+      priceSource === "LAST" ||
+      priceSource === "MANUAL"
         ? priceSource
         : null,
     debitAccount: text(row.debit_account) || null,
@@ -347,6 +356,10 @@ function normalizeDetail(row: RawRecord): InboundDetail {
     supplier: normalizeSupplier(row.supplier),
     lines: rawLines(row).map((line) =>
       normalizeLine(line, document.id, document.status),
+    ),
+    misa: normalizeMisaAccounting(
+      row.misa_accounting,
+      Boolean(document.priceVisible),
     ),
     operationHistory: Array.isArray(row.operation_history)
       ? row.operation_history

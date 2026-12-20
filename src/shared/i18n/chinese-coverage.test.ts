@@ -37,7 +37,7 @@ const nativeLanguageLabels = new Set([
 const prose = (value: string) =>
   value
     .replace(/\{\w+\}/g, "")
-    .replace(/\b(?:SKU|Excel|PDF|xlsx|pdf|A|Z)\b/g, "");
+    .replace(/\b(?:SKU|Excel|PDF|xlsx|pdf|MISA|AMIS|A|Z)\b/g, "");
 
 // Preserve genuine product names, standards, API identifiers and sample codes.
 // Check individual Latin tokens even inside Chinese sentences: having one Han
@@ -57,6 +57,7 @@ const technicalTokens = new Set(
   inventory.view FormField TextField ID HTTP S3 MinIO zh-CN A Z OR AND
   IN-01 IN-02 20V D id X IP A-Z Z-A A-01 A03 SP-0001-20260822-AB12
   SN-SP-0001-8F3C1A2B XK-2026-000123 HCM PX-HCM PN-HCM NK00001
+  MISA AMIS ITEM A4 App DCD7781D2
 `
     .trim()
     .split(/\s+/),

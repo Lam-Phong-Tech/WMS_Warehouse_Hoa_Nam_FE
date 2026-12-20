@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { rowIndexOfBy } from "@/shared/components/data-display/row-index";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   Box,
   Drawer,
@@ -61,6 +62,8 @@ import { useAuthStore } from "@/shared/store/auth.store";
 import { useWarehouseDirectory } from "@/shared/data/reference-queries";
 import { useMvpSkus } from "@/modules/master-data/hooks/use-mvp-master";
 import { InboundSkuInfoModal } from "@/modules/inbound/components/InboundSkuInfoModal";
+import { InboundReceiptPrintDocument } from "@/modules/inbound/components/InboundReceiptPrintDocument";
+import { printElement } from "@/shared/utils/print-html";
 import type { SkuRecord } from "@/modules/master-data/types/mvp-master.types";
 import { classifyScanCodes } from "@/modules/scan/services/scanService";
 import type { ScanClassifyResponse } from "@/modules/scan/types";
@@ -76,9 +79,19 @@ import {
 import type {
   ActiveCarton,
   InboundLine,
+  InboundMisaAccounting,
+  InboundMisaAction,
   InboundScanEntry,
   ReceiptEvidence,
 } from "@/modules/inbound/types";
+import {
+  isMisaEditable,
+  misaFooterActions,
+  misaLinesTotal,
+  resolveMisaDraft,
+  type InboundMisaDraft,
+  type InboundMisaDraftOverride,
+} from "@/modules/inbound/utils/misaAccounting";
 import {
   ActionButton,
   ActionIconButton,
@@ -135,6 +148,41 @@ type InboundScanModalProps = {
   onClose: () => void;
   onChanged?: () => void;
   onEdit?: () => void;
+  onReverse?: () => void;
+  onMisaAction?: (action: InboundMisaAction, draft: InboundMisaDraft) => void;
+};
+
+const MISA_FOOT_NOTE_KEY = {
+  MISSING: "inbound.misa.footNote.missing",
+  READY: "inbound.misa.footNote.ready",
+  SENT: "inbound.misa.footNote.sent",
+  CREATED: "inbound.misa.footNote.created",
+  DIFF: "inbound.misa.footNote.diff",
+  ERROR: "inbound.misa.footNote.error",
+  IMPORT: "inbound.misa.footNote.import",
+} as const;
+
+function misaFooterActionLabel(action: InboundMisaAction, t: TranslateFn) {
+  switch (action) {
+    case "SAVE_DRAFT":
+      return t("inbound.misa.footer.saveDraft");
+    case "SAVE_AND_SCAN":
+      return t("inbound.misa.footer.saveAndScan");
+    case "SAVE_AND_RESUBMIT":
+      return t("inbound.misa.footer.saveAndResubmit");
+    case "MARK_DIFF_RESOLVED":
+      return t("inbound.misa.footer.markDiffResolved");
+    case "RETRY_SYNC":
+      return t("inbound.misa.footer.retrySync");
+    default:
+      return t("inbound.misa.empty");
+  }
+}
+
+type MisaEditSession = {
+  accounting: InboundMisaAccounting;
+  editing: boolean;
+  override: InboundMisaDraftOverride | null;
 };
 
 type ScanLogRow = {
@@ -404,6 +452,8 @@ export function InboundScanModal({
   onClose,
   onChanged,
   onEdit,
+  onReverse,
+  onMisaAction,
 }: InboundScanModalProps) {
   const dialog = useDialogExit(onClose);
   const t = useT();
@@ -459,11 +509,15 @@ export function InboundScanModal({
   const [activeCarton, setActiveCarton] = useState<ActiveCarton | null>(null);
   const [scanEntryPage, setScanEntryPage] = useState(1);
   const [scanLogPage, setScanLogPage] = useState(1);
+  const [misaEdit, setMisaEdit] = useState<MisaEditSession | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const printRef = useRef<HTMLDivElement>(null);
   const postKeyRef = useRef<string | null>(null);
   const scanKeyRef = useRef<{ key: string; fingerprint: string } | null>(null);
   const canScan = useInboundPermission(P.INBOUND_SCAN);
   const canPost = useInboundPermission(P.INBOUND_POST);
   const canCancel = useInboundPermission(WMS_ACTION_PERMISSIONS.CANCEL_INBOUND);
+  const canReverse = useInboundPermission(P.REVERSAL_POST);
   // Thay xoá 1 click — confirmDialog PHẢI render trong cây bên dưới.
   const { confirm, confirmDialog } = useUiConfirm();
 
@@ -473,6 +527,58 @@ export function InboundScanModal({
   const overviewTabLabel = isAccountingView
     ? t("inbound.detail.tabOverviewMisa")
     : t("inbound.detail.tabOverview");
+  const misaSession =
+    detail?.misa && misaEdit?.accounting === detail.misa ? misaEdit : null;
+  const misaEditing = misaSession?.editing ?? false;
+  const misaDraft = detail?.misa
+    ? resolveMisaDraft(detail.misa, misaSession?.override ?? null)
+    : null;
+  const misaEditable = Boolean(
+    detail?.misa && isMisaEditable(detail.misa.state, misaEditing),
+  );
+  const misaTotal =
+    detail?.misa && misaDraft ? misaLinesTotal(detail.misa, misaDraft) : null;
+  const misaActions =
+    detail?.misa && misaTotal
+      ? misaFooterActions(
+          detail.misa.state,
+          detail.misa.availableActions,
+          misaEditing,
+          misaTotal.allPriced,
+        )
+      : [];
+  const misaFootNote =
+    detail?.misa && !(detail.misa.state === "SENT" && misaEditing)
+      ? t(MISA_FOOT_NOTE_KEY[detail.misa.state])
+      : null;
+  const handleMisaRequestEdit = () => {
+    if (!detail?.misa) return;
+    setMisaEdit({
+      accounting: detail.misa,
+      editing: true,
+      override: misaSession?.override ?? null,
+    });
+  };
+  const handleMisaDraftChange = (next: InboundMisaDraft) => {
+    if (!detail?.misa) return;
+    setMisaEdit({
+      accounting: detail.misa,
+      editing: misaEditing,
+      override: next,
+    });
+  };
+  const handlePrint = () => {
+    if (!detail || printing) return;
+    flushSync(() => setPrinting(true));
+    const node = printRef.current;
+    if (!node) {
+      setPrinting(false);
+      return;
+    }
+    printElement(node, { title: `Phieu_nhap_${detail.document.code}` })
+      .catch(() => toast.error(t("inbound.print.error")))
+      .finally(() => setPrinting(false));
+  };
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const warehouse = warehousesQuery.data?.find(
     (row) =>
@@ -1430,6 +1536,18 @@ export function InboundScanModal({
                       detail={detail}
                       warehouseName={warehouseName}
                       events={operationHistory}
+                      misa={
+                        detail.misa && misaDraft
+                          ? {
+                              accounting: detail.misa,
+                              draft: misaDraft,
+                              editable: misaEditable,
+                              busy: working,
+                              onDraftChange: handleMisaDraftChange,
+                              onRequestEdit: handleMisaRequestEdit,
+                            }
+                          : undefined
+                      }
                       attachments={
                         <DocumentAttachmentsPanel
                           documentType="INBOUND"
@@ -1911,6 +2029,39 @@ export function InboundScanModal({
               </>
             ) : null}
           </div>
+          {detail && isAccountingView && detail.misa ? (
+            <footer className="hn-inbound-scan-footer hn-inbound-misa-footer">
+              {misaFootNote ? (
+                <span className="hn-inbound-misa-footer__note">
+                  {misaFootNote}
+                </span>
+              ) : null}
+              <div className="hn-inbound-misa-footer__actions">
+                {detail.misa.state === "SENT" && misaEditing ? (
+                  <ActionButton
+                    kind="cancel"
+                    disabled={busy || working}
+                    onClick={() => setMisaEdit(null)}
+                  >
+                    {t("inbound.misa.footer.cancelEdit")}
+                  </ActionButton>
+                ) : null}
+                {misaActions.map(({ action, disabled }) => (
+                  <ActionButton
+                    key={action}
+                    kind={action === "SAVE_DRAFT" ? "save" : "confirm"}
+                    disabled={disabled || busy || working}
+                    onClick={() => {
+                      if (!misaDraft) return;
+                      onMisaAction?.(action, misaDraft);
+                    }}
+                  >
+                    {misaFooterActionLabel(action, t)}
+                  </ActionButton>
+                ))}
+              </div>
+            </footer>
+          ) : null}
           {detail && isMutable ? (
             <footer className="hn-inbound-scan-footer">
               {onEdit ? (
@@ -1943,6 +2094,36 @@ export function InboundScanModal({
                   : t("inbound.detail.post")}
               </ActionButton>
             </footer>
+          ) : null}
+          {detail && !isMutable && detail.document.status === "POSTED" ? (
+            <footer className="hn-inbound-scan-footer">
+              <ActionButton
+                kind="print"
+                disabled={working || printing}
+                onClick={handlePrint}
+              >
+                {t("inbound.print.action")}
+              </ActionButton>
+              {canReverse ? (
+                <ActionButton
+                  kind="reverse"
+                  disabled={working}
+                  onClick={() => onReverse?.()}
+                >
+                  {t("inbound.detail.actionReverse")}
+                </ActionButton>
+              ) : null}
+            </footer>
+          ) : null}
+          {printing && detail ? (
+            <div className="hn-inbound-print-host" aria-hidden="true">
+              <div ref={printRef}>
+                <InboundReceiptPrintDocument
+                  detail={detail}
+                  warehouseName={warehouseName}
+                />
+              </div>
+            </div>
           ) : null}
         </div>
       </Drawer>
@@ -2030,7 +2211,9 @@ export function InboundScanModal({
                 void handlePost(reason);
               }}
             >
-              {postMutation.isPending ? t("inbound.detail.posting") : "Ghi nhận thiếu"}
+              {postMutation.isPending
+                ? t("inbound.detail.posting")
+                : "Ghi nhận thiếu"}
             </ActionButton>
           </>
         }
@@ -2065,9 +2248,11 @@ export function InboundScanModal({
           </Box>
           <Box sx={{ typography: "body2" }}>
             Ghi nhận theo <b>số thực nhận</b>: tồn kho cộng{" "}
-            <b>{detail?.lines.reduce((sum, line) => sum + line.scanned, 0) ?? 0}</b>{" "}
-            chiếc. Số lượng chứng từ vẫn được lưu để đối chiếu; phiếu gắn nhãn “Nhận thiếu”.
-            Dòng chưa quét chiếc nào sẽ không cộng tồn.
+            <b>
+              {detail?.lines.reduce((sum, line) => sum + line.scanned, 0) ?? 0}
+            </b>{" "}
+            chiếc. Số lượng chứng từ vẫn được lưu để đối chiếu; phiếu gắn nhãn
+            “Nhận thiếu”. Dòng chưa quét chiếc nào sẽ không cộng tồn.
           </Box>
           <UiTextField
             fullWidth

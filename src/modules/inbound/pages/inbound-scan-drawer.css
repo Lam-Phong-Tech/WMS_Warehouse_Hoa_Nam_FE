@@ -401,6 +401,24 @@
   border-top: 1px solid var(--ops-divider);
   background: var(--ops-surface);
 }
+.hn-inbound-misa-footer {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hn-inbound-misa-footer__note {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ops-muted);
+}
+.hn-inbound-misa-footer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
 @media (max-width: 600px) {
   .hn-inbound-scan-header {
     padding: 16px;
@@ -464,4 +482,326 @@
 .hn-inbound-short-table th:not(:first-child),
 .hn-inbound-short-table td:not(:first-child) {
   text-align: right;
+}
+
+/* Khối Kế toán (MISA) trong tab Tổng quan (MISA). */
+.hn-inbound-misa {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+  min-width: 0;
+}
+.hn-inbound-misa-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hn-inbound-misa-heading {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+.hn-inbound-misa-card {
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  background: var(--ops-surface);
+  padding: 16px 18px;
+  min-width: 0;
+}
+.hn-inbound-misa-card h3 {
+  margin: 0 0 12px;
+  color: var(--ops-heading);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+.hn-inbound-misa-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 0;
+}
+.hn-inbound-misa-field {
+  min-width: 0;
+}
+.hn-inbound-misa-field.is-wide {
+  grid-column: span 2;
+}
+.hn-inbound-misa-field dt {
+  font-size: 12px;
+  color: var(--ops-muted);
+  margin-bottom: 5px;
+}
+.hn-inbound-misa-field dt i {
+  color: var(--ops-danger);
+  font-style: normal;
+}
+.hn-inbound-misa-field dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.hn-inbound-misa-field dd.is-error {
+  color: var(--ops-danger-text);
+}
+.hn-inbound-misa-help {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ops-muted);
+}
+.hn-inbound-misa-accounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 18px;
+  border-top: 1px solid var(--ops-line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.hn-inbound-misa-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.hn-inbound-misa-kv span {
+  font-size: 12px;
+  color: var(--ops-muted);
+}
+.hn-inbound-misa-kv strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ops-heading);
+  overflow-wrap: anywhere;
+}
+.hn-inbound-misa-error-meta {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.hn-inbound-misa-mono {
+  font-family: Consolas, "SFMono-Regular", monospace;
+  font-size: 13px;
+  background: var(--ops-surface);
+  border: 1px solid var(--ops-line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.hn-inbound-misa-count {
+  margin-left: 6px;
+  font-size: 12px;
+  border-radius: 5px;
+  background: var(--ops-pale);
+  color: var(--ops-muted);
+  padding: 1px 7px;
+}
+.hn-inbound-misa-log__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hn-inbound-misa-log__title {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ops-heading);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hn-inbound-misa-log__latest {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ops-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hn-inbound-misa-log__latest span {
+  color: var(--ops-muted);
+}
+.hn-inbound-misa-log__caret {
+  margin-left: auto;
+  color: var(--ops-muted);
+  transition: transform 0.15s ease;
+}
+.hn-inbound-misa-log__caret.is-open {
+  transform: rotate(180deg);
+}
+.hn-inbound-misa-log__table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 13.5px;
+}
+.hn-inbound-misa-log__table td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--ops-line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.hn-inbound-misa-log__time {
+  width: 130px;
+  color: var(--ops-muted);
+  white-space: nowrap;
+}
+.hn-inbound-misa-log__actor {
+  width: 180px;
+  color: var(--ops-muted);
+}
+.hn-inbound-misa-table-wrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+.hn-inbound-misa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.hn-inbound-misa-table th {
+  padding: 8px 10px;
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.hn-inbound-misa-table td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--ops-line);
+  vertical-align: top;
+}
+.hn-inbound-misa-table .is-num {
+  text-align: right;
+}
+.hn-inbound-misa-table tbody tr.is-error-row td {
+  background: var(--ops-danger-soft);
+}
+.hn-inbound-misa-sku {
+  font-weight: 600;
+  color: var(--ops-heading);
+  white-space: nowrap;
+}
+.hn-inbound-misa-sku-name {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ops-muted);
+}
+.hn-inbound-misa-lot {
+  font-family: Consolas, "SFMono-Regular", monospace;
+  white-space: nowrap;
+}
+.hn-inbound-misa-qty {
+  white-space: nowrap;
+}
+.hn-inbound-misa-table tfoot td {
+  padding: 10px;
+  border-top: 1px solid var(--ops-line);
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+.hn-inbound-misa-total-incomplete {
+  color: var(--ops-danger-text);
+  font-weight: 500;
+}
+.hn-inbound-misa-help.is-error {
+  color: var(--ops-danger-text);
+}
+@media (max-width: 700px) {
+  .hn-inbound-misa-fields {
+    grid-template-columns: 1fr;
+  }
+  .hn-inbound-misa-field.is-wide {
+    grid-column: auto;
+  }
+  .hn-inbound-misa-accounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.hn-inbound-print-host {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  pointer-events: none;
+}
+.hn-inbound-print-doc {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 720px;
+  padding: 24px;
+  background: #fff;
+  color: #111;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.hn-inbound-print-head h1 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+.hn-inbound-print-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 24px;
+  margin: 0 0 16px;
+}
+.hn-inbound-print-meta > div {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.hn-inbound-print-meta dt {
+  color: #444;
+}
+.hn-inbound-print-meta dt::after {
+  content: ":";
+}
+.hn-inbound-print-meta dd {
+  margin: 0;
+  font-weight: 600;
+}
+.hn-inbound-print-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.hn-inbound-print-table th,
+.hn-inbound-print-table td {
+  padding: 6px 8px;
+  border: 1px solid #888;
+  text-align: left;
+  vertical-align: top;
+}
+.hn-inbound-print-table th {
+  background: #f2f2f2;
+  font-weight: 700;
+}
+.hn-inbound-print-table .is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.hn-inbound-print-total {
+  margin-top: 12px;
+  text-align: right;
+  font-size: 13px;
 }

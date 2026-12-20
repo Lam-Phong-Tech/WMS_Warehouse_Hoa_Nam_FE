@@ -1,3 +1,7 @@
+import type { InboundMisaAccounting } from "./misa";
+
+export * from "./misa";
+
 export type InboundStatus = "DRAFT" | "SCANNING" | "POSTED" | "CANCELLED";
 
 export interface InboundSupplier {
@@ -155,6 +159,8 @@ export interface InboundDetail {
   supplier?: InboundSupplier | null;
   lines: InboundLine[];
   operationHistory?: InboundOperationEvent[];
+  /** Dữ liệu kế toán MISA thật BE trả (nếu có) — thiếu thì UI ẩn khối MISA. */
+  misa?: InboundMisaAccounting;
   statusHistory: Array<{
     id: string;
     fromStatus: string;
@@ -203,7 +209,8 @@ export interface InboundPlannedLinePayload {
 }
 
 export type InboundPurchaseType = "DOMESTIC" | "IMPORT" | "OTHER";
-export type InboundInvoiceStatus = "WITH_INVOICE" | "INVOICE_LATER" | "NO_INVOICE";
+export type InboundInvoiceStatus =
+  "WITH_INVOICE" | "INVOICE_LATER" | "NO_INVOICE";
 
 /** Các ô đầu phiếu theo mẫu "Mua hàng nhập kho" của MISA. */
 export interface InboundHeaderExtraPayload {
