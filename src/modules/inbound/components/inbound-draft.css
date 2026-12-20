@@ -129,6 +129,13 @@
   font-size: 14px;
 }
 
+/* Nút footer dùng variant text/size small của MUI nên mặc định chỉ 5px đệm
+   ngang, cộng startIcon margin -2px làm icon sát viền. Đệm 16px đồng nhất với
+   nút save chính để icon và chữ có khoảng thở như nhau. */
+.hn-inbound-draft [data-ui-drawer-actions] .MuiButton-root {
+  padding: 9px 16px;
+}
+
 .hn-inbound-draft .hn-inbound-draft__save {
   padding: 9px 16px;
   background: var(--inbound-draft-primary);

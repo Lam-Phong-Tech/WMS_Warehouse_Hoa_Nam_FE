@@ -1079,6 +1079,21 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it("nút Lưu nháp có đệm ngang đủ xa viền để icon không dính border", async () => {
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+        onDraftSaved={vi.fn()}
+      />,
+    );
+    const draft = await screen.findByRole("button", { name: "Lưu nháp" });
+    const style = getComputedStyle(draft);
+    expect(style.paddingLeft).toBe("16px");
+    expect(style.paddingRight).toBe("16px");
+  });
+
   it("tab Mở rộng / Thu nhỏ bám mép trái đổi bề rộng drawer", async () => {
     renderWithProviders(
       <InboundDraftModal
