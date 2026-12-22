@@ -27,27 +27,37 @@
   overflow-x: auto;
   background: var(--il-surface);
 }
-/* Thanh kéo ngang nằm sát chân form (dính đáy vùng cuộn) thay cho thanh dưới bảng. */
+/* Thanh kéo ngang nằm sát trên hàng nút chân form thay cho thanh dưới bảng. */
 .hn-inbound-lines__frame > .hn-inbound-lines__scroll {
   scrollbar-width: none;
 }
 .hn-inbound-lines__frame > .hn-inbound-lines__scroll::-webkit-scrollbar {
   display: none;
 }
-.hn-inbound-lines__hbar {
+/*
+ * Chỗ đặt thanh là phần tử cuối thân form nên dính đáy ở mọi vị trí cuộn, không
+ * dừng lại ở cuối bảng. Bù đệm đáy thân form để thanh sát đường kẻ hàng nút.
+ */
+.hn-inbound-lines__hbar-slot {
   position: sticky;
-  /* Bù đệm đáy 24px của thân form để thanh nằm sát đường kẻ chân form. */
   bottom: -24px;
   z-index: 5;
-  overflow-x: auto;
-  overflow-y: hidden;
-  background: var(--il-surface);
+  margin-bottom: -24px;
+}
+.hn-inbound-lines__hbar-slot:not(:empty) {
+  margin-top: 16px;
 }
 /* Màn hẹp: thân form đệm 16px. */
 @media (max-width: 599.95px) {
-  .hn-inbound-lines__hbar {
+  .hn-inbound-lines__hbar-slot {
     bottom: -16px;
+    margin-bottom: -16px;
   }
+}
+.hn-inbound-lines__hbar {
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--ops-surface);
 }
 .hn-inbound-lines__hbar > div {
   height: 1px;

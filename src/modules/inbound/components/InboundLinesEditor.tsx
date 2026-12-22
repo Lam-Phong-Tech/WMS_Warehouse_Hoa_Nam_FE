@@ -323,6 +323,8 @@ export interface InboundLinesEditorProps {
   showAccounts: boolean;
   disabled: boolean;
   errors: Record<string, string>;
+  /** Chỗ đặt thanh kéo ngang của bảng: cuối thân form, ngay trên hàng nút. */
+  barSlot: HTMLElement | null;
 }
 
 function optionsWith(list: string[], current: string): string[] {
@@ -344,6 +346,7 @@ export function InboundLinesEditor({
   showAccounts,
   disabled,
   errors,
+  barSlot,
 }: InboundLinesEditorProps) {
   const warehouseId = lockedWarehouseId || defaultWarehouseId;
   const accounts = priceVisible && showAccounts;
@@ -990,19 +993,22 @@ export function InboundLinesEditor({
           ? "Ô Mã hàng: gõ mã hoặc tên để lọc, ↑↓ Enter để chọn, F4 mở danh sách. Nguồn đơn giá mặc định: giá mua cố định → nếu trống thì giá mua gần nhất. Dòng để trống giá vẫn lưu được."
           : "Ô Mã hàng: gõ mã hoặc tên để lọc, ↑↓ Enter để chọn, F4 mở danh sách. Đơn giá tự lấy theo mã hàng; kế toán xem lại sau."}
       </p>
-      {barWidth ? (
-        <div
-          ref={barRef}
-          className="hn-inbound-lines__hbar"
-          aria-hidden="true"
-          onScroll={(event) => {
-            if (scrollRef.current)
-              scrollRef.current.scrollLeft = event.currentTarget.scrollLeft;
-          }}
-        >
-          <div style={{ width: barWidth }} />
-        </div>
-      ) : null}
+      {barWidth && barSlot
+        ? createPortal(
+            <div
+              ref={barRef}
+              className="hn-inbound-lines__hbar"
+              aria-hidden="true"
+              onScroll={(event) => {
+                if (scrollRef.current)
+                  scrollRef.current.scrollLeft = event.currentTarget.scrollLeft;
+              }}
+            >
+              <div style={{ width: barWidth }} />
+            </div>,
+            barSlot,
+          )
+        : null}
       {excelOpen ? (
         <InboundLinesExcelImport
           open
