@@ -2205,7 +2205,15 @@ export const MESSAGES_EN: MessageTree = {
       itemCategoryItem: "item group",
       itemCategoryCode: "Item group code",
       itemCategoryName: "Item group name",
-      itemCategoryManaged: "Managed in MISA — edit in AMIS, then Sync MISA",
+      itemCategoryManaged: "Edit linked groups in AMIS, then Sync MISA",
+      itemCategoryPlaceholder: "Components",
+      itemCategoryParent: "Parent group",
+      itemCategoryParentOptional: "Choose a parent group (optional)",
+      itemCategoryParentHelper:
+        "The parent group must exist in MISA before this group can be created there.",
+      itemCategoryPushBody:
+        "The item group will be added to the MISA accounting data. Once created, it can only be edited or deleted in MISA.",
+      itemCategoryPushExists: "MISA already has this group; it is now linked.",
       errUnitInUse: "This unit is used by an SKU and cannot be renamed.",
       misaColumn: "MISA",
       misaLinked: "Linked",

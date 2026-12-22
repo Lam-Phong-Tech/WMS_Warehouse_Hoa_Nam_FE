@@ -1,6 +1,6 @@
-/** Tab Nhóm VTHH: MISA là nguồn chuẩn, WMS chỉ xem và đồng bộ. */
+/** Tab Nhóm VTHH: thêm ở WMS, tạo trên MISA và đồng bộ; không sửa ở WMS. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -43,9 +43,12 @@ async function openItemCategories() {
   return user;
 }
 
+let writeEnabled = true;
+
 describe("CatalogMasterScreen · Nhóm VTHH", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    writeEnabled = true;
     useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
     vi.mocked(http.getPage).mockImplementation(async (url) => {
       const data =
@@ -71,7 +74,7 @@ describe("CatalogMasterScreen · Nhóm VTHH", () => {
     vi.mocked(http.get).mockImplementation(
       async () =>
         ({
-          write_enabled: false,
+          write_enabled: writeEnabled,
           connections: [
             {
               key: "HN",
@@ -84,7 +87,7 @@ describe("CatalogMasterScreen · Nhóm VTHH", () => {
     );
   });
 
-  it("hiện mã, tên và trạng thái MISA; không cho tạo hay sửa", async () => {
+  it("hiện mã, tên và trạng thái MISA; cho thêm, không cho sửa", async () => {
     await openItemCategories();
     expect(http.getPage).toHaveBeenCalledWith(
       "/item-categories",
@@ -93,9 +96,75 @@ describe("CatalogMasterScreen · Nhóm VTHH", () => {
     expect(screen.getByText("LK")).toBeInTheDocument();
     expect(screen.getByText(/HCM · Đã liên kết/)).toBeInTheDocument();
     expect(screen.getByText(/HN · MISA đã xóa/)).toBeInTheDocument();
-    expect(screen.getByText(/Do MISA quản lý/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Tạo nhóm VTHH/ })).toBeNull();
+    expect(screen.getByText(/sửa trên AMIS/)).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Sửa / })).toBeNull();
+  });
+
+  it("thêm nhóm chỉ gửi mã, tên, mô tả và nhóm cha", async () => {
+    vi.mocked(http.post).mockResolvedValue(
+      category({ id: "c3", category_code: "PIN", misa: [] }) as never,
+    );
+    const user = await openItemCategories();
+    await user.click(screen.getByRole("button", { name: /nhóm VTHH$/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByPlaceholderText("LK"), "PIN");
+    await user.type(
+      within(dialog).getByPlaceholderText("Linh kiện"),
+      "Pin máy",
+    );
+    expect(within(dialog).queryByLabelText(/Trạng thái/)).toBeNull();
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(
+      await screen.findByRole("option", { name: "LK · Linh kiện" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(http.post).mock.calls[0]?.slice(0, 2)).toEqual([
+      "/item-categories",
+      {
+        category_code: "PIN",
+        category_name: "Pin máy",
+        description: null,
+        parent_id: "c2",
+      },
+    ]);
+  });
+
+  it("tạo trên MISA sau khi xác nhận", async () => {
+    vi.mocked(http.post).mockResolvedValue(
+      category({
+        id: "c2",
+        misa: [{ connection: "HN", state: "PENDING" }],
+      }) as never,
+    );
+    const success = vi.spyOn(toast, "success");
+    const user = await openItemCategories();
+    await user.click(
+      await screen.findByRole("button", { name: "Tạo Linh kiện trên MISA HN" }),
+    );
+    expect(http.post).not.toHaveBeenCalled();
+    await user.click(
+      await screen.findByRole("button", { name: "Tạo trên MISA" }),
+    );
+    await waitFor(() =>
+      expect(http.post).toHaveBeenCalledWith(
+        "/item-categories/c2/misa",
+        { connection: "HN" },
+        expect.anything(),
+      ),
+    );
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        expect.stringContaining("MISA đã nhận yêu cầu"),
+      ),
+    );
+  });
+
+  it("ẩn nút tạo trên MISA khi máy chủ chưa bật quyền ghi", async () => {
+    writeEnabled = false;
+    await openItemCategories();
+    await screen.findByRole("button", { name: "Đồng bộ MISA" });
+    expect(screen.queryByRole("button", { name: /trên MISA HN$/ })).toBeNull();
   });
 
   it("đồng bộ gọi API Nhóm VTHH và báo kết quả", async () => {

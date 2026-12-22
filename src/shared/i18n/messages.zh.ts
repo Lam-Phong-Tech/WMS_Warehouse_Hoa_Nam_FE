@@ -2670,7 +2670,15 @@ const MESSAGES_ZH_BASE: MessageTree = {
       itemCategoryItem: "物料分组",
       itemCategoryCode: "物料分组编码",
       itemCategoryName: "物料分组名称",
-      itemCategoryManaged: "由 MISA 管理——请在 AMIS 中修改后点击同步 MISA",
+      itemCategoryManaged: "已关联的分组请在 AMIS 中修改后点击同步 MISA",
+      itemCategoryPlaceholder: "零部件",
+      itemCategoryParent: "上级分组",
+      itemCategoryParentOptional: "选择上级分组（可选）",
+      itemCategoryParentHelper:
+        "上级分组必须先存在于 MISA，才能在 MISA 中创建此分组。",
+      itemCategoryPushBody:
+        "该物料分组将添加到 MISA 会计数据中。创建后只能在 MISA 中修改或删除。",
+      itemCategoryPushExists: "MISA 中已有该分组，现已关联。",
       errUnitInUse: "该计量单位已被 SKU 使用，无法重命名。",
       misaColumn: "MISA",
       misaLinked: "已关联",
