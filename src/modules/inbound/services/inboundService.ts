@@ -1,4 +1,5 @@
 import { nullableApiNumber } from "@/shared/api/api-read-values";
+import type { TakenScanCode } from "../components/inbound-scan-excel";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { assertWmsActionPermission } from "@/shared/api/wms-action-permission";
 import { withConcurrencyContract } from "@/shared/api/concurrency-contract";
@@ -83,6 +84,8 @@ type ScanOptions = {
    * lô; BE từ chối LOT_NO_MISMATCH nếu khác segment LOT= trong QR.
    */
   lotNo?: string;
+  /** Dòng đến từ file Excel: chỉ đổi nhãn "Nguồn" của mã đã quét. */
+  entrySource?: "EXCEL_IMPORT";
 };
 
 export interface InboundListResult {
@@ -745,6 +748,7 @@ export async function scanInboundDocument(
     if (options.newSkuType) body.new_sku_type = options.newSkuType;
     const lotNo = options.lotNo?.trim().toUpperCase();
     if (lotNo) body.lot_no = lotNo;
+    if (options.entrySource) body.entry_source = options.entrySource;
 
     // WWHN-187 (DEV187-P1-07) — mỗi hành động quét mang đúng một Idempotency-Key.
     //
@@ -843,13 +847,32 @@ export async function fetchInboundScanEntries(
   documentId: string,
   status: "ACTIVE" | "ALL" = "ACTIVE",
 ): Promise<InboundScanEntry[]> {
-  const result = await http.getPage<RawRecord[] | { data?: RawRecord[] }>(
-    endpoint(API_ENDPOINTS.INBOUND_SCAN_ENTRIES, documentId),
-    { params: { status, per_page: 200 } },
-  );
+  const fetchPage = (page: number) =>
+    http.getPage<RawRecord[] | { data?: RawRecord[] }>(
+      endpoint(API_ENDPOINTS.INBOUND_SCAN_ENTRIES, documentId),
+      {
+        params: { status, per_page: 200, ...(page > 1 ? { page } : {}) },
+      },
+    );
+  // BE trả tối đa 200 mã mỗi trang; phiếu nhập từ Excel có thể tới hàng nghìn mã.
+  const first = await fetchPage(1);
+  const lastPage = Math.max(1, num(first.meta?.last_page));
+  const pages = [first];
+  for (let page = 2; page <= lastPage; page += 5) {
+    pages.push(
+      ...(await Promise.all(
+        Array.from({ length: Math.min(5, lastPage - page + 1) }, (_, index) =>
+          fetchPage(page + index),
+        ),
+      )),
+    );
+  }
 
-  return rowsOf(result.data as RawRecord[] | { data?: RawRecord[] }).map(
-    (row): InboundScanEntry => ({
+  return pages
+    .flatMap((result) =>
+      rowsOf(result.data as RawRecord[] | { data?: RawRecord[] }),
+    )
+    .map((row): InboundScanEntry => ({
       id: text(row.id),
       lineId: text(row.inbound_line_id),
       itemId: text(row.item_id) || undefined,
@@ -866,8 +889,24 @@ export async function fetchInboundScanEntries(
       scanSource: text(row.scan_source, "MANUAL"),
       status: text(row.status, "ACTIVE") === "REMOVED" ? "REMOVED" : "ACTIVE",
       capturedAt: text(row.created_at) || undefined,
-    }),
+    }));
+}
+
+/** Bước "Kiểm tra" của Import Excel: mã nào đã bị chiếm (chỉ đọc, không ghi nhận). */
+export async function checkInboundScanImport(
+  documentId: string,
+  codes: string[],
+): Promise<TakenScanCode[]> {
+  if (codes.length === 0) return [];
+  const rows = await http.post<RawRecord[]>(
+    endpoint(API_ENDPOINTS.INBOUND_SCAN_IMPORT_CHECK, documentId),
+    { codes },
   );
+  return rowsOf(rows).map((row) => ({
+    code: text(row.code),
+    status: text(row.status) as TakenScanCode["status"],
+    docNo: text(row.doc_no) || undefined,
+  }));
 }
 
 /**

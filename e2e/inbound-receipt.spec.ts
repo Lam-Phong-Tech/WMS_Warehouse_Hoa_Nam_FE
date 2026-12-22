@@ -31,30 +31,103 @@ test("receipt goods and scanned codes fit the compact drawer without horizontal 
   }
 });
 
-test("receipt progress remains fully visible alongside inbound list styles", async ({
+test("planned receipt reports short quantities before posting", async ({
   page,
 }) => {
-  for (const width of [1440, 820, 390, 320]) {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.goto("/e2e/fixtures/inbound-receipt.html?status=POSTED");
-    const progress = page.getByRole("list", { name: "Tiến trình nhập kho" });
-    await expect(progress).toBeVisible();
-    const layout = await progress.evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      return {
-        height: rect.height,
-        overflow: getComputedStyle(el).overflow,
-        contained: [...el.querySelectorAll("li>span")].every((child) => {
-          const bounds = child.getBoundingClientRect();
-          return bounds.top >= rect.top - 1 && bounds.bottom <= rect.bottom + 1;
-        }),
-      };
-    });
-    expect(layout.height).toBeGreaterThanOrEqual(50);
-    expect(layout.contained).toBe(true);
-    expect(layout.overflow).not.toBe("hidden");
-  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(
+    "/e2e/fixtures/inbound-receipt.html?status=SCANNING&planned=short",
+  );
+  const reconcile = page.locator(".hn-scan-table").first();
+  await expect(reconcile.locator("thead th")).toHaveText([
+    "#",
+    "SKU",
+    "Loại",
+    "ĐVT",
+    "SL chứng từ",
+    "Đã quét",
+    "Tiến độ",
+    "Đối chiếu",
+  ]);
+  await expect(
+    page.getByText("Còn thiếu 52 / 402 so với chứng từ"),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Ghi nhận nhập", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Chưa quét đủ theo chứng từ",
+  });
+  await dialog.getByRole("button", { name: "Ghi nhận thiếu" }).click();
+  await expect(
+    dialog.getByText("Nhập lý do nhận thiếu để ghi nhận."),
+  ).toBeVisible();
+  await dialog.getByLabel(/Lý do nhận thiếu/).fill("NCC giao thiếu 52 máy");
+  await expect(
+    dialog.getByRole("radio", { name: /Ghi nhận theo số thực nhận/ }),
+  ).toBeChecked();
+  await dialog.getByRole("button", { name: "Ghi nhận thiếu" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Đã nhập kho", exact: true }),
+  ).toBeVisible();
 });
+
+test("matching planned receipt is confirmed before posting", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(
+    "/e2e/fixtures/inbound-receipt.html?status=SCANNING&planned=full",
+  );
+  await page
+    .getByRole("button", { name: "Ghi nhận nhập", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Ghi nhận nhập kho?" });
+  await expect(dialog.getByText("Khớp chứng từ")).toBeVisible();
+  await dialog.getByRole("button", { name: "Quay lại" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+for (const mode of ["light", "dark"] as const) {
+  for (const width of [1440, 768, 390, 320]) {
+    test(`planned ${mode} ${width}px: scan screen and import dialog fit`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.addInitScript(
+        (theme) => localStorage.setItem("hoa-nam-theme", theme),
+        mode,
+      );
+      await page.goto(
+        "/e2e/fixtures/inbound-receipt.html?status=SCANNING&planned=short",
+      );
+      await expect(
+        page.getByText("Còn thiếu 52 / 402 so với chứng từ"),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `test-results/inbound-receipt/planned-${mode}-${width}.png`,
+      });
+      await page.getByRole("button", { name: /Import Excel/ }).click();
+      const dialog = page.getByRole("dialog", {
+        name: "Import serial từ Excel",
+      });
+      const box = (await dialog.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      await expect(
+        dialog.getByRole("button", { name: "Kiểm tra file" }),
+      ).toBeInViewport();
+      await page.screenshot({
+        path: `test-results/inbound-receipt/planned-import-${mode}-${width}.png`,
+      });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      ).toBe(true);
+    });
+  }
+}
 
 test("dark selected receipt tab keeps readable contrast", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("hoa-nam-theme", "dark"));
@@ -143,6 +216,14 @@ for (const mode of ["light", "dark"] as const) {
             await expect(
               page.getByRole("button", { name: "Ghi nhận nhập", exact: true }),
             ).toBeEnabled();
+        } else if (status === "POSTED") {
+          const footer = page.locator(".hn-inbound-scan-footer");
+          await expect(
+            footer.getByRole("button", { name: "Đảo phiếu" }),
+          ).toBeVisible();
+          await expect(
+            footer.getByRole("button", { name: "Ghi nhận nhập" }),
+          ).toHaveCount(0);
         } else
           await expect(page.locator(".hn-inbound-scan-footer")).toHaveCount(0);
         if (status === "POSTED" || status === "SCANNING") {

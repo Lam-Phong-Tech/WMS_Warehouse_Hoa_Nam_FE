@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { rowIndexOfBy } from "@/shared/components/data-display/row-index";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   Box,
@@ -8,6 +8,7 @@ import {
   Stack,
   UiAlert,
   UiDialog,
+  UiIcon,
   UiNumberField,
   UiPagination,
   UiStatusBadge,
@@ -27,10 +28,9 @@ import {
   CheckCircleOutlined,
   CloseCircleOutlined,
   InboxOutlined,
-  CameraOutlined,
-  ScanOutlined,
-  FileTextOutlined,
-  HistoryOutlined,
+  DownloadOutlined,
+  BarcodeOutlined,
+  UnorderedListOutlined,
 } from "@/shared/components/icons";
 import {
   getApiErrorMessage,
@@ -102,7 +102,6 @@ import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import { localizeMessage } from "@/shared/i18n/localize-message";
 import { NUMBER_RULES, checkNumber } from "@/shared/validation/number-rules";
 import {
-  InboundReceiptProgress,
   InboundReceiptOverview,
   InboundReceiptMisaOverview,
   InboundReceiptHistory,
@@ -110,14 +109,23 @@ import {
   InboundSectionHeading,
 } from "../components/InboundReceiptPresentation";
 import { inboundHistory } from "../components/inbound-receipt-history";
+import {
+  InboundReconcileTable,
+  RichText,
+  ScanNotice,
+} from "../components/InboundScanParts";
+import {
+  InboundPostConfirmDialog,
+  InboundPostedDialog,
+  InboundShortDialog,
+} from "../components/InboundScanDialogs";
+import {
+  InboundScanExcelImport,
+  InboundScanImportBanner,
+} from "../components/InboundScanExcelImport";
+import { useInboundScanImport } from "../hooks/use-inbound-scan-import";
+import { LOT_NO_MAX, isValidLotNo, parseBoxCode } from "../utils/scan-codes";
 import "./inbound-scan-drawer.css";
-
-/** Số lô NSX: cùng bộ ký tự/trần độ dài với BE (scanPayload lot_no). */
-const LOT_NO_MAX = 100;
-const LOT_NO_PATTERN = /^[A-Z0-9][A-Z0-9._:/-]*$/;
-function isValidLotNo(value: string): boolean {
-  return value.length <= LOT_NO_MAX && LOT_NO_PATTERN.test(value);
-}
 
 /** Lý do hủy phiếu phải đủ ý — dưới ngưỡng này là "ok"/"x" vô nghĩa cho tra soát. */
 const CANCEL_REASON_MIN = 5;
@@ -192,40 +200,29 @@ type ScanLogRow = {
   success: boolean;
   lineId?: string;
   errorCode?: string;
+  /** Để dựng dòng kết quả ngay dưới ô quét (mã · SKU · lô). */
+  sku?: string;
+  lotNo?: string;
 };
 
 // STT (số thứ tự) cần cộng theo trang hiện tại — page size cố định cho 2 bảng
 // phân trang trong modal quét (mã đã quét / diễn biến quét phiên).
-const SCAN_ENTRY_PAGE_SIZE = 10;
+const SCAN_ENTRY_PAGE_SIZE = 5;
 const SCAN_LOG_PAGE_SIZE = 8;
 
 function looksCompositeProductQr(code: string): boolean {
   return /^HN\d+\|/i.test(code.trim());
 }
 
-/**
- * Mã HỘP linh kiện scan-driven: BOX-<SKU>-<seq>, ví dụ BOX-HN-COMP-BASE-003-0001
- *   -> sku_code = HN-COMP-BASE-003, box_seq = 0001
- * Mã hộp tự mang SKU linh kiện nên FE nhận diện được ngay tại client để mở ô
- * nhập số lượng, còn việc tạo SKU/dòng/đăng ký hộp do backend làm authoritative
- * (khớp BoxCodeParser phía BE). SKU code có thể chứa '-' và kết thúc bằng chữ
- * số: regex greedy giữ đúng đuôi '-<digits>' cuối làm box_seq.
- */
-function parseBoxCode(
-  code: string,
-): { boxCode: string; skuCode: string; boxSeq: string } | null {
-  const normalized = code.trim().toUpperCase();
-  const matched = /^BOX-(.+)-(\d+)$/.exec(normalized);
-  if (!matched) return null;
-  const skuCode = matched[1].trim();
-  if (skuCode === "") return null;
-  return { boxCode: normalized, skuCode, boxSeq: matched[2] };
-}
-
 /** Trích sku_code từ QR composite HN…|SKU=<code>|ITEM=… để hiển thị khi hỏi loại. */
 function parseCompositeSkuCode(code: string): string | null {
   const matched = /\|SKU=([^|]+)/i.exec(code.trim());
   return matched ? matched[1].trim().toUpperCase() : null;
+}
+
+/** QR composite dài khó đọc: chỉ hiện phần mã sản phẩm (ITEM=…). */
+function displayScanCode(code: string): string {
+  return /\|ITEM=([^|]+)/i.exec(code)?.[1].trim() ?? code;
 }
 
 function makeKey(prefix: string) {
@@ -495,10 +492,14 @@ export function InboundScanModal({
   const [scanVersion, setScanVersion] = useState<number | null>(null);
   const [scanLog, setScanLog] = useState<ScanLogRow[]>([]);
   const [cancelOpen, setCancelOpen] = useState(false);
-  // Phiếu lập danh sách trước (PLANNED) nhận thiếu: hỏi lý do trước khi ghi nhận.
-  const [shortOpen, setShortOpen] = useState(false);
-  const [shortReason, setShortReason] = useState("");
-  const [shortReasonError, setShortReasonError] = useState<string | null>(null);
+  // Phiếu lập danh sách trước (PLANNED): quét đủ thì xác nhận, thiếu thì hỏi lý do.
+  const [postDialog, setPostDialog] = useState<"confirm" | "short" | null>(
+    null,
+  );
+  const [expanded, setExpanded] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  // Kết quả quét tay cũ không còn ý nghĩa sau khi đã import thêm mã từ file.
+  const [dismissedScanKey, setDismissedScanKey] = useState<string>();
   const [cancelReason, setCancelReason] = useState("");
   const [cancelReasonError, setCancelReasonError] = useState<string | null>(
     null,
@@ -551,6 +552,15 @@ export function InboundScanModal({
     detail?.misa && !(detail.misa.state === "SENT" && misaEditing)
       ? t(MISA_FOOT_NOTE_KEY[detail.misa.state])
       : null;
+  // Nháp (MISSING/READY) và phiếu không gửi (IMPORT) chưa có đề nghị nào trên MISA.
+  const misaRequested =
+    !!detail?.misa &&
+    ["SENT", "CREATED", "ERROR", "DIFF"].includes(detail.misa.state);
+  const misaStateLabel = detail?.misa
+    ? t(
+        `inbound.misa.badge.${detail.misa.state.toLowerCase() as Lowercase<typeof detail.misa.state>}`,
+      )
+    : "";
   const handleMisaRequestEdit = () => {
     if (!detail?.misa) return;
     setMisaEdit({
@@ -629,7 +639,22 @@ export function InboundScanModal({
         { code: detail.document.code || t("inbound.list.noCode") },
       )
     : t("inbound.detail.title");
-  const busy = scanMutation.isPending;
+  const refetchDetail = detailQuery.refetch;
+  const refetchEntries = scanEntriesQuery.refetch;
+  const refreshAfterImport = useCallback(
+    async (final: boolean) => {
+      // Danh sách mã có thể dài nhiều trang: đang chạy chỉ làm mới bảng đối chiếu.
+      await Promise.all(
+        final ? [refetchDetail(), refetchEntries()] : [refetchDetail()],
+      );
+      if (final) onChanged?.();
+    },
+    [onChanged, refetchDetail, refetchEntries],
+  );
+  const scanImport = useInboundScanImport(documentId, t, refreshAfterImport);
+  const importing = scanImport.run?.status === "running";
+  // Import gửi từng dòng nối tiếp theo version của phiếu nên khoá quét tay.
+  const busy = scanMutation.isPending || importing;
   const working =
     busy ||
     postMutation.isPending ||
@@ -821,6 +846,8 @@ export function InboundScanModal({
                 }),
             success: true,
             lineId: first.line_id,
+            sku: first.sku ?? boxSkuCode,
+            lotNo: scanLotNo || undefined,
           },
           ...current,
         ].slice(0, 20),
@@ -873,6 +900,7 @@ export function InboundScanModal({
             result: errorText,
             success: false,
             errorCode,
+            sku: boxSkuCode ?? parseCompositeSkuCode(code) ?? undefined,
           },
           ...current,
         ].slice(0, 20),
@@ -1013,6 +1041,74 @@ export function InboundScanModal({
     ? (detail?.lines ?? []).filter((line) => line.scanned < line.expected)
     : [];
 
+  const lastScan =
+    scanLog[0]?.key === dismissedScanKey ? undefined : scanLog[0];
+  const lastScanTitle = !lastScan
+    ? ""
+    : lastScan.success
+      ? [
+          displayScanCode(lastScan.code),
+          lastScan.sku,
+          lastScan.lotNo
+            ? t("inbound.receive.lot", { lot: lastScan.lotNo })
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : t(
+          lastScan.errorCode === "SCAN_EXCEEDS_REQUIRED"
+            ? "inbound.receive.rejectedFull"
+            : "inbound.receive.rejected",
+          { code: displayScanCode(lastScan.code) },
+        );
+  /** Câu giải thích dưới tiêu đề; thiếu dữ liệu để nói cụ thể thì dùng câu của server. */
+  const lastScanText = () => {
+    if (!lastScan) return "";
+    const lines = detail?.lines ?? [];
+    const index = lines.findIndex((line) =>
+      lastScan.lineId
+        ? line.id === lastScan.lineId
+        : line.sku.toUpperCase() === lastScan.sku?.toUpperCase(),
+    );
+    const line = lines[index];
+    if (!plannedDocument) return lastScan.result;
+    if (lastScan.success) {
+      if (!line) return lastScan.result;
+      const values = {
+        line: index + 1,
+        scanned: line.scanned,
+        expected: line.expected,
+      };
+      return line.scanned < line.expected
+        ? t("inbound.receive.okLine", {
+            ...values,
+            missing: line.expected - line.scanned,
+          })
+        : t("inbound.receive.okFull", values);
+    }
+    if (lastScan.errorCode === "WRONG_SKU" && lastScan.sku && !line)
+      return t("inbound.receive.wrongSku", { sku: lastScan.sku });
+    if (lastScan.errorCode === "SCAN_EXCEEDS_REQUIRED" && line)
+      return t("inbound.receive.overDocument", {
+        sku: line.sku,
+        scanned: line.scanned,
+        expected: line.expected,
+      });
+    return lastScan.result;
+  };
+
+  const totalExpected =
+    detail?.lines.reduce((sum, line) => sum + line.expected, 0) ?? 0;
+  const totalMissing = shortLines.reduce(
+    (sum, line) => sum + line.expected - line.scanned,
+    0,
+  );
+
+  const requestPost = () => {
+    if (!plannedDocument) void handlePost();
+    else setPostDialog(shortLines.length > 0 ? "short" : "confirm");
+  };
+
   const handlePost = async (shortageReason?: string) => {
     if (
       !detail ||
@@ -1023,9 +1119,9 @@ export function InboundScanModal({
       detail.document.status !== "SCANNING"
     )
       return;
+    // Máy khác vừa gỡ mã trong lúc hộp xác nhận đang mở: chuyển sang hỏi lý do.
     if (shortLines.length > 0 && !shortageReason) {
-      setShortReasonError(null);
-      setShortOpen(true);
+      setPostDialog("short");
       return;
     }
     const idempotencyKey =
@@ -1039,14 +1135,9 @@ export function InboundScanModal({
         ...(shortageReason ? { shortageReason } : {}),
       });
       postKeyRef.current = null;
-      setShortOpen(false);
-      setShortReason("");
+      setPostDialog(null);
       setReceiptEvidence(evidence);
-      toast.success(
-        evidence.replayed
-          ? t("inbound.post.replayed")
-          : t("inbound.post.success"),
-      );
+      if (evidence.replayed) toast.success(t("inbound.post.replayed"));
       await Promise.all([detailQuery.refetch(), scanEntriesQuery.refetch()]);
       onChanged?.();
     } catch (error) {
@@ -1171,17 +1262,6 @@ export function InboundScanModal({
       width: 48,
       render: (line) => line.productUnit || EMPTY_TEXT,
     },
-    ...(plannedDocument
-      ? ([
-          {
-            key: "document",
-            header: "SL chứng từ",
-            width: 56,
-            align: "right",
-            render: (line) => line.expected,
-          },
-        ] as ResponsiveTableColumn<InboundLine>[])
-      : []),
     {
       key: "scanned",
       header: t("inbound.detail.colScannedQty"),
@@ -1189,28 +1269,6 @@ export function InboundScanModal({
       align: "right",
       render: (line) => <strong>{line.scanned}</strong>,
     },
-    ...(plannedDocument
-      ? ([
-          {
-            key: "missing",
-            header: "Còn thiếu",
-            width: 56,
-            align: "right",
-            render: (line) => {
-              const missing = Math.max(line.expected - line.scanned, 0);
-              return missing > 0 ? (
-                <Box component="strong" sx={{ color: "error.main" }}>
-                  {missing}
-                </Box>
-              ) : (
-                <Box component="span" sx={{ color: "success.main" }}>
-                  Đủ
-                </Box>
-              );
-            },
-          },
-        ] as ResponsiveTableColumn<InboundLine>[])
-      : []),
     {
       key: "info",
       // Cột nút: không bọc lớp cắt chữ, tránh xén mất nút.
@@ -1267,27 +1325,25 @@ export function InboundScanModal({
     {
       key: "code",
       header: t("inbound.detail.colCode"),
-      width: 160,
+      width: 200,
       truncate: 0,
       render: (entry) => (
-        <Box component="span" sx={{ fontFamily: "var(--wms-font-family)" }}>
+        <span className="hn-scan-mono">
           {entry.itemCode ||
             entry.serialNumber ||
             entry.candidateItemUnique ||
             entry.containerCode ||
             EMPTY_TEXT}
-        </Box>
+        </span>
       ),
     },
     {
       key: "lot",
       header: t("inbound.detail.colLot"),
-      width: 110,
+      width: 140,
       truncate: 0,
       render: (entry) => (
-        <Box component="span" sx={{ fontFamily: "var(--wms-font-family)" }}>
-          {entry.lotNo || EMPTY_TEXT}
-        </Box>
+        <span className="hn-scan-mono">{entry.lotNo || "—"}</span>
       ),
     },
     {
@@ -1296,14 +1352,7 @@ export function InboundScanModal({
       width: "auto",
       truncate: 0,
       render: (entry) => (
-        <div>
-          <div>
-            <strong>{entry.sku || EMPTY_TEXT}</strong>
-          </div>
-          <Box sx={{ fontSize: 12, color: "text.secondary" }}>
-            {entry.skuName}
-          </Box>
-        </div>
+        <strong title={entry.skuName}>{entry.sku || EMPTY_TEXT}</strong>
       ),
     },
     {
@@ -1316,11 +1365,21 @@ export function InboundScanModal({
     {
       key: "result",
       header: t("inbound.detail.colResult"),
-      width: 104,
+      width: plannedDocument ? 270 : 130,
       truncate: 0,
       render: (entry) =>
         entry.status === "ACTIVE" ? (
-          entry.candidateItemUnique && !entry.itemId ? (
+          detail?.document.status === "POSTED" ? (
+            <UiStatusBadge
+              tone="success"
+              label={t("inbound.receive.resultPosted")}
+            />
+          ) : plannedDocument ? (
+            <UiStatusBadge
+              tone="info"
+              label={t("inbound.receive.resultMatched")}
+            />
+          ) : entry.candidateItemUnique && !entry.itemId ? (
             <UiStatusBadge
               tone="info"
               icon={<CheckCircleOutlined />}
@@ -1344,18 +1403,20 @@ export function InboundScanModal({
     {
       key: "source",
       header: t("inbound.detail.colSource"),
-      width: 104,
+      width: 130,
       truncate: 0,
       render: (entry) => (
         <span className="hn-inbound-scan-source">
-          {entry.scanSource === "CAMERA_OR_MANUAL_CODE" ? (
-            <CameraOutlined />
+          {entry.scanSource === "EXCEL_IMPORT" ? (
+            <>
+              <DownloadOutlined />
+              {t("inbound.receive.importButton")}
+            </>
+          ) : entry.scanSource === "CAMERA_OR_MANUAL_CODE" ? (
+            t("inbound.detail.sourceCamera")
           ) : (
-            <ScanOutlined />
+            t("inbound.detail.sourceManual")
           )}
-          {entry.scanSource === "CAMERA_OR_MANUAL_CODE"
-            ? t("inbound.detail.sourceCamera")
-            : t("inbound.detail.sourceManual")}
         </span>
       ),
     },
@@ -1431,15 +1492,37 @@ export function InboundScanModal({
     <>
       <Drawer
         {...dialog.dialogProps}
+        onClose={(event, reason) => {
+          // Đóng màn là dừng import giữa chừng: bắt buộc bấm "Dừng" trước.
+          if (!importing) dialog.dialogProps.onClose(event, reason);
+        }}
         anchor="right"
-        className="hn-inbound-scan-drawer"
+        className={`hn-inbound-scan-drawer${expanded ? " is-expanded" : ""}`}
         slotProps={{
           paper: { "aria-label": drawerTitle },
         }}
       >
+        <button
+          type="button"
+          className="hn-inbound-scan-expand"
+          aria-expanded={expanded}
+          title={t(
+            expanded ? "inbound.receive.collapse" : "inbound.receive.expand",
+          )}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          <span aria-hidden="true" className="hn-inbound-scan-expand__chev">
+            <UiIcon name="angle-left" size="sm" />
+          </span>
+          <span className="hn-inbound-scan-expand__text">
+            {t(
+              expanded ? "inbound.receive.collapse" : "inbound.receive.expand",
+            )}
+          </span>
+        </button>
         <div className="hn-inbound-scan-shell">
           <header className="hn-inbound-scan-header">
-            <strong>{drawerTitle}</strong>
+            <h2>{drawerTitle}</h2>
             <div className="hn-inbound-scan-header-actions">
               {detail ? (
                 <InboundReceiptStatus status={detail.document.status} />
@@ -1452,6 +1535,37 @@ export function InboundScanModal({
               />
             </div>
           </header>
+          {detail ? (
+            <div className="hn-inbound-receipt-navigation">
+              <UiTabs
+                aria-label={t("inbound.detail.titleDetailWithCode", {
+                  code: detail.document.code,
+                })}
+                value={shownTab}
+                onChange={setActiveTab}
+                items={[
+                  {
+                    key: "overview",
+                    label: overviewTabLabel,
+                  },
+                  {
+                    key: "items",
+                    label: t(
+                      isMutable
+                        ? "inbound.detail.tabScan"
+                        : "inbound.detail.tabGoods",
+                    ),
+                  },
+                  {
+                    key: "history",
+                    label: t("inbound.detail.tabHistory", {
+                      count: operationHistory.length,
+                    }),
+                  },
+                ]}
+              />
+            </div>
+          ) : null}
           <div className="hn-inbound-scan-body">
             {detailQuery.isError ? (
               <Box sx={{ mb: 2 }}>
@@ -1471,51 +1585,6 @@ export function InboundScanModal({
 
             {detail ? (
               <>
-                <div className="hn-inbound-receipt-navigation">
-                  <InboundReceiptProgress status={detail.document.status} />
-                  <UiTabs
-                    aria-label={t("inbound.detail.titleDetailWithCode", {
-                      code: detail.document.code,
-                    })}
-                    value={shownTab}
-                    onChange={setActiveTab}
-                    items={[
-                      {
-                        key: "overview",
-                        label: (
-                          <span className="hn-inbound-tab-label">
-                            <FileTextOutlined />
-                            {overviewTabLabel}
-                          </span>
-                        ),
-                      },
-                      {
-                        key: "items",
-                        label: (
-                          <span className="hn-inbound-tab-label">
-                            <InboxOutlined />
-                            {t(
-                              isMutable
-                                ? "inbound.detail.tabScan"
-                                : "inbound.detail.tabGoods",
-                            )}
-                          </span>
-                        ),
-                      },
-                      {
-                        key: "history",
-                        label: (
-                          <span className="hn-inbound-tab-label">
-                            <HistoryOutlined />
-                            {t("inbound.detail.tabHistory", {
-                              count: operationHistory.length,
-                            })}
-                          </span>
-                        ),
-                      },
-                    ]}
-                  />
-                </div>
                 {detail.document.status === "CANCELLED" ? (
                   <div className="hn-inbound-cancel-notice">
                     <UiAlert tone="error">
@@ -1589,26 +1658,41 @@ export function InboundScanModal({
                   className="hn-inbound-tab-panel"
                   tabIndex={0}
                 >
-                  {isMutable ? (
-                    <Box
-                      className="hn-inbound-scan-input-card"
-                      sx={{
-                        border: "1px solid",
-                        borderColor: "divider",
-                        borderRadius: "var(--ops-radius-card)",
-                        p: 2,
-                        mb: 2,
-                      }}
+                  {isMutable && isAccountingView && detail.misa ? (
+                    <ScanNotice
+                      tone="info"
+                      title={t("inbound.receive.misaTitle", {
+                        state: misaStateLabel,
+                      })}
+                      action={
+                        <ActionButton
+                          kind="view"
+                          appearance="tonal"
+                          className="hn-scan-noicon"
+                          onClick={() => setActiveTab("overview")}
+                        >
+                          {t("inbound.receive.misaOpen")}
+                        </ActionButton>
+                      }
                     >
-                      <Box
-                        sx={{
-                          typography: "subtitle2",
-                          fontWeight: 700,
-                          mb: 1.5,
-                        }}
-                      >
-                        {t("inbound.scan.sectionTitle")}
-                      </Box>
+                      {detail.misa.state === "SENT" ? (
+                        <div>
+                          {t("inbound.receive.misaSent", {
+                            count: totalExpected,
+                          })}
+                        </div>
+                      ) : null}
+                    </ScanNotice>
+                  ) : null}
+                  {isMutable ? (
+                    <section className="hn-scan-card hn-inbound-scan-input-card">
+                      <h3>{t("inbound.scan.sectionTitle")}</h3>
+                      <p className="hn-scan-help">
+                        {t("inbound.scan.hint")}
+                        {plannedDocument
+                          ? ` ${t("inbound.receive.plannedHint")}`
+                          : null}
+                      </p>
                       {activeCarton ? (
                         <Box sx={{ mb: 1.5 }}>
                           <UiAlert tone="info">
@@ -1743,95 +1827,97 @@ export function InboundScanModal({
                           </Stack>
                         </Box>
                       ) : (
-                        <Box sx={{ mb: 1.5 }}>
-                          <Box
-                            sx={{
-                              typography: "caption",
-                              color: "text.secondary",
-                              mb: 0.5,
+                        <div className="hn-scan-row">
+                          <div className="hn-scan-row__code">
+                            <ScanInput
+                              value={scanCode}
+                              autoFocus={shownTab === "items" && !importOpen}
+                              size="large"
+                              disabled={!canScan || busy}
+                              placeholder={t("inbound.scan.inputPlaceholder")}
+                              onChange={setScanCode}
+                              onScan={(code) => void handleScan(code)}
+                            />
+                          </div>
+                          <UiTextField
+                            className="hn-scan-row__lot"
+                            value={lotNo}
+                            disabled={!canScan || busy}
+                            label={t("inbound.scan.lotLabel")}
+                            placeholder={t("inbound.scan.lotPlaceholder")}
+                            onChange={(event) => {
+                              setLotNo(event.target.value.toUpperCase());
+                              if (lotError) setLotError(null);
                             }}
-                          >
-                            {t("inbound.scan.hint")}
-                          </Box>
-                          <Stack
-                            direction="row"
-                            spacing={1}
-                            sx={{ alignItems: "flex-start" }}
-                          >
-                            <Box sx={{ flex: 1 }}>
-                              <ScanInput
-                                value={scanCode}
-                                autoFocus={shownTab === "items"}
-                                size="large"
-                                disabled={!canScan || busy}
-                                placeholder={t("inbound.scan.inputPlaceholder")}
-                                onChange={setScanCode}
-                                onScan={(code) => void handleScan(code)}
-                              />
-                            </Box>
-                            <Box sx={{ width: 220, flexShrink: 0 }}>
-                              <UiTextField
-                                fullWidth
-                                value={lotNo}
-                                disabled={!canScan || busy}
-                                label={t("inbound.scan.lotLabel")}
-                                placeholder={t("inbound.scan.lotPlaceholder")}
-                                onChange={(event) => {
-                                  setLotNo(event.target.value.toUpperCase());
-                                  if (lotError) setLotError(null);
-                                }}
-                                slotProps={{
-                                  htmlInput: {
-                                    maxLength: LOT_NO_MAX,
-                                    "aria-label": t("inbound.scan.lotLabel"),
-                                  },
-                                }}
-                                error={Boolean(lotError)}
-                                helperText={
-                                  lotError ?? t("inbound.scan.lotHint")
-                                }
-                              />
-                            </Box>
-                          </Stack>
-                        </Box>
+                            slotProps={{
+                              inputLabel: { shrink: true },
+                              htmlInput: {
+                                maxLength: LOT_NO_MAX,
+                                "aria-label": t("inbound.scan.lotLabel"),
+                              },
+                            }}
+                            error={Boolean(lotError)}
+                            helperText={lotError ?? t("inbound.scan.lotHint")}
+                          />
+                          {plannedDocument ? (
+                            <ActionButton
+                              kind="download"
+                              appearance="tonal"
+                              className="hn-scan-row__import"
+                              disabled={!canScan || (working && !importing)}
+                              onClick={() => setImportOpen(true)}
+                            >
+                              {t("inbound.receive.importButton")}
+                            </ActionButton>
+                          ) : null}
+                        </div>
                       )}
-                    </Box>
+                      {scanImport.run && !importOpen ? (
+                        <InboundScanImportBanner
+                          run={scanImport.run}
+                          onView={() => setImportOpen(true)}
+                          onStop={scanImport.stop}
+                        />
+                      ) : null}
+                      {lastScan && !pendingBox ? (
+                        <ScanNotice
+                          key={lastScan.key}
+                          live
+                          tone={lastScan.success ? "ok" : "error"}
+                          title={lastScanTitle}
+                        >
+                          <RichText text={lastScanText()} />
+                        </ScanNotice>
+                      ) : null}
+                    </section>
                   ) : null}
 
-                  <Box
-                    className="hn-inbound-scan-table"
-                    sx={{
-                      border: "1px solid",
-                      borderColor: "divider",
-                      borderRadius: "var(--ops-radius-card)",
-                      p: 1.5,
-                    }}
-                  >
+                  <section className="hn-scan-card hn-inbound-scan-table">
                     <InboundSectionHeading
-                      icon={<InboxOutlined />}
-                      count={detail.lines.length}
+                      icon={<UnorderedListOutlined />}
+                      count={
+                        plannedDocument
+                          ? t("inbound.receive.lineCount", {
+                              count: detail.lines.length,
+                            })
+                          : detail.lines.length
+                      }
                     >
-                      {t("inbound.detail.receivedTitle")}
+                      {t(
+                        !plannedDocument
+                          ? "inbound.detail.receivedTitle"
+                          : detail.document.status === "POSTED"
+                            ? "inbound.receive.matchTitlePosted"
+                            : "inbound.receive.matchTitle",
+                      )}
                     </InboundSectionHeading>
                     {plannedDocument && detail.document.shortageReason ? (
-                      <Box sx={{ mb: 2 }}>
-                        <UiAlert tone="warning">
-                          <Box sx={{ fontWeight: 700 }}>Nhận thiếu</Box>
-                          <Box sx={{ typography: "body2" }}>
-                            {detail.document.shortageReason}
-                          </Box>
-                        </UiAlert>
-                      </Box>
-                    ) : plannedDocument &&
-                      detail.document.status !== "POSTED" &&
-                      detail.document.status !== "CANCELLED" ? (
-                      <Box sx={{ mb: 2 }}>
-                        <UiAlert tone={shortLines.length ? "info" : "success"}>
-                          {shortLines.length
-                            ? `Đối chiếu chứng từ: ${detail.lines.length - shortLines.length}/${detail.lines.length} dòng đã quét đủ. Mã không có trên phiếu hoặc quét vượt số lượng sẽ bị chặn.`
-                            : `Khớp chứng từ: ${detail.lines.length} dòng đã quét đủ.`}
-                        </UiAlert>
-                      </Box>
+                      <ScanNotice
+                        tone="warning"
+                        title={t("inbound.receive.shortReceived")}
+                      >
+                        {detail.document.shortageReason}
+                      </ScanNotice>
                     ) : null}
                     {hasMissingSkuInfo ? (
                       <Box sx={{ mb: 2 }}>
@@ -1847,36 +1933,60 @@ export function InboundScanModal({
                         </UiAlert>
                       </Box>
                     ) : null}
-                    <ResponsiveDataTable<InboundLine>
-                      columns={lineColumns}
-                      rows={detail.lines}
-                      rowKey={(line) => line.id}
-                      loading={detailQuery.isFetching}
-                      emptyText={t(
-                        detail.document.status === "CANCELLED"
-                          ? "inbound.detail.cancelledGoodsEmpty"
-                          : "inbound.detail.receivedEmpty",
-                      )}
-                      mobileBreakpoint="lg"
-                      headerCellStyle={{ whiteSpace: "normal" }}
-                    />
-                  </Box>
+                    {plannedDocument && detail.lines.length > 0 ? (
+                      <InboundReconcileTable
+                        lines={detail.lines}
+                        posted={detail.document.status === "POSTED"}
+                        renderSku={(line) => (
+                          <SkuLink id={line.productId} code={line.sku} />
+                        )}
+                        renderExtra={(line) =>
+                          !line.infoComplete && isMutable ? (
+                            <div className="hn-scan-missing-info">
+                              <UiStatusBadge
+                                tone="warning"
+                                label={t("inbound.detail.infoIncomplete")}
+                              />
+                              {canScan ? (
+                                <RowActionButton
+                                  kind="edit"
+                                  disabled={working}
+                                  onClick={() => setSkuInfoLine(line)}
+                                >
+                                  {t("inbound.detail.fillInfo")}
+                                </RowActionButton>
+                              ) : null}
+                            </div>
+                          ) : null
+                        }
+                      />
+                    ) : (
+                      <ResponsiveDataTable<InboundLine>
+                        columns={lineColumns}
+                        rows={detail.lines}
+                        rowKey={(line) => line.id}
+                        loading={detailQuery.isFetching}
+                        emptyText={t(
+                          detail.document.status === "CANCELLED"
+                            ? "inbound.detail.cancelledGoodsEmpty"
+                            : "inbound.detail.receivedEmpty",
+                        )}
+                        mobileBreakpoint="lg"
+                        headerCellStyle={{ whiteSpace: "normal" }}
+                      />
+                    )}
+                  </section>
 
-                  <Box
-                    className="hn-inbound-scan-table"
-                    sx={{
-                      border: "1px solid",
-                      borderColor: "divider",
-                      borderRadius: "var(--ops-radius-card)",
-                      p: 2,
-                      mt: 2,
-                    }}
-                  >
+                  <section className="hn-scan-card hn-inbound-scan-table">
                     <InboundSectionHeading
-                      icon={<ScanOutlined />}
+                      icon={<BarcodeOutlined />}
                       count={scanEntries.length}
                     >
-                      {t("inbound.detail.entriesTitle")}
+                      {t(
+                        detail.document.status === "POSTED"
+                          ? "inbound.receive.entriesTitlePosted"
+                          : "inbound.detail.entriesTitle",
+                      )}
                     </InboundSectionHeading>
                     {scanEntriesQuery.isError ? (
                       <UiAlert tone="error">
@@ -1905,20 +2015,30 @@ export function InboundScanModal({
                           mobileBreakpoint="lg"
                           headerCellStyle={{ whiteSpace: "normal" }}
                         />
-                        {scanEntries.length > SCAN_ENTRY_PAGE_SIZE ? (
-                          <Box sx={{ mt: 1.5 }}>
-                            <UiPagination
-                              page={safeScanEntryPage}
-                              pageSize={SCAN_ENTRY_PAGE_SIZE}
-                              total={scanEntries.length}
-                              onPageChange={setScanEntryPage}
-                              showTotal={false}
-                            />
-                          </Box>
+                        {scanEntries.length > 0 ? (
+                          <div className="hn-scan-pager">
+                            <span className="hn-scan-sub">
+                              {t("inbound.receive.entriesPage", {
+                                shown: pagedScanEntries.length,
+                                total: scanEntries.length,
+                                page: safeScanEntryPage,
+                                pages: scanEntryPageCount,
+                              })}
+                            </span>
+                            {scanEntryPageCount > 1 ? (
+                              <UiPagination
+                                page={safeScanEntryPage}
+                                pageSize={SCAN_ENTRY_PAGE_SIZE}
+                                total={scanEntries.length}
+                                onPageChange={setScanEntryPage}
+                                showTotal={false}
+                              />
+                            ) : null}
+                          </div>
                         ) : null}
                       </>
                     )}
-                  </Box>
+                  </section>
                 </section>
                 <section
                   role="tabpanel"
@@ -1965,71 +2085,13 @@ export function InboundScanModal({
                     </Box>
                   ) : null}
                 </section>
-                {receiptEvidence ? (
-                  <Box sx={{ mt: 2 }}>
-                    <UiAlert tone="success">
-                      <Box sx={{ fontWeight: 700 }}>
-                        {t("inbound.post.evidenceTitle")}
-                      </Box>
-                      {/* KHÔNG hiển thị request_id ở màn THÀNH CÔNG: đó là UUID
-                      đối chiếu log do middleware sinh cho mỗi lượt gọi API, không
-                      phải chứng từ nghiệp vụ nên không có mã đọc được. Nó chỉ có
-                      ích khi BÁO LỖI cho kỹ thuật — nơi duy nhất còn hiển thị là
-                      ApiErrorAlert/PvErrorState (màn lỗi, có nhãn "để tra soát"). */}
-                      <Box
-                        sx={{
-                          typography: "body2",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 0.5,
-                        }}
-                      >
-                        {t("inbound.post.evidenceDocument")}{" "}
-                        {receiptEvidence.receiptCode ? (
-                          <strong>{receiptEvidence.receiptCode}</strong>
-                        ) : (
-                          <CopyableId value={receiptEvidence.receiptId} />
-                        )}
-                      </Box>
-                      <Box
-                        sx={{
-                          typography: "body2",
-                          display: "flex",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                          gap: 0.5,
-                        }}
-                      >
-                        {t("inbound.post.evidenceMovements", {
-                          count: receiptEvidence.movements.length,
-                        })}
-                        {receiptEvidence.movements.map((movement, index) => (
-                          <Box
-                            key={movement.id}
-                            component="span"
-                            sx={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                            }}
-                          >
-                            {movement.code ? (
-                              <strong>{movement.code}</strong>
-                            ) : (
-                              <CopyableId value={movement.id} />
-                            )}
-                            {index < receiptEvidence.movements.length - 1
-                              ? ","
-                              : ""}
-                          </Box>
-                        ))}
-                      </Box>
-                    </UiAlert>
-                  </Box>
-                ) : null}
               </>
             ) : null}
           </div>
-          {detail && isAccountingView && detail.misa ? (
+          {detail &&
+          isAccountingView &&
+          detail.misa &&
+          shownTab === "overview" ? (
             <footer className="hn-inbound-scan-footer hn-inbound-misa-footer">
               {misaFootNote ? (
                 <span className="hn-inbound-misa-footer__note">
@@ -2064,14 +2126,34 @@ export function InboundScanModal({
           ) : null}
           {detail && isMutable ? (
             <footer className="hn-inbound-scan-footer">
+              {plannedDocument ? (
+                <span
+                  className={`hn-inbound-scan-footer__note${totalMissing ? " is-short" : ""}`}
+                >
+                  {totalMissing
+                    ? t("inbound.receive.footShort", {
+                        missing: totalMissing,
+                        total: totalExpected,
+                      })
+                    : t("inbound.receive.footFull")}
+                </span>
+              ) : null}
               {onEdit ? (
-                <ActionButton kind="edit" disabled={working} onClick={onEdit}>
+                <ActionButton
+                  kind="edit"
+                  appearance="tonal"
+                  className="hn-scan-soft"
+                  disabled={working}
+                  onClick={onEdit}
+                >
                   {t("inbound.list.editInfo")}
                 </ActionButton>
               ) : null}
               {canCancel ? (
                 <ActionButton
                   kind="deactivate"
+                  appearance="tonal"
+                  className="hn-scan-danger"
                   disabled={working}
                   onClick={() => setCancelOpen(true)}
                 >
@@ -2080,14 +2162,16 @@ export function InboundScanModal({
               ) : null}
               <ActionButton
                 kind="confirm"
+                className="hn-scan-primary"
                 disabled={
+                  importing ||
                   !canPost ||
                   !hasScanned ||
                   hasMissingSkuInfo ||
                   detail.document.status !== "SCANNING" ||
                   postMutation.isPending
                 }
-                onClick={() => void handlePost()}
+                onClick={requestPost}
               >
                 {postMutation.isPending
                   ? t("inbound.detail.posting")
@@ -2097,22 +2181,26 @@ export function InboundScanModal({
           ) : null}
           {detail && !isMutable && detail.document.status === "POSTED" ? (
             <footer className="hn-inbound-scan-footer">
-              <ActionButton
-                kind="print"
-                disabled={working || printing}
-                onClick={handlePrint}
-              >
-                {t("inbound.print.action")}
-              </ActionButton>
               {canReverse ? (
                 <ActionButton
                   kind="reverse"
+                  appearance="tonal"
+                  className="hn-scan-danger"
                   disabled={working}
                   onClick={() => onReverse?.()}
                 >
                   {t("inbound.detail.actionReverse")}
                 </ActionButton>
               ) : null}
+              <ActionButton
+                kind="print"
+                appearance="tonal"
+                className="hn-scan-soft"
+                disabled={working || printing}
+                onClick={handlePrint}
+              >
+                {t("inbound.print.action")}
+              </ActionButton>
             </footer>
           ) : null}
           {printing && detail ? (
@@ -2184,94 +2272,74 @@ export function InboundScanModal({
         </Stack>
       </UiDialog>
 
-      <UiDialog
-        open={shortOpen}
-        onClose={guardBackdropClose(() => setShortOpen(false))}
-        maxWidth="sm"
-        fullWidth
-        title="Chưa quét đủ theo chứng từ"
-        actions={
-          <>
-            <ActionButton
-              kind="back"
-              onClick={() => setShortOpen(false)}
-              disabled={postMutation.isPending}
-            >
-              Quay lại quét
-            </ActionButton>
-            <ActionButton
-              kind="confirm"
-              disabled={postMutation.isPending}
-              onClick={() => {
-                const reason = shortReason.trim();
-                if (!reason) {
-                  setShortReasonError("Nhập lý do nhận thiếu để ghi nhận.");
-                  return;
+      {detail && postDialog === "confirm" ? (
+        <InboundPostConfirmDialog
+          documentCode={detail.document.code}
+          warehouseName={warehouseName}
+          lines={detail.lines}
+          misaConnected={misaRequested}
+          pending={postMutation.isPending}
+          onClose={() => setPostDialog(null)}
+          onConfirm={() => void handlePost()}
+        />
+      ) : null}
+      {detail && postDialog === "short" ? (
+        <InboundShortDialog
+          lines={detail.lines}
+          misaConnected={misaRequested}
+          pending={postMutation.isPending}
+          onClose={() => setPostDialog(null)}
+          onConfirm={(reason) => void handlePost(reason)}
+        />
+      ) : null}
+      {detail && receiptEvidence ? (
+        <InboundPostedDialog
+          documentCode={receiptEvidence.receiptCode ?? detail.document.code}
+          quantity={totalScanned}
+          skuCount={
+            new Set(
+              detail.lines
+                .filter((line) => line.scanned > 0)
+                .map((line) => line.productId),
+            ).size
+          }
+          codeCount={activeEntries.length}
+          movementCodes={receiptEvidence.movements.map(
+            (movement) => movement.code ?? movement.id,
+          )}
+          misaState={misaRequested ? misaStateLabel : undefined}
+          misaMatched={
+            detail.misa?.state === "SENT" && totalScanned === totalExpected
+          }
+          onClose={() => setReceiptEvidence(null)}
+          onView={
+            isAccountingView
+              ? () => {
+                  setReceiptEvidence(null);
+                  setActiveTab("overview");
                 }
-                void handlePost(reason);
-              }}
-            >
-              {postMutation.isPending
-                ? t("inbound.detail.posting")
-                : "Ghi nhận thiếu"}
-            </ActionButton>
-          </>
-        }
-      >
-        <Stack spacing={1.5}>
-          <Box component="table" className="hn-inbound-short-table">
-            <thead>
-              <tr>
-                <th>SKU</th>
-                <th>SL chứng từ</th>
-                <th>Đã quét</th>
-                <th>Thiếu</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shortLines.map((line) => (
-                <tr key={line.id}>
-                  <td>
-                    <b>{line.sku}</b>
-                    <div>{line.skuName}</div>
-                  </td>
-                  <td>{line.expected}</td>
-                  <td>{line.scanned}</td>
-                  <td>
-                    <Box component="b" sx={{ color: "error.main" }}>
-                      {line.expected - line.scanned}
-                    </Box>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Box>
-          <Box sx={{ typography: "body2" }}>
-            Ghi nhận theo <b>số thực nhận</b>: tồn kho cộng{" "}
-            <b>
-              {detail?.lines.reduce((sum, line) => sum + line.scanned, 0) ?? 0}
-            </b>{" "}
-            chiếc. Số lượng chứng từ vẫn được lưu để đối chiếu; phiếu gắn nhãn
-            “Nhận thiếu”. Dòng chưa quét chiếc nào sẽ không cộng tồn.
-          </Box>
-          <UiTextField
-            fullWidth
-            multiline
-            minRows={3}
-            required
-            value={shortReason}
-            onChange={(event) => {
-              setShortReason(event.target.value);
-              if (shortReasonError) setShortReasonError(null);
-            }}
-            label="Lý do nhận thiếu"
-            placeholder="VD: NCC giao thiếu, hẹn giao bù chuyến sau"
-            slotProps={{ htmlInput: { maxLength: 1000 } }}
-            error={Boolean(shortReasonError)}
-            helperText={shortReasonError ?? `${shortReason.length}/1000`}
-          />
-        </Stack>
-      </UiDialog>
+              : undefined
+          }
+        />
+      ) : null}
+      {detail && importOpen ? (
+        <InboundScanExcelImport
+          detail={detail}
+          entries={scanEntries}
+          defaultLot={lotNo}
+          run={scanImport.run}
+          onStart={(items) => {
+            setDismissedScanKey(scanLog[0]?.key);
+            void scanImport.start(
+              items,
+              scanVersion ?? detail.document.version,
+            );
+          }}
+          onStop={scanImport.stop}
+          onReset={scanImport.clear}
+          onClose={() => setImportOpen(false)}
+        />
+      ) : null}
 
       <UiDialog
         open={cancelOpen}

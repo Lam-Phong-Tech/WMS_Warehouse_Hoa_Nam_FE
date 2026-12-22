@@ -87,6 +87,7 @@ export const API_ENDPOINTS = {
   INBOUND_LINE_SKU: "/inbound-documents/:id/lines/:lineId/sku",
   /** Annex D SCR-IN-01: đọc lại bảng mã đã quét sau khi tải lại trang. */
   INBOUND_SCAN_ENTRIES: "/inbound-documents/:id/scan-entries",
+  INBOUND_SCAN_IMPORT_CHECK: "/inbound-documents/:id/scan-import/check",
   /**
    * Inbound Carton Scan v1.0 §3.3: mốc "Đã quét xong thùng" — audit-only,
    * stock-neutral, không đổi container.status, không bump document version.

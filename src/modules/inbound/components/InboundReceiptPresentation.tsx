@@ -93,47 +93,6 @@ export function InboundReceiptNote({ note }: { note?: string }) {
   );
 }
 
-export function InboundReceiptProgress({ status }: { status: InboundStatus }) {
-  const t = useT();
-  const cancelled = status === "CANCELLED";
-  const labels = cancelled
-    ? [
-        t("inbound.detail.progressCreated"),
-        t("inbound.detail.progressCancelled"),
-      ]
-    : [
-        t("inbound.detail.progressCreated"),
-        t("inbound.detail.progressScan"),
-        t("inbound.detail.progressPosted"),
-      ];
-  const active = cancelled ? 1 : status === "POSTED" ? 2 : 1;
-  return (
-    <ol
-      className="hn-inbound-receipt-progress"
-      aria-label={t("inbound.detail.progressLabel")}
-    >
-      {labels.map((label, index) => (
-        <li
-          key={label}
-          className={`${index < active || status === "POSTED" ? "is-complete" : ""} ${index === active ? "is-current" : ""} ${cancelled && index === 1 ? "is-cancelled" : ""}`}
-          aria-current={index === active ? "step" : undefined}
-        >
-          <span className="hn-inbound-receipt-progress__dot" aria-hidden="true">
-            {cancelled && index === 1 ? (
-              <CloseCircleOutlined />
-            ) : index < active || status === "POSTED" ? (
-              <CheckOutlined />
-            ) : index === active ? (
-              <ScanOutlined />
-            ) : null}
-          </span>
-          <span>{label}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 export function InboundSectionHeading({
   children,
   icon,
@@ -141,7 +100,7 @@ export function InboundSectionHeading({
 }: {
   children: ReactNode;
   icon?: ReactNode;
-  count?: number;
+  count?: ReactNode;
 }) {
   return (
     <div className="hn-inbound-section-heading">

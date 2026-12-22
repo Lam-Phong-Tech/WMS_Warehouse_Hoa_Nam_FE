@@ -4,7 +4,6 @@ import { renderWithProviders } from "@/test/test-utils";
 import {
   InboundReceiptHistory,
   InboundReceiptNote,
-  InboundReceiptProgress,
 } from "./InboundReceiptPresentation";
 
 describe("approved inbound receipt presentation", () => {
@@ -29,12 +28,6 @@ describe("approved inbound receipt presentation", () => {
   it("does not offer disclosure for an empty note", () => {
     renderWithProviders(<InboundReceiptNote />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("shows cancellation as the end of the progress rather than successful posting", () => {
-    renderWithProviders(<InboundReceiptProgress status="CANCELLED" />);
-    expect(screen.getByText("Đã hủy phiếu")).toBeInTheDocument();
-    expect(screen.queryByText("Đã nhập kho")).not.toBeInTheDocument();
   });
 
   it("shows persisted actors and timestamps and does not use receipt updatedAt as an action time", () => {

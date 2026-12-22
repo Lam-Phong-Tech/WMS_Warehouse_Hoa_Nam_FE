@@ -713,10 +713,10 @@ describe("IN-03 · carton scan context (Đã quét xong thùng)", () => {
 
     // Vẫn là CTN-001; diễn biến scan ghi rõ yêu cầu bấm xong thùng trước.
     expect(
-      await screen.findByText(
+      await screen.findAllByText(
         /Hãy bấm "Đã quét xong thùng" trước khi chuyển sang CTN-002/,
       ),
-    ).toBeInTheDocument();
+    ).not.toHaveLength(0);
     expect(screen.getByText("Thùng đang quét: CTN-001")).toBeInTheDocument();
     expect(screen.queryByText("Thùng đang quét: CTN-002")).toBeNull();
   });
@@ -891,8 +891,9 @@ describe("IN-03 · hỏi loại SKU mới khi quét lần đầu", () => {
     expect(
       await screen.findByText(
         "Mã này đã được quét trong phiếu nhập này. Mỗi mã chỉ ghi nhận một lần — hãy kiểm tra lại tem/mã.",
+        { selector: ".hn-scan-log-result" },
       ),
-    ).toHaveClass("hn-scan-log-result");
+    ).toBeInTheDocument();
     expect(
       screen.queryByText(/Trạng thái phiếu không cho phép thao tác này/),
     ).not.toBeInTheDocument();
@@ -1234,9 +1235,12 @@ describe("IN-03 · đối chiếu chứng từ và nhận thiếu", () => {
       <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
     );
     expect(await screen.findAllByText("SL chứng từ")).not.toHaveLength(0);
-    expect(screen.getAllByText("Còn thiếu").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Còn thiếu \d+$/).length).toBeGreaterThan(0);
     expect(
-      screen.getByText(/Đối chiếu chứng từ: 0\/1 dòng đã quét đủ/),
+      screen.getByText(/^Còn thiếu \d+ \/ \d+ so với chứng từ$/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Import Excel/ }),
     ).toBeInTheDocument();
   });
 
