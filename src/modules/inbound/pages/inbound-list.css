@@ -528,8 +528,6 @@
 }
 .hn-inbound-code button:hover {
   color: var(--in-primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .hn-inbound-supplier-name {
   display: -webkit-box;
