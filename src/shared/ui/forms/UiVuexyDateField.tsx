@@ -1,6 +1,6 @@
-import { businessToday } from "@/shared/utils/date-time";
-import { useMemo, useState } from "react";
-import type { MouseEvent } from "react";
+import { businessNow, businessToday } from "@/shared/utils/date-time";
+import { Fragment, useMemo, useState } from "react";
+import type { ChangeEvent, FocusEvent, KeyboardEvent, MouseEvent } from "react";
 import type { Dayjs } from "dayjs";
 import Box from "@mui/material/Box";
 import Popover from "@mui/material/Popover";
@@ -62,6 +62,69 @@ export interface UiVuexyDateFieldProps {
    * 500, cao 48px như hàng lọc. Không đặt nhãn rời bên ngoài ô.
    */
   filterLabel?: string;
+  /** Thêm nút "Hôm nay" ở chân lịch. */
+  showToday?: boolean;
+  /**
+   * Chọn cả giờ:phút:giây. Chọn ngày khác giữ nguyên giờ đang có; "Hôm nay" lấy cả giờ
+   * hiện tại. Màn hình tự truyền `format` có giờ để ô hiện đủ.
+   */
+  withTime?: boolean;
+}
+
+/** Một ô giờ/phút/giây: gõ tối đa 2 số, rời ô thì hiện lại đủ 2 chữ số. */
+function TimePart({
+  label,
+  value,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <Box
+      component="input"
+      type="text"
+      inputMode="numeric"
+      aria-label={label}
+      value={draft ?? String(value).padStart(2, "0")}
+      onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+      onBlur={() => setDraft(null)}
+      onChange={(event: ChangeEvent<HTMLInputElement>) => {
+        const digits = event.target.value.replace(/\D/g, "").slice(0, 2);
+        setDraft(digits);
+        if (digits) onChange(Math.min(Number(digits), max));
+      }}
+      onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+        const step =
+          event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        setDraft(null);
+        onChange((value + step + max + 1) % (max + 1));
+      }}
+      sx={{
+        width: 40,
+        height: 32,
+        p: 0,
+        border: `1px solid ${S.borderInput}`,
+        borderRadius: `${RADIUS.control}px`,
+        bgcolor: S.bgSurface,
+        color: S.textHigh,
+        font: "inherit",
+        fontSize: 13,
+        textAlign: "center",
+        "&:focus": {
+          outline: "none",
+          borderColor: S.primary,
+          boxShadow: S.focusRing,
+        },
+      }}
+    />
+  );
 }
 
 function buildCalendarDays(month: Dayjs) {
@@ -81,6 +144,8 @@ export function UiVuexyDateField({
   minDate: minDateProp = null,
   maxDate: maxDateProp = null,
   filterLabel,
+  showToday = false,
+  withTime = false,
 }: UiVuexyDateFieldProps) {
   const t = useT();
   // Không ô ngày nào được "vô hạn": màn không truyền mốc thì áp cửa sổ chung
@@ -306,12 +371,20 @@ export function UiVuexyDateField({
                 <Box
                   component="button"
                   type="button"
-                  aria-label={day.format(format)}
+                  aria-label={day.format(withTime ? "DD/MM/YYYY" : format)}
                   aria-selected={selected}
                   aria-disabled={disabledDay}
                   disabled={disabledDay}
                   onClick={() => {
-                    onChange(day.startOf("day"));
+                    const time = value ?? businessNow();
+                    onChange(
+                      withTime
+                        ? day
+                            .hour(time.hour())
+                            .minute(time.minute())
+                            .second(time.second())
+                        : day.startOf("day"),
+                    );
                     closePicker();
                   }}
                   sx={{
@@ -351,6 +424,80 @@ export function UiVuexyDateField({
             );
           })}
         </Box>
+        {withTime || showToday ? (
+          <Box
+            sx={{
+              mt: 1,
+              pt: 1,
+              borderTop: `1px solid ${S.border}`,
+              display: "grid",
+              justifyItems: "center",
+              gap: 1,
+            }}
+          >
+            {withTime ? (
+              <Box
+                role="group"
+                aria-label={t("shared.datePicker.time")}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: S.textHigh,
+                  fontSize: 13,
+                }}
+              >
+                <Box component="span" sx={{ mr: 0.75, fontWeight: 600 }}>
+                  {t("shared.datePicker.time")}:
+                </Box>
+                {(["hour", "minute", "second"] as const).map((unit, index) => (
+                  <Fragment key={unit}>
+                    {index ? <span aria-hidden="true">:</span> : null}
+                    <TimePart
+                      label={t(`shared.datePicker.${unit}`)}
+                      value={(value ?? businessToday()).get(unit)}
+                      max={unit === "hour" ? 23 : 59}
+                      onChange={(next) =>
+                        onChange((value ?? businessToday()).set(unit, next))
+                      }
+                    />
+                  </Fragment>
+                ))}
+              </Box>
+            ) : null}
+            {showToday ? (
+              <Box
+                component="button"
+                type="button"
+                disabled={todayValue < minValue || todayValue > maxValue}
+                onClick={() => {
+                  onChange(withTime ? businessNow() : businessToday());
+                  closePicker();
+                }}
+                sx={{
+                  px: 1.5,
+                  height: 32,
+                  border: 0,
+                  borderRadius: `${RADIUS.control}px`,
+                  bgcolor: "transparent",
+                  color: S.primary,
+                  font: "inherit",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  "&:hover": { bgcolor: S.primarySoft },
+                  "&:focus-visible": {
+                    outline: `2px solid ${S.primary}`,
+                    outlineOffset: 1,
+                  },
+                  "&:disabled": { opacity: 0.35, cursor: "not-allowed" },
+                }}
+              >
+                {t("shared.datePicker.today")}
+              </Box>
+            ) : null}
+          </Box>
+        ) : null}
       </Popover>
     </>
   );

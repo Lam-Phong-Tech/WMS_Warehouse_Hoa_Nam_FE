@@ -174,7 +174,8 @@ export function ActionButton({
       sx={[
         {
           whiteSpace: "nowrap",
-          minWidth: iconOnly ? 0 : undefined,
+          // Nút chỉ có icon giữ đệm hẹp để không phình ngang trong hàng bảng.
+          ...(iconOnly ? { minWidth: 0, px: "5px" } : null),
           ...(tonal ? actionSurfaceSx(kind) : null),
           ...(kind === "cancel"
             ? { "&:hover": { color: "var(--wms-link)" } }

@@ -5400,6 +5400,11 @@ const MESSAGES_ZH_BASE: MessageTree = {
       weekdayThu: "周四",
       weekdayFri: "周五",
       weekdaySat: "星期六",
+      today: "今天",
+      time: "时间",
+      hour: "时",
+      minute: "分",
+      second: "秒",
     },
     scanner: {
       scan: "扫描",
@@ -5428,6 +5433,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
     attachments: {
       title: "附件文件",
       selectFiles: "选择单据附件",
+      orDropHere: "或将文件拖放到此处",
       pendingHint:
         "JPG/PNG/WEBP图片或PDF，每个文件不超过15MB。提交单据后才会上传文件。",
       pendingSelected: "已选择 · 尚未上传",

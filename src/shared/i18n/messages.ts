@@ -5083,6 +5083,11 @@ export const MESSAGES_VI = {
       weekdayThu: "T5",
       weekdayFri: "T6",
       weekdaySat: "T7",
+      today: "Hôm nay",
+      time: "Thời gian",
+      hour: "Giờ",
+      minute: "Phút",
+      second: "Giây",
     },
     scanner: {
       scan: "Quét",
@@ -5113,6 +5118,7 @@ export const MESSAGES_VI = {
     attachments: {
       title: "Chứng từ đính kèm",
       selectFiles: "Chọn chứng từ đính kèm",
+      orDropHere: "hoặc kéo và thả tệp vào đây",
       pendingHint:
         "Ảnh JPG/PNG/WEBP hoặc PDF, mỗi tệp ≤ 15MB. Tệp chỉ được tải lên sau khi bấm tạo phiếu.",
       pendingSelected: "Đã chọn · Chưa tải lên",

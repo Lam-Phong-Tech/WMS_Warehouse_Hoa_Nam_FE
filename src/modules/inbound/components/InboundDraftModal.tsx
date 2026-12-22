@@ -1,4 +1,8 @@
-import { businessDateOnly, businessToday } from "@/shared/utils/date-time";
+import {
+  businessDateOnly,
+  businessNow,
+  businessToday,
+} from "@/shared/utils/date-time";
 import { useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
@@ -10,7 +14,6 @@ import {
   UiAutocomplete,
   UiDrawer,
   UiIcon,
-  UiSelect,
   UiFormField,
   UiVuexyDateField,
   UiTextField,
@@ -69,6 +72,8 @@ import { checkDate, pastDateBounds } from "@/shared/validation/date-rules";
 import "./inbound-draft.css";
 
 interface FormValues {
+  /** Số chứng từ tự nhập; chỉ dùng khi người dùng đã sửa ô (docNoEdited). */
+  docNo: string;
   warehouseId: string;
   documentDate: string;
   supplierId: string;
@@ -76,6 +81,8 @@ interface FormValues {
   note: string;
   /** Ngày hạch toán (gửi MISA). */
   postingDate: string;
+  /** Giờ hạch toán HH:mm:ss; "" = phiếu cũ chưa có giờ. */
+  postingTime: string;
   delivererName: string;
   /** Diễn giải — tự gợi ý theo NCC cho tới khi người dùng sửa. */
   journalMemo: string;
@@ -84,28 +91,6 @@ interface FormValues {
   purchaseType: InboundPurchaseType | "";
   supplierAddress: string;
 }
-
-const PURCHASE_TYPE_OPTIONS: {
-  value: InboundPurchaseType;
-  label: string;
-  help: string;
-}[] = [
-  {
-    value: "DOMESTIC",
-    label: "Mua hàng trong nước — gửi sang MISA",
-    help: "Sau khi Ghi nhận nhập, hệ thống tạo đề nghị chứng từ “Mua hàng nhập kho” trên MISA của kho.",
-  },
-  {
-    value: "IMPORT",
-    label: "Mua hàng nhập khẩu — kế toán tự lập trên MISA",
-    help: "Phiếu vẫn nhập kho bình thường nhưng KHÔNG gửi sang MISA (cần tờ khai, thuế nhập khẩu). Kế toán tự lập chứng từ trên MISA.",
-  },
-  {
-    value: "OTHER",
-    label: "Nhập khác — không gửi MISA",
-    help: "Nhập khác (hàng mượn, hàng gửi…): chỉ tăng tồn WMS, không gửi MISA.",
-  },
-];
 
 /** Quyền xem/sửa đơn giá dòng phiếu nhập (kế toán, quản lý). */
 const INBOUND_PRICE_PERMISSION = "inbound.price.manage";
@@ -176,12 +161,14 @@ function useInboundPermission(code: string) {
 }
 
 const EMPTY_FORM: FormValues = {
+  docNo: "",
   warehouseId: "",
   documentDate: "",
   supplierId: "",
   sourceName: "",
   note: "",
   postingDate: "",
+  postingTime: "",
   delivererName: "",
   journalMemo: "",
   originalDocCount: "",
@@ -231,6 +218,7 @@ function linePayload(
  * cũng là nuốt lỗi.
  */
 const SERVER_FIELD_TO_FORM_FIELD: Record<string, keyof FormValues> = {
+  docNo: "docNo",
   docDate: "documentDate",
   documentDate: "documentDate",
   dstWarehouseId: "warehouseId",
@@ -241,10 +229,10 @@ const SERVER_FIELD_TO_FORM_FIELD: Record<string, keyof FormValues> = {
   sourceName: "sourceName",
   note: "note",
   postingDate: "postingDate",
+  postingTime: "postingDate",
   delivererName: "delivererName",
   journalMemo: "journalMemo",
   originalDocCount: "originalDocCount",
-  purchaseType: "purchaseType",
   supplierAddress: "supplierAddress",
 };
 
@@ -288,6 +276,8 @@ export function InboundDraftModal({
   const [lines, setLines] = useState<DraftLine[]>(() => [newDraftLine()]);
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [memoEdited, setMemoEdited] = useState(false);
+  /** Người dùng tự nhập số chứng từ; chưa sửa thì hệ thống cấp số kế tiếp lúc lưu. */
+  const [docNoEdited, setDocNoEdited] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [savingDraft, setSavingDraft] = useState(false);
   /** Công tắc "Hiển thị tài khoản" ở chân form (cột TK Nợ / TK Có). */
@@ -363,11 +353,13 @@ export function InboundDraftModal({
         ...EMPTY_FORM,
         documentDate: localToday(),
         postingDate: localToday(),
+        postingTime: businessNow().format("HH:mm:ss"),
       });
       setLines([
         newDraftLine(text(firstWarehouse?.id ?? firstWarehouse?.warehouse_id)),
       ]);
       setLineErrors({});
+      setDocNoEdited(false);
       setSelectedSupplier(null);
       setFieldErrors({});
       return;
@@ -375,6 +367,7 @@ export function InboundDraftModal({
     if (!detail || initializedRef.current === documentId) return;
     const detailSupplier = detail.supplier;
     setFormValues({
+      docNo: "",
       // `date` có thể là timestamp ISO (created_at/doc_date) — đổi sang ngày
       // lịch Việt Nam thay vì cắt 10 ký tự UTC làm lùi một ngày.
       documentDate: businessDateOnly(detail.document.date) || localToday(),
@@ -383,6 +376,7 @@ export function InboundDraftModal({
       sourceName: detail.document.source === "-" ? "" : detail.document.source,
       note: detail.document.note ?? "",
       postingDate: detail.document.postingDate ?? "",
+      postingTime: detail.document.postingTime ?? "",
       delivererName: detail.document.delivererName ?? "",
       journalMemo: detail.document.journalMemo ?? "",
       originalDocCount:
@@ -519,6 +513,15 @@ export function InboundDraftModal({
               `${warehouseOptions.find((option) => option.value === row.id)?.label.split(" · ")[0] ?? ""}: ${row.docNo}`,
           )
           .join(" · ");
+  /** Nhiều kho thì tách mỗi kho một phiếu, mỗi phiếu một số: không nhập chung một số được. */
+  const docNoEditable =
+    !documentId && !createdReceipt && previewWarehouseIds.length <= 1;
+  const customDocNo =
+    docNoEditable && docNoEdited ? formValues.docNo.trim() : "";
+  const shownDocNo =
+    detail?.document.code ??
+    createdReceipt?.code ??
+    (docNoEditable && docNoEdited ? formValues.docNo : nextNumberText);
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -543,6 +546,10 @@ export function InboundDraftModal({
             ? t("inbound.draft.errDocumentDateFuture")
             : dateCheck.message;
       }
+    }
+    if (customDocNo && !/^[A-Za-z0-9][A-Za-z0-9./_-]*$/.test(customDocNo)) {
+      errors.docNo =
+        "Số chứng từ chỉ gồm chữ không dấu, số và các ký tự . / _ -";
     }
     // Kho nhận đầu phiếu là tùy chọn: trống thì kho lấy theo từng dòng (cột Kho).
     // Nhập khác (hàng mượn, hàng gửi…) không cần nhà cung cấp — mockup ẩn ô này.
@@ -605,6 +612,7 @@ export function InboundDraftModal({
 
   const headerExtra = () => ({
     posting_date: formValues.postingDate || null,
+    posting_time: formValues.postingTime || null,
     deliverer_name: formValues.delivererName.trim() || null,
     journal_memo: formValues.journalMemo.trim() || null,
     original_doc_count:
@@ -669,6 +677,10 @@ export function InboundDraftModal({
       const goodsWarehouse = (line: DraftLine) =>
         lineWarehouse || line.warehouseId;
       const payload: CreateInboundPayload = {
+        // Chưa sửa ô số: để hệ thống cấp, tránh trùng khi người khác vừa lưu số dự kiến.
+        ...(customDocNo && customDocNo !== nextNumberText
+          ? { doc_no: customDocNo.toUpperCase() }
+          : {}),
         doc_date: formValues.documentDate || null,
         dst_warehouse_id: lineWarehouse || goodsWarehouse(draft.goods[0]),
         source_reference: formValues.sourceName?.trim() || null,
@@ -884,6 +896,9 @@ export function InboundDraftModal({
             {documentId
               ? t("inbound.draft.titleEdit")
               : t("inbound.draft.titleCreate")}
+            {shownDocNo ? (
+              <span className="hn-inbound-draft__doc-no">{shownDocNo}</span>
+            ) : null}
           </span>
           <Stack
             direction="row"
@@ -988,6 +1003,7 @@ export function InboundDraftModal({
                 minDate={documentDateBounds.minDate}
                 maxDate={documentDateBounds.maxDate}
                 disabled={!mutable || headerLocked}
+                showToday
               />
               {formValues.documentDate && mutable && !headerLocked ? (
                 <ActionIconButton
@@ -1008,7 +1024,7 @@ export function InboundDraftModal({
             error={Boolean(fieldErrors.postingDate)}
             helperText={
               fieldErrors.postingDate ||
-              "Gửi sang MISA làm ngày hạch toán. Mặc định = ngày lập phiếu; kế toán sửa được tới khi MISA sinh chứng từ."
+              "Gửi sang MISA làm ngày hạch toán. Mặc định = ngày giờ lập phiếu; kế toán sửa được tới khi MISA sinh chứng từ."
             }
           >
             <Box className="hn-inbound-draft__date">
@@ -1017,11 +1033,21 @@ export function InboundDraftModal({
                 field="inbound-posting-date"
                 aria-label="Ngày hạch toán"
                 value={
-                  formValues.postingDate ? dayjs(formValues.postingDate) : null
+                  formValues.postingDate
+                    ? dayjs(
+                        `${formValues.postingDate}T${formValues.postingTime || "00:00:00"}`,
+                      )
+                    : null
                 }
-                onChange={(next) =>
-                  setField("postingDate", next?.format("YYYY-MM-DD") ?? "")
+                format={
+                  formValues.postingTime ? "DD/MM/YYYY HH:mm:ss" : "DD/MM/YYYY"
                 }
+                withTime
+                showToday
+                onChange={(next) => {
+                  setField("postingTime", next?.format("HH:mm:ss") ?? "");
+                  setField("postingDate", next?.format("YYYY-MM-DD") ?? "");
+                }}
                 minDate={documentDateBounds.minDate}
                 maxDate={documentDateBounds.maxDate}
                 disabled={!mutable || headerLocked}
@@ -1034,15 +1060,29 @@ export function InboundDraftModal({
             id="inbound-doc-no"
             label="Số chứng từ"
             fullWidth
-            value={
-              detail?.document.code ?? createdReceipt?.code ?? nextNumberText
-            }
+            value={shownDocNo}
             placeholder="Tự sinh khi lưu"
-            disabled
+            disabled={!docNoEditable || headerLocked}
+            onChange={(event) => {
+              setDocNoEdited(true);
+              setField("docNo", event.target.value);
+            }}
+            onBlur={() => {
+              // Xóa trống hoặc gõ lại đúng số dự kiến: quay về số hệ thống cấp.
+              if (!customDocNo || customDocNo === nextNumberText)
+                setDocNoEdited(false);
+            }}
+            slotProps={{ htmlInput: { maxLength: 80 } }}
+            error={Boolean(fieldErrors.docNo)}
             helperText={
-              detail || createdReceipt || !nextNumberText
-                ? "Tự sinh khi lưu theo dãy NK của kho. Chứng từ MISA dùng đúng số này."
-                : "Số dự kiến theo dãy NK của kho — cấp chính thức khi lưu (có thể nhảy số nếu người khác lưu phiếu cùng kho trước). Chứng từ MISA dùng đúng số này."
+              fieldErrors.docNo ||
+              (documentId || createdReceipt
+                ? "Số đã cấp cho phiếu, không đổi được. Chứng từ MISA dùng đúng số này."
+                : !docNoEditable
+                  ? "Phiếu nhận vào nhiều kho được tách mỗi kho một phiếu, hệ thống tự cấp số cho từng phiếu."
+                  : docNoEdited
+                    ? "Số tự nhập; trùng số đã có thì không lưu được. Xóa trống để hệ thống tự cấp."
+                    : "Số dự kiến của kho, cấp chính thức khi lưu; có thể sửa thành số khác. Chứng từ MISA dùng đúng số này.")
             }
           />
         </Grid>
@@ -1094,38 +1134,6 @@ export function InboundDraftModal({
               value: option.value,
               label: option.label,
             }))}
-          />
-        </Grid>
-        <Grid size={12}>
-          <UiSelect
-            id="inbound-purchase-type"
-            label="Loại nhập"
-            required
-            fullWidth
-            value={formValues.purchaseType}
-            onChange={(value) => {
-              const next = value as InboundPurchaseType | "";
-              setFormValues((current) => ({ ...current, purchaseType: next }));
-              if (next === "OTHER" && fieldErrors.supplierId) {
-                setFieldErrors((current) => ({ ...current, supplierId: "" }));
-              }
-            }}
-            disabled={!mutable || headerLocked}
-            displayEmpty={formValues.purchaseType === ""}
-            options={[
-              ...(formValues.purchaseType === ""
-                ? [{ value: "", label: "— Chưa chọn (phiếu cũ) —" }]
-                : []),
-              ...PURCHASE_TYPE_OPTIONS.map(({ value, label }) => ({
-                value,
-                label,
-              })),
-            ]}
-            helperText={
-              PURCHASE_TYPE_OPTIONS.find(
-                (option) => option.value === formValues.purchaseType,
-              )?.help
-            }
           />
         </Grid>
         <Grid

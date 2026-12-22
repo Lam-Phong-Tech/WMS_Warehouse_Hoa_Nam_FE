@@ -13,6 +13,11 @@ export function businessToday() {
   return dayjs(dayjs().tz(BUSINESS_TIMEZONE).format("YYYY-MM-DD"));
 }
 
+/** Giờ Việt Nam hiện tại (tới giây) trong Dayjs cục bộ, dùng cho ô chọn ngày giờ. */
+export function businessNow() {
+  return dayjs(dayjs().tz(BUSINESS_TIMEZONE).format("YYYY-MM-DDTHH:mm:ss"));
+}
+
 export function getDisplayTimezone(): string {
   const zone = useInterfacePreferencesStore.getState().preferences?.timezone;
   if (zone) {

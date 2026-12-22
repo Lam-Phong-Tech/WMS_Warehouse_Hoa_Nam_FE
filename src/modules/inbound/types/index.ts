@@ -60,6 +60,8 @@ export interface InboundDocument {
   /** BE cho biết người xem có quyền thấy đơn giá (inbound.price.manage) hay không. */
   priceVisible?: boolean;
   postingDate?: string;
+  /** Giờ hạch toán HH:MM:SS (giờ Việt Nam); phiếu cũ không có. */
+  postingTime?: string;
   delivererName?: string;
   journalMemo?: string;
   originalDocCount?: number | null;
@@ -215,6 +217,7 @@ export type InboundInvoiceStatus =
 /** Các ô đầu phiếu theo mẫu "Mua hàng nhập kho" của MISA. */
 export interface InboundHeaderExtraPayload {
   posting_date?: string | null;
+  posting_time?: string | null;
   deliverer_name?: string | null;
   journal_memo?: string | null;
   original_doc_count?: number | null;

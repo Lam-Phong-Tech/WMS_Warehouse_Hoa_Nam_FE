@@ -248,6 +248,8 @@ function normalizeDocument(row: RawRecord): InboundDocument {
         : "SCAN_DRIVEN",
     priceVisible: row.price_visible === true,
     postingDate: businessDateOnly(text(row.posting_date)) || undefined,
+    postingTime:
+      text(row.posting_time).match(/^\d{2}:\d{2}:\d{2}/)?.[0] || undefined,
     delivererName: text(row.deliverer_name) || undefined,
     journalMemo: text(row.journal_memo) || undefined,
     originalDocCount:

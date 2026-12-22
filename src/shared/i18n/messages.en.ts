@@ -5107,6 +5107,11 @@ export const MESSAGES_EN: MessageTree = {
       weekdayThu: "Thu",
       weekdayFri: "Fri",
       weekdaySat: "Sat",
+      today: "Today",
+      time: "Time",
+      hour: "Hour",
+      minute: "Minute",
+      second: "Second",
     },
     scanner: {
       scan: "Scan",
@@ -5137,6 +5142,7 @@ export const MESSAGES_EN: MessageTree = {
     attachments: {
       title: "Attached documents",
       selectFiles: "Choose document attachments",
+      orDropHere: "or drag and drop files here",
       pendingHint:
         "JPG/PNG/WEBP images or PDF, up to 15MB each. Files upload only after you submit the receipt.",
       pendingSelected: "Selected · Not uploaded",

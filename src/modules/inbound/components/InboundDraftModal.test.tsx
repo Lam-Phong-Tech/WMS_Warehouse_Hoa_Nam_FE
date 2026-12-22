@@ -62,12 +62,19 @@ const planned = [
 ];
 const headerExtra = {
   posting_date: expect.any(String),
+  posting_time: expect.stringMatching(/^\d{2}:\d{2}:\d{2}$/),
   deliverer_name: null,
   journal_memo: "Mua hàng của NCC-001 - Honda",
   original_doc_count: null,
   purchase_type: "DOMESTIC",
   supplier_address: null,
 };
+
+/** Mở ô chọn chung (UiSelect) rồi bấm một lựa chọn. */
+async function pick(name: string, option: string | RegExp) {
+  fireEvent.mouseDown(screen.getByRole("combobox", { name }));
+  fireEvent.click(await screen.findByRole("option", { name: option }));
+}
 
 const warehouses = [
   { id: "WH-1", code: "HN", name: "Kho Hoa Nam" },
@@ -374,6 +381,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
           supplier_id: "SUP-1",
           note: "Ghi chú A",
           posting_date: null,
+          posting_time: null,
           deliverer_name: null,
           journal_memo: null,
           original_doc_count: null,
@@ -445,6 +453,7 @@ describe("IN-01 · nhà cung cấp", () => {
           supplier_id: "SUP-1",
           note: "Ghi chú A",
           posting_date: null,
+          posting_time: null,
           deliverer_name: null,
           journal_memo: null,
           original_doc_count: null,
@@ -799,13 +808,14 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     const source = screen.getByRole("combobox", {
       name: "Nguồn đơn giá dòng 1",
     });
-    expect(source).toHaveValue("FIXED");
+    expect(source).toHaveTextContent("Giá mua cố định · 120.000");
     expect(
       screen.getByRole("textbox", { name: "Đơn giá dòng 1" }),
     ).toBeDisabled();
-    fireEvent.change(source, { target: { value: "MANUAL" } });
+    await pick("Nguồn đơn giá dòng 1", "Nhập giá khác");
     const price = screen.getByRole("textbox", { name: "Đơn giá dòng 1" });
     fireEvent.change(price, { target: { value: "99000" } });
+    expect(price).toHaveValue("99.000");
     fireEvent.change(screen.getByRole("textbox", { name: "Số lượng dòng 1" }), {
       target: { value: "3" },
     });
@@ -840,9 +850,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
     const docNo = await screen.findByRole("textbox", { name: "Số chứng từ" });
     await waitFor(() => expect(docNo).toHaveValue("NK00007"));
-    fireEvent.change(screen.getByRole("combobox", { name: "Kho dòng 1" }), {
-      target: { value: "WH-2" },
-    });
+    await pick("Kho dòng 1", "HCM");
     await waitFor(() => expect(docNo).toHaveValue("NK00001"));
     fireEvent.click(screen.getByRole("button", { name: "Thêm dòng" }));
     await waitFor(() =>
@@ -869,12 +877,10 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(
       20,
     );
-    fireEvent.change(
+    fireEvent.mouseDown(
       screen.getByRole("combobox", { name: "Số dòng mỗi trang" }),
-      {
-        target: { value: "50" },
-      },
     );
+    fireEvent.click(await screen.findByRole("option", { name: "50 / trang" }));
     expect(screen.getAllByRole("textbox", { name: "Mã hàng" })).toHaveLength(
       21,
     );
@@ -898,9 +904,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     fireEvent.focus(second);
     fireEvent.change(second, { target: { value: "HN" } });
     fireEvent.click(await screen.findByRole("option", { name: /HN-001/ }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Kho dòng 2" }), {
-      target: { value: "WH-2" },
-    });
+    await pick("Kho dòng 2", "HCM");
     expect(
       screen.getByText("Phiếu nhận vào 2 kho: HN, HCM"),
     ).toBeInTheDocument();
@@ -932,10 +936,10 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
     expect(
       await screen.findByRole("combobox", { name: "TK Nợ dòng 1" }),
-    ).toHaveValue("1561");
-    expect(screen.getByRole("combobox", { name: "TK Có dòng 1" })).toHaveValue(
-      "3311",
-    );
+    ).toHaveTextContent("1561");
+    expect(
+      screen.getByRole("combobox", { name: "TK Có dòng 1" }),
+    ).toHaveTextContent("3311");
     fireEvent.click(screen.getByRole("switch", { name: "Hiển thị tài khoản" }));
     expect(screen.queryByRole("combobox", { name: "TK Nợ dòng 1" })).toBeNull();
   });
@@ -961,7 +965,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
   });
 
-  it("nhập khác không cần nhà cung cấp và không có thẻ hóa đơn", async () => {
+  it("không còn ô Loại nhập, phiếu mới là mua hàng trong nước", async () => {
     renderWithProviders(
       <InboundDraftModal
         documentId={null}
@@ -969,26 +973,107 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
         onSaved={vi.fn()}
       />,
     );
-    fireEvent.mouseDown(
-      await screen.findByRole("combobox", { name: /Loại nhập/ }),
-    );
-    fireEvent.click(await screen.findByRole("option", { name: /Nhập khác/ }));
-    expect(
-      screen.queryByRole("combobox", { name: /Tình trạng hóa đơn/ }),
-    ).toBeNull();
+    await selectSupplier();
+    expect(screen.queryByRole("combobox", { name: /Loại nhập/ })).toBeNull();
     await selectSku();
     fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          purchase_type: "OTHER",
-          supplier_id: null,
-        }),
+        expect.objectContaining({ purchase_type: "DOMESTIC" }),
+      ),
+    );
+    // Không sửa ô số: để hệ thống cấp số.
+    expect(Object.keys(vi.mocked(create).mock.calls[0][0])).not.toContain(
+      "doc_no",
+    );
+  });
+
+  it("số chứng từ hiện cạnh tiêu đề, sửa được và báo lỗi trùng ngay tại ô", async () => {
+    vi.mocked(create).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        status: 422,
+        data: {
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Dữ liệu không hợp lệ.",
+            details: { doc_no: ["Số chứng từ NK00020 đã được dùng."] },
+          },
+        },
+      },
+    });
+    const onSaved = vi.fn();
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    );
+    await selectSupplier();
+    await selectSku();
+    const docNo = screen.getByRole("textbox", { name: "Số chứng từ" });
+    await waitFor(() => expect(docNo).toHaveValue("NK00007"));
+    expect(screen.getByText("NK00007")).toBeInTheDocument();
+    fireEvent.change(docNo, { target: { value: "số 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+    expect(await screen.findByText(/chỉ gồm chữ không dấu/)).toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+    fireEvent.change(docNo, { target: { value: "nk00020" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+    expect(await screen.findByText(/NK00020 đã được dùng/)).toBeVisible();
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ doc_no: "NK00020" }),
+    );
+    expect(onSaved).not.toHaveBeenCalled();
+    // Xóa trống rồi rời ô: quay về số hệ thống cấp.
+    fireEvent.change(docNo, { target: { value: "" } });
+    fireEvent.blur(docNo);
+    expect(docNo).toHaveValue("NK00007");
+  });
+
+  it("ngày hạch toán sửa được giờ phút giây, cả hai ô ngày có nút Hôm nay", async () => {
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    await selectSupplier();
+    await selectSku();
+    // Tìm trong đúng hộp lịch: quét vai trò trên cả form rất chậm trong jsdom.
+    const posting = document.getElementById("inbound-posting-date")!;
+    expect(posting).toHaveTextContent(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/);
+    fireEvent.click(posting);
+    for (const [name, value] of [
+      ["Giờ", "8"],
+      ["Phút", "05"],
+      ["Giây", "99"],
+    ])
+      fireEvent.change(screen.getByLabelText(name), { target: { value } });
+    expect(posting).toHaveTextContent("08:05:59");
+    fireEvent.keyDown(screen.getByLabelText("Giờ"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByLabelText("Giờ")).toBeNull());
+    fireEvent.click(
+      document.querySelector('[data-date-field="inbound-document-date"]')!,
+    );
+    fireEvent.click(await screen.findByText("Hôm nay"));
+    await waitFor(() => expect(screen.queryByText("Hôm nay")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ posting_time: "08:05:59" }),
       ),
     );
   });
 
-  it("dùng chữ gửi thay vì đẩy ở ô Loại nhập và gợi ý", async () => {
+  it("dòng chưa chọn mã hàng vẫn có hai ô giá riêng, khóa lại", async () => {
+    useAuthStore.setState({
+      isSuperAdmin: false,
+      permissionCodes: [P.INBOUND_CREATE, "inbound.price.manage"],
+    });
     renderWithProviders(
       <InboundDraftModal
         documentId={null}
@@ -996,39 +1081,16 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
         onSaved={vi.fn()}
       />,
     );
-    const select = await screen.findByRole("combobox", { name: /Loại nhập/ });
-    expect(select).toHaveTextContent("Mua hàng trong nước — gửi sang MISA");
-    fireEvent.mouseDown(select);
-    expect(
-      await screen.findByRole("option", {
-        name: "Mua hàng trong nước — gửi sang MISA",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/đẩy/i)).toBeNull();
-
-    fireEvent.click(
-      screen.getByRole("option", {
-        name: "Mua hàng nhập khẩu — kế toán tự lập trên MISA",
-      }),
-    );
-    expect(await screen.findByText(/KHÔNG gửi sang MISA/)).toBeInTheDocument();
-    expect(screen.queryByText(/đẩy/i)).toBeNull();
-
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: /Loại nhập/ }));
-    expect(
-      await screen.findByRole("option", { name: "Nhập khác — không gửi MISA" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/đẩy/i)).toBeNull();
+    const source = await screen.findByRole("combobox", {
+      name: "Nguồn đơn giá dòng 1",
+    });
+    const price = screen.getByRole("textbox", { name: "Đơn giá dòng 1" });
+    expect(source).toHaveAttribute("aria-disabled", "true");
+    expect(price).toBeDisabled();
+    expect(source.closest("td")).not.toBe(price.closest("td"));
   });
 
-  it("F3 tìm nhanh chọn nhiều mã: mã đầu vào dòng đang đứng, mã sau thành dòng mới", async () => {
-    const sku2 = {
-      ...sku,
-      skuId: "SKU-2",
-      skuCode: "HN-002",
-      skuName: "Săm xe Honda",
-    };
-    vi.mocked(lookupInboundSkus).mockResolvedValue([sku, sku2]);
+  it("kéo thả chứng từ vào khung đính kèm, tệp sai loại bị bỏ qua", async () => {
     renderWithProviders(
       <InboundDraftModal
         documentId={null}
@@ -1036,26 +1098,29 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
         onSaved={vi.fn()}
       />,
     );
-    const input = (
-      await screen.findAllByRole("textbox", { name: "Mã hàng" })
-    )[0];
-    fireEvent.focus(input);
-    fireEvent.keyDown(input, { key: "F3" });
-    expect(
-      await screen.findByRole("dialog", { name: "Tìm nhanh vật tư, hàng hóa" }),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      await screen.findByRole("checkbox", { name: "Chọn HN-001" }),
-    );
-    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn HN-002" }));
-    fireEvent.click(screen.getByRole("button", { name: "Đồng ý (2)" }));
-    await waitFor(() => {
-      const cells = screen.getAllByRole("textbox", { name: "Mã hàng" });
-      expect(cells.map((cell) => (cell as HTMLInputElement).value)).toEqual([
-        "HN-001",
-        "HN-002",
-      ]);
+    const zone = await screen.findByTestId("pending-attachments-dropzone");
+    fireEvent.drop(zone, {
+      dataTransfer: {
+        files: [
+          new File(["pdf"], "phieu-giao.pdf", { type: "application/pdf" }),
+          new File(["x"], "virus.exe", { type: "application/x-msdownload" }),
+        ],
+      },
     });
+    expect(await screen.findByText("phieu-giao.pdf")).toBeInTheDocument();
+    expect(screen.queryByText("virus.exe")).toBeNull();
+  });
+
+  it("không còn Tìm nhanh (F3) trong bảng dòng hàng", async () => {
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    await screen.findByRole("button", { name: "Nhập dòng từ Excel" });
+    expect(screen.queryByText(/tìm nhanh/i)).toBeNull();
   });
 
   it("Lưu nháp: tạo phiếu rồi đóng form, không mở màn quét", async () => {

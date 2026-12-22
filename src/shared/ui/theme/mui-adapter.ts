@@ -139,6 +139,14 @@ export function buildMuiTheme(
     components: {
       MuiButton: {
         defaultProps: { size: "small", disableElevation: true },
+        // Nút chữ cỡ nhỏ của MUI vốn không có nền nên chỉ đệm ngang 5px. ActionButton tô
+        // nền lên đúng biến thể này, giữ 5px thì icon và chữ dính sát mép nút.
+        variants: [
+          {
+            props: { variant: "text", size: "small" },
+            style: { padding: "4px 16px" },
+          },
+        ],
         styleOverrides: {
           root: {
             height: C.button.height,

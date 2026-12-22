@@ -1,8 +1,6 @@
 /* IN-01 header editor: these rules only apply while this dialog is mounted. */
 .hn-inbound-draft,
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root,
 .hn-inbound-draft:has(.MuiAutocomplete-popupIndicatorOpen)
   ~ .MuiAutocomplete-popper {
@@ -29,8 +27,17 @@
 
 .hn-inbound-draft__header {
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 26px;
+}
+.hn-inbound-draft__doc-no {
+  margin-left: 12px;
+  color: var(--ops-link);
+}
+/* Đầu form gọn: khối "Tổng tiền" đã đủ cao, không cần đệm 18px như drawer chung. */
+.hn-inbound-draft .ui-drawer-header {
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
 .hn-inbound-draft .MuiFormControl-root,
@@ -233,10 +240,15 @@ body:has(.hn-system-shell)
 
 .hn-inbound-draft .hn-inbound-draft__date-clear {
   position: absolute;
-  top: 6px;
+  /* Canh giữa theo chiều cao thật của ô, không neo số px: ô và nút đổi cỡ vẫn thẳng icon lịch. */
+  inset-block: 0;
+  margin-block: auto;
   right: 32px;
   width: 28px;
+  min-width: 0;
   height: 28px;
+  min-height: 0;
+  padding: 0;
   border-radius: 5px;
   background: transparent;
   color: var(--inbound-draft-muted);
@@ -250,9 +262,7 @@ body:has(.hn-system-shell)
 
 /* The shared picker portals beside this dialog; only its expanded date field
    activates this palette, so calendars in other screens remain untouched. */
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root
   .MuiPaper-root {
   border-color: var(--inbound-draft-border);
@@ -261,43 +271,33 @@ body:has(.hn-system-shell)
   box-shadow: var(--ops-shadow-dialog);
 }
 
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root
   .MuiPaper-root
   > .MuiBox-root:first-child
   > .MuiBox-root,
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root
   .MuiPaper-root
   button {
   color: var(--inbound-draft-ink);
 }
 
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root
   .MuiPaper-root
   button {
   background: var(--inbound-draft-soft);
 }
 
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root
   [role="grid"]
   button {
   background: transparent;
 }
 
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root
   .MuiPaper-root
   button:hover:not(:disabled) {
@@ -305,9 +305,7 @@ body:has(.hn-system-shell)
   color: var(--inbound-draft-ink);
 }
 
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root
   .MuiPaper-root
   button[aria-selected="true"] {
@@ -315,9 +313,7 @@ body:has(.hn-system-shell)
   color: var(--inbound-draft-white);
 }
 
-.hn-inbound-draft:has(
-    [data-date-field="inbound-document-date"][aria-expanded="true"]
-  )
+.hn-inbound-draft:has([data-date-field^="inbound-"][aria-expanded="true"])
   ~ .MuiPopover-root
   .MuiPaper-root
   button:focus-visible {
