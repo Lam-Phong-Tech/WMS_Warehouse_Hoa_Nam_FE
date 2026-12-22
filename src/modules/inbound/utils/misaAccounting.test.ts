@@ -7,6 +7,7 @@ import {
   createMisaDraft,
   isMisaEditable,
   misaBannerTone,
+  misaAccountingPayload,
   misaFooterActions,
   misaHistoryDefaultOpen,
   misaLinesTotal,
@@ -61,15 +62,33 @@ function accounting(
 }
 
 describe("misaAccounting helpers", () => {
-  it("isMisaEditable chỉ cho MISSING/ERROR/SENT-đang-sửa", () => {
+  it("misaAccountingPayload chỉ gửi phần đã sửa", () => {
+    const base = accounting("MISSING");
+    const draft = createMisaDraft(base);
+    expect(misaAccountingPayload(base, draft, false)).toEqual({ send: false });
+
+    const [first] = base.lines;
+    draft.header.description = "Diễn giải mới";
+    draft.lines[first.lineId] = { priceSource: "MANUAL", unitPrice: 777 };
+    expect(misaAccountingPayload(base, draft, true)).toEqual({
+      send: true,
+      header: { journal_memo: "Diễn giải mới" },
+      lines: [
+        { line_id: first.lineId, price_source: "MANUAL", unit_price: 777 },
+      ],
+    });
+  });
+
+  it("isMisaEditable chỉ cho MISSING/READY/ERROR/SENT-đang-sửa", () => {
     const expected: Record<InboundMisaState, [boolean, boolean]> = {
       MISSING: [true, true],
-      READY: [false, false],
+      READY: [true, true],
       SENT: [false, true],
       CREATED: [false, false],
       DIFF: [false, false],
       ERROR: [true, true],
       IMPORT: [false, false],
+      REMOVED: [false, false],
     };
     for (const [state, [whenNotEditing, whenEditing]] of Object.entries(
       expected,
@@ -151,7 +170,10 @@ describe("misaAccounting helpers", () => {
       { action: "SAVE_DRAFT", disabled: false },
       { action: "SAVE_AND_SCAN", disabled: true },
     ]);
-    expect(misaFooterActions("READY", FULL_ACTIONS, false, true)).toEqual([]);
+    expect(misaFooterActions("READY", FULL_ACTIONS, false, true)).toEqual([
+      { action: "SAVE_DRAFT", disabled: false },
+      { action: "SAVE_AND_SCAN", disabled: false },
+    ]);
     expect(misaFooterActions("SENT", FULL_ACTIONS, false, true)).toEqual([]);
     expect(misaFooterActions("SENT", FULL_ACTIONS, true, true)).toEqual([
       { action: "SAVE_AND_RESUBMIT", disabled: false },

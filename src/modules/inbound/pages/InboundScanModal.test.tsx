@@ -32,6 +32,39 @@ vi.mock("@/shared/components/DocumentAttachmentsPanel", () => ({
   ),
 }));
 
+const { misaVendors, submitMisa, saveMisa, resolveMisa } = vi.hoisted(() => ({
+  submitMisa: vi.fn(),
+  saveMisa: vi.fn(),
+  resolveMisa: vi.fn(),
+  misaVendors: {
+    options: [{ value: "amis-1", label: "NCC00012 · Kubota Việt Nam" }],
+    loading: false,
+    error: null,
+    retry: vi.fn(),
+    onSearch: vi.fn(),
+    select: vi.fn(async () => ({
+      id: "SUP-M",
+      label: "NCC00012 · Kubota Việt Nam",
+      address: "Bình Dương",
+    })),
+  },
+}));
+vi.mock("@/modules/inbound/hooks/use-inbound-misa", () => ({
+  useInboundMisaSummary: vi.fn(() => ({ data: undefined })),
+  useInboundMisaVendorSearch: vi.fn(() => misaVendors),
+  useSubmitInboundMisa: vi.fn(() => ({
+    isPending: false,
+    mutateAsync: submitMisa,
+  })),
+  useSaveInboundMisaAccounting: vi.fn(() => ({
+    isPending: false,
+    mutateAsync: saveMisa,
+  })),
+  useResolveInboundMisaDiff: vi.fn(() => ({
+    isPending: false,
+    mutateAsync: resolveMisa,
+  })),
+}));
 vi.mock("@/modules/inbound/hooks/use-inbound", () => ({
   useInboundDetail: vi.fn(),
   useInboundScanEntries: vi.fn(),
@@ -1765,15 +1798,9 @@ describe("IN-03 · Kế toán (MISA) từ dữ liệu BE", () => {
       },
       {
         state: "READY",
-        note: "Đang gửi sang MISA…",
-        buttons: [],
-        absent: [
-          "Lưu nháp",
-          "Lưu & quét hàng",
-          "Hủy sửa",
-          "Lưu & gửi lại",
-          "Đã xử lý trên MISA",
-        ],
+        note: "Gửi MISA thành công mới tạo phiếu.",
+        buttons: ["Lưu nháp", "Lưu & quét hàng"],
+        absent: ["Hủy sửa", "Lưu & gửi lại", "Đã xử lý trên MISA"],
       },
       {
         state: "CREATED",
@@ -1888,6 +1915,72 @@ describe("IN-03 · Kế toán (MISA) từ dữ liệu BE", () => {
       await screen.findByRole("button", { name: "Lưu & quét hàng" }),
     ).toBeDisabled();
     expect(screen.getByRole("button", { name: "Lưu nháp" })).toBeEnabled();
+  });
+
+  it("Lưu nháp phần kế toán gửi send=false; MISA từ chối khi gửi thì hiện lỗi, giữ màn hình", async () => {
+    mockPostedDetail({
+      ...MISA_ACCOUNTING,
+      state: "MISSING",
+      availableActions: ALL_ACTIONS,
+    });
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    fireEvent.change(await screen.findByLabelText("Diễn giải"), {
+      target: { value: "Diễn giải mới" },
+    });
+    saveMisa.mockResolvedValueOnce({ id: "IN-1" });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(saveMisa).toHaveBeenCalledTimes(1));
+    expect(saveMisa.mock.calls[0][0]).toMatchObject({
+      id: "IN-1",
+      payload: { send: false, header: { journal_memo: "Diễn giải mới" } },
+    });
+
+    saveMisa.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        status: 422,
+        data: {
+          success: false,
+          error: {
+            code: "INBOUND_MISA_REJECTED",
+            message: "MISA từ chối.",
+            details: { misa_message: "InvalidPostedDate" },
+          },
+        },
+      },
+    });
+    const submit = screen.getByRole("button", { name: "Lưu & quét hàng" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    expect(await screen.findByText("InvalidPostedDate")).toBeInTheDocument();
+    expect(saveMisa.mock.calls[1][0]).toMatchObject({
+      payload: { send: true },
+    });
+  });
+
+  it("phiếu nháp chưa gửi MISA: khóa quét, chỉ sang nút sửa phiếu", async () => {
+    vi.mocked(useInboundDetail).mockReturnValue({
+      data: {
+        ...DETAIL,
+        document: { ...DETAIL.document, status: "DRAFT", misaDraft: true },
+      },
+      isError: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useInboundDetail>);
+    const onEdit = vi.fn();
+    const { container } = renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} onEdit={onEdit} />,
+    );
+    expect(
+      await screen.findByText("Phiếu nháp – chưa gửi MISA nên chưa quét được"),
+    ).toBeVisible();
+    expect(
+      container.ownerDocument.querySelector(".hn-inbound-scan-input-card"),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sửa phiếu nháp" }));
+    expect(onEdit).toHaveBeenCalled();
   });
 
   it("bấm nút gọi onMisaAction với đúng action + draft", async () => {

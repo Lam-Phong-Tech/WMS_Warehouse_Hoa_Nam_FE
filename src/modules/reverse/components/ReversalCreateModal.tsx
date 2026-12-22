@@ -40,6 +40,7 @@ import type {
 import { isStockRestoringMovement } from "../types";
 import { formatDateTime } from "@/shared/utils/format-date";
 import { formatQuantity } from "@/shared/utils/format-number";
+import { useInboundMisaSummary } from "@/modules/inbound/hooks/use-inbound-misa";
 import { useDialogExit } from "@/shared/utils/useDialogExit";
 import {
   ActionButton,
@@ -213,6 +214,7 @@ interface Props {
 
 export function ReversalCreateModal({ onClose, onCreated }: Props) {
   const t = useT();
+  const misaSummary = useInboundMisaSummary();
   const dialog = useDialogExit(onClose);
   const [stage, setStage] = useState("choose");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -894,6 +896,15 @@ export function ReversalCreateModal({ onClose, onCreated }: Props) {
                     })
                   : t("reverse.create.depBlockedBody")}
               </UiAlert>
+              {selectedMovement.movement_type === "RECEIPT" &&
+              misaSummary.data?.warehouseIds.includes(
+                selectedMovement.warehouse_id,
+              ) ? (
+                <UiAlert tone="info" title={t("inbound.misa.reverse.title")}>
+                  <div>{t("inbound.misa.reverse.pending")}</div>
+                  <div>{t("inbound.misa.reverse.created")}</div>
+                </UiAlert>
+              ) : null}
             </section>
           ) : null}
         </div>

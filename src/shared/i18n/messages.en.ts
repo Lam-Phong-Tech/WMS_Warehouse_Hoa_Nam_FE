@@ -947,7 +947,7 @@ export const MESSAGES_EN: MessageTree = {
       entriesPage: "Showing {shown} / {total} codes · page {page}/{pages}",
       footShort: "{missing} / {total} still missing against the document",
       footFull: "Everything on the document has been scanned",
-      lot: "lot {lot}",
+      lot: "lot",
       okLine:
         "Matches document line {line} — scanned **{scanned} / {expected}**, {missing} missing.",
       okFull:
@@ -1098,8 +1098,9 @@ export const MESSAGES_EN: MessageTree = {
       empty: "—",
       edit: "Edit",
       badge: {
+        removed: "No request in MISA",
         missing: "Draft – not sent to MISA",
-        ready: "Sending to MISA",
+        ready: "Draft – not sent to MISA",
         sent: "Sent – awaiting voucher",
         created: "Voucher created",
         diff: "Quantity differs from MISA voucher",
@@ -1107,14 +1108,20 @@ export const MESSAGES_EN: MessageTree = {
         import: "Not sent – import receipt",
       },
       banner: {
+        removedTitle: "The MISA request was deleted",
+        removedBody:
+          "The receipt was cancelled or fully reversed, so WMS deleted the voucher request in MISA.",
+        diffTitleQty: "Quantity mismatch: WMS {wms}, MISA voucher {misa}",
+        diffReversalBody:
+          "MISA created the voucher at {at}, then the receipt was reversed in WMS. WMS cannot change a posted voucher. Create a “Purchase return” in MISA for the reversed part, then press Processed in MISA.",
         missingTitle:
           "Draft receipt – not sent to MISA, {count} line(s) missing unit price",
         missingTitleNoPrice: "Draft receipt – not sent to MISA",
         missingBody:
           "The draft does not exist on MISA and cannot be scanned yet. Choose a price source for the highlighted lines, then press Save & scan goods: if MISA accepts the request the receipt is created; otherwise it stays a draft.",
-        readyTitle: "Sending request to MISA…",
+        readyTitle: "Draft receipt – data complete, not sent to MISA",
         readyBody:
-          "Waiting for MISA's response. On success the receipt is created and moves to scanning; on failure it stays a draft and shows MISA's error. Prices are captured when submitted.",
+          "Press Save & scan goods to send the request to MISA. If MISA accepts it, the receipt is created and moves to scanning; otherwise it stays a draft and shows MISA's error.",
         sentTitle:
           "Request auto-sent at {at} (when the receipt was created) · awaiting accountant to press “Create voucher” in MISA",
         sentBody:
@@ -1150,7 +1157,6 @@ export const MESSAGES_EN: MessageTree = {
           "Defaults to the WMS warehouse (connection config); accountants can change it on the receipt until MISA creates the voucher.",
         voucherDate: "Voucher date",
         accountingDate: "Accounting date",
-        accountingDateError: "Period is closed in MISA",
         voucherNo: "Voucher number (WMS = MISA)",
         description: "Description",
         debitAccount: "Debit account",
@@ -1186,9 +1192,10 @@ export const MESSAGES_EN: MessageTree = {
           "Unit prices come from the receipt lines when the receipt is created and can be changed here until MISA creates the voucher. Quantity = received quantity. One MISA line = 1 SKU + 1 lot. Rounded to whole dong per line. Supplier discounts are not applied automatically — enter them on the MISA request if any.",
       },
       footNote: {
+        removed: "No request left in MISA.",
         missing:
           "The receipt is created only after it is sent to MISA successfully.",
-        ready: "Sending to MISA…",
+        ready: "The receipt is created only after MISA accepts it.",
         sent: "Waiting for accounting to create the voucher in MISA.",
         created: "Locked – the voucher is already posted in MISA.",
         diff: "MISA voucher is locked – adjust in MISA.",
@@ -1202,6 +1209,139 @@ export const MESSAGES_EN: MessageTree = {
         saveAndResubmit: "Save & resend",
         markDiffResolved: "Handled in MISA",
         retrySync: "Save & resend",
+      },
+      cancelNote: "Cancelling deletes the voucher request in MISA.",
+      create: {
+        saveDraftHint: "Save draft: not sent to MISA, cannot be scanned yet",
+        saveAndScanHint:
+          "Send the request to MISA; the receipt is created and scanning opens once MISA accepts it",
+      },
+      vendor: {
+        help: "Choose from the MISA supplier list. Type a code or name to search.",
+        placeholder: "Type supplier code or name",
+        empty: "No matching supplier in the MISA list",
+        error: "Could not load the supplier from the MISA list",
+      },
+      fail: {
+        title: "Receipt was not created",
+        titleEdit: "Changes were not saved",
+        back: "Back to edit",
+        retry: "Retry",
+        missingTitle: "Not sent to MISA: data is missing",
+        missingHintPrice:
+          "Fill in the missing data, then press “Save & scan goods” again.",
+        missingHintNoPrice:
+          "You cannot see prices: press “Save draft” and the warehouse accountant will fill in prices and create the receipt.",
+        rejectedTitle: "MISA rejected the request",
+        misaMessage: "MISA message:",
+        rejectedHint:
+          "Fix the data (for example the accounting date), then try again.",
+        unreachableTitle: "Could not connect to MISA",
+        unreachableHint: "Retry in a few minutes, or keep a draft for later.",
+        unknownTitle: "No result received from the server",
+        unknownHint:
+          "It is unclear whether the operation finished. Press Retry with the same data (no duplicate is created), or check the receipt list before creating another one.",
+        keepCreate:
+          "The receipt was not created; stock and MISA are unchanged. Your entries remain on the form.",
+        keepDraft:
+          "The receipt is still a draft and was not sent to MISA. Your entries are kept.",
+        keepEdit:
+          "The changes were not saved; the receipt and the MISA request are as before. Your edits remain on screen.",
+      },
+      created: {
+        title: "Receipt {code} created",
+        acceptedTitle: "MISA accepted the voucher request – receipt created",
+        acceptedBody:
+          "{lines} line(s) · {qty} unit(s) on the document · waiting for scanning.",
+        nextTitle: "Next step",
+        nextBody:
+          "The warehouse scans the goods and posts the receipt. If the received quantity differs, the MISA request is updated automatically (while MISA has not created the voucher).",
+        start: "Start scanning",
+        draftSaved:
+          "Draft {code} saved. It is not sent to MISA and cannot be scanned. Open it, complete the data and press “Save & scan goods” to create the receipt.",
+      },
+      toast: {
+        resent: "Saved and resent the request to MISA",
+        draftSaved: "Accounting draft saved – not sent to MISA",
+        diffResolved: "Marked as handled in MISA",
+        error: "Could not save the accounting part",
+      },
+      scan: {
+        draftTitle: "Draft receipt – not sent to MISA, so it cannot be scanned",
+        draftBody:
+          "Open the receipt, complete the data and press “Save & scan goods”. The receipt is created only once MISA accepts the request.",
+        draftAction: "Edit draft",
+      },
+      posted: {
+        misaTitle: "MISA request",
+        misaPrice:
+          "If the received quantity differs, the request is being updated automatically. The accountant presses “Create voucher” in MISA to post it.",
+        misaStaff: "The warehouse accountant will create the voucher in MISA.",
+        misaCreated: "MISA has created the voucher for this receipt.",
+        misaDiff:
+          "The received quantity differs from the MISA voucher. The accountant adjusts it in MISA, then presses “Processed in MISA”.",
+      },
+      reverse: {
+        title: "Impact on MISA",
+        pending:
+          "Voucher not created: the request is resent with the remaining quantity. If everything is reversed, the request is deleted.",
+        created:
+          "Voucher created: WMS cannot change it. The accountant creates a “Purchase return” in MISA; a reminder is recorded on the receipt.",
+      },
+      list: {
+        filter: "MISA status",
+        draft: "Draft – not sent to MISA",
+        sent: "Sent – awaiting voucher",
+        created: "Voucher created",
+        diff: "Differs from MISA voucher",
+        error: "Error – resend needed",
+        notSent: "Not sent to MISA",
+        removed: "Request deleted",
+        resend: "Resend to MISA",
+        errorTitle:
+          "{count} receipt(s) failed to update in MISA and need resending",
+        errorBody:
+          "The receipts are posted in WMS; only the received-quantity update to MISA failed. Open each one to see the error, fix it and press Save & resend.",
+        errorView: "View failed receipts",
+      },
+      config: {
+        tabWarehouse: "Warehouse",
+        tab: "MISA connection",
+        connected: "Connected",
+        notConfigured: "Not configured",
+        meta: "Warehouses: {warehouses} · Last catalogue sync: {at}",
+        noAccess:
+          "No connection code (access_code) for the {name} accounting data. Receipts of this warehouse are not sent to MISA.",
+        writeOffTitle: "Writing to MISA is locked on the server",
+        writeOffBody:
+          "Even when sending is on here, receipts cannot be sent until the system administrator enables MISA writing on the server.",
+        enabled: "Send purchase receipts to MISA on creation (must succeed)",
+        on: "On",
+        off: "Off",
+        startDate: "Start sending from",
+        startDateHelp:
+          "Receipts created before this date are NOT sent (already entered in MISA by hand). From this date accountants stop entering purchase receipts by hand.",
+        debit: "Default debit account",
+        debitHelp: "Used when the SKU has no stock account.",
+        credit: "Credit account",
+        vat: "VAT account",
+        vatRate: "Default VAT rate",
+        vatRateHelp: "Used when the SKU has no VAT rate.",
+        vatRateNone: "Not set",
+        branch: "MISA branch",
+        purpose: "Purchase VAT group",
+        choose: "— Select —",
+        mapTitle: "WMS warehouse → MISA warehouse",
+        mapMisa: "MISA warehouse",
+        mapHelp:
+          "Each WMS warehouse maps to one MISA warehouse. Accountants can still change it per receipt until MISA creates the voucher.",
+        check: "Check connection",
+        checked: "MISA connection works; catalogues updated",
+        checkError: "Could not connect to MISA",
+        save: "Save settings",
+        saved: "MISA connection settings saved",
+        saveError: "Could not save MISA connection settings",
+        loadError: "Could not load MISA connection settings",
       },
     },
     print: {

@@ -14,6 +14,7 @@ import {
   MenuItem,
   UiIcon,
   UiPagination,
+  UiAlert,
   UiSelect,
   UiTextField,
   UiVuexyDateField,
@@ -48,6 +49,7 @@ import { useT } from "@/shared/i18n/useT";
 import { InboundDraftModal } from "@/modules/inbound/components/InboundDraftModal";
 import { InboundOverview } from "@/modules/inbound/components/InboundOverview";
 import { useInboundDocuments } from "@/modules/inbound/hooks/use-inbound";
+import { useInboundMisaSummary } from "@/modules/inbound/hooks/use-inbound-misa";
 import { InboundScanModal } from "@/modules/inbound/pages/MvpInboundScreens";
 import type { InboundDocument } from "@/modules/inbound/types";
 import { formatQuantity } from "@/shared/utils/format-number";
@@ -133,12 +135,33 @@ const INBOUND_COLUMN_KEYS = [
   "totalAmount",
   "deliverer",
   "purchaseType",
+  "misa",
   "productType",
   "scanned",
 ] as const;
-const INBOUND_COLUMN_KEYS_NO_AMOUNT = INBOUND_COLUMN_KEYS.filter(
+// Tổng tiền và MISA chỉ có với người có quyền giá; MISA thêm điều kiện kho đã bật gửi.
+const INBOUND_COLUMN_KEYS_NO_MISA = INBOUND_COLUMN_KEYS.filter(
+  (key) => key !== "misa",
+);
+const INBOUND_COLUMN_KEYS_NO_AMOUNT = INBOUND_COLUMN_KEYS_NO_MISA.filter(
   (key) => key !== "totalAmount",
 );
+const MISA_LIST_LABEL_KEY = {
+  DRAFT: "inbound.misa.list.draft",
+  SENT: "inbound.misa.list.sent",
+  CREATED: "inbound.misa.list.created",
+  DIFF: "inbound.misa.list.diff",
+  ERROR: "inbound.misa.list.error",
+  IMPORT: "inbound.misa.list.notSent",
+  REMOVED: "inbound.misa.list.removed",
+} as const;
+const MISA_FILTER_STATES = [
+  "DRAFT",
+  "SENT",
+  "CREATED",
+  "DIFF",
+  "ERROR",
+] as const;
 /** Mặc định ghim #, Ngày hạch toán, Số chứng từ (người dùng bỏ ghim được). */
 const INBOUND_DEFAULT_PINNED = ["index", "postingDate", "code"] as const;
 
@@ -164,6 +187,7 @@ function InboundListScreen() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string | undefined>();
   const [pendingInfo, setPendingInfo] = useState<boolean | undefined>();
+  const [misaState, setMisaState] = useState<string | undefined>();
   const [createdFrom, setCreatedFrom] = useState<Dayjs | null>(null);
   const [createdTo, setCreatedTo] = useState<Dayjs | null>(null);
   const [overviewOpen, setOverviewOpen] = useState(false);
@@ -178,6 +202,9 @@ function InboundListScreen() {
   const canCreate = useInboundPermission(P.INBOUND_CREATE);
   const canScan = useInboundPermission(P.INBOUND_SCAN);
   const canReverse = useInboundPermission(P.REVERSAL_POST);
+  const canPrice = useInboundPermission("inbound.price.manage");
+  const misaSummary = useInboundMisaSummary();
+  const misaErrorCount = canPrice ? (misaSummary.data?.errorCount ?? 0) : 0;
   const query = useInboundDocuments({
     search: search || undefined,
     status,
@@ -187,6 +214,7 @@ function InboundListScreen() {
     per_page: perPage,
     pendingProductInfo: pendingInfo,
     sortOrder,
+    ...(misaState ? { misaState } : {}),
   });
   const rows = query.data?.data ?? [];
   const meta = query.data?.meta;
@@ -198,9 +226,20 @@ function InboundListScreen() {
   );
   // Cột "Tổng tiền" chỉ hiện khi BE xác nhận người xem có quyền giá (inbound.price.manage).
   const showAmount = rows.some((row) => row.priceVisible);
+  // Kho đã bật gửi MISA, hoặc còn phiếu từng gửi (kết nối vừa tắt).
+  const showMisa =
+    showAmount &&
+    (Boolean(misaSummary.data?.warehouseIds.length) ||
+      rows.some((row) => Boolean(row.misaState)));
+  const showMisaFilter =
+    canPrice && (showMisa || Boolean(misaSummary.data?.warehouseIds.length));
   const pins = usePinnedColumns(
     "hn.inbound.list.pinnedColumns",
-    showAmount ? INBOUND_COLUMN_KEYS : INBOUND_COLUMN_KEYS_NO_AMOUNT,
+    showMisa
+      ? INBOUND_COLUMN_KEYS
+      : showAmount
+        ? INBOUND_COLUMN_KEYS_NO_MISA
+        : INBOUND_COLUMN_KEYS_NO_AMOUNT,
     INBOUND_DEFAULT_PINNED,
   );
   const tableRef = useRef<HTMLTableElement>(null);
@@ -217,6 +256,7 @@ function InboundListScreen() {
     searchInput ||
     status ||
     pendingInfo !== undefined ||
+    misaState ||
     createdFrom ||
     createdTo ||
     sortOrder !== "desc",
@@ -275,6 +315,7 @@ function InboundListScreen() {
     setSearch("");
     setStatus(undefined);
     setPendingInfo(undefined);
+    setMisaState(undefined);
     setCreatedFrom(null);
     setCreatedTo(null);
     setSortOrder("desc");
@@ -325,7 +366,10 @@ function InboundListScreen() {
   const rowMenuItems = (row: InboundDocument) =>
     [
       { key: "view", label: "Xem", run: () => openDocument(row.id) },
-      canScan && (row.status === "DRAFT" || row.status === "SCANNING")
+      // Nháp chưa gửi MISA: chưa quét được, phải mở form bấm "Lưu & quét hàng".
+      canScan &&
+      !row.misaDraft &&
+      (row.status === "DRAFT" || row.status === "SCANNING")
         ? {
             key: "scan",
             label: "Tiếp tục quét hàng",
@@ -334,6 +378,13 @@ function InboundListScreen() {
         : null,
       canCreate && row.status === "DRAFT"
         ? { key: "edit", label: "Sửa", run: () => editDocument(row.id) }
+        : null,
+      row.misaState === "ERROR"
+        ? {
+            key: "misa-resend",
+            label: t("inbound.misa.list.resend"),
+            run: () => openDocument(row.id),
+          }
         : null,
       canReverse && row.status === "POSTED"
         ? {
@@ -482,6 +533,26 @@ function InboundListScreen() {
       cell: (row) =>
         row.purchaseType ? PURCHASE_TYPE_LABEL[row.purchaseType] : EMPTY_TEXT,
     },
+    ...(showMisa
+      ? [
+          {
+            key: "misa",
+            label: "MISA",
+            thClass: "hn-inbound-desktop hn-inbound-col-misa",
+            tdClass: "hn-inbound-desktop",
+            cell: (row: InboundDocument) =>
+              row.misaState ? (
+                <span
+                  className={`hn-inbound-misa-state hn-inbound-misa-state--${row.misaState.toLowerCase()}`}
+                >
+                  {t(MISA_LIST_LABEL_KEY[row.misaState])}
+                </span>
+              ) : (
+                EMPTY_TEXT
+              ),
+          },
+        ]
+      : []),
     {
       key: "productType",
       label: t("inbound.list.colProductType"),
@@ -628,6 +699,27 @@ function InboundListScreen() {
               }}
             />
           </div>
+          {showMisaFilter ? (
+            <div className="hn-inbound-filter hn-inbound-filter-misa">
+              <UiSelect
+                id="hn-inbound-misa-filter"
+                fullWidth
+                value={misaState ?? ""}
+                aria-label={t("inbound.misa.list.filter")}
+                filterLabel={t("inbound.misa.list.filter")}
+                placeholder={t("shared.table.filterAll")}
+                menuClassName="hn-inbound-menu"
+                options={MISA_FILTER_STATES.map((value) => ({
+                  value,
+                  label: t(MISA_LIST_LABEL_KEY[value]),
+                }))}
+                onChange={(value) => {
+                  setMisaState(value || undefined);
+                  setPage(1);
+                }}
+              />
+            </div>
+          ) : null}
           <button
             type="button"
             className="hn-inbound-more-filters"
@@ -702,6 +794,30 @@ function InboundListScreen() {
           </div>
         </div>
       </section>
+      {misaErrorCount > 0 ? (
+        <div className="hn-inbound-misa-errors">
+          <UiAlert
+            tone="error"
+            title={t("inbound.misa.list.errorTitle", { count: misaErrorCount })}
+            action={
+              misaState === "ERROR" ? undefined : (
+                <ActionButton
+                  kind="view"
+                  appearance="tonal"
+                  onClick={() => {
+                    setMisaState("ERROR");
+                    setPage(1);
+                  }}
+                >
+                  {t("inbound.misa.list.errorView")}
+                </ActionButton>
+              )
+            }
+          >
+            {t("inbound.misa.list.errorBody")}
+          </UiAlert>
+        </div>
+      ) : null}
       <section
         className="hn-inbound-list-card"
         aria-label={tUi("updatedUi.text_b7f7bae4ff19")}

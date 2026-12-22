@@ -1,5 +1,17 @@
 export type InboundMisaState =
-  "MISSING" | "READY" | "SENT" | "CREATED" | "DIFF" | "ERROR" | "IMPORT";
+  | "MISSING"
+  | "READY"
+  | "SENT"
+  | "CREATED"
+  | "DIFF"
+  | "ERROR"
+  | "IMPORT"
+  /** Phiếu đã hủy hoặc đảo hết: đề nghị trên MISA đã xóa. */
+  | "REMOVED";
+
+/** Trạng thái MISA ở danh sách phiếu nhập (chỉ người có quyền giá). */
+export type InboundMisaListState =
+  Exclude<InboundMisaState, "MISSING" | "READY"> | "DRAFT";
 
 export type InboundMisaAction =
   | "SAVE_DRAFT"
@@ -59,6 +71,24 @@ export interface InboundMisaRetry {
   misaMessage?: string;
 }
 
+/** Một dữ liệu còn thiếu để gửi MISA (câu tiếng Việt do BE dựng). */
+export interface InboundMisaMissing {
+  code: string;
+  message: string;
+}
+
+export interface InboundMisaStock {
+  code: string;
+  name: string;
+}
+
+export interface InboundMisaDiff {
+  wmsQuantity: number;
+  misaQuantity: number;
+  /** REVERSAL: phiếu đã đảo sau khi MISA sinh chứng từ → lập "Trả lại hàng mua". */
+  reason: "RECEIPT" | "REVERSAL";
+}
+
 export interface InboundMisaAccounting {
   state: InboundMisaState;
   availableActions: InboundMisaAction[];
@@ -66,6 +96,9 @@ export interface InboundMisaAccounting {
   header: InboundMisaHeader;
   lines: InboundMisaLine[];
   events: InboundMisaEvent[];
+  missing?: InboundMisaMissing[];
+  stockOptions?: InboundMisaStock[];
+  diff?: InboundMisaDiff;
   retry?: InboundMisaRetry;
   sentAt?: string;
   voucherCreatedAt?: string;

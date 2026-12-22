@@ -75,7 +75,9 @@ const FIELD_NAME_PATTERN = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
  * trước khi hiển thị; không đụng tới câu message thật nào vì câu message luôn
  * có khoảng trắng/chữ cái, không bao giờ khớp các mẫu dưới đây.
  */
-function looksLikeDisplayMessage(value: string): boolean {
+function looksLikeDisplayMessage(value: unknown): value is string {
+  // `error.details` có thể chứa danh sách object (vd `missing` của phiếu nhập gửi MISA).
+  if (typeof value !== "string") return false;
   const trimmed = value.trim();
   if (trimmed === "") return false;
   if (trimmed === "true" || trimmed === "false") return false;

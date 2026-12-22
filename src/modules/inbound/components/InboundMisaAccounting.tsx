@@ -1,10 +1,15 @@
 import { useState, type ReactNode } from "react";
+import dayjs from "dayjs";
+import { toast } from "sonner";
 import {
   UiAlert,
+  UiAutocomplete,
+  UiFormField,
   UiNumberField,
   UiSelect,
   UiStatusBadge,
   UiTextField,
+  UiVuexyDateField,
   type UiSelectChoice,
   type UiStatusTone,
 } from "@/shared/ui";
@@ -26,6 +31,9 @@ import {
   type InboundMisaLineDraft,
 } from "@/modules/inbound/utils/misaAccounting";
 import { ActionButton } from "@/shared/components/actions/ActionButton";
+import { getApiErrorMessage } from "@/shared/api/api-error";
+import { useInboundMisaVendorSearch } from "@/modules/inbound/hooks/use-inbound-misa";
+import { pastDateBounds } from "@/shared/validation/date-rules";
 import { formatQuantity } from "@/shared/utils/format-number";
 import type { NumberRule } from "@/shared/validation/number-rules";
 import { inboundTime } from "./inbound-receipt-history";
@@ -47,12 +55,11 @@ const BADGE_KEY = {
   DIFF: "inbound.misa.badge.diff",
   ERROR: "inbound.misa.badge.error",
   IMPORT: "inbound.misa.badge.import",
+  REMOVED: "inbound.misa.badge.removed",
 } as const;
 
 function badgeTone(state: InboundMisaState): UiStatusTone {
   switch (state) {
-    case "READY":
-      return "primary";
     case "SENT":
       return "info";
     case "CREATED":
@@ -87,13 +94,11 @@ function MisaBanner({
   t: TranslateFn;
 }) {
   const state = accounting.state;
-  let content: ReactNode;
   switch (state) {
-    case "MISSING":
-      content = (
-        <>
-          <div>{t("inbound.misa.banner.missingBody")}</div>
-        </>
+    case "MISSING": {
+      // Câu thiếu đơn giá đã nằm ở tiêu đề và dòng tô đỏ; nêu thêm các thiếu sót khác.
+      const others = (accounting.missing ?? []).filter(
+        (row) => row.code !== "MISSING_PRICE",
       );
       return (
         <UiAlert
@@ -106,9 +111,15 @@ function MisaBanner({
               : t("inbound.misa.banner.missingTitleNoPrice")
           }
         >
-          {content}
+          {others.map((row) => (
+            <div key={`${row.code}-${row.message}`}>
+              <strong>{row.message}</strong>
+            </div>
+          ))}
+          <div>{t("inbound.misa.banner.missingBody")}</div>
         </UiAlert>
       );
+    }
     case "READY":
       return (
         <UiAlert
@@ -155,11 +166,21 @@ function MisaBanner({
       return (
         <UiAlert
           tone={misaBannerTone(state)}
-          title={t("inbound.misa.banner.diffTitle")}
+          title={
+            accounting.diff
+              ? t("inbound.misa.banner.diffTitleQty", {
+                  wms: accounting.diff.wmsQuantity,
+                  misa: accounting.diff.misaQuantity,
+                })
+              : t("inbound.misa.banner.diffTitle")
+          }
         >
-          {t("inbound.misa.banner.diffBody", {
-            at: inboundTime(accounting.voucherCreatedAt),
-          })}
+          {t(
+            accounting.diff?.reason === "REVERSAL"
+              ? "inbound.misa.banner.diffReversalBody"
+              : "inbound.misa.banner.diffBody",
+            { at: inboundTime(accounting.voucherCreatedAt) },
+          )}
         </UiAlert>
       );
     case "ERROR": {
@@ -194,6 +215,15 @@ function MisaBanner({
           {t("inbound.misa.banner.importBody")}
         </UiAlert>
       );
+    case "REMOVED":
+      return (
+        <UiAlert
+          tone={misaBannerTone(state)}
+          title={t("inbound.misa.banner.removedTitle")}
+        >
+          {t("inbound.misa.banner.removedBody")}
+        </UiAlert>
+      );
   }
 }
 
@@ -221,6 +251,106 @@ function LockedField({
       <dd className={error ? "is-error" : undefined}>{value || EMPTY_TEXT}</dd>
       {help ? <div className="hn-inbound-misa-help">{help}</div> : null}
     </div>
+  );
+}
+
+/** Ô ngày của khối kế toán: cùng lịch với form phiếu nhập, chỉ nhận ngày đã qua. */
+function MisaDateField({
+  id,
+  label,
+  value,
+  required,
+  error,
+  helperText,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value?: string;
+  required?: boolean;
+  error?: boolean;
+  helperText?: string;
+  onChange: (value: string) => void;
+}) {
+  const bounds = pastDateBounds();
+  return (
+    <UiFormField
+      label={label}
+      htmlFor={id}
+      required={required}
+      error={error}
+      helperText={helperText}
+    >
+      <UiVuexyDateField
+        id={id}
+        field={id}
+        aria-label={label}
+        value={value ? dayjs(value) : null}
+        onChange={(next) => {
+          if (next) onChange(next.format("YYYY-MM-DD"));
+        }}
+        minDate={bounds.minDate}
+        maxDate={bounds.maxDate}
+        showToday
+      />
+    </UiFormField>
+  );
+}
+
+/** Nhà cung cấp chọn từ danh mục MISA của kho; BE trả nhà cung cấp WMS đã liên kết. */
+function MisaVendorField({
+  warehouseId,
+  header,
+  onPick,
+  t,
+}: {
+  warehouseId: string;
+  header: InboundMisaHeader;
+  onPick: (patch: Partial<InboundMisaHeader>) => void;
+  t: TranslateFn;
+}) {
+  const lookup = useInboundMisaVendorSearch(warehouseId, true);
+  const [linking, setLinking] = useState(false);
+  const current = header.supplierId
+    ? { value: header.supplierId, label: header.supplierName }
+    : null;
+  return (
+    <UiAutocomplete
+      label={t("inbound.misa.header.supplier")}
+      required
+      value={current?.value ?? null}
+      options={current ? [current, ...lookup.options] : lookup.options}
+      filterMode="server"
+      disableClearable
+      disabled={linking}
+      loading={lookup.loading || linking}
+      onInputChange={lookup.onSearch}
+      placeholder={t("inbound.misa.vendor.placeholder")}
+      noOptionsText={t("inbound.misa.vendor.empty")}
+      error={Boolean(lookup.error)}
+      helperText={
+        lookup.error
+          ? getApiErrorMessage(lookup.error, t("inbound.misa.vendor.error"))
+          : undefined
+      }
+      onChange={(next) => {
+        const value = next == null ? "" : String(next);
+        if (!value || value === current?.value) return;
+        setLinking(true);
+        lookup
+          .select(value)
+          .then((supplier) => {
+            if (supplier)
+              onPick({ supplierId: supplier.id, supplierName: supplier.label });
+          })
+          .catch((error: unknown) =>
+            toast.error(
+              getApiErrorMessage(error, t("inbound.misa.vendor.error")),
+            ),
+          )
+          .finally(() => setLinking(false));
+      }}
+    />
   );
 }
 
@@ -264,54 +394,56 @@ function MisaHeaderCard({
             value={voucherType}
             wide
           />
-          <UiTextField
-            label={t("inbound.misa.header.supplier")}
-            required
-            value={header.supplierName}
-            onChange={(event) =>
-              updateHeader({ supplierName: event.target.value })
-            }
-            fullWidth
+          <MisaVendorField
+            warehouseId={accounting.lines[0]?.warehouseId ?? ""}
+            header={header}
+            onPick={updateHeader}
+            t={t}
           />
           <div className="hn-inbound-misa-field">
-            <UiTextField
+            <UiFormField
               label={t("inbound.misa.header.warehouse")}
+              htmlFor="inbound-misa-stock"
               required
-              value={header.warehouseName}
-              onChange={(event) =>
-                updateHeader({ warehouseName: event.target.value })
-              }
               helperText={t("inbound.misa.header.warehouseHelp")}
-              fullWidth
-            />
+            >
+              <UiSelect
+                id="inbound-misa-stock"
+                fullWidth
+                aria-label={t("inbound.misa.header.warehouse")}
+                value={header.warehouseCode ?? ""}
+                options={(accounting.stockOptions ?? []).map((stock) => ({
+                  value: stock.code,
+                  label: `${stock.code} · ${stock.name}`,
+                }))}
+                onChange={(value) => {
+                  const stock = accounting.stockOptions?.find(
+                    (row) => row.code === value,
+                  );
+                  if (stock)
+                    updateHeader({
+                      warehouseCode: stock.code,
+                      warehouseName: `${stock.code} · ${stock.name}`,
+                    });
+                }}
+              />
+            </UiFormField>
           </div>
           <div className="hn-inbound-misa-field">
-            <UiTextField
+            <MisaDateField
+              id="inbound-misa-voucher-date"
               label={t("inbound.misa.header.voucherDate")}
-              type="date"
-              value={header.voucherDate ?? ""}
-              onChange={(event) =>
-                updateHeader({ voucherDate: event.target.value })
-              }
-              fullWidth
+              value={header.voucherDate}
+              onChange={(voucherDate) => updateHeader({ voucherDate })}
             />
           </div>
           <div className="hn-inbound-misa-field">
-            <UiTextField
+            <MisaDateField
+              id="inbound-misa-accounting-date"
               label={t("inbound.misa.header.accountingDate")}
-              type="date"
               required
-              value={header.accountingDate ?? ""}
-              onChange={(event) =>
-                updateHeader({ accountingDate: event.target.value })
-              }
-              error={accounting.state === "ERROR"}
-              helperText={
-                accounting.state === "ERROR"
-                  ? t("inbound.misa.header.accountingDateError")
-                  : undefined
-              }
-              fullWidth
+              value={header.accountingDate}
+              onChange={(accountingDate) => updateHeader({ accountingDate })}
             />
           </div>
           <LockedField
@@ -359,12 +491,6 @@ function MisaHeaderCard({
             label={t("inbound.misa.header.accountingDate")}
             value={displayDate(accounting.header.accountingDate)}
             required
-            error={accounting.state === "ERROR"}
-            help={
-              accounting.state === "ERROR"
-                ? t("inbound.misa.header.accountingDateError")
-                : undefined
-            }
           />
           <LockedField
             label={t("inbound.misa.header.voucherNo")}
@@ -468,22 +594,9 @@ function MisaLinesTable({
   );
   const columnCount = 5 + (showAccounts ? 2 : 0) + (showPrice ? 3 : 0);
 
-  const warehouseChoices: UiSelectChoice[] = [];
   const debitChoices: UiSelectChoice[] = [];
   const creditChoices: UiSelectChoice[] = [];
   for (const line of accounting.lines) {
-    const warehouseValue = line.warehouseId ?? line.warehouseName ?? "";
-    if (
-      warehouseValue &&
-      !warehouseChoices.some(
-        (choice) => String(choice.value) === warehouseValue,
-      )
-    ) {
-      warehouseChoices.push({
-        value: warehouseValue,
-        label: line.warehouseName ?? line.warehouseId ?? EMPTY_TEXT,
-      });
-    }
     if (
       line.debitAccount &&
       !debitChoices.some((choice) => String(choice.value) === line.debitAccount)
@@ -575,11 +688,6 @@ function MisaLinesTable({
                   ? Math.round(line.qty * unitPrice)
                   : null;
               const missingPrice = showPrice && !hasPrice;
-              const warehouseValue =
-                draftLine?.warehouseId ??
-                line.warehouseId ??
-                line.warehouseName ??
-                "";
               const warehouseLabel =
                 line.warehouseName ?? line.warehouseId ?? EMPTY_TEXT;
               const debitValue =
@@ -640,30 +748,8 @@ function MisaLinesTable({
                     {line.lotNo || EMPTY_TEXT}
                   </td>
                   <td>
-                    {inputsEnabled ? (
-                      <UiSelect
-                        aria-label={`${t("inbound.misa.table.colWarehouse")} ${lineNo}`}
-                        value={warehouseValue}
-                        options={withCurrentChoice(
-                          warehouseChoices,
-                          warehouseValue,
-                        )}
-                        onChange={(value) => {
-                          const selected = warehouseChoices.find(
-                            (choice) => String(choice.value) === value,
-                          );
-                          updateLine(line, {
-                            warehouseId: value,
-                            warehouseName: selected
-                              ? String(selected.label)
-                              : value,
-                          });
-                        }}
-                        minWidth={120}
-                      />
-                    ) : (
-                      warehouseLabel
-                    )}
+                    {/* Mỗi phiếu một kho MISA (chọn ở đầu chứng từ). */}
+                    {warehouseLabel}
                   </td>
                   {showAccounts ? (
                     <>

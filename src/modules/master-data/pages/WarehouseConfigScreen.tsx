@@ -23,6 +23,7 @@ import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions"
 import { formatDateTime } from "@/shared/utils/format-date";
 import { validatePhone } from "@/shared/constants/validation.constants";
 import { ActionButton } from "@/shared/components/actions";
+import { InboundMisaSettingsPanel } from "@/modules/inbound/components/InboundMisaSettingsPanel";
 import {
   Box,
   Grid,
@@ -34,6 +35,7 @@ import {
   UiAutocomplete,
   UiCard,
   UiDialog,
+  UiTabs,
   UiText,
   UiTextField,
 } from "@/shared/ui";
@@ -160,6 +162,9 @@ export function WarehouseConfigScreen() {
   const t = useT();
   const queryClient = useQueryClient();
   const canManage = useCan(P.WAREHOUSE_MANAGE);
+  /** Kế toán, quản lý (quyền giá nhập) cấu hình gửi phiếu nhập sang MISA. */
+  const canMisa = useCan("inbound.price.manage");
+  const [tab, setTab] = useState<"warehouse" | "misa">("warehouse");
   /**
    * BA 07/09/2026 — bật/tắt kho CHỈ Super Admin, tách khỏi `warehouse.manage`.
    *
@@ -429,48 +434,74 @@ export function WarehouseConfigScreen() {
           showDescription={false}
           showContextBadges={false}
           actions={
-            <>
-              {canManage ? (
+            tab === "misa" ? null : (
+              <>
+                {canManage ? (
+                  <ActionButton
+                    className="hn-settings-secondary"
+                    kind="create"
+                    data-testid="warehouse-create-open"
+                    onClick={openCreate}
+                    disabled={createMutation.isPending}
+                  >
+                    {t("masterData.warehouse.createButton")}
+                  </ActionButton>
+                ) : null}
                 <ActionButton
-                  className="hn-settings-secondary"
-                  kind="create"
-                  data-testid="warehouse-create-open"
-                  onClick={openCreate}
-                  disabled={createMutation.isPending}
+                  className="hn-settings-primary"
+                  kind="save"
+                  onClick={() => void handleSubmit()}
+                  disabled={!canManage || !resolvedId || saveMutation.isPending}
                 >
-                  {t("masterData.warehouse.createButton")}
+                  {saveMutation.isPending
+                    ? t("masterData.common.saving")
+                    : t("masterData.warehouse.submit")}
                 </ActionButton>
-              ) : null}
-              <ActionButton
-                className="hn-settings-primary"
-                kind="save"
-                onClick={() => void handleSubmit()}
-                disabled={!canManage || !resolvedId || saveMutation.isPending}
-              >
-                {saveMutation.isPending
-                  ? t("masterData.common.saving")
-                  : t("masterData.warehouse.submit")}
-              </ActionButton>
-            </>
+              </>
+            )
           }
         />
 
-        {listError ? <UiAlert tone="error">{listError}</UiAlert> : null}
-        {detailError ? <UiAlert tone="error">{detailError}</UiAlert> : null}
-        {saveError ? <UiAlert tone="error">{saveError}</UiAlert> : null}
-        {savedAt ? (
-          <UiAlert tone="success" title={t("masterData.warehouse.savedTitle")}>
-            {t("masterData.warehouse.savedAt", { time: savedAt })}
-          </UiAlert>
+        {canMisa ? (
+          <UiTabs
+            aria-label={t("inbound.misa.config.tab")}
+            value={tab}
+            onChange={(key) => setTab(key === "misa" ? "misa" : "warehouse")}
+            items={[
+              {
+                key: "warehouse",
+                label: t("inbound.misa.config.tabWarehouse"),
+              },
+              { key: "misa", label: t("inbound.misa.config.tab") },
+            ]}
+          />
         ) : null}
+        {tab === "misa" ? (
+          <InboundMisaSettingsPanel />
+        ) : (
+          <>
+            {listError ? <UiAlert tone="error">{listError}</UiAlert> : null}
+            {detailError ? <UiAlert tone="error">{detailError}</UiAlert> : null}
+            {saveError ? <UiAlert tone="error">{saveError}</UiAlert> : null}
+            {savedAt ? (
+              <UiAlert
+                tone="success"
+                title={t("masterData.warehouse.savedTitle")}
+              >
+                {t("masterData.warehouse.savedAt", { time: savedAt })}
+              </UiAlert>
+            ) : null}
 
-        {!listQuery.isLoading && warehouses.length === 0 && !listError ? (
-          <UiAlert tone="warning" title={t("masterData.warehouse.noneTitle")}>
-            {t("masterData.warehouse.noneBody")}
-          </UiAlert>
-        ) : null}
+            {!listQuery.isLoading && warehouses.length === 0 && !listError ? (
+              <UiAlert
+                tone="warning"
+                title={t("masterData.warehouse.noneTitle")}
+              >
+                {t("masterData.warehouse.noneBody")}
+              </UiAlert>
+            ) : null}
 
-        {/*
+            {/*
           KHÔNG lặp lại cảnh báo "kho đang tạm dừng" ở đây. Nó là trạng thái TOÀN HỆ
           THỐNG nên do shell dựng một lần cho mọi màn (AppLayout -> WarehousePausedBanner);
           màn này nằm trong shell đó, thêm nữa là hiện hai dải giống hệt nhau chồng lên
@@ -479,231 +510,240 @@ export function WarehouseConfigScreen() {
           Trạng thái hiện tại của kho vẫn đọc được ở ô "Trạng thái" trong form.
         */}
 
-        {warehouses.length > 1 ? (
-          <UiAlert
-            tone="info"
-            title={t("masterData.warehouse.multipleTitle", {
-              count: warehouses.length,
-            })}
-          >
-            {t("masterData.warehouse.multipleBody")}
-          </UiAlert>
-        ) : null}
+            {warehouses.length > 1 ? (
+              <UiAlert
+                tone="info"
+                title={t("masterData.warehouse.multipleTitle", {
+                  count: warehouses.length,
+                })}
+              >
+                {t("masterData.warehouse.multipleBody")}
+              </UiAlert>
+            ) : null}
 
-        <UiCard className="hn-settings-card">
-          {listQuery.isLoading || detailQuery.isLoading ? (
-            <Stack spacing={1}>
-              {Array.from({ length: 6 }).map((_, index) => (
-                <Skeleton key={index} variant="text" height={28} />
-              ))}
-            </Stack>
-          ) : !warehouse ? (
-            <UiText className="hn-settings-muted" variant="secondary">
-              {t("masterData.warehouse.empty")}
-            </UiText>
-          ) : (
-            <>
-              {warehouses.length > 1 ? (
-                <Grid container sx={{ mb: 2 }}>
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <UiAutocomplete
-                      menuClassName="hn-settings-menu"
-                      data-testid="warehouse-select"
-                      label={t("masterData.warehouse.pick")}
-                      value={resolvedId}
-                      onChange={(next) => {
-                        if (next == null) return;
-                        setSelectedId(String(next));
-                        setSaveError("");
-                        setSavedAt("");
-                        setFieldErrors({});
-                      }}
-                      options={warehouses.map((row) => ({
-                        value: row.id,
-                        label: row.code + " · " + row.name,
-                      }))}
-                    />
-                  </Grid>
-                </Grid>
-              ) : null}
+            <UiCard className="hn-settings-card">
+              {listQuery.isLoading || detailQuery.isLoading ? (
+                <Stack spacing={1}>
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <Skeleton key={index} variant="text" height={28} />
+                  ))}
+                </Stack>
+              ) : !warehouse ? (
+                <UiText className="hn-settings-muted" variant="secondary">
+                  {t("masterData.warehouse.empty")}
+                </UiText>
+              ) : (
+                <>
+                  {warehouses.length > 1 ? (
+                    <Grid container sx={{ mb: 2 }}>
+                      <Grid size={{ xs: 12, md: 6 }}>
+                        <UiAutocomplete
+                          menuClassName="hn-settings-menu"
+                          data-testid="warehouse-select"
+                          label={t("masterData.warehouse.pick")}
+                          value={resolvedId}
+                          onChange={(next) => {
+                            if (next == null) return;
+                            setSelectedId(String(next));
+                            setSaveError("");
+                            setSavedAt("");
+                            setFieldErrors({});
+                          }}
+                          options={warehouses.map((row) => ({
+                            value: row.id,
+                            label: row.code + " · " + row.name,
+                          }))}
+                        />
+                      </Grid>
+                    </Grid>
+                  ) : null}
 
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 12, md: 6 }}>
-                  <UiTextField
-                    id="warehouse-name"
-                    slotProps={{ htmlInput: { maxLength: 200 } }}
-                    label={t("masterData.warehouse.fieldName")}
-                    required
-                    fullWidth
-                    placeholder={t("masterData.warehouse.namePlaceholder")}
-                    value={formValues.name}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setFormValues((current) => ({ ...current, name: value }));
-                      setFieldErrors((current) =>
-                        current.name ? { ...current, name: "" } : current,
-                      );
-                    }}
-                    disabled={fieldsDisabled}
-                    error={Boolean(fieldErrors.name)}
-                    helperText={fieldErrors.name}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 6 }}>
-                  <UiTextField
-                    id="warehouse-doc-prefix"
-                    label={t("masterData.warehouse.fieldDocPrefix")}
-                    fullWidth
-                    value={formValues.doc_prefix ?? ""}
-                    onChange={(event) => {
-                      const value = event.target.value
-                        .toUpperCase()
-                        .replace(/[^A-Z0-9]/g, "")
-                        .slice(0, 10);
-                      setFormValues((current) => ({
-                        ...current,
-                        doc_prefix: value,
-                      }));
-                      setFieldErrors((current) =>
-                        current.doc_prefix
-                          ? { ...current, doc_prefix: "" }
-                          : current,
-                      );
-                    }}
-                    disabled={fieldsDisabled}
-                    error={Boolean(fieldErrors.doc_prefix)}
-                    helperText={
-                      fieldErrors.doc_prefix ||
-                      t("masterData.warehouse.docPrefixHelp")
-                    }
-                    slotProps={{ htmlInput: { maxLength: 10 } }}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 6 }}>
-                  <UiTextField
-                    id="warehouse-status"
-                    select
-                    slotProps={{
-                      select: {
-                        MenuProps: {
-                          slotProps: {
-                            paper: { className: "hn-settings-menu" },
+                  <Grid container spacing={2}>
+                    <Grid size={{ xs: 12, md: 6 }}>
+                      <UiTextField
+                        id="warehouse-name"
+                        slotProps={{ htmlInput: { maxLength: 200 } }}
+                        label={t("masterData.warehouse.fieldName")}
+                        required
+                        fullWidth
+                        placeholder={t("masterData.warehouse.namePlaceholder")}
+                        value={formValues.name}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setFormValues((current) => ({
+                            ...current,
+                            name: value,
+                          }));
+                          setFieldErrors((current) =>
+                            current.name ? { ...current, name: "" } : current,
+                          );
+                        }}
+                        disabled={fieldsDisabled}
+                        error={Boolean(fieldErrors.name)}
+                        helperText={fieldErrors.name}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 6 }}>
+                      <UiTextField
+                        id="warehouse-doc-prefix"
+                        label={t("masterData.warehouse.fieldDocPrefix")}
+                        fullWidth
+                        value={formValues.doc_prefix ?? ""}
+                        onChange={(event) => {
+                          const value = event.target.value
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9]/g, "")
+                            .slice(0, 10);
+                          setFormValues((current) => ({
+                            ...current,
+                            doc_prefix: value,
+                          }));
+                          setFieldErrors((current) =>
+                            current.doc_prefix
+                              ? { ...current, doc_prefix: "" }
+                              : current,
+                          );
+                        }}
+                        disabled={fieldsDisabled}
+                        error={Boolean(fieldErrors.doc_prefix)}
+                        helperText={
+                          fieldErrors.doc_prefix ||
+                          t("masterData.warehouse.docPrefixHelp")
+                        }
+                        slotProps={{ htmlInput: { maxLength: 10 } }}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 6 }}>
+                      <UiTextField
+                        id="warehouse-status"
+                        select
+                        slotProps={{
+                          select: {
+                            MenuProps: {
+                              slotProps: {
+                                paper: { className: "hn-settings-menu" },
+                              },
+                            },
                           },
-                        },
-                      },
-                    }}
-                    label={t("masterData.status.label")}
-                    required
-                    fullWidth
-                    disabled={fieldsDisabled || !canChangeStatus}
-                    helperText={
-                      fieldErrors.status ||
-                      (canManage && !canChangeStatus
-                        ? t("masterData.warehouse.statusSuperAdminOnly")
-                        : undefined)
-                    }
-                    value={formValues.status}
-                    onChange={(event) => {
-                      const value = event.target.value as MasterStatus;
-                      setFormValues((current) => ({
-                        ...current,
-                        status: value,
-                      }));
-                      setFieldErrors((current) =>
-                        current.status ? { ...current, status: "" } : current,
-                      );
-                    }}
-                    error={Boolean(fieldErrors.status)}
-                  >
-                    {statusOptions(t).map((option) => (
-                      <MenuItem key={option.value} value={option.value}>
-                        {option.label}
-                      </MenuItem>
-                    ))}
-                  </UiTextField>
-                </Grid>
-                <Grid size={12}>
-                  <UiAddressField
-                    id="warehouse-address"
-                    data-testid="warehouse-address"
-                    label={t("masterData.warehouse.fieldAddress")}
-                    value={formValues.address ?? ""}
-                    onChange={(value) => {
-                      setFormValues((current) => ({
-                        ...current,
-                        address: value,
-                      }));
-                      setFieldErrors((current) =>
-                        current.address ? { ...current, address: "" } : current,
-                      );
-                    }}
-                    disabled={fieldsDisabled}
-                    error={Boolean(fieldErrors.address)}
-                    helperText={fieldErrors.address}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 6 }}>
-                  <UiTextField
-                    id="warehouse-contact-person"
-                    label={t("masterData.warehouse.fieldContact")}
-                    fullWidth
-                    value={formValues.contact_person ?? ""}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setFormValues((current) => ({
-                        ...current,
-                        contact_person: value,
-                      }));
-                      setFieldErrors((current) =>
-                        current.contact_person
-                          ? { ...current, contact_person: "" }
-                          : current,
-                      );
-                    }}
-                    disabled={fieldsDisabled}
-                    error={Boolean(fieldErrors.contact_person)}
-                    helperText={fieldErrors.contact_person}
-                    slotProps={{ htmlInput: { maxLength: 200 } }}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 6 }}>
-                  <UiTextField
-                    id="warehouse-phone"
-                    label={t("masterData.warehouse.fieldPhone")}
-                    fullWidth
-                    value={formValues.phone ?? ""}
-                    onChange={(event) => {
-                      const value = event.target.value
-                        .replace(/\D/g, "")
-                        .slice(0, 10);
-                      setFormValues((current) => ({
-                        ...current,
-                        phone: value,
-                      }));
-                      setFieldErrors((current) =>
-                        current.phone ? { ...current, phone: "" } : current,
-                      );
-                    }}
-                    disabled={fieldsDisabled}
-                    error={Boolean(fieldErrors.phone)}
-                    helperText={fieldErrors.phone}
-                    slotProps={{
-                      htmlInput: { inputMode: "numeric", maxLength: 10 },
-                    }}
-                  />
-                </Grid>
-              </Grid>
+                        }}
+                        label={t("masterData.status.label")}
+                        required
+                        fullWidth
+                        disabled={fieldsDisabled || !canChangeStatus}
+                        helperText={
+                          fieldErrors.status ||
+                          (canManage && !canChangeStatus
+                            ? t("masterData.warehouse.statusSuperAdminOnly")
+                            : undefined)
+                        }
+                        value={formValues.status}
+                        onChange={(event) => {
+                          const value = event.target.value as MasterStatus;
+                          setFormValues((current) => ({
+                            ...current,
+                            status: value,
+                          }));
+                          setFieldErrors((current) =>
+                            current.status
+                              ? { ...current, status: "" }
+                              : current,
+                          );
+                        }}
+                        error={Boolean(fieldErrors.status)}
+                      >
+                        {statusOptions(t).map((option) => (
+                          <MenuItem key={option.value} value={option.value}>
+                            {option.label}
+                          </MenuItem>
+                        ))}
+                      </UiTextField>
+                    </Grid>
+                    <Grid size={12}>
+                      <UiAddressField
+                        id="warehouse-address"
+                        data-testid="warehouse-address"
+                        label={t("masterData.warehouse.fieldAddress")}
+                        value={formValues.address ?? ""}
+                        onChange={(value) => {
+                          setFormValues((current) => ({
+                            ...current,
+                            address: value,
+                          }));
+                          setFieldErrors((current) =>
+                            current.address
+                              ? { ...current, address: "" }
+                              : current,
+                          );
+                        }}
+                        disabled={fieldsDisabled}
+                        error={Boolean(fieldErrors.address)}
+                        helperText={fieldErrors.address}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 6 }}>
+                      <UiTextField
+                        id="warehouse-contact-person"
+                        label={t("masterData.warehouse.fieldContact")}
+                        fullWidth
+                        value={formValues.contact_person ?? ""}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setFormValues((current) => ({
+                            ...current,
+                            contact_person: value,
+                          }));
+                          setFieldErrors((current) =>
+                            current.contact_person
+                              ? { ...current, contact_person: "" }
+                              : current,
+                          );
+                        }}
+                        disabled={fieldsDisabled}
+                        error={Boolean(fieldErrors.contact_person)}
+                        helperText={fieldErrors.contact_person}
+                        slotProps={{ htmlInput: { maxLength: 200 } }}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 6 }}>
+                      <UiTextField
+                        id="warehouse-phone"
+                        label={t("masterData.warehouse.fieldPhone")}
+                        fullWidth
+                        value={formValues.phone ?? ""}
+                        onChange={(event) => {
+                          const value = event.target.value
+                            .replace(/\D/g, "")
+                            .slice(0, 10);
+                          setFormValues((current) => ({
+                            ...current,
+                            phone: value,
+                          }));
+                          setFieldErrors((current) =>
+                            current.phone ? { ...current, phone: "" } : current,
+                          );
+                        }}
+                        disabled={fieldsDisabled}
+                        error={Boolean(fieldErrors.phone)}
+                        helperText={fieldErrors.phone}
+                        slotProps={{
+                          htmlInput: { inputMode: "numeric", maxLength: 10 },
+                        }}
+                      />
+                    </Grid>
+                  </Grid>
 
-              {!canManage ? (
-                <Box sx={{ mt: 2 }}>
-                  <UiText className="hn-settings-muted" variant="secondary">
-                    {t("masterData.warehouse.readOnlyNotice")}
-                  </UiText>
-                </Box>
-              ) : null}
-            </>
-          )}
-        </UiCard>
+                  {!canManage ? (
+                    <Box sx={{ mt: 2 }}>
+                      <UiText className="hn-settings-muted" variant="secondary">
+                        {t("masterData.warehouse.readOnlyNotice")}
+                      </UiText>
+                    </Box>
+                  ) : null}
+                </>
+              )}
+            </UiCard>
+          </>
+        )}
 
         <UiDialog
           className="hn-settings-dialog"

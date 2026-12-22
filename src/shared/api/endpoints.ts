@@ -65,6 +65,16 @@ export const API_ENDPOINTS = {
   /** Ô "Mã hàng" của bảng dòng hàng phiếu nhập (lập danh sách trước). */
   INBOUND_SKU_LOOKUP: "/inbound-sku-lookup",
   INBOUND_NEXT_NUMBER: "/inbound-next-number",
+  /** Phiếu nhập ↔ chứng từ "Mua hàng nhập kho" của MISA AMIS. */
+  INBOUND_MISA_SUMMARY: "/inbound-misa/summary",
+  INBOUND_MISA_VENDORS: "/inbound-misa/vendors",
+  INBOUND_MISA_VENDOR_SELECT: "/inbound-misa/vendors/select",
+  INBOUND_MISA_SETTINGS: "/inbound-misa/settings",
+  INBOUND_MISA_SETTING: "/inbound-misa/settings/:connection",
+  INBOUND_MISA_SETTING_SYNC: "/inbound-misa/settings/:connection/sync",
+  INBOUND_MISA_SUBMIT: "/inbound-documents/:id/misa-submit",
+  INBOUND_MISA_ACCOUNTING: "/inbound-documents/:id/misa-accounting",
+  INBOUND_MISA_DIFF_RESOLVED: "/inbound-documents/:id/misa-diff-resolved",
   INBOUND_DOCUMENT: "/inbound-documents/:id",
   INBOUND_LINES: "/inbound-documents/:id",
   INBOUND_CANCEL: "/inbound-documents/:id/cancel",

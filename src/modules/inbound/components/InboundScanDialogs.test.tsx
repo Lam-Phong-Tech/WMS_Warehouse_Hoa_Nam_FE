@@ -57,11 +57,18 @@ describe("InboundPostedDialog", () => {
     onClose: vi.fn(),
   };
 
-  it("explains that MISA needs no update only when quantities match", () => {
+  it("shows what happens on MISA after posting", () => {
     renderWithProviders(
-      <InboundPostedDialog {...props} misaState="Đã gửi" misaMatched />,
+      <InboundPostedDialog
+        {...props}
+        misa={{
+          title: "Đề nghị MISA",
+          body: "Không phải cập nhật",
+          warning: false,
+        }}
+      />,
     );
-    expect(screen.getByText(/không phải cập nhật/)).toBeInTheDocument();
+    expect(screen.getByText("Không phải cập nhật")).toBeInTheDocument();
   });
 
   it("omits the MISA block for receipts that are not sent", () => {

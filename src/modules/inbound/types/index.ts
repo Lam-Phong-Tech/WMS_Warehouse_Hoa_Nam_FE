@@ -1,4 +1,4 @@
-import type { InboundMisaAccounting } from "./misa";
+import type { InboundMisaAccounting, InboundMisaListState } from "./misa";
 
 export * from "./misa";
 
@@ -73,6 +73,12 @@ export interface InboundDocument {
   invoiceSeries?: string;
   invoiceNo?: string;
   invoiceDate?: string;
+  /** Phiếu nháp chưa gửi MISA (kho đã bật gửi): chưa quét được. Ai cũng thấy. */
+  misaDraft?: boolean;
+  /** Trạng thái MISA — chỉ có khi priceVisible. */
+  misaState?: InboundMisaListState;
+  /** Kết quả gửi MISA ngay khi tạo phiếu. */
+  misaResult?: { sent: boolean; draft: boolean };
   /** Tổng tiền hàng theo chứng từ — chỉ có khi priceVisible (danh sách). */
   totalAmount?: number | null;
   lineNotes?: InboundLineNote[];
@@ -231,6 +237,8 @@ export interface InboundHeaderExtraPayload {
 }
 
 export interface CreateInboundPayload extends InboundHeaderExtraPayload {
+  /** SUBMIT: gửi MISA ngay, MISA không nhận thì không tạo phiếu. DRAFT: chỉ lưu nháp. */
+  misa_action?: "DRAFT" | "SUBMIT";
   doc_no?: string | null;
   doc_date?: string | null;
   dst_warehouse_id: string;

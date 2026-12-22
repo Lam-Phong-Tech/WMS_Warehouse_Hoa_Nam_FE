@@ -13,6 +13,12 @@ import { useAuthStore } from "@/shared/store/auth.store";
 import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions";
 import type { InboundDocument } from "@/modules/inbound/types";
 
+const { misaSummary } = vi.hoisted(() => ({
+  misaSummary: { data: undefined as unknown },
+}));
+vi.mock("@/modules/inbound/hooks/use-inbound-misa", () => ({
+  useInboundMisaSummary: () => misaSummary,
+}));
 vi.mock("@/modules/inbound/hooks/use-inbound", () => ({
   useInboundDocuments: vi.fn(),
 }));
@@ -123,6 +129,7 @@ const initialAuth = useAuthStore.getState();
 
 beforeEach(() => {
   queryOverrides = {};
+  misaSummary.data = undefined;
   refetch.mockResolvedValue({});
   vi.spyOn(window.history, "back").mockImplementation(() => {});
   window.history.replaceState({}, "");
@@ -464,5 +471,55 @@ describe("IN-01 · filters and live states", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Danh sách phiếu nhập · MISA", () => {
+  const misaRows = [
+    {
+      ...receipt("DRAFT", "DRAFT"),
+      misaDraft: true,
+      priceVisible: true,
+      misaState: "DRAFT" as const,
+    },
+    {
+      ...receipt("POSTED", "POSTED"),
+      priceVisible: true,
+      misaState: "ERROR" as const,
+    },
+  ];
+
+  it("kế toán thấy cột MISA, dải báo lỗi và lọc được phiếu lỗi", async () => {
+    useAuthStore.setState({
+      permissionCodes: [
+        P.INBOUND_VIEW,
+        P.INBOUND_CREATE,
+        P.INBOUND_SCAN,
+        "inbound.price.manage",
+      ],
+      isSuperAdmin: false,
+    });
+    misaSummary.data = { warehouseIds: ["WH-1"], errorCount: 2 };
+    queryOverrides = { data: { data: misaRows, meta: { total: 2 } } };
+    renderPage();
+    expect(
+      screen.getByText("2 phiếu nhập cập nhật sang MISA bị lỗi, cần gửi lại"),
+    ).toBeInTheDocument();
+    expect(row("POSTED").getByText("Lỗi – cần gửi lại")).toBeInTheDocument();
+    expect(row("DRAFT").getByText("Nháp – chưa gửi MISA")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xem phiếu lỗi" }));
+    await waitFor(() =>
+      expect(vi.mocked(useInboundDocuments)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ misaState: "ERROR", page: 1 }),
+      ),
+    );
+  });
+
+  it("nhân viên kho không thấy cột, bộ lọc và dải báo lỗi MISA", () => {
+    misaSummary.data = { warehouseIds: ["WH-1"], errorCount: null };
+    renderPage();
+    expect(screen.queryByText("MISA")).toBeNull();
+    expect(screen.queryByText("Trạng thái MISA")).toBeNull();
+    expect(screen.queryByText(/cập nhật sang MISA bị lỗi/)).toBeNull();
   });
 });

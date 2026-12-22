@@ -110,22 +110,24 @@ function renderAccounting(
 
 const BADGES: Record<InboundMisaState, string> = {
   MISSING: "Nháp – chưa gửi MISA",
-  READY: "Đang gửi sang MISA",
+  READY: "Nháp – chưa gửi MISA",
   SENT: "Đã gửi – chờ sinh chứng từ",
   CREATED: "Đã sinh chứng từ",
   DIFF: "Lệch số lượng với chứng từ MISA",
   ERROR: "Cập nhật lỗi – cần gửi lại",
   IMPORT: "Không gửi – nhập khẩu",
+  REMOVED: "Không còn đề nghị trên MISA",
 };
 
 const BANNER_TEXT: Record<InboundMisaState, string> = {
   MISSING: "Phiếu nháp – chưa gửi MISA",
-  READY: "Đang gửi đề nghị sang MISA…",
+  READY: "Phiếu nháp – đã đủ dữ liệu, chưa gửi MISA",
   SENT: "Đã tự gửi đề nghị lúc",
   CREATED: "MISA đã sinh chứng từ lúc",
   DIFF: "Lệch số lượng",
   ERROR: "Cập nhật số thực nhận sang MISA lỗi — cần gửi lại",
   IMPORT: "Phiếu nhập khẩu — không gửi sang MISA",
+  REMOVED: "Đề nghị trên MISA đã xóa",
 };
 
 describe("InboundMisaAccounting", () => {
@@ -160,7 +162,7 @@ describe("InboundMisaAccounting", () => {
     },
   );
 
-  it("SENT chưa sửa có nút Sửa; CREATED/DIFF/READY/IMPORT/ERROR không mở ô nhập kể cả editable", () => {
+  it("SENT chưa sửa có nút Sửa; CREATED/DIFF/IMPORT/REMOVED không mở ô nhập kể cả editable", () => {
     const sent = fixture("SENT");
     const { onRequestEdit, unmount } = renderAccounting(sent, {
       editable: false,
@@ -176,7 +178,7 @@ describe("InboundMisaAccounting", () => {
     expect(screen.getByLabelText("Diễn giải")).toBeInTheDocument();
     sentEditing.unmount();
 
-    for (const state of ["READY", "CREATED", "DIFF", "IMPORT"] as const) {
+    for (const state of ["CREATED", "DIFF", "IMPORT", "REMOVED"] as const) {
       const view = renderAccounting(fixture(state), { editable: true });
       expect(screen.queryAllByRole("textbox"), state).toHaveLength(0);
       expect(screen.queryByRole("button", { name: "Sửa" }), state).toBeNull();

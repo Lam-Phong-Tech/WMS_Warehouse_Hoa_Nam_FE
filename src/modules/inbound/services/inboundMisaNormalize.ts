@@ -17,6 +17,7 @@ const STATES: readonly InboundMisaState[] = [
   "DIFF",
   "ERROR",
   "IMPORT",
+  "REMOVED",
 ];
 
 const ACTIONS: readonly InboundMisaAction[] = [
@@ -204,6 +205,30 @@ export function normalizeMisaAccounting(
     const id = str(raw.connection.id);
     const name = str(raw.connection.name);
     if (id || name) accounting.connection = { id: id ?? "", name: name ?? "" };
+  }
+  if (Array.isArray(raw.missing)) {
+    const missing = raw.missing.flatMap((entry) => {
+      const message = isRecord(entry) ? str(entry.message) : undefined;
+      return isRecord(entry) && message
+        ? [{ code: str(entry.code) ?? "", message }]
+        : [];
+    });
+    if (missing.length > 0) accounting.missing = missing;
+  }
+  if (Array.isArray(raw.stock_options)) {
+    accounting.stockOptions = raw.stock_options.flatMap((entry) => {
+      const code = isRecord(entry) ? str(entry.code) : undefined;
+      return isRecord(entry) && code
+        ? [{ code, name: str(entry.name) ?? code }]
+        : [];
+    });
+  }
+  if (isRecord(raw.diff)) {
+    accounting.diff = {
+      wmsQuantity: finite(raw.diff.wms_quantity) ?? 0,
+      misaQuantity: finite(raw.diff.misa_quantity) ?? 0,
+      reason: raw.diff.reason === "REVERSAL" ? "REVERSAL" : "RECEIPT",
+    };
   }
   const retry = normalizeRetry(raw.retry);
   if (retry) accounting.retry = retry;

@@ -258,8 +258,7 @@ export function InboundPostedDialog({
   skuCount,
   codeCount,
   movementCodes,
-  misaState,
-  misaMatched = false,
+  misa,
   onClose,
   onView,
 }: {
@@ -268,9 +267,7 @@ export function InboundPostedDialog({
   skuCount: number;
   codeCount: number;
   movementCodes: string[];
-  misaState?: string;
-  /** Đề nghị còn chờ sinh chứng từ và số thực nhận khớp: không phải gửi lại. */
-  misaMatched?: boolean;
+  misa?: { title: string; body: string; warning: boolean };
   onClose: () => void;
   /** Chỉ kế toán/quản lý có nút "Xem phiếu". */
   onView?: () => void;
@@ -320,12 +317,9 @@ export function InboundPostedDialog({
           </div>
         ) : null}
       </ScanNotice>
-      {misaState ? (
-        <ScanNotice
-          tone="info"
-          title={t("inbound.receive.misaTitle", { state: misaState })}
-        >
-          {misaMatched ? <div>{t("inbound.receive.misaMatched")}</div> : null}
+      {misa ? (
+        <ScanNotice tone={misa.warning ? "warning" : "info"} title={misa.title}>
+          <div>{misa.body}</div>
         </ScanNotice>
       ) : null}
     </ScanDialog>
