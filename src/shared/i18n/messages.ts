@@ -2350,7 +2350,15 @@ export const MESSAGES_VI = {
       itemCategoryCode: "Mã nhóm VTHH",
       itemCategoryName: "Tên nhóm VTHH",
       itemCategoryManaged:
-        "Do MISA quản lý — thêm/sửa trên AMIS rồi bấm Đồng bộ MISA",
+        "Đã liên kết MISA thì sửa trên AMIS rồi bấm Đồng bộ MISA",
+      itemCategoryPlaceholder: "Linh kiện",
+      itemCategoryParent: "Nhóm cha",
+      itemCategoryParentOptional: "Chọn nhóm cha (không bắt buộc)",
+      itemCategoryParentHelper:
+        "Nhóm cha phải có trên MISA trước khi tạo nhóm này trên MISA.",
+      itemCategoryPushBody:
+        "Nhóm VTHH sẽ được thêm vào dữ liệu kế toán MISA. Sau khi tạo, chỉ sửa hoặc xóa được trên MISA.",
+      itemCategoryPushExists: "MISA đã có sẵn nhóm này, hệ thống đã liên kết.",
       errUnitInUse: "Đơn vị tính đang được SKU sử dụng nên không đổi tên được.",
       misaColumn: "MISA",
       misaLinked: "Đã liên kết",

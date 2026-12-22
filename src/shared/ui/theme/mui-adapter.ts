@@ -434,9 +434,16 @@ export function buildMuiTheme(
               minHeight: CONTROL.heightTouch,
             },
             transition: CONTROL_TRANSITION,
+            // Ẩn ripple: gợn của MUI luôn TRÒN, lệch với nút vuông bo góc.
+            // Không dùng `disableRipple` vì MUI bỏ luôn nền hover mặc định.
+            "& .MuiTouchRipple-root": { display: "none" },
             "&:active:not(.Mui-disabled)": {
               transform: "none",
               transitionDuration: `${MOTION.duration.instant}ms`,
+              // Lớp phủ đậm thêm khi bấm, vẽ bằng bóng đổ trong nên bám đúng
+              // bo góc của nút và không đụng tới màu nền riêng của từng màn.
+              boxShadow:
+                "inset 0 0 0 999px color-mix(in srgb, currentColor 14%, transparent)",
             },
             "&:focus-visible": {
               outline: `2px solid ${S.primary}`,

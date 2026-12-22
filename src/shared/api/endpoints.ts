@@ -208,6 +208,7 @@ export const API_ENDPOINTS = {
   UNITS_MISA_SYNC: "/units/misa/sync",
   UNIT_MISA_PUSH: "/units/:id/misa",
   ITEM_CATEGORIES: "/item-categories",
+  ITEM_CATEGORY_MISA_PUSH: "/item-categories/:id/misa",
   PRODUCTS_MISA: "/products/misa",
   PRODUCTS_MISA_SYNC: "/products/misa/sync",
   PRODUCTS_MISA_LINKS: "/products/misa/links",

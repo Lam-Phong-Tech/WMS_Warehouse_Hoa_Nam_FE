@@ -24,11 +24,13 @@ import {
   catalogMasterSupportsBrand,
   createCatalogMaster,
   getActiveBrandOptions,
+  getActiveItemCategoryOptions,
   getCatalogMasters,
   catalogMasterHasMisa,
-  catalogMasterIsMisaManaged,
+  catalogMasterIsCreateOnly,
   getItemCategoryMisaStatus,
   getUnitMisaStatus,
+  pushItemCategoryToMisa,
   pushUnitToMisa,
   syncItemCategoriesFromMisa,
   syncUnitsFromMisa,
@@ -159,8 +161,8 @@ const catalogTabs = (t: TranslateFn): CatalogTabMeta[] => [
     itemLabel: t("masterData.catalog.itemCategoryItem"),
     codeLabel: t("masterData.catalog.itemCategoryCode"),
     nameLabel: t("masterData.catalog.itemCategoryName"),
-    codePlaceholder: "",
-    namePlaceholder: "",
+    codePlaceholder: "LK",
+    namePlaceholder: t("masterData.catalog.itemCategoryPlaceholder"),
   },
 ];
 
@@ -181,6 +183,7 @@ interface CatalogFormValues {
   code: string;
   name: string;
   brand_id?: string;
+  parent_id?: string;
   description?: string;
   // Giữ CHUỖI đang gõ để "1e5"/"-1" bị báo lỗi thay vì bị ép về 0 âm thầm.
   sort_order: string;
@@ -191,6 +194,7 @@ const EMPTY_FORM: CatalogFormValues = {
   code: "",
   name: "",
   brand_id: undefined,
+  parent_id: undefined,
   description: "",
   sort_order: "0",
   status: "ACTIVE",
@@ -207,7 +211,10 @@ const CATALOG_FORM_FIELDS = {
   code: "code",
   name: "name",
   unitName: "name",
+  categoryCode: "code",
+  categoryName: "name",
   brandId: "brand_id",
+  parentId: "parent_id",
   description: "description",
   sortOrder: "sort_order",
   status: "status",
@@ -302,18 +309,19 @@ export function CatalogMasterScreen() {
   const activeTab = tabs.find((tab) => tab.kind === activeKind) ?? tabs[0];
   const supportsBrand = catalogMasterSupportsBrand(activeKind);
   const isUnit = activeKind === "UNIT";
-  // Đơn vị tính và Nhóm VTHH đồng bộ MISA; Nhóm VTHH do MISA quản lý nên WMS chỉ xem.
+  // Đơn vị tính và Nhóm VTHH đồng bộ MISA; Nhóm VTHH chỉ thêm được, sửa thì làm trên MISA.
   const hasMisa = catalogMasterHasMisa(activeKind);
-  const misaManaged = catalogMasterIsMisaManaged(activeKind);
-  const canEdit = canManage && !misaManaged;
-  const codeMaxLength = activeKind === "BRAND" ? 50 : 80;
+  const isItemCategory = catalogMasterIsCreateOnly(activeKind);
+  const canEdit = canManage && !isItemCategory;
+  const codeMaxLength = activeKind === "BRAND" || isItemCategory ? 50 : 80;
   // Đơn vị tính tối đa 30 ký tự như ô đơn vị của SKU; tên dài hơn lấy từ MISA vẫn giữ được.
   const nameMaxLength = isUnit
     ? Math.max(30, editingRecord?.name.length ?? 0)
     : activeKind === "BRAND"
       ? 150
       : 200;
-  const descriptionMaxLength = activeKind === "BRAND" || isUnit ? 500 : 2000;
+  const descriptionMaxLength =
+    activeKind === "BRAND" || isUnit ? 500 : isItemCategory ? 1000 : 2000;
   const nameLockedByMisa =
     isUnit &&
     Boolean(editingRecord?.misa?.some((link) => link.state !== "MISSING"));
@@ -337,9 +345,15 @@ export function CatalogMasterScreen() {
     enabled: supportsBrand,
   });
 
+  const parentQuery = useQuery({
+    queryKey: ["catalog-master", "item-category-options"],
+    queryFn: getActiveItemCategoryOptions,
+    enabled: isItemCategory && isModalOpen,
+  });
+
   const misaQuery = useQuery({
     queryKey: ["catalog-master", "misa-status", activeKind],
-    queryFn: misaManaged ? getItemCategoryMisaStatus : getUnitMisaStatus,
+    queryFn: isItemCategory ? getItemCategoryMisaStatus : getUnitMisaStatus,
     enabled: hasMisa,
   });
   const misaConnections = misaQuery.data?.connections ?? [];
@@ -347,7 +361,7 @@ export function CatalogMasterScreen() {
 
   const syncMutation = useMutation({
     mutationFn: () =>
-      misaManaged ? syncItemCategoriesFromMisa() : syncUnitsFromMisa(),
+      isItemCategory ? syncItemCategoriesFromMisa() : syncUnitsFromMisa(),
     onSuccess: (results) => {
       results.forEach((result) => {
         if (result.error) {
@@ -384,14 +398,20 @@ export function CatalogMasterScreen() {
 
   const pushMutation = useMutation({
     mutationFn: ({ id, connection }: { id: string; connection: string }) =>
-      pushUnitToMisa(id, connection),
+      isItemCategory
+        ? pushItemCategoryToMisa(id, connection)
+        : pushUnitToMisa(id, connection),
     onSuccess: (record, { connection }) => {
       const linked = record.misa?.some(
         (link) => link.connection === connection && link.state === "LINKED",
       );
       toast.success(
         linked
-          ? t("masterData.catalog.misaPushExists")
+          ? t(
+              isItemCategory
+                ? "masterData.catalog.itemCategoryPushExists"
+                : "masterData.catalog.misaPushExists",
+            )
           : t("masterData.catalog.misaPushQueued"),
       );
     },
@@ -411,13 +431,17 @@ export function CatalogMasterScreen() {
         name: record.name,
         connection,
       }),
-      content: t("masterData.catalog.misaPushBody"),
+      content: t(
+        isItemCategory
+          ? "masterData.catalog.itemCategoryPushBody"
+          : "masterData.catalog.misaPushBody",
+      ),
       confirmText: t("masterData.catalog.misaPushConfirm"),
     });
     if (accepted) pushMutation.mutate({ id: record.id, connection });
   };
 
-  /** Các kết nối MISA chưa có đơn vị này và chưa có yêu cầu đang chờ. */
+  /** Các kết nối MISA chưa có bản ghi này và chưa có yêu cầu đang chờ. */
   const pushTargets = (record: CatalogMasterRecord) =>
     misaQuery.data?.write_enabled && record.status === "ACTIVE"
       ? misaConnections.filter(
@@ -483,6 +507,7 @@ export function CatalogMasterScreen() {
         sort_order: sortOrder ?? 0,
         status: values.status,
         brand_id: supportsBrand ? (values.brand_id ?? null) : null,
+        ...(isItemCategory ? { parent_id: values.parent_id ?? null } : {}),
       };
       return editingRecord
         ? updateCatalogMaster(
@@ -772,9 +797,9 @@ export function CatalogMasterScreen() {
       // Cột nút: không bọc lớp cắt chữ, tránh xén mất nút.
       truncate: 0,
       render: (record) =>
-        canEdit ? (
+        canManage ? (
           <span className="hn-catalog-row-actions">
-            {isUnit &&
+            {hasMisa &&
               pushTargets(record).map(({ key }) => (
                 <RowActionButton
                   key={key}
@@ -790,18 +815,20 @@ export function CatalogMasterScreen() {
                   }}
                 />
               ))}
-            <RowActionButton
-              kind="edit"
-              aria-label={t("masterData.catalog.editAria", {
-                code: record.code,
-              })}
-              onClick={(event) => {
-                event.stopPropagation();
-                openEdit(record);
-              }}
-            >
-              {t("masterData.common.edit")}
-            </RowActionButton>
+            {canEdit && (
+              <RowActionButton
+                kind="edit"
+                aria-label={t("masterData.catalog.editAria", {
+                  code: record.code,
+                })}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openEdit(record);
+                }}
+              >
+                {t("masterData.common.edit")}
+              </RowActionButton>
+            )}
           </span>
         ) : null,
     },
@@ -874,11 +901,12 @@ export function CatalogMasterScreen() {
               {t("masterData.catalog.misaSync")}
             </ActionButton>
           )}
-          {misaManaged ? (
+          {isItemCategory && canManage && (
             <span className="hn-catalog-readonly">
               {t("masterData.catalog.itemCategoryManaged")}
             </span>
-          ) : canManage ? (
+          )}
+          {canManage ? (
             <ActionButton
               className="hn-catalog-primary"
               kind="create"
@@ -1219,6 +1247,36 @@ export function CatalogMasterScreen() {
               />
             </Grid>
           ) : null}
+          {isItemCategory ? (
+            <Grid size={12}>
+              <UiAutocomplete
+                data-testid="catalog-parent"
+                label={t("masterData.catalog.itemCategoryParent")}
+                value={formValues.parent_id ?? null}
+                onChange={(next) => {
+                  const value = next == null ? "" : String(next);
+                  setFormValues((current) => ({
+                    ...current,
+                    parent_id: value || undefined,
+                  }));
+                  setFieldErrors((current) =>
+                    current.parent_id ? { ...current, parent_id: "" } : current,
+                  );
+                }}
+                disabled={saveMutation.isPending}
+                error={Boolean(fieldErrors.parent_id)}
+                helperText={
+                  fieldErrors.parent_id ||
+                  t("masterData.catalog.itemCategoryParentHelper")
+                }
+                placeholder={t("masterData.catalog.itemCategoryParentOptional")}
+                options={(parentQuery.data ?? []).map((category) => ({
+                  value: category.id,
+                  label: `${category.code} · ${category.name}`,
+                }))}
+              />
+            </Grid>
+          ) : null}
           <Grid size={12}>
             <UiTextField
               id="catalog-description"
@@ -1245,63 +1303,69 @@ export function CatalogMasterScreen() {
               slotProps={{ htmlInput: { maxLength: descriptionMaxLength } }}
             />
           </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <UiNumberField
-              id="catalog-sort-order"
-              label={t("masterData.catalog.displayOrder")}
-              fullWidth
-              value={formValues.sort_order}
-              rule={NUMBER_RULES.sortOrder}
-              onChange={(next) => {
-                setFormValues((current) => ({
-                  ...current,
-                  sort_order: next,
-                }));
-                setFieldErrors((current) =>
-                  current.sort_order ? { ...current, sort_order: "" } : current,
-                );
-              }}
-              disabled={saveMutation.isPending}
-              error={Boolean(fieldErrors.sort_order)}
-              helperText={fieldErrors.sort_order}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <UiTextField
-              id="catalog-status"
-              slotProps={{
-                select: {
-                  MenuProps: {
-                    slotProps: { paper: { className: "hn-catalog-menu" } },
-                  },
-                },
-              }}
-              select
-              label={t("masterData.status.label")}
-              required
-              fullWidth
-              value={formValues.status}
-              onChange={(event) => {
-                const value = event.target.value as MasterStatus;
-                setFormValues((current) => ({
-                  ...current,
-                  status: value,
-                }));
-                setFieldErrors((current) =>
-                  current.status ? { ...current, status: "" } : current,
-                );
-              }}
-              disabled={saveMutation.isPending}
-              error={Boolean(fieldErrors.status)}
-              helperText={fieldErrors.status}
-            >
-              {statusOptions(t).map((option) => (
-                <MenuItem key={option.value} value={option.value}>
-                  {option.label}
-                </MenuItem>
-              ))}
-            </UiTextField>
-          </Grid>
+          {!isItemCategory && (
+            <>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <UiNumberField
+                  id="catalog-sort-order"
+                  label={t("masterData.catalog.displayOrder")}
+                  fullWidth
+                  value={formValues.sort_order}
+                  rule={NUMBER_RULES.sortOrder}
+                  onChange={(next) => {
+                    setFormValues((current) => ({
+                      ...current,
+                      sort_order: next,
+                    }));
+                    setFieldErrors((current) =>
+                      current.sort_order
+                        ? { ...current, sort_order: "" }
+                        : current,
+                    );
+                  }}
+                  disabled={saveMutation.isPending}
+                  error={Boolean(fieldErrors.sort_order)}
+                  helperText={fieldErrors.sort_order}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <UiTextField
+                  id="catalog-status"
+                  slotProps={{
+                    select: {
+                      MenuProps: {
+                        slotProps: { paper: { className: "hn-catalog-menu" } },
+                      },
+                    },
+                  }}
+                  select
+                  label={t("masterData.status.label")}
+                  required
+                  fullWidth
+                  value={formValues.status}
+                  onChange={(event) => {
+                    const value = event.target.value as MasterStatus;
+                    setFormValues((current) => ({
+                      ...current,
+                      status: value,
+                    }));
+                    setFieldErrors((current) =>
+                      current.status ? { ...current, status: "" } : current,
+                    );
+                  }}
+                  disabled={saveMutation.isPending}
+                  error={Boolean(fieldErrors.status)}
+                  helperText={fieldErrors.status}
+                >
+                  {statusOptions(t).map((option) => (
+                    <MenuItem key={option.value} value={option.value}>
+                      {option.label}
+                    </MenuItem>
+                  ))}
+                </UiTextField>
+              </Grid>
+            </>
+          )}
         </Grid>
       </UiDialog>
       {confirmDialog}

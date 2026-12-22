@@ -42,6 +42,8 @@ export interface CatalogMasterRecord {
   version: number | null;
   /** Chỉ product_models tham chiếu brand. */
   brand_id: string | null;
+  /** Chỉ Nhóm VTHH có nhóm cha. */
+  parent_id?: string | null;
   /** Đơn vị tính và Nhóm VTHH: liên kết theo từng kết nối MISA (HN, HCM). */
   misa?: MisaLink[];
 }
@@ -53,6 +55,7 @@ export interface CatalogMasterPayload {
   sort_order?: number;
   status: MasterStatus;
   brand_id?: string | null;
+  parent_id?: string | null;
 }
 
 export interface CatalogMasterListParams {
@@ -123,7 +126,7 @@ const CATALOG_MASTER_DEFINITIONS: Record<
     nameField: "unit_name",
     supportsBrand: false,
   },
-  // Nhóm VTHH: MISA là nguồn chuẩn, WMS chỉ xem và đồng bộ (không tạo/sửa).
+  // Nhóm VTHH: thêm ở WMS rồi tạo trên MISA; API không có sửa nên không có PATCH.
   ITEM_CATEGORY: {
     endpoint: API_ENDPOINTS.ITEM_CATEGORIES,
     detailEndpoint: API_ENDPOINTS.ITEM_CATEGORIES,
@@ -138,8 +141,8 @@ export function catalogMasterHasMisa(kind: CatalogMasterKind): boolean {
   return kind === "UNIT" || kind === "ITEM_CATEGORY";
 }
 
-/** Danh mục do MISA quản lý hoàn toàn: WMS không tạo/sửa. */
-export function catalogMasterIsMisaManaged(kind: CatalogMasterKind): boolean {
+/** Danh mục chỉ thêm mới được ở WMS; sửa trên MISA rồi đồng bộ về. */
+export function catalogMasterIsCreateOnly(kind: CatalogMasterKind): boolean {
   return kind === "ITEM_CATEGORY";
 }
 
@@ -190,6 +193,9 @@ function toRecord(
     status: requiredApiState(status, ["ACTIVE", "INACTIVE"] as const),
     version: rawVersion,
     brand_id: definition.supportsBrand ? text(row.brand_id) || null : null,
+    ...(kind === "ITEM_CATEGORY"
+      ? { parent_id: text(row.parent_id) || null }
+      : {}),
     ...(catalogMasterHasMisa(kind) ? { misa: toMisaLinks(row.misa) } : {}),
   };
 }
@@ -200,6 +206,14 @@ function toBody(
 ): RawRecord {
   const definition = CATALOG_MASTER_DEFINITIONS[kind];
   const description = payload.description?.trim();
+  if (kind === "ITEM_CATEGORY") {
+    return {
+      [definition.codeField]: payload.code.trim(),
+      [definition.nameField]: payload.name.trim(),
+      description: description ? description : null,
+      parent_id: payload.parent_id || null,
+    };
+  }
   const body: RawRecord = {
     [definition.codeField]: payload.code.trim(),
     [definition.nameField]: payload.name.trim(),
@@ -271,6 +285,21 @@ export async function getActiveBrandOptions(): Promise<CatalogMasterRecord[]> {
   );
 }
 
+/** Nhóm cha chọn được khi thêm Nhóm VTHH. */
+export async function getActiveItemCategoryOptions(): Promise<
+  CatalogMasterRecord[]
+> {
+  return readAllApiPages<CatalogMasterRecord>(
+    (page) =>
+      getCatalogMasters("ITEM_CATEGORY", {
+        status: "ACTIVE",
+        per_page: 200,
+        page,
+      }),
+    (category) => category.id,
+  );
+}
+
 export interface UnitMisaStatus {
   /** Máy chủ có cho phép tạo dữ liệu trên MISA hay không. */
   write_enabled: boolean;
@@ -317,6 +346,18 @@ export async function pushUnitToMisa(
     { timeout: MISA_TIMEOUT_MS },
   );
   return toRecord("UNIT", row ?? {});
+}
+
+export async function pushItemCategoryToMisa(
+  id: string,
+  connection: string,
+): Promise<CatalogMasterRecord> {
+  const row = await http.post<RawRecord>(
+    API_ENDPOINTS.ITEM_CATEGORY_MISA_PUSH.replace(":id", id),
+    { connection },
+    { timeout: MISA_TIMEOUT_MS },
+  );
+  return toRecord("ITEM_CATEGORY", row ?? {});
 }
 
 export async function getItemCategoryMisaStatus(): Promise<UnitMisaStatus> {

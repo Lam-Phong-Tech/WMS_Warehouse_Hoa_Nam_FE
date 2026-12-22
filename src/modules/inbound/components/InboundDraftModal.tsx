@@ -307,6 +307,7 @@ export function InboundDraftModal({
   const [savingDraft, setSavingDraft] = useState(false);
   /** Công tắc "Hiển thị tài khoản" ở chân form (cột TK Nợ / TK Có). */
   const [showAccounts, setShowAccounts] = useState(true);
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   /** Tệp đã tải lên phiếu nào (phiếu tách theo kho) — thử lại không tải trùng. */
   const uploadedRef = useRef(new Map<string, Set<string>>());
   const initializedRef = useRef<string | null>(null);
@@ -1519,6 +1520,7 @@ export function InboundDraftModal({
                   priceVisible={priceVisible}
                   disabled={!mutable || headerLocked}
                   errors={lineErrors}
+                  barSlot={barSlot}
                 />
               </>
             ) : (
@@ -1601,6 +1603,8 @@ export function InboundDraftModal({
             />
           </Grid>
         ) : null}
+        {/* Phần tử cuối thân form: thanh kéo ngang của bảng luôn nằm ngay trên hàng nút. */}
+        <div ref={setBarSlot} className="hn-inbound-lines__hbar-slot" />
       </UiDrawer>
       {misaFailure ? (
         <InboundMisaFailDialog
