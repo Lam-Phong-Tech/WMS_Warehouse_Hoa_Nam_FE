@@ -238,6 +238,8 @@ Form dùng label phía trên control; placeholder chỉ gợi ý. Nhãn bắt bu
 
 Chỉ một primary cho quyết định chính của vùng. Nút đang xử lý giữ kích thước, có spinner/nhãn phù hợp và chặn gửi lặp. Hành động nguy hiểm tách khỏi hành động chính và cần confirm. Nếu nút disabled, lý do phải đọc được ở gần đó. Giữ hành động quan trọng hiển thị bằng chữ; icon-only chỉ dùng khi ý nghĩa đã quen thuộc và có `aria-label`.
 
+Nút chỉ-icon (`IconButton`, `ActionIconButton`) không dùng ripple của MUI: gợn ripple luôn tròn nên lệch với nút vuông bo góc. Trạng thái nhấn là lớp phủ đậm thêm theo đúng hình dạng nút, khai một lần trong `src/shared/ui/theme/mui-adapter.ts`; màn hình không tự bật lại ripple hay khai hình dạng nhấn riêng.
+
 Nút/chữ **Hủy** dùng màu **trung tính** như các nút phụ (bề mặt tonal trung tính, chữ màu chữ thường, hover xanh link) — **không** tô đỏ (bỏ quy tắc chữ đỏ ngày 19/12/2026). Màu đỏ chỉ dành cho hành động phá huỷ (Xóa, Xóa hết dòng…). Nút **lưu phụ** đứng cạnh nút chính (vd. `Lưu nháp` cạnh `Lưu & quét hàng`) cũng dùng bề mặt trung tính, không nền xanh, để chỉ còn một nút nền đậm là hành động chính.
 
 ### Tệp nhập liệu và thông báo lỗi
