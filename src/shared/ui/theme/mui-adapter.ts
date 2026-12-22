@@ -420,10 +420,7 @@ export function buildMuiTheme(
         defaultProps: { ...MUI_ICON_SLOTS.MuiTabs },
       },
       MuiIconButton: {
-        // Tắt ripple: gợn của MUI luôn TRÒN và toả từ tâm, trong khi nút
-        // chỉ-icon của hệ là ô vuông bo góc — rê chuột ra hình vuông mà bấm lại
-        // ra hình tròn. Phản hồi khi bấm do `:active` bên dưới đảm nhiệm.
-        defaultProps: { size: "small", disableRipple: true },
+        defaultProps: { size: "small" },
         styleOverrides: {
           root: {
             fontSize: C.icon.md,
@@ -437,6 +434,9 @@ export function buildMuiTheme(
               minHeight: CONTROL.heightTouch,
             },
             transition: CONTROL_TRANSITION,
+            // Ẩn ripple: gợn của MUI luôn TRÒN, lệch với nút vuông bo góc.
+            // Không dùng `disableRipple` vì MUI bỏ luôn nền hover mặc định.
+            "& .MuiTouchRipple-root": { display: "none" },
             "&:active:not(.Mui-disabled)": {
               transform: "none",
               transitionDuration: `${MOTION.duration.instant}ms`,
