@@ -86,12 +86,26 @@ import type {
 } from "@/modules/inbound/types";
 import {
   isMisaEditable,
+  misaAccountingPayload,
   misaFooterActions,
   misaLinesTotal,
   resolveMisaDraft,
   type InboundMisaDraft,
   type InboundMisaDraftOverride,
 } from "@/modules/inbound/utils/misaAccounting";
+import {
+  useInboundMisaSummary,
+  useResolveInboundMisaDiff,
+  useSaveInboundMisaAccounting,
+} from "@/modules/inbound/hooks/use-inbound-misa";
+import {
+  inboundMisaFailure,
+  type InboundMisaFailure,
+} from "@/modules/inbound/services/inboundMisaService";
+import {
+  InboundMisaCreatedDialog,
+  InboundMisaFailDialog,
+} from "@/modules/inbound/components/InboundMisaDialogs";
 import {
   ActionButton,
   ActionIconButton,
@@ -160,6 +174,7 @@ const MISA_FOOT_NOTE_KEY = {
   DIFF: "inbound.misa.footNote.diff",
   ERROR: "inbound.misa.footNote.error",
   IMPORT: "inbound.misa.footNote.import",
+  REMOVED: "inbound.misa.footNote.removed",
 } as const;
 
 function misaFooterActionLabel(action: InboundMisaAction, t: TranslateFn) {
@@ -455,6 +470,18 @@ export function InboundScanModal({
   onReverse,
   onMisaAction,
 }: InboundScanModalProps) {
+  const misaSummary = useInboundMisaSummary();
+  const saveMisaMutation = useSaveInboundMisaAccounting();
+  const resolveMisaMutation = useResolveInboundMisaDiff();
+  const [misaFailure, setMisaFailure] = useState<{
+    failure: InboundMisaFailure;
+    action: InboundMisaAction;
+    draft: InboundMisaDraft;
+  } | null>(null);
+  const [misaCreatedOpen, setMisaCreatedOpen] = useState(false);
+  /** Phiếu có gửi MISA: hỏi lại trước khi ghi nhận và báo kết quả đồng bộ. */
+  const [postConfirmOpen, setPostConfirmOpen] = useState(false);
+  const [postedOpen, setPostedOpen] = useState(false);
   const dialog = useDialogExit(onClose);
   const t = useT();
   const detailQuery = useInboundDetail(documentId);
@@ -514,7 +541,7 @@ export function InboundScanModal({
   const printRef = useRef<HTMLDivElement>(null);
   const postKeyRef = useRef<string | null>(null);
   const scanKeyRef = useRef<{ key: string; fingerprint: string } | null>(null);
-  const canScan = useInboundPermission(P.INBOUND_SCAN);
+  const scanPermission = useInboundPermission(P.INBOUND_SCAN);
   const canPost = useInboundPermission(P.INBOUND_POST);
   const canCancel = useInboundPermission(WMS_ACTION_PERMISSIONS.CANCEL_INBOUND);
   const canReverse = useInboundPermission(P.REVERSAL_POST);
@@ -522,6 +549,18 @@ export function InboundScanModal({
   const { confirm, confirmDialog } = useUiConfirm();
 
   const detail = detailQuery.data;
+  /** Nháp chưa gửi MISA thì phiếu chưa được tạo: BE chặn quét, màn này khóa sẵn. */
+  const misaDraftReceipt = Boolean(detail?.document.misaDraft);
+  const canScan = scanPermission && !misaDraftReceipt;
+  /** Phiếu có đề nghị trên MISA. Người không có quyền giá chỉ biết qua kho đã bật gửi. */
+  const misaLinked = detail?.misa
+    ? !["IMPORT", "REMOVED"].includes(detail.misa.state)
+    : Boolean(
+        detail &&
+        !detail.document.priceVisible &&
+        detail.document.lineMode === "PLANNED" &&
+        misaSummary.data?.warehouseIds.includes(detail.document.warehouseId),
+      );
   /** Kế toán/quản lý (có quyền giá do BE trả) dùng tab "Tổng quan (MISA)". */
   const isAccountingView = Boolean(detail?.document.priceVisible);
   const overviewTabLabel = isAccountingView
@@ -566,6 +605,49 @@ export function InboundScanModal({
       editing: misaEditing,
       override: next,
     });
+  };
+  const handleMisaAction = async (
+    action: InboundMisaAction,
+    draft: InboundMisaDraft,
+  ) => {
+    if (onMisaAction) {
+      onMisaAction(action, draft);
+      return;
+    }
+    if (!detail?.misa) return;
+    setMisaFailure(null);
+    try {
+      if (action === "MARK_DIFF_RESOLVED") {
+        await resolveMisaMutation.mutateAsync(documentId);
+        toast.success(t("inbound.misa.toast.diffResolved"));
+      } else {
+        const send = action !== "SAVE_DRAFT";
+        await saveMisaMutation.mutateAsync({
+          id: documentId,
+          ifMatch: scanVersion ?? detail.document.version,
+          payload: misaAccountingPayload(detail.misa, draft, send),
+        });
+        if (action === "SAVE_AND_SCAN") setMisaCreatedOpen(true);
+        else
+          toast.success(
+            t(
+              send
+                ? "inbound.misa.toast.resent"
+                : "inbound.misa.toast.draftSaved",
+            ),
+          );
+      }
+      setMisaEdit(null);
+    } catch (error) {
+      const failure = inboundMisaFailure(error);
+      // Giữ phần kế toán đã sửa trên màn để sửa tiếp rồi gửi lại.
+      if (failure) setMisaFailure({ failure, action, draft });
+      else {
+        toast.error(getApiErrorMessage(error, t("inbound.misa.toast.error")));
+        await detailQuery.refetch();
+      }
+    }
+    onChanged?.();
   };
   const handlePrint = () => {
     if (!detail || printing) return;
@@ -635,6 +717,8 @@ export function InboundScanModal({
     postMutation.isPending ||
     cancelMutation.isPending ||
     unscanMutation.isPending ||
+    saveMisaMutation.isPending ||
+    resolveMisaMutation.isPending ||
     completeCartonMutation.isPending;
   const scanEntries = useMemo(
     () => scanEntriesQuery.data ?? [],
@@ -1013,7 +1097,7 @@ export function InboundScanModal({
     ? (detail?.lines ?? []).filter((line) => line.scanned < line.expected)
     : [];
 
-  const handlePost = async (shortageReason?: string) => {
+  const handlePost = async (shortageReason?: string, confirmed = false) => {
     if (
       !detail ||
       scanVersion === null ||
@@ -1028,6 +1112,10 @@ export function InboundScanModal({
       setShortOpen(true);
       return;
     }
+    if (misaLinked && !shortageReason && !confirmed) {
+      setPostConfirmOpen(true);
+      return;
+    }
     const idempotencyKey =
       postKeyRef.current ?? makeKey(`post-receipt-${documentId}`);
     postKeyRef.current = idempotencyKey;
@@ -1040,8 +1128,10 @@ export function InboundScanModal({
       });
       postKeyRef.current = null;
       setShortOpen(false);
+      setPostConfirmOpen(false);
       setShortReason("");
       setReceiptEvidence(evidence);
+      setPostedOpen(misaLinked);
       toast.success(
         evidence.replayed
           ? t("inbound.post.replayed")
@@ -1050,6 +1140,7 @@ export function InboundScanModal({
       await Promise.all([detailQuery.refetch(), scanEntriesQuery.refetch()]);
       onChanged?.();
     } catch (error) {
+      setPostConfirmOpen(false);
       toast.error(getApiErrorMessage(error, t("inbound.post.error")));
       await detailQuery.refetch();
       onChanged?.();
@@ -1589,7 +1680,47 @@ export function InboundScanModal({
                   className="hn-inbound-tab-panel"
                   tabIndex={0}
                 >
-                  {isMutable ? (
+                  {misaDraftReceipt ? (
+                    <Box sx={{ mb: 2 }}>
+                      <UiAlert
+                        tone="warning"
+                        title={t("inbound.misa.scan.draftTitle")}
+                        action={
+                          onEdit ? (
+                            <ActionButton
+                              kind="edit"
+                              disabled={working}
+                              onClick={onEdit}
+                            >
+                              {t("inbound.misa.scan.draftAction")}
+                            </ActionButton>
+                          ) : undefined
+                        }
+                      >
+                        {t("inbound.misa.scan.draftBody")}
+                      </UiAlert>
+                    </Box>
+                  ) : null}
+                  {isMutable && detail.misa?.state === "SENT" ? (
+                    <Box sx={{ mb: 2 }}>
+                      <UiAlert
+                        tone="info"
+                        title={t("inbound.misa.scan.sentTitle")}
+                        action={
+                          <ActionButton
+                            kind="view"
+                            appearance="tonal"
+                            onClick={() => setActiveTab("overview")}
+                          >
+                            {t("inbound.misa.scan.openAccounting")}
+                          </ActionButton>
+                        }
+                      >
+                        {t("inbound.misa.scan.sentBody")}
+                      </UiAlert>
+                    </Box>
+                  ) : null}
+                  {isMutable && !misaDraftReceipt ? (
                     <Box
                       className="hn-inbound-scan-input-card"
                       sx={{
@@ -2049,11 +2180,17 @@ export function InboundScanModal({
                 {misaActions.map(({ action, disabled }) => (
                   <ActionButton
                     key={action}
-                    kind={action === "SAVE_DRAFT" ? "save" : "confirm"}
+                    kind={
+                      action === "SAVE_DRAFT"
+                        ? "save"
+                        : action === "SAVE_AND_SCAN"
+                          ? "scan"
+                          : "confirm"
+                    }
                     disabled={disabled || busy || working}
                     onClick={() => {
                       if (!misaDraft) return;
-                      onMisaAction?.(action, misaDraft);
+                      void handleMisaAction(action, misaDraft);
                     }}
                   >
                     {misaFooterActionLabel(action, t)}
@@ -2184,6 +2321,115 @@ export function InboundScanModal({
         </Stack>
       </UiDialog>
 
+      {misaFailure ? (
+        <InboundMisaFailDialog
+          failure={misaFailure.failure}
+          mode={misaFailure.action === "SAVE_AND_SCAN" ? "draft" : "edit"}
+          canPrice={isAccountingView}
+          busy={working}
+          onBack={() => setMisaFailure(null)}
+          onRetry={() =>
+            void handleMisaAction(misaFailure.action, misaFailure.draft)
+          }
+        />
+      ) : null}
+      {misaCreatedOpen && detail ? (
+        <InboundMisaCreatedDialog
+          code={detail.document.code}
+          lineCount={detail.lines.length}
+          quantity={detail.lines.reduce((sum, line) => sum + line.expected, 0)}
+          onStart={() => {
+            setMisaCreatedOpen(false);
+            setActiveTab("items");
+          }}
+        />
+      ) : null}
+      {postConfirmOpen && detail ? (
+        <UiDialog
+          open
+          onClose={guardBackdropClose(() => setPostConfirmOpen(false))}
+          maxWidth="sm"
+          fullWidth
+          title={t("inbound.misa.post.confirmTitle")}
+          actions={
+            <>
+              <ActionButton
+                kind="back"
+                disabled={postMutation.isPending}
+                onClick={() => setPostConfirmOpen(false)}
+              >
+                {t("inbound.misa.post.back")}
+              </ActionButton>
+              <ActionButton
+                kind="confirm"
+                disabled={postMutation.isPending}
+                onClick={() => void handlePost(undefined, true)}
+              >
+                {postMutation.isPending
+                  ? t("inbound.detail.posting")
+                  : t("inbound.misa.post.confirm")}
+              </ActionButton>
+            </>
+          }
+        >
+          <Stack spacing={1.5}>
+            <UiAlert tone="success" title={t("inbound.misa.post.matchTitle")}>
+              {t("inbound.misa.post.matchBody", {
+                lines: detail.lines.length,
+                qty: totalScanned,
+                warehouse: warehouseName,
+              })}
+            </UiAlert>
+            <UiAlert tone="info" title={t("inbound.misa.post.syncTitle")}>
+              {t("inbound.misa.post.syncBody")}
+            </UiAlert>
+          </Stack>
+        </UiDialog>
+      ) : null}
+      {postedOpen && detail ? (
+        <UiDialog
+          open
+          onClose={() => setPostedOpen(false)}
+          maxWidth="sm"
+          fullWidth
+          title={t("inbound.misa.posted.title")}
+          actions={
+            <ActionButton kind="close" onClick={() => setPostedOpen(false)}>
+              {t("inbound.misa.posted.close")}
+            </ActionButton>
+          }
+        >
+          <Stack spacing={1.5}>
+            <UiAlert
+              tone="success"
+              title={t("inbound.misa.posted.stockTitle", { qty: totalScanned })}
+            >
+              {t("inbound.misa.posted.stockBody", {
+                code: detail.document.code,
+              })}
+            </UiAlert>
+            <UiAlert
+              tone={
+                detail.misa?.state === "ERROR" || detail.misa?.state === "DIFF"
+                  ? "warning"
+                  : "info"
+              }
+              title={t("inbound.misa.posted.misaTitle")}
+            >
+              {t(
+                detail.misa?.state === "DIFF"
+                  ? "inbound.misa.posted.misaDiff"
+                  : detail.misa?.state === "CREATED"
+                    ? "inbound.misa.posted.misaCreated"
+                    : isAccountingView
+                      ? "inbound.misa.posted.misaPrice"
+                      : "inbound.misa.posted.misaStaff",
+              )}
+            </UiAlert>
+          </Stack>
+        </UiDialog>
+      ) : null}
+
       <UiDialog
         open={shortOpen}
         onClose={guardBackdropClose(() => setShortOpen(false))}
@@ -2254,6 +2500,12 @@ export function InboundScanModal({
             chiếc. Số lượng chứng từ vẫn được lưu để đối chiếu; phiếu gắn nhãn
             “Nhận thiếu”. Dòng chưa quét chiếc nào sẽ không cộng tồn.
           </Box>
+          {misaLinked ? (
+            <UiAlert tone="info" title={t("inbound.misa.post.impactTitle")}>
+              <div>{t("inbound.misa.post.impactPending")}</div>
+              <div>{t("inbound.misa.post.impactCreated")}</div>
+            </UiAlert>
+          ) : null}
           <UiTextField
             fullWidth
             multiline
@@ -2304,6 +2556,11 @@ export function InboundScanModal({
           <UiAlert tone="warning">
             <Box sx={{ fontWeight: 700 }}>{t("inbound.cancel.warning")}</Box>
             <Box sx={{ typography: "body2" }}>{t("inbound.cancel.note")}</Box>
+            {misaLinked && !misaDraftReceipt ? (
+              <Box sx={{ typography: "body2" }}>
+                {t("inbound.misa.cancelNote")}
+              </Box>
+            ) : null}
           </UiAlert>
           <UiTextField
             fullWidth

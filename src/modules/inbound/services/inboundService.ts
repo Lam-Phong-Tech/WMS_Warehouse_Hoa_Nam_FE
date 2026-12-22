@@ -3,6 +3,7 @@ import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { assertWmsActionPermission } from "@/shared/api/wms-action-permission";
 import { withConcurrencyContract } from "@/shared/api/concurrency-contract";
 import { http } from "@/shared/api/http";
+import { normalizeError } from "@/shared/api/api-error";
 import { businessDateOnly } from "@/shared/utils/date-time";
 import {
   requireIdempotencyKeyHeader,
@@ -14,6 +15,7 @@ import {
 import { WMS_ACTION_PERMISSIONS } from "@/shared/constants/wms-permissions";
 import type { ApiMeta } from "@/shared/types/api-response";
 import { normalizeMisaAccounting } from "./inboundMisaNormalize";
+import { MISA_REQUEST_TIMEOUT_MS } from "./inboundMisaService";
 import type {
   CompleteInboundLineSkuPayload,
   CompleteInboundLineSkuResult,
@@ -55,6 +57,8 @@ type ListParams = {
    * client-side sau phân trang (trang 1 sẽ sai).
    */
   sortOrder?: "desc" | "asc";
+  /** "Trạng thái MISA" — BE chỉ áp cho người có quyền giá. */
+  misaState?: string;
 };
 type RawRecord = Record<string, unknown>;
 type ScanOptions = {
@@ -272,6 +276,25 @@ function normalizeDocument(row: RawRecord): InboundDocument {
       row.total_amount === null || row.total_amount === undefined
         ? null
         : num(row.total_amount),
+    misaDraft: row.misa_draft === true,
+    misaState: (
+      [
+        "DRAFT",
+        "SENT",
+        "CREATED",
+        "DIFF",
+        "ERROR",
+        "IMPORT",
+        "REMOVED",
+      ] as const
+    ).find((value) => value === text(row.misa_state)),
+    misaResult:
+      typeof row.misa === "object" && row.misa !== null
+        ? {
+            sent: (row.misa as RawRecord).sent === true,
+            draft: (row.misa as RawRecord).draft === true,
+          }
+        : undefined,
     lineNotes: Array.isArray(row.line_notes)
       ? (row.line_notes as RawRecord[])
           .filter((note) => typeof note === "object" && note !== null)
@@ -524,6 +547,7 @@ export async function fetchInboundDocuments(
             ? undefined
             : params.pendingProductInfo,
         sort_order: params.sortOrder,
+        misa_state: params.misaState || undefined,
       },
     },
   );
@@ -551,6 +575,12 @@ export async function fetchInboundDocument(
   return (await fetchInboundDetail(id)).document;
 }
 
+/**
+ * Khóa của lần tạo phiếu chưa rõ kết quả (mất mạng, hết giờ chờ): bấm lại cùng dữ liệu
+ * phải dùng lại khóa cũ, để máy chủ trả phiếu đã tạo thay vì tạo và gửi MISA lần hai.
+ */
+let unresolvedCreate: { fingerprint: string; key: string } | null = null;
+
 export async function createInboundDocument(
   payload: CreateInboundPayload,
 ): Promise<InboundDocument> {
@@ -558,11 +588,25 @@ export async function createInboundDocument(
     WMS_ACTION_PERMISSIONS.CREATE_INBOUND,
     "create inbound document",
   );
-  return normalizeDocument(
-    await http.post<RawRecord>(API_ENDPOINTS.INBOUND_DOCUMENTS, payload, {
-      headers: { "Idempotency-Key": makeIdempotencyKey("inbound-create") },
-    }),
-  );
+  const fingerprint = JSON.stringify(payload);
+  const key =
+    unresolvedCreate?.fingerprint === fingerprint
+      ? unresolvedCreate.key
+      : makeIdempotencyKey("inbound-create");
+  unresolvedCreate = null;
+  try {
+    return normalizeDocument(
+      await http.post<RawRecord>(API_ENDPOINTS.INBOUND_DOCUMENTS, payload, {
+        headers: { "Idempotency-Key": key },
+        timeout: MISA_REQUEST_TIMEOUT_MS,
+      }),
+    );
+  } catch (error) {
+    if (normalizeError(error).status === undefined) {
+      unresolvedCreate = { fingerprint, key };
+    }
+    throw error;
+  }
 }
 export async function updateInboundDocument(
   id: string,
@@ -577,7 +621,7 @@ export async function updateInboundDocument(
     await http.patch<RawRecord>(
       endpoint(API_ENDPOINTS.INBOUND_DOCUMENT, id),
       payload,
-      mutationHeaders(ifMatch),
+      { ...mutationHeaders(ifMatch), timeout: MISA_REQUEST_TIMEOUT_MS },
     ),
   );
 }
@@ -594,7 +638,7 @@ export async function cancelInboundDocument(
     await http.post<RawRecord>(
       endpoint(API_ENDPOINTS.INBOUND_CANCEL, id),
       { reason: requireNonEmptyString(reason, "reason") },
-      mutationHeaders(ifMatch),
+      { ...mutationHeaders(ifMatch), timeout: MISA_REQUEST_TIMEOUT_MS },
     ),
   );
 }

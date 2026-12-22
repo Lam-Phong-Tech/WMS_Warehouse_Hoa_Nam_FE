@@ -916,8 +916,9 @@ export const MESSAGES_VI = {
       empty: "—",
       edit: "Sửa",
       badge: {
+        removed: "Không còn đề nghị trên MISA",
         missing: "Nháp – chưa gửi MISA",
-        ready: "Đang gửi sang MISA",
+        ready: "Nháp – chưa gửi MISA",
         sent: "Đã gửi – chờ sinh chứng từ",
         created: "Đã sinh chứng từ",
         diff: "Lệch số lượng với chứng từ MISA",
@@ -925,14 +926,20 @@ export const MESSAGES_VI = {
         import: "Không gửi – nhập khẩu",
       },
       banner: {
+        removedTitle: "Đề nghị trên MISA đã xóa",
+        removedBody:
+          "Phiếu đã hủy hoặc đã đảo hết nên WMS xóa đề nghị chứng từ trên MISA.",
+        diffTitleQty: "Lệch số lượng: WMS {wms}, chứng từ MISA {misa}",
+        diffReversalBody:
+          "MISA đã sinh chứng từ lúc {at}, sau đó phiếu bị đảo trên WMS. WMS không sửa được chứng từ đã hạch toán. Kế toán lập “Trả lại hàng mua” trên MISA cho phần đã đảo, rồi bấm Đã xử lý trên MISA.",
         missingTitle:
           "Phiếu nháp – chưa gửi MISA, còn thiếu đơn giá {count} dòng",
         missingTitleNoPrice: "Phiếu nháp – chưa gửi MISA",
         missingBody:
           "Nháp chưa có trên MISA và chưa quét được. Chọn nguồn đơn giá cho dòng được tô đỏ rồi bấm Lưu & quét hàng: MISA nhận đề nghị thành công thì phiếu được tạo; không thành công thì phiếu vẫn là nháp.",
-        readyTitle: "Đang gửi đề nghị sang MISA…",
+        readyTitle: "Phiếu nháp – đã đủ dữ liệu, chưa gửi MISA",
         readyBody:
-          "Chờ MISA trả kết quả. Thành công thì phiếu được tạo và chuyển sang quét hàng; không thành công thì phiếu vẫn là nháp và hiện lỗi của MISA. Giá được chụp lại lúc gửi.",
+          "Bấm Lưu & quét hàng để gửi đề nghị sang MISA. MISA nhận thành công thì phiếu được tạo và chuyển sang quét hàng; không thành công thì phiếu vẫn là nháp và hiện lỗi của MISA.",
         sentTitle:
           "Đã tự gửi đề nghị lúc {at} (khi tạo phiếu) · chờ kế toán bấm “Sinh chứng từ” trên MISA",
         sentBody:
@@ -967,7 +974,6 @@ export const MESSAGES_VI = {
           "Mặc định theo kho WMS (cấu hình kết nối); kế toán đổi được trên phiếu tới khi MISA sinh chứng từ.",
         voucherDate: "Ngày chứng từ",
         accountingDate: "Ngày hạch toán",
-        accountingDateError: "Kỳ đã khóa sổ trên MISA",
         voucherNo: "Số chứng từ (WMS = MISA)",
         description: "Diễn giải",
         debitAccount: "TK Nợ",
@@ -1003,8 +1009,9 @@ export const MESSAGES_VI = {
           "Đơn giá lấy từ dòng hàng lúc lập phiếu; sửa được ở đây tới khi MISA sinh chứng từ. Số lượng = số thực nhận. Một dòng MISA = 1 SKU + 1 số lô (KP 90A6 có 2 lô nên tách 2 dòng). Làm tròn đến đồng từng dòng. Chiết khấu NCC không áp tự động — nhập trên đề nghị MISA nếu có.",
       },
       footNote: {
+        removed: "Không còn đề nghị trên MISA.",
         missing: "Gửi MISA thành công mới tạo phiếu.",
-        ready: "Đang gửi sang MISA…",
+        ready: "Gửi MISA thành công mới tạo phiếu.",
         sent: "Chờ kế toán sinh chứng từ trên MISA.",
         created: "Đã khóa – chứng từ đã hạch toán trên MISA.",
         diff: "Chứng từ MISA đã khóa – điều chỉnh trên MISA.",
@@ -1018,6 +1025,162 @@ export const MESSAGES_VI = {
         saveAndResubmit: "Lưu & gửi lại",
         markDiffResolved: "Đã xử lý trên MISA",
         retrySync: "Lưu & gửi lại",
+      },
+      cancelNote: "Hủy phiếu sẽ xóa đề nghị chứng từ trên MISA.",
+      create: {
+        saveDraftHint: "Lưu nháp: chưa gửi MISA, chưa quét",
+        saveAndScanHint:
+          "Gửi đề nghị sang MISA; MISA nhận thành công thì tạo phiếu và mở màn quét",
+      },
+      vendor: {
+        help: "Chọn từ danh mục nhà cung cấp của MISA. Gõ mã hoặc tên để tìm.",
+        placeholder: "Gõ mã hoặc tên nhà cung cấp",
+        empty: "Không có nhà cung cấp phù hợp trong danh mục MISA",
+        error: "Chưa lấy được nhà cung cấp từ danh mục MISA",
+      },
+      fail: {
+        title: "Chưa tạo được phiếu nhập",
+        titleEdit: "Chưa lưu được thay đổi",
+        back: "Quay lại sửa",
+        retry: "Thử lại",
+        missingTitle: "Chưa gửi được sang MISA: thiếu dữ liệu",
+        missingHintPrice:
+          "Bổ sung dữ liệu còn thiếu rồi bấm lại “Lưu & quét hàng”.",
+        missingHintNoPrice:
+          "Bạn không xem được giá: bấm “Lưu nháp”, kế toán phụ trách kho sẽ điền giá và tạo phiếu.",
+        rejectedTitle: "MISA từ chối đề nghị",
+        misaMessage: "Thông báo của MISA:",
+        rejectedHint: "Sửa dữ liệu (ví dụ ngày hạch toán) rồi bấm lại.",
+        unreachableTitle: "Không kết nối được MISA",
+        unreachableHint: "Bấm Thử lại sau ít phút, hoặc lưu nháp để làm sau.",
+        unknownTitle: "Chưa nhận được kết quả từ máy chủ",
+        unknownHint:
+          "Chưa rõ thao tác đã xong hay chưa. Bấm Thử lại với đúng dữ liệu này (không tạo trùng), hoặc xem lại danh sách phiếu trước khi lập phiếu khác.",
+        keepCreate:
+          "Phiếu chưa được tạo, tồn kho và MISA không thay đổi. Dữ liệu bạn đã nhập vẫn giữ nguyên trên form.",
+        keepDraft:
+          "Phiếu vẫn là nháp, chưa gửi MISA. Dữ liệu bạn đã nhập vẫn giữ nguyên.",
+        keepEdit:
+          "Thay đổi chưa được lưu; phiếu và đề nghị trên MISA giữ như trước. Dữ liệu bạn đã sửa vẫn còn trên màn hình.",
+      },
+      created: {
+        title: "Đã tạo phiếu {code}",
+        acceptedTitle: "MISA đã nhận đề nghị chứng từ – phiếu đã tạo",
+        acceptedBody:
+          "{lines} dòng · {qty} chiếc theo chứng từ · chờ quét nhận hàng.",
+        nextTitle: "Tiếp theo",
+        nextBody:
+          "Kho quét nhận hàng rồi ghi nhận nhập. Nếu số thực nhận khác chứng từ, hệ thống tự cập nhật đề nghị trên MISA (khi MISA chưa sinh chứng từ).",
+        start: "Bắt đầu quét hàng",
+        draftSaved:
+          "Đã lưu nháp {code}. Nháp chưa gửi MISA và chưa quét. Mở phiếu, bổ sung rồi bấm “Lưu & quét hàng” để tạo phiếu.",
+      },
+      toast: {
+        resent: "Đã lưu và gửi lại đề nghị sang MISA",
+        draftSaved: "Đã lưu nháp phần kế toán – chưa gửi MISA",
+        diffResolved: "Đã ghi nhận kế toán xử lý xong trên MISA",
+        error: "Chưa lưu được phần kế toán",
+      },
+      scan: {
+        draftTitle: "Phiếu nháp – chưa gửi MISA nên chưa quét được",
+        draftBody:
+          "Mở phiếu, bổ sung dữ liệu rồi bấm “Lưu & quét hàng”. MISA nhận đề nghị thành công thì phiếu mới được tạo.",
+        draftAction: "Sửa phiếu nháp",
+        sentTitle: "Đề nghị MISA: Đã gửi – chờ sinh chứng từ",
+        sentBody:
+          "Sửa thông tin phiếu thì hệ thống gửi lại, cập nhật đúng đề nghị cũ — gửi lại không thành công thì không lưu thay đổi. Hủy phiếu thì xóa đề nghị trên MISA. Khi MISA đã sinh chứng từ thì khóa Sửa / Hủy trên WMS.",
+        openAccounting: "Xem phần Kế toán (MISA)",
+      },
+      post: {
+        confirmTitle: "Ghi nhận nhập kho?",
+        back: "Quay lại",
+        confirm: "Ghi nhận nhập",
+        matchTitle: "Đã quét đủ theo chứng từ",
+        matchBody:
+          "{lines} dòng · {qty} chiếc sẽ cộng vào tồn kho {warehouse}.",
+        syncTitle: "Đồng bộ MISA",
+        syncBody:
+          "Đề nghị chứng từ đã gửi sang MISA lúc tạo phiếu. Trạng thái MISA (kể cả lỗi) không chặn việc ghi nhận nhập.",
+        impactTitle: "Ảnh hưởng MISA",
+        impactPending:
+          "MISA chưa sinh chứng từ: hệ thống tự gửi lại đề nghị theo số thực nhận; phần chênh ghi vào diễn giải.",
+        impactCreated:
+          "MISA đã sinh chứng từ: WMS không sửa được chứng từ. Phiếu báo “Lệch với chứng từ MISA” và thông báo kế toán tự điều chỉnh trên MISA.",
+      },
+      posted: {
+        title: "Đã nhập kho",
+        stockTitle: "Đã nhập kho {qty} chiếc",
+        stockBody: "Phiếu {code} · tồn kho đã cập nhật.",
+        misaTitle: "Đề nghị trên MISA",
+        misaPrice:
+          "Nếu số thực nhận khác chứng từ, hệ thống đang tự cập nhật đề nghị. Kế toán bấm “Sinh chứng từ” trên MISA để hạch toán.",
+        misaStaff: "Kế toán phụ trách kho sẽ sinh chứng từ trên MISA.",
+        misaCreated: "MISA đã sinh chứng từ cho phiếu này.",
+        misaDiff:
+          "Số thực nhận lệch với chứng từ MISA đã sinh. Kế toán điều chỉnh trên MISA rồi bấm “Đã xử lý trên MISA”.",
+        close: "Đóng",
+      },
+      reverse: {
+        title: "Ảnh hưởng tới MISA",
+        pending:
+          "Chưa sinh chứng từ: hệ thống gửi lại đề nghị với số lượng còn lại. Đảo hết thì xóa đề nghị.",
+        created:
+          "Đã sinh chứng từ: WMS không sửa được chứng từ MISA. Kế toán tự lập “Trả lại hàng mua” trên MISA; hệ thống ghi nhắc việc này vào phiếu.",
+      },
+      list: {
+        filter: "Trạng thái MISA",
+        draft: "Nháp – chưa gửi MISA",
+        sent: "Đã gửi – chờ sinh chứng từ",
+        created: "Đã sinh chứng từ",
+        diff: "Lệch với chứng từ MISA",
+        error: "Lỗi – cần gửi lại",
+        notSent: "Không gửi MISA",
+        removed: "Đã xóa đề nghị",
+        resend: "Gửi lại sang MISA",
+        errorTitle: "{count} phiếu nhập cập nhật sang MISA bị lỗi, cần gửi lại",
+        errorBody:
+          "Phiếu đã nhập kho trên WMS; chỉ phần cập nhật số thực nhận sang MISA chưa thành công. Mở từng phiếu để xem lỗi, sửa rồi bấm Lưu & gửi lại.",
+        errorView: "Xem phiếu lỗi",
+      },
+      config: {
+        tabWarehouse: "Kho",
+        tab: "Kết nối MISA",
+        connected: "Đã kết nối",
+        notConfigured: "Chưa cấu hình",
+        meta: "Kho thuộc kết nối: {warehouses} · Lần đồng bộ danh mục gần nhất: {at}",
+        noAccess:
+          "Chưa có mã kết nối (access_code) của dữ liệu kế toán {name}. Phiếu nhập của kho này chưa gửi sang MISA.",
+        writeOffTitle: "Máy chủ đang khóa ghi sang MISA",
+        writeOffBody:
+          "Bật gửi ở đây thì phiếu nhập vẫn không gửi được cho tới khi quản trị hệ thống mở quyền ghi MISA trên máy chủ.",
+        enabled:
+          "Gửi phiếu nhập mua hàng sang MISA khi tạo phiếu (bắt buộc thành công)",
+        on: "Bật",
+        off: "Tắt",
+        startDate: "Ngày bắt đầu gửi",
+        startDateHelp:
+          "Phiếu tạo trước ngày này KHÔNG gửi (đã nhập tay trên MISA). Từ ngày này kế toán ngừng tạo phiếu nhập mua hàng bằng tay.",
+        debit: "TK Nợ mặc định",
+        debitHelp: "Dùng khi SKU chưa có TK kho.",
+        credit: "TK Có",
+        vat: "TK thuế GTGT",
+        vatRate: "Thuế suất GTGT mặc định",
+        vatRateHelp: "Dùng khi SKU chưa khai thuế suất.",
+        vatRateNone: "Không đặt",
+        branch: "Chi nhánh MISA",
+        purpose: "Nhóm HHDV mua vào",
+        choose: "— Chọn —",
+        mapTitle: "Ánh xạ kho WMS → kho MISA",
+        mapMisa: "Kho MISA",
+        mapHelp:
+          "Mỗi kho WMS ứng với một kho MISA. Kế toán vẫn đổi được kho MISA trên từng phiếu tới khi MISA sinh chứng từ.",
+        check: "Kiểm tra kết nối",
+        checked: "Kết nối MISA hoạt động, danh mục đã cập nhật",
+        checkError: "Không kết nối được MISA",
+        save: "Lưu cấu hình",
+        saved: "Đã lưu cấu hình kết nối MISA",
+        saveError: "Chưa lưu được cấu hình kết nối MISA",
+        loadError: "Chưa tải được cấu hình kết nối MISA",
       },
     },
     print: {

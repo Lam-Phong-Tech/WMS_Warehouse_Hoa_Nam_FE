@@ -13,6 +13,29 @@ vi.mock("@/shared/api/documentAttachmentService", async (importOriginal) => ({
   >()),
   uploadDocumentAttachment: vi.fn(),
 }));
+const { misaVendors, submitMisa } = vi.hoisted(() => ({
+  submitMisa: vi.fn(),
+  misaVendors: {
+    options: [{ value: "amis-1", label: "NCC00012 · Kubota Việt Nam" }],
+    loading: false,
+    error: null,
+    retry: vi.fn(),
+    onSearch: vi.fn(),
+    select: vi.fn(async () => ({
+      id: "SUP-M",
+      label: "NCC00012 · Kubota Việt Nam",
+      address: "Bình Dương",
+    })),
+  },
+}));
+vi.mock("@/modules/inbound/hooks/use-inbound-misa", () => ({
+  useInboundMisaSummary: vi.fn(() => ({ data: undefined })),
+  useInboundMisaVendorSearch: vi.fn(() => misaVendors),
+  useSubmitInboundMisa: vi.fn(() => ({
+    isPending: false,
+    mutateAsync: submitMisa,
+  })),
+}));
 vi.mock("@/modules/inbound/hooks/use-inbound", () => ({
   useCreateInbound: vi.fn(),
   useInboundDetail: vi.fn(),
@@ -45,6 +68,7 @@ import {
 import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import { useActiveWarehouses } from "@/shared/data/reference-queries";
 import { lookupInboundSkus } from "@/modules/inbound/services/inboundSkuLookupService";
+import { useInboundMisaSummary } from "@/modules/inbound/hooks/use-inbound-misa";
 import { InboundDraftModal } from "./InboundDraftModal";
 
 const sku = {
@@ -285,6 +309,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
 
     await waitFor(() => {
       expect(create).toHaveBeenCalledWith({
+        misa_action: "SUBMIT",
         doc_date: yesterday.format("YYYY-MM-DD"),
         dst_warehouse_id: "WH-1",
         source_reference: null,
@@ -1141,7 +1166,127 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     fireEvent.click(draft);
     await waitFor(() => expect(onDraftSaved).toHaveBeenCalled());
     expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][0]).toMatchObject({ misa_action: "DRAFT" });
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("Lưu & quét hàng: MISA từ chối thì không tạo phiếu, giữ dữ liệu và cho thử lại", async () => {
+    create
+      .mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: {
+            success: false,
+            error: {
+              code: "INBOUND_MISA_REJECTED",
+              message: "MISA từ chối đề nghị nên phiếu chưa được tạo.",
+              details: { misa_message: "InvalidPostedDate: Kỳ đã khóa sổ." },
+            },
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        id: "IN-NEW",
+        code: "NK00125",
+        misaResult: { sent: true, draft: false },
+      });
+    const onSaved = vi.fn();
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={onSaved}
+        onDraftSaved={vi.fn()}
+      />,
+    );
+    await selectSupplier();
+    await selectSku();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+
+    expect(
+      await screen.findByText("Chưa tạo được phiếu nhập"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("InvalidPostedDate: Kỳ đã khóa sổ."),
+    ).toBeInTheDocument();
+    expect(create.mock.calls[0][0]).toMatchObject({ misa_action: "SUBMIT" });
+    expect(onSaved).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByText("Đã tạo phiếu NK00125")).toBeInTheDocument();
+    expect(create.mock.calls[1][0]).toEqual(create.mock.calls[0][0]);
+    expect(onSaved).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Bắt đầu quét hàng" }));
+    expect(onSaved).toHaveBeenCalledWith("IN-NEW");
+  });
+
+  it("thiếu đơn giá: nhân viên kho được chỉ sang Lưu nháp", async () => {
+    create
+      .mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: {
+            success: false,
+            error: {
+              code: "INBOUND_MISA_MISSING_DATA",
+              message: "Chưa đủ dữ liệu.",
+              details: {
+                missing: [
+                  { code: "MISSING_PRICE", message: "Dòng 1 thiếu đơn giá." },
+                ],
+              },
+            },
+          },
+        },
+      })
+      .mockResolvedValueOnce({ id: "IN-NEW", code: "NK00125" });
+    const onDraftSaved = vi.fn();
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+        onDraftSaved={onDraftSaved}
+      />,
+    );
+    await selectSupplier();
+    await selectSku();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+    expect(
+      await screen.findByText("Dòng 1 thiếu đơn giá."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Bạn không xem được giá/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Thử lại" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+    await waitFor(() => expect(onDraftSaved).toHaveBeenCalled());
+    expect(create.mock.calls[1][0]).toMatchObject({ misa_action: "DRAFT" });
+  });
+
+  it("kho đã bật gửi MISA: chọn nhà cung cấp từ danh mục MISA, tự điền địa chỉ", async () => {
+    vi.mocked(useInboundMisaSummary).mockReturnValue({
+      data: { warehouseIds: ["WH-1"], errorCount: null },
+    } as unknown as ReturnType<typeof useInboundMisaSummary>);
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    const field = await screen.findByRole("combobox", { name: /Nhà cung cấp/ });
+    fireEvent.mouseDown(field);
+    fireEvent.click(
+      await screen.findByRole("option", { name: "NCC00012 · Kubota Việt Nam" }),
+    );
+    await waitFor(() =>
+      expect(misaVendors.select).toHaveBeenCalledWith("amis-1"),
+    );
+    expect(await screen.findByDisplayValue("Bình Dương")).toBeInTheDocument();
+    vi.mocked(useInboundMisaSummary).mockReturnValue({
+      data: undefined,
+    } as unknown as ReturnType<typeof useInboundMisaSummary>);
   });
 
   it("nút Lưu nháp có đệm ngang đủ xa viền để icon không dính border", async () => {

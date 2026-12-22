@@ -1507,8 +1507,9 @@ const MESSAGES_ZH_BASE: MessageTree = {
       empty: "—",
       edit: "编辑",
       badge: {
+        removed: "MISA 上已无请求",
         missing: "草稿 – 未发送 MISA",
-        ready: "正在发送到 MISA",
+        ready: "草稿 – 未发送 MISA",
         sent: "已发送 – 等待生成凭证",
         created: "已生成凭证",
         diff: "数量与 MISA 凭证不一致",
@@ -1516,13 +1517,18 @@ const MESSAGES_ZH_BASE: MessageTree = {
         import: "不发送 – 进口入库",
       },
       banner: {
+        removedTitle: "MISA 请求已删除",
+        removedBody: "单据已取消或全部冲销，WMS 已删除 MISA 上的凭证请求。",
+        diffTitleQty: "数量不一致：WMS {wms}，MISA 凭证 {misa}",
+        diffReversalBody:
+          "MISA 已于 {at} 生成凭证，之后单据在 WMS 冲销。WMS 无法修改已记账凭证。请在 MISA 为冲销部分创建“采购退货”，然后按已在 MISA 处理。",
         missingTitle: "草稿 – 未发送 MISA，有 {count} 行缺少单价",
         missingTitleNoPrice: "草稿 – 未发送 MISA",
         missingBody:
           "草稿尚未在 MISA 上存在，也无法开始扫描。请为标红的行选择单价来源，然后按保存并扫描货物：MISA 接受请求后才会创建单据；失败则仍为草稿。",
-        readyTitle: "正在向 MISA 发送请求…",
+        readyTitle: "草稿 – 数据齐全，未发送 MISA",
         readyBody:
-          "等待 MISA 返回结果。成功后单据被创建并进入扫描；失败则仍为草稿并显示 MISA 的错误。价格在发送时锁定。",
+          "按保存并扫描货物向 MISA 发送请求。MISA 接受后单据被创建并进入扫描；失败则仍为草稿并显示 MISA 的错误。",
         sentTitle:
           "已于 {at} 自动发送请求（创建单据时）· 等待会计在 MISA 上按“生成凭证”",
         sentBody:
@@ -1557,7 +1563,6 @@ const MESSAGES_ZH_BASE: MessageTree = {
           "默认按 WMS 仓库（连接配置）；在 MISA 生成凭证前会计可在单据上修改。",
         voucherDate: "凭证日期",
         accountingDate: "记账日期",
-        accountingDateError: "MISA 期间已结账",
         voucherNo: "凭证号（WMS = MISA）",
         description: "摘要",
         debitAccount: "借方科目",
@@ -1591,8 +1596,9 @@ const MESSAGES_ZH_BASE: MessageTree = {
           "单价取自制单时的明细行；在 MISA 生成凭证前可在此修改。数量 = 实收数量。一行 MISA = 1 个 SKU + 1 个批号（同一 SKU 有多个批号时拆成多行）。逐行四舍五入到整数。供应商折扣不自动应用——如有请在 MISA 申请上录入。",
       },
       footNote: {
+        removed: "MISA 上已无请求。",
         missing: "发送 MISA 成功后才创建单据。",
-        ready: "正在发送到 MISA…",
+        ready: "发送 MISA 成功后才创建单据。",
         sent: "等待会计在 MISA 生成凭证。",
         created: "已锁定——凭证已在 MISA 入账。",
         diff: "MISA 凭证已锁定——请在 MISA 调整。",
@@ -1606,6 +1612,153 @@ const MESSAGES_ZH_BASE: MessageTree = {
         saveAndResubmit: "保存并重新发送",
         markDiffResolved: "已在 MISA 处理",
         retrySync: "保存并重新发送",
+      },
+      cancelNote: "取消单据会删除 MISA 上的凭证请求。",
+      create: {
+        saveDraftHint: "保存草稿：不发送 MISA，暂不能扫描",
+        saveAndScanHint: "向 MISA 发送请求；MISA 接受后创建单据并打开扫描",
+      },
+      vendor: {
+        help: "从 MISA 供应商目录选择。输入编码或名称搜索。",
+        placeholder: "输入供应商编码或名称",
+        empty: "MISA 目录中没有匹配的供应商",
+        error: "无法从 MISA 目录获取供应商",
+      },
+      fail: {
+        title: "未能创建入库单",
+        titleEdit: "未能保存修改",
+        back: "返回修改",
+        retry: "重试",
+        missingTitle: "未能发送到 MISA：缺少数据",
+        missingHintPrice: "补全缺少的数据后，再按“保存并扫描货物”。",
+        missingHintNoPrice:
+          "您无权查看价格：请按“保存草稿”，仓库会计会填写价格并创建单据。",
+        rejectedTitle: "MISA 拒绝了请求",
+        misaMessage: "MISA 消息：",
+        rejectedHint: "请修改数据（例如记账日期）后重试。",
+        unreachableTitle: "无法连接 MISA",
+        unreachableHint: "请几分钟后重试，或先保存草稿。",
+        unknownTitle: "未收到服务器结果",
+        unknownHint:
+          "尚不清楚操作是否完成。请用相同数据重试（不会重复创建），或先查看单据列表再新建。",
+        keepCreate:
+          "单据未创建，库存和 MISA 均未变化。您输入的数据仍保留在表单上。",
+        keepDraft: "单据仍为草稿，未发送 MISA。您输入的数据已保留。",
+        keepEdit: "修改未保存；单据和 MISA 请求保持不变。您的修改仍在屏幕上。",
+      },
+      created: {
+        title: "已创建单据 {code}",
+        acceptedTitle: "MISA 已接受凭证请求 – 单据已创建",
+        acceptedBody: "{lines} 行 · 凭证数量 {qty} 件 · 等待扫描收货。",
+        nextTitle: "下一步",
+        nextBody:
+          "仓库扫描收货后入库。若实收数量与凭证不同，系统会自动更新 MISA 请求（在 MISA 尚未生成凭证时）。",
+        start: "开始扫描",
+        draftSaved:
+          "草稿 {code} 已保存。尚未发送 MISA，也不能扫描。打开单据补全后按“保存并扫描货物”创建单据。",
+      },
+      toast: {
+        resent: "已保存并重新发送到 MISA",
+        draftSaved: "会计草稿已保存 – 未发送 MISA",
+        diffResolved: "已记录在 MISA 处理完成",
+        error: "未能保存会计部分",
+      },
+      scan: {
+        draftTitle: "草稿 – 未发送 MISA，暂不能扫描",
+        draftBody:
+          "打开单据补全数据后按“保存并扫描货物”。MISA 接受请求后才会创建单据。",
+        draftAction: "编辑草稿",
+        sentTitle: "MISA 请求：已发送 – 等待生成凭证",
+        sentBody:
+          "编辑单据会重新发送并更新原请求——重新发送失败则不保存修改。取消单据会删除 MISA 请求。MISA 生成凭证后，WMS 锁定编辑/取消。",
+        openAccounting: "查看会计（MISA）",
+      },
+      post: {
+        confirmTitle: "确认入库？",
+        back: "返回",
+        confirm: "确认入库",
+        matchTitle: "已按凭证扫描齐全",
+        matchBody: "{lines} 行 · {qty} 件将计入 {warehouse} 库存。",
+        syncTitle: "MISA 同步",
+        syncBody:
+          "凭证请求已在创建单据时发送到 MISA。MISA 状态（包括错误）不会阻止入库。",
+        impactTitle: "对 MISA 的影响",
+        impactPending:
+          "MISA 未生成凭证：系统按实收数量重新发送请求；差额写入摘要。",
+        impactCreated:
+          "MISA 已生成凭证：WMS 无法修改。单据会提示与 MISA 凭证不一致，并通知会计在 MISA 调整。",
+      },
+      posted: {
+        title: "已入库",
+        stockTitle: "已入库 {qty} 件",
+        stockBody: "单据 {code} · 库存已更新。",
+        misaTitle: "MISA 请求",
+        misaPrice:
+          "若实收数量与凭证不同，系统正在自动更新请求。会计在 MISA 按“生成凭证”记账。",
+        misaStaff: "仓库会计将在 MISA 生成凭证。",
+        misaCreated: "MISA 已为此单据生成凭证。",
+        misaDiff:
+          "实收数量与已生成的 MISA 凭证不一致。会计在 MISA 调整后按“已在 MISA 处理”。",
+        close: "关闭",
+      },
+      reverse: {
+        title: "对 MISA 的影响",
+        pending: "未生成凭证：系统按剩余数量重新发送请求。全部冲销则删除请求。",
+        created:
+          "已生成凭证：WMS 无法修改 MISA 凭证。会计在 MISA 自行创建“采购退货”；系统会在单据上提醒。",
+      },
+      list: {
+        filter: "MISA 状态",
+        draft: "草稿 – 未发送 MISA",
+        sent: "已发送 – 等待生成凭证",
+        created: "已生成凭证",
+        diff: "与 MISA 凭证不一致",
+        error: "错误 – 需重新发送",
+        notSent: "不发送 MISA",
+        removed: "请求已删除",
+        resend: "重新发送到 MISA",
+        errorTitle: "{count} 张入库单更新到 MISA 失败，需重新发送",
+        errorBody:
+          "单据已在 WMS 入库，仅实收数量更新到 MISA 未成功。打开单据查看错误，修改后按保存并重新发送。",
+        errorView: "查看错误单据",
+      },
+      config: {
+        tabWarehouse: "仓库",
+        tab: "MISA 连接",
+        connected: "已连接",
+        notConfigured: "未配置",
+        meta: "所属仓库：{warehouses} · 最近目录同步：{at}",
+        noAccess: "{name} 会计数据没有连接码。该仓库的入库单不会发送到 MISA。",
+        writeOffTitle: "服务器已锁定写入 MISA",
+        writeOffBody:
+          "即使在此开启发送，在系统管理员于服务器开放 MISA 写入前仍无法发送。",
+        enabled: "创建单据时将采购入库单发送到 MISA（必须成功）",
+        on: "开启",
+        off: "关闭",
+        startDate: "开始发送日期",
+        startDateHelp:
+          "此日期之前创建的单据不发送（已在 MISA 手工录入）。自此日期起会计停止手工录入采购入库单。",
+        debit: "默认借方科目",
+        debitHelp: "SKU 没有库存科目时使用。",
+        credit: "贷方科目",
+        vat: "增值税科目",
+        vatRate: "默认增值税率",
+        vatRateHelp: "SKU 未设置税率时使用。",
+        vatRateNone: "不设置",
+        branch: "MISA 分支机构",
+        purpose: "进项货物服务组",
+        choose: "— 请选择 —",
+        mapTitle: "WMS 仓库 → MISA 仓库",
+        mapMisa: "MISA 仓库",
+        mapHelp:
+          "每个 WMS 仓库对应一个 MISA 仓库。在 MISA 生成凭证前会计仍可在单据上修改。",
+        check: "检查连接",
+        checked: "MISA 连接正常，目录已更新",
+        checkError: "无法连接 MISA",
+        save: "保存配置",
+        saved: "MISA 连接配置已保存",
+        saveError: "未能保存 MISA 连接配置",
+        loadError: "未能加载 MISA 连接配置",
       },
     },
     print: {

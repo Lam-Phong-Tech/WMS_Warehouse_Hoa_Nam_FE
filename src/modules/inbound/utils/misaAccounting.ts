@@ -38,7 +38,10 @@ export function isMisaEditable(
   editing: boolean,
 ): boolean {
   return (
-    state === "MISSING" || state === "ERROR" || (state === "SENT" && editing)
+    state === "MISSING" ||
+    state === "READY" ||
+    state === "ERROR" ||
+    (state === "SENT" && editing)
   );
 }
 
@@ -140,6 +143,7 @@ function footerCandidates(
 ): InboundMisaAction[] {
   switch (state) {
     case "MISSING":
+    case "READY":
       return ["SAVE_DRAFT", "SAVE_AND_SCAN"];
     case "SENT":
       return editing ? ["SAVE_AND_RESUBMIT"] : [];
@@ -164,4 +168,73 @@ export function misaFooterActions(
       action,
       disabled: action === "SAVE_AND_SCAN" && !allPriced,
     }));
+}
+
+export interface InboundMisaAccountingPayload {
+  send: boolean;
+  header?: {
+    doc_date?: string;
+    posting_date?: string;
+    journal_memo?: string | null;
+    supplier_id?: string;
+    stock_code?: string;
+  };
+  lines?: Array<{
+    line_id: string;
+    price_source: InboundMisaPriceSource;
+    unit_price?: number | null;
+    debit_account?: string;
+    credit_account?: string;
+  }>;
+}
+
+/** Chỉ gửi phần kế toán đã sửa so với dữ liệu BE trả. */
+export function misaAccountingPayload(
+  accounting: InboundMisaAccounting,
+  draft: InboundMisaDraft,
+  send: boolean,
+): InboundMisaAccountingPayload {
+  const before = accounting.header;
+  const after = draft.header;
+  const header: InboundMisaAccountingPayload["header"] = {};
+  if (after.voucherDate && after.voucherDate !== before.voucherDate)
+    header.doc_date = after.voucherDate;
+  if (after.accountingDate && after.accountingDate !== before.accountingDate)
+    header.posting_date = after.accountingDate;
+  if ((after.description ?? "") !== (before.description ?? ""))
+    header.journal_memo = after.description?.trim() || null;
+  if (after.supplierId && after.supplierId !== before.supplierId)
+    header.supplier_id = after.supplierId;
+  if (after.warehouseCode && after.warehouseCode !== before.warehouseCode)
+    header.stock_code = after.warehouseCode;
+
+  const lines = accounting.lines.flatMap((line) => {
+    const next = draft.lines[line.lineId];
+    if (!next?.priceSource) return [];
+    const debit = next.debitAccount ?? line.debitAccount;
+    const credit = next.creditAccount ?? line.creditAccount;
+    const changed =
+      next.priceSource !== line.priceSource ||
+      (next.unitPrice ?? null) !== (line.unitPrice ?? null) ||
+      debit !== line.debitAccount ||
+      credit !== line.creditAccount;
+    if (!changed) return [];
+    return [
+      {
+        line_id: line.lineId,
+        price_source: next.priceSource,
+        ...(next.priceSource === "MANUAL"
+          ? { unit_price: next.unitPrice }
+          : {}),
+        ...(debit !== line.debitAccount ? { debit_account: debit } : {}),
+        ...(credit !== line.creditAccount ? { credit_account: credit } : {}),
+      },
+    ];
+  });
+
+  return {
+    send,
+    ...(Object.keys(header).length > 0 ? { header } : {}),
+    ...(lines.length > 0 ? { lines } : {}),
+  };
 }

@@ -286,7 +286,7 @@ describe("inbound real API contract", () => {
     expect(http.patch).toHaveBeenCalledWith(
       "/inbound-documents/DOC-1",
       { lines: [{ id: "L-1", product_id: "SKU-1", qty_document: 3 }] },
-      { headers: { "If-Match": "4" } },
+      { headers: { "If-Match": "4" }, timeout: 90_000 },
     );
   });
 
@@ -1249,5 +1249,36 @@ describe("inbound list · display-only SKU counts", () => {
     expect(result.data[0].scanned).toBe(4);
     expect(result.data[1].skuCount).toBe(0);
     expect(result.data[1].productTypes).toEqual([]);
+  });
+});
+
+describe("Tạo phiếu nhập có gửi MISA", () => {
+  const payload = {
+    dst_warehouse_id: "WH-1",
+    misa_action: "SUBMIT",
+  } as unknown as Parameters<typeof createInboundDocument>[0];
+  const keyOf = (index: number) =>
+    (
+      vi.mocked(http.post).mock.calls[index][2] as {
+        headers: Record<string, string>;
+      }
+    ).headers["Idempotency-Key"];
+
+  it("mất kết nối thì bấm lại dùng đúng khóa cũ; máy chủ đã trả lời thì dùng khóa mới", async () => {
+    vi.mocked(http.post)
+      .mockReset()
+      .mockRejectedValueOnce(
+        Object.assign(new Error("timeout"), { code: "ECONNABORTED" }),
+      )
+      .mockRejectedValueOnce({
+        isAxiosError: true,
+        response: { status: 422, data: { success: false } },
+      })
+      .mockResolvedValueOnce({ id: "IN-1", status: "DRAFT" });
+    await expect(createInboundDocument(payload)).rejects.toThrow();
+    await expect(createInboundDocument(payload)).rejects.toBeTruthy();
+    await createInboundDocument(payload);
+    expect(keyOf(1)).toBe(keyOf(0));
+    expect(keyOf(2)).not.toBe(keyOf(1));
   });
 });

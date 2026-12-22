@@ -1450,3 +1450,45 @@
   td.hn-col-pinned-right {
   right: 0;
 }
+
+/* Cột MISA và dải báo phiếu lỗi (chỉ kế toán, quản lý). */
+.hn-inbound-table .hn-inbound-col-misa {
+  min-width: 230px;
+}
+/* Có thêm bộ lọc "Trạng thái MISA" thì hàng lọc vẫn nằm gọn một dòng. */
+@container hn-inbound (min-width: 980px) {
+  .hn-inbound-filters:has(> .hn-inbound-filter-misa) {
+    grid-template-columns:
+      minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1.2fr)
+      max-content;
+  }
+  .hn-inbound-filters:has(> .hn-inbound-filter-misa):has(
+      > .hn-inbound-clear-filters
+    ) {
+    grid-template-columns:
+      minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1.2fr)
+      max-content max-content;
+  }
+}
+.hn-inbound-misa-state {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: var(--in-pale);
+  color: var(--in-muted);
+}
+.hn-inbound-misa-state--sent {
+  color: var(--in-primary);
+}
+.hn-inbound-misa-state--created {
+  background: var(--in-success-bg);
+  color: var(--in-success);
+}
+.hn-inbound-misa-state--diff,
+.hn-inbound-misa-state--error {
+  background: var(--wms-error-soft);
+  color: var(--wms-error-text);
+}

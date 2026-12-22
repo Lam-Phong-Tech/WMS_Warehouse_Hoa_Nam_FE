@@ -45,6 +45,19 @@ import {
   useUpdateInbound,
 } from "@/modules/inbound/hooks/use-inbound";
 import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-supplier-search";
+import {
+  useInboundMisaSummary,
+  useInboundMisaVendorSearch,
+  useSubmitInboundMisa,
+} from "@/modules/inbound/hooks/use-inbound-misa";
+import {
+  inboundMisaFailure,
+  type InboundMisaFailure,
+} from "@/modules/inbound/services/inboundMisaService";
+import {
+  InboundMisaCreatedDialog,
+  InboundMisaFailDialog,
+} from "@/modules/inbound/components/InboundMisaDialogs";
 import type {
   CreateInboundPayload,
   InboundSplitDocument,
@@ -256,6 +269,18 @@ export function InboundDraftModal({
     id: string;
     code?: string;
     splitDocuments?: InboundSplitDocument[];
+    misaResult?: { sent: boolean; draft: boolean };
+  } | null>(null);
+  /** MISA chưa nhận đề nghị: hiện lý do, dữ liệu trên form giữ nguyên. */
+  const [misaFailure, setMisaFailure] = useState<InboundMisaFailure | null>(
+    null,
+  );
+  /** Phiếu vừa tạo, MISA đã nhận: hỏi bắt đầu quét. */
+  const [misaCreated, setMisaCreated] = useState<{
+    id: string;
+    code: string;
+    lineCount: number;
+    quantity: number;
   } | null>(null);
   const [createdReceipt, setCreatedReceipt] = useState<{
     id: string;
@@ -292,7 +317,8 @@ export function InboundDraftModal({
   const warehousesQuery = useActiveWarehouses();
   const createMutation = useCreateInbound();
   const updateMutation = useUpdateInbound();
-  const supplierLookup = useInboundSupplierSearch(true);
+  const submitMisaMutation = useSubmitInboundMisa();
+  const misaSummary = useInboundMisaSummary();
   const canCreate = useInboundPermission(P.INBOUND_CREATE);
   const canPrice = useInboundPermission(INBOUND_PRICE_PERMISSION);
   const detail = detailQuery.data;
@@ -315,8 +341,33 @@ export function InboundDraftModal({
     : formValues.warehouseId;
   const status = detail?.document.status;
   const mutable = !documentId || status === "DRAFT" || status === "SCANNING";
+  /** Phiếu nháp của kho đã bật gửi MISA: "Lưu & quét hàng" mới gửi MISA và tạo phiếu. */
+  const misaDraft = Boolean(detail?.document.misaDraft);
+  /**
+   * Kho dùng danh mục nhà cung cấp MISA. Phiếu nhiều kho lấy danh mục theo dòng đầu;
+   * BE tự khớp nhà cung cấp cho kết nối còn lại, không khớp thì báo thiếu.
+   */
+  const firstWarehouseRow = warehousesQuery.data?.[0] as
+    Record<string, unknown> | undefined;
+  const vendorWarehouse =
+    lineWarehouse ||
+    lines.find((line) => !line.isNote && line.warehouseId)?.warehouseId ||
+    text(firstWarehouseRow?.id ?? firstWarehouseRow?.warehouse_id);
+  const misaOn = Boolean(
+    vendorWarehouse &&
+    misaSummary.data?.warehouseIds.includes(vendorWarehouse) &&
+    // Phiếu cũ lập trước khi bật gửi vẫn theo danh mục WMS.
+    (!detail || misaDraft || detail.misa),
+  );
+  const wmsSupplierLookup = useInboundSupplierSearch(!misaOn);
+  const misaVendorLookup = useInboundMisaVendorSearch(vendorWarehouse, misaOn);
+  const supplierLookup = misaOn ? misaVendorLookup : wmsSupplierLookup;
+  const [linkingVendor, setLinkingVendor] = useState(false);
   const saving =
-    submitting || createMutation.isPending || updateMutation.isPending;
+    submitting ||
+    linkingVendor ||
+    createMutation.isPending ||
+    updateMutation.isPending;
   const headerLocked = saving || Boolean(createdReceipt);
   const documentDateBounds = pastDateBounds();
   const parsedDocumentDate = dayjs(formValues.documentDate);
@@ -334,6 +385,40 @@ export function InboundDraftModal({
     )
       ? [selectedSupplier, ...supplierLookup.options]
       : supplierLookup.options;
+
+  const applySupplier = (
+    option: { value: string; label: string } | null,
+    address?: string,
+  ) => {
+    setSelectedSupplier(option);
+    setFormValues((current) => ({
+      ...current,
+      supplierId: option?.value ?? "",
+      ...(address === undefined ? {} : { supplierAddress: address }),
+      ...(memoEdited ? {} : { journalMemo: memoFor(option?.label ?? "") }),
+    }));
+    if (fieldErrors.supplierId) {
+      setFieldErrors((current) => ({ ...current, supplierId: "" }));
+    }
+  };
+
+  /** Danh mục MISA: lấy nhà cung cấp WMS đã liên kết (BE tạo nếu chưa có) rồi gắn vào phiếu. */
+  const pickMisaVendor = async (value: string) => {
+    if (value === formValues.supplierId) return;
+    setLinkingVendor(true);
+    try {
+      const supplier = await misaVendorLookup.select(value);
+      if (supplier)
+        applySupplier(
+          { value: supplier.id, label: supplier.label },
+          supplier.address,
+        );
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, t("inbound.misa.vendor.error")));
+    } finally {
+      setLinkingVendor(false);
+    }
+  };
 
   const updateDocumentDate = (value: string) => {
     setFormValues((current) => ({ ...current, documentDate: value }));
@@ -633,13 +718,14 @@ export function InboundDraftModal({
     }
   };
 
-  /** openScan=false là "Lưu nháp": lưu xong đóng form, không mở màn quét. */
+  /** openScan=false là "Lưu nháp": lưu xong đóng form, không gửi MISA, không mở màn quét. */
   const handleSave = async (openScan = true) => {
     const finish = (id: string) =>
       openScan || !onDraftSaved ? onSaved(id) : onDraftSaved(id);
     if (submittingRef.current || !canCreate || !mutable) return;
     if (!createdReceiptRef.current && !validateForm()) return;
     submittingRef.current = true;
+    setMisaFailure(null);
     onBusyChange?.(true);
     setSubmitting(true);
     try {
@@ -669,6 +755,23 @@ export function InboundDraftModal({
           payload,
           ifMatch: detail.document.version,
         });
+        if (misaDraft && openScan) {
+          // Nháp đã lưu; giờ mới gửi MISA. MISA không nhận thì phiếu vẫn là nháp.
+          await submitMisaMutation.mutateAsync({
+            id: documentId,
+            ifMatch: updated.version ?? detail.document.version,
+          });
+          setMisaCreated({
+            id: documentId,
+            code: detail.document.code,
+            lineCount: draft.goods.length,
+            quantity: draft.goods.reduce(
+              (sum, line) => sum + Number(line.qty || 0),
+              0,
+            ),
+          });
+          return;
+        }
         toast.success(t("inbound.draft.updated"));
         finish(updated.id);
         return;
@@ -677,6 +780,7 @@ export function InboundDraftModal({
       const goodsWarehouse = (line: DraftLine) =>
         lineWarehouse || line.warehouseId;
       const payload: CreateInboundPayload = {
+        misa_action: openScan ? "SUBMIT" : "DRAFT",
         // Chưa sửa ô số: để hệ thống cấp, tránh trùng khi người khác vừa lưu số dự kiến.
         ...(customDocNo && customDocNo !== nextNumberText
           ? { doc_no: customDocNo.toUpperCase() }
@@ -702,11 +806,17 @@ export function InboundDraftModal({
         createdReceiptRef.current = created;
         setCreatedReceipt(created);
         const split = created.splitDocuments ?? [];
-        toast.success(
-          split.length > 1
-            ? `Đã tạo ${split.length} phiếu nhập, mỗi kho một phiếu: ${split.map((doc) => doc.docNo).join(", ")}.`
-            : t("inbound.draft.created"),
-        );
+        // MISA đã nhận: hộp "Đã tạo phiếu" báo kết quả, không báo thêm lần nữa.
+        if (!created.misaResult?.sent || !openScan)
+          toast.success(
+            split.length > 1
+              ? `Đã tạo ${split.length} phiếu nhập, mỗi kho một phiếu: ${split.map((doc) => doc.docNo).join(", ")}.`
+              : created.misaResult?.draft
+                ? t("inbound.misa.created.draftSaved", {
+                    code: created.code ?? "",
+                  })
+                : t("inbound.draft.created"),
+          );
       }
       // Phiếu tách theo kho: chứng từ đính kèm gắn vào từng phiếu.
       const targets = (created.splitDocuments ?? []).map((doc) => doc.id);
@@ -756,8 +866,29 @@ export function InboundDraftModal({
           );
         }
       }
-      if (!failed) finish(created.id);
+      if (failed) return;
+      if (created.misaResult?.sent && openScan) {
+        setMisaCreated({
+          id: created.id,
+          code:
+            (created.splitDocuments ?? []).map((doc) => doc.docNo).join(", ") ||
+            created.code ||
+            created.id,
+          lineCount: draft.goods.length,
+          quantity: draft.goods.reduce(
+            (sum, line) => sum + Number(line.qty || 0),
+            0,
+          ),
+        });
+        return;
+      }
+      finish(created.id);
     } catch (error) {
+      const failure = inboundMisaFailure(error);
+      if (failure) {
+        setMisaFailure(failure);
+        return;
+      }
       // Lỗi nhập liệu từ server phải hiện ngay dưới ô sai, không dồn hết vào
       // một câu tổng chung chung; `message` là phần còn lại không gắn được vào
       // ô nào, `null` nghĩa là đã gắn hết nên không cần toast tổng nữa.
@@ -794,661 +925,702 @@ export function InboundDraftModal({
     }
   };
 
+  const saveDraftOnly = () => {
+    setSavingDraft(true);
+    void handleSave(false).finally(() => setSavingDraft(false));
+  };
+
   return (
-    <UiDrawer
-      {...dialog.dialogProps}
-      onClose={(event, reason) => {
-        if (!submittingRef.current) dialog.dialogProps.onClose(event, reason);
-      }}
-      anchor="right"
-      width={expanded ? 1600 : 1040}
-      className={`hn-inbound-draft${expanded ? " is-expanded" : ""}`}
-      slotProps={{
-        paper: { role: "dialog", "aria-modal": true },
-      }}
-      actions={
-        mutable && canCreate ? (
-          <>
-            {priceVisible && editLines ? (
-              <Box
-                component="label"
-                className="hn-inbound-draft__acc-switch"
-                title="Ẩn/hiện cột TK Nợ, TK Có"
-              >
-                <Switch
-                  size="small"
-                  checked={showAccounts}
-                  onChange={(event) => setShowAccounts(event.target.checked)}
-                  slotProps={{ input: { "aria-label": "Hiển thị tài khoản" } }}
-                />
-                Hiển thị tài khoản
-              </Box>
-            ) : null}
-            {/* Nhãn mặc định của kind="cancel" (Hủy / Cancel) theo ngôn ngữ đang chọn. */}
-            <ActionButton
-              kind="cancel"
-              appearance="tonal"
-              onClick={dialog.close}
-              disabled={saving}
-            />
-            {/* Lưu nháp chỉ khi tạo mới: sửa phiếu đã có thì "Lưu thông tin" như cũ. */}
-            {!documentId && !createdReceipt && onDraftSaved ? (
-              <ActionButton
-                kind="save"
-                appearance="tonal"
-                className="hn-inbound-draft__secondary"
-                loading={saving && savingDraft}
-                disabled={saving}
-                onClick={() => {
-                  setSavingDraft(true);
-                  void handleSave(false).finally(() => setSavingDraft(false));
-                }}
-              >
-                {t("inbound.draft.saveDraft")}
-              </ActionButton>
-            ) : null}
-            <ActionButton
-              kind={documentId ? "save" : "scan"}
-              className="hn-inbound-draft__save"
-              loading={saving && !savingDraft}
-              onClick={() => void handleSave()}
-              disabled={saving}
-            >
-              {documentId
-                ? t("inbound.draft.submitEdit")
-                : createdReceipt
-                  ? pendingFiles.some((entry) => entry.status !== "uploaded")
-                    ? t("inbound.draft.retryAttachments")
-                    : t("inbound.draft.continueScanning")
-                  : t("inbound.draft.submitCreate")}
-            </ActionButton>
-          </>
-        ) : undefined
-      }
-      headerEnd={
-        <button
-          type="button"
-          className={`hn-inbound-draft__expand${expanded ? " is-expanded" : ""}`}
-          aria-expanded={expanded}
-          title={expanded ? "Thu nhỏ" : "Mở rộng"}
-          onClick={() => setExpanded((current) => !current)}
-        >
-          <span aria-hidden="true" className="hn-inbound-draft__expand-chev">
-            <UiIcon name="angle-left" size="sm" />
-          </span>
-          <span className="hn-inbound-draft__expand-text">
-            {expanded ? "Thu nhỏ" : "Mở rộng"}
-          </span>
-        </button>
-      }
-      title={
-        <Stack
-          className="hn-inbound-draft__header"
-          direction="row"
-          sx={{
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 1,
-          }}
-        >
-          <span>
-            {documentId
-              ? t("inbound.draft.titleEdit")
-              : t("inbound.draft.titleCreate")}
-            {shownDocNo ? (
-              <span className="hn-inbound-draft__doc-no">{shownDocNo}</span>
-            ) : null}
-          </span>
-          <Stack
-            direction="row"
-            sx={{ alignItems: "center", gap: 1, ml: "auto" }}
-          >
-            {priceVisible && editLines ? (
-              <Box sx={{ textAlign: "right", mr: 1, lineHeight: 1.2 }}>
-                <Box sx={{ typography: "caption", color: "text.secondary" }}>
-                  Tổng tiền
-                </Box>
+    <>
+      <UiDrawer
+        {...dialog.dialogProps}
+        onClose={(event, reason) => {
+          if (!submittingRef.current) dialog.dialogProps.onClose(event, reason);
+        }}
+        anchor="right"
+        width={expanded ? 1600 : 1040}
+        className={`hn-inbound-draft${expanded ? " is-expanded" : ""}`}
+        slotProps={{
+          paper: { role: "dialog", "aria-modal": true },
+        }}
+        actions={
+          mutable && canCreate ? (
+            <>
+              {priceVisible && editLines ? (
                 <Box
-                  component="b"
-                  sx={{ fontSize: 20, color: "var(--ops-heading)" }}
+                  component="label"
+                  className="hn-inbound-draft__acc-switch"
+                  title="Ẩn/hiện cột TK Nợ, TK Có"
                 >
-                  {new Intl.NumberFormat("vi-VN").format(
-                    lines.reduce(
-                      (sum, line) => sum + (lineAmount(line) ?? 0),
-                      0,
-                    ),
-                  )}
+                  <Switch
+                    size="small"
+                    checked={showAccounts}
+                    onChange={(event) => setShowAccounts(event.target.checked)}
+                    slotProps={{
+                      input: { "aria-label": "Hiển thị tài khoản" },
+                    }}
+                  />
+                  Hiển thị tài khoản
                 </Box>
-              </Box>
-            ) : null}
-            <ActionIconButton
-              kind="close"
-              className="hn-inbound-draft__dismiss"
-              label={t("common.close")}
-              onClick={dialog.close}
-              disabled={saving}
-            />
-          </Stack>
-        </Stack>
-      }
-    >
-      {detailQuery.isError ? (
-        <Box sx={{ mb: 2 }}>
-          <UiAlert
-            tone={
-              normalizeError(detailQuery.error).status === 403
-                ? "warning"
-                : "error"
-            }
-          >
-            {getApiErrorMessage(
-              detailQuery.error,
-              t("inbound.draft.loadError"),
-            )}
-          </UiAlert>
-        </Box>
-      ) : null}
-
-      {documentId && !detail && detailQuery.isLoading ? (
-        <Box role="status" aria-busy="true" sx={{ mb: 2 }}>
-          {t("shared.states.loadingData")}
-        </Box>
-      ) : null}
-
-      {documentId && status && !mutable ? (
-        <Box sx={{ mb: 2 }}>
-          <UiAlert tone="info">{t("inbound.draft.readonly")}</UiAlert>
-        </Box>
-      ) : null}
-
-      {detail ? (
-        <Box sx={{ mb: 2, typography: "body2" }}>
-          <Box component="span" sx={{ color: "text.secondary", mr: 1 }}>
-            {t("reverse.detail.fieldCreatedBy")}:
-          </Box>
-          {detail.document.createdBy === "-" ? "—" : detail.document.createdBy}
-        </Box>
-      ) : null}
-
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <UiFormField
-            label={t("inbound.draft.documentDate")}
-            htmlFor="inbound-doc-date"
-            required
-            error={Boolean(fieldErrors.documentDate)}
-            helperText={
-              <span id="inbound-doc-date-help">
-                {fieldErrors.documentDate ||
-                  t("inbound.draft.documentDateHelper")}
-              </span>
-            }
-          >
-            <Box
-              className="hn-inbound-draft__date"
-              role="group"
-              aria-label={t("inbound.draft.documentDate")}
-              aria-invalid={Boolean(fieldErrors.documentDate)}
-              aria-describedby="inbound-doc-date-help"
-            >
-              <UiVuexyDateField
-                id="inbound-doc-date"
-                field="inbound-document-date"
-                aria-label={t("inbound.draft.documentDate")}
-                value={documentDateValue}
-                onChange={(next) =>
-                  updateDocumentDate(next?.format("YYYY-MM-DD") ?? "")
-                }
-                minDate={documentDateBounds.minDate}
-                maxDate={documentDateBounds.maxDate}
-                disabled={!mutable || headerLocked}
-                showToday
-              />
-              {formValues.documentDate && mutable && !headerLocked ? (
-                <ActionIconButton
-                  kind="close"
-                  className="hn-inbound-draft__date-clear"
-                  label={`${t("shared.form.autocompleteClear")}: ${t("inbound.draft.documentDate")}`}
-                  onClick={() => updateDocumentDate("")}
-                />
               ) : null}
-            </Box>
-          </UiFormField>
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <UiFormField
-            label="Ngày hạch toán"
-            htmlFor="inbound-posting-date"
-            required
-            error={Boolean(fieldErrors.postingDate)}
-            helperText={
-              fieldErrors.postingDate ||
-              "Gửi sang MISA làm ngày hạch toán. Mặc định = ngày giờ lập phiếu; kế toán sửa được tới khi MISA sinh chứng từ."
-            }
-          >
-            <Box className="hn-inbound-draft__date">
-              <UiVuexyDateField
-                id="inbound-posting-date"
-                field="inbound-posting-date"
-                aria-label="Ngày hạch toán"
-                value={
-                  formValues.postingDate
-                    ? dayjs(
-                        `${formValues.postingDate}T${formValues.postingTime || "00:00:00"}`,
-                      )
-                    : null
-                }
-                format={
-                  formValues.postingTime ? "DD/MM/YYYY HH:mm:ss" : "DD/MM/YYYY"
-                }
-                withTime
-                showToday
-                onChange={(next) => {
-                  setField("postingTime", next?.format("HH:mm:ss") ?? "");
-                  setField("postingDate", next?.format("YYYY-MM-DD") ?? "");
-                }}
-                minDate={documentDateBounds.minDate}
-                maxDate={documentDateBounds.maxDate}
-                disabled={!mutable || headerLocked}
+              {/* Nhãn mặc định của kind="cancel" (Hủy / Cancel) theo ngôn ngữ đang chọn. */}
+              <ActionButton
+                kind="cancel"
+                appearance="tonal"
+                onClick={dialog.close}
+                disabled={saving}
               />
-            </Box>
-          </UiFormField>
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <UiTextField
-            id="inbound-doc-no"
-            label="Số chứng từ"
-            fullWidth
-            value={shownDocNo}
-            placeholder="Tự sinh khi lưu"
-            disabled={!docNoEditable || headerLocked}
-            onChange={(event) => {
-              setDocNoEdited(true);
-              setField("docNo", event.target.value);
-            }}
-            onBlur={() => {
-              // Xóa trống hoặc gõ lại đúng số dự kiến: quay về số hệ thống cấp.
-              if (!customDocNo || customDocNo === nextNumberText)
-                setDocNoEdited(false);
-            }}
-            slotProps={{ htmlInput: { maxLength: 80 } }}
-            error={Boolean(fieldErrors.docNo)}
-            helperText={
-              fieldErrors.docNo ||
-              (documentId || createdReceipt
-                ? "Số đã cấp cho phiếu, không đổi được. Chứng từ MISA dùng đúng số này."
-                : !docNoEditable
-                  ? "Phiếu nhận vào nhiều kho được tách mỗi kho một phiếu, hệ thống tự cấp số cho từng phiếu."
-                  : docNoEdited
-                    ? "Số tự nhập; trùng số đã có thì không lưu được. Xóa trống để hệ thống tự cấp."
-                    : "Số dự kiến của kho, cấp chính thức khi lưu; có thể sửa thành số khác. Chứng từ MISA dùng đúng số này.")
-            }
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          {/* Danh sách kho gõ-để-tìm: số kho tăng theo thời gian, cuộn tay
-              hết menu là hỏng thao tác nhập nhanh. */}
-          <UiAutocomplete
-            label={
-              documentId ? t("inbound.draft.warehouse") : "Kho nhận (tùy chọn)"
-            }
-            required={Boolean(documentId)}
-            value={formValues.warehouseId || null}
-            onChange={(next) => {
-              const id = next == null ? "" : String(next);
-              setFormValues((current) => ({
-                ...current,
-                warehouseId: id,
-              }));
-              if (id) {
-                setLines((current) =>
-                  current.map((line) =>
-                    line.isNote ? line : { ...line, warehouseId: id },
-                  ),
-                );
-              }
-              if (fieldErrors.warehouseId) {
-                setFieldErrors((current) => ({
-                  ...current,
-                  warehouseId: "",
-                }));
-              }
-            }}
-            disabled={!mutable || headerLocked || Boolean(documentId)}
-            error={Boolean(fieldErrors.warehouseId)}
-            helperText={
-              fieldErrors.warehouseId ||
-              (documentId
-                ? undefined
-                : formValues.warehouseId
-                  ? "Mọi dòng hàng (cả dòng thêm sau) nhận vào kho này; cột Kho ở bảng bị khóa theo."
-                  : "Không chọn: mỗi dòng hàng tự chọn kho ở cột Kho; nhiều kho thì khi lưu tách mỗi kho một phiếu.")
-            }
-            placeholder={
-              documentId
-                ? t("inbound.draft.warehousePlaceholder")
-                : "Không chọn — kho theo từng dòng"
-            }
-            options={warehouseSelectOptions.map((option) => ({
-              value: option.value,
-              label: option.label,
-            }))}
-          />
-        </Grid>
-        <Grid
-          size={12}
-          sx={
-            formValues.purchaseType === "OTHER"
-              ? { display: "none" }
-              : undefined
-          }
-        >
-          <UiAutocomplete
-            label={t("inbound.draft.supplier")}
-            required
-            value={formValues.supplierId || null}
-            onChange={(next) => {
-              const id = next == null ? "" : String(next);
-              setFormValues((current) => ({ ...current, supplierId: id }));
-              const option =
-                supplierOptions.find((item) => item.value === id) ?? null;
-              setSelectedSupplier(option);
-              if (!memoEdited) {
-                setFormValues((current) => ({
-                  ...current,
-                  supplierId: id,
-                  journalMemo: memoFor(option ? String(option.label) : ""),
-                }));
-              }
-              if (fieldErrors.supplierId) {
-                setFieldErrors((current) => ({ ...current, supplierId: "" }));
-              }
-            }}
-            disabled={!mutable || headerLocked}
-            error={Boolean(fieldErrors.supplierId)}
-            helperText={fieldErrors.supplierId}
-            placeholder={t("inbound.draft.supplierPlaceholder")}
-            loading={supplierLookup.loading}
-            onInputChange={supplierLookup.onSearch}
-            filterMode="server"
-            options={supplierOptions}
-            noOptionsText={
-              supplierLookup.error
-                ? t("inbound.draft.supplierLoadError")
-                : t("inbound.draft.supplierEmpty")
-            }
-          />
-          {supplierLookup.error ? (
-            <UiAlert tone="warning">
-              <Stack
-                direction="row"
-                sx={{ alignItems: "center", gap: 1, flexWrap: "wrap" }}
-              >
-                <span>
-                  {getApiErrorMessage(
-                    supplierLookup.error,
-                    t("inbound.draft.supplierLoadError"),
-                  )}
-                </span>
+              {/* Lưu nháp chỉ khi tạo mới: sửa phiếu đã có thì "Lưu thông tin" như cũ. */}
+              {(!documentId || misaDraft) && !createdReceipt && onDraftSaved ? (
                 <ActionButton
-                  kind="refresh"
+                  kind="save"
                   appearance="tonal"
-                  onClick={supplierLookup.retry}
+                  className="hn-inbound-draft__secondary"
+                  loading={saving && savingDraft}
+                  disabled={saving}
+                  title={
+                    misaOn || misaDraft
+                      ? t("inbound.misa.create.saveDraftHint")
+                      : undefined
+                  }
+                  onClick={saveDraftOnly}
                 >
-                  {t("inbound.draft.supplierRetry")}
+                  {t("inbound.draft.saveDraft")}
                 </ActionButton>
-              </Stack>
-            </UiAlert>
-          ) : null}
-        </Grid>
-        {formValues.purchaseType !== "OTHER" ? (
-          <Grid size={12}>
-            <UiTextField
-              id="inbound-supplier-address"
-              label="Địa chỉ"
-              fullWidth
-              value={formValues.supplierAddress}
-              onChange={(event) =>
-                setField("supplierAddress", event.target.value)
+              ) : null}
+              <ActionButton
+                kind={documentId && !misaDraft ? "save" : "scan"}
+                className="hn-inbound-draft__save"
+                loading={saving && !savingDraft}
+                title={
+                  (misaOn && !documentId) || misaDraft
+                    ? t("inbound.misa.create.saveAndScanHint")
+                    : undefined
+                }
+                onClick={() => void handleSave()}
+                disabled={saving}
+              >
+                {documentId && !misaDraft
+                  ? t("inbound.draft.submitEdit")
+                  : createdReceipt
+                    ? pendingFiles.some((entry) => entry.status !== "uploaded")
+                      ? t("inbound.draft.retryAttachments")
+                      : t("inbound.draft.continueScanning")
+                    : t("inbound.draft.submitCreate")}
+              </ActionButton>
+            </>
+          ) : undefined
+        }
+        headerEnd={
+          <button
+            type="button"
+            className={`hn-inbound-draft__expand${expanded ? " is-expanded" : ""}`}
+            aria-expanded={expanded}
+            title={expanded ? "Thu nhỏ" : "Mở rộng"}
+            onClick={() => setExpanded((current) => !current)}
+          >
+            <span aria-hidden="true" className="hn-inbound-draft__expand-chev">
+              <UiIcon name="angle-left" size="sm" />
+            </span>
+            <span className="hn-inbound-draft__expand-text">
+              {expanded ? "Thu nhỏ" : "Mở rộng"}
+            </span>
+          </button>
+        }
+        title={
+          <Stack
+            className="hn-inbound-draft__header"
+            direction="row"
+            sx={{
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 1,
+            }}
+          >
+            <span>
+              {documentId
+                ? t("inbound.draft.titleEdit")
+                : t("inbound.draft.titleCreate")}
+              {shownDocNo ? (
+                <span className="hn-inbound-draft__doc-no">{shownDocNo}</span>
+              ) : null}
+            </span>
+            <Stack
+              direction="row"
+              sx={{ alignItems: "center", gap: 1, ml: "auto" }}
+            >
+              {priceVisible && editLines ? (
+                <Box sx={{ textAlign: "right", mr: 1, lineHeight: 1.2 }}>
+                  <Box sx={{ typography: "caption", color: "text.secondary" }}>
+                    Tổng tiền
+                  </Box>
+                  <Box
+                    component="b"
+                    sx={{ fontSize: 20, color: "var(--ops-heading)" }}
+                  >
+                    {new Intl.NumberFormat("vi-VN").format(
+                      lines.reduce(
+                        (sum, line) => sum + (lineAmount(line) ?? 0),
+                        0,
+                      ),
+                    )}
+                  </Box>
+                </Box>
+              ) : null}
+              <ActionIconButton
+                kind="close"
+                className="hn-inbound-draft__dismiss"
+                label={t("common.close")}
+                onClick={dialog.close}
+                disabled={saving}
+              />
+            </Stack>
+          </Stack>
+        }
+      >
+        {detailQuery.isError ? (
+          <Box sx={{ mb: 2 }}>
+            <UiAlert
+              tone={
+                normalizeError(detailQuery.error).status === 403
+                  ? "warning"
+                  : "error"
               }
-              disabled={!mutable || headerLocked}
-              slotProps={{ htmlInput: { maxLength: 500 } }}
-              error={Boolean(fieldErrors.supplierAddress)}
+            >
+              {getApiErrorMessage(
+                detailQuery.error,
+                t("inbound.draft.loadError"),
+              )}
+            </UiAlert>
+          </Box>
+        ) : null}
+
+        {documentId && !detail && detailQuery.isLoading ? (
+          <Box role="status" aria-busy="true" sx={{ mb: 2 }}>
+            {t("shared.states.loadingData")}
+          </Box>
+        ) : null}
+
+        {documentId && status && !mutable ? (
+          <Box sx={{ mb: 2 }}>
+            <UiAlert tone="info">{t("inbound.draft.readonly")}</UiAlert>
+          </Box>
+        ) : null}
+
+        {detail ? (
+          <Box sx={{ mb: 2, typography: "body2" }}>
+            <Box component="span" sx={{ color: "text.secondary", mr: 1 }}>
+              {t("reverse.detail.fieldCreatedBy")}:
+            </Box>
+            {detail.document.createdBy === "-"
+              ? "—"
+              : detail.document.createdBy}
+          </Box>
+        ) : null}
+
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <UiFormField
+              label={t("inbound.draft.documentDate")}
+              htmlFor="inbound-doc-date"
+              required
+              error={Boolean(fieldErrors.documentDate)}
               helperText={
-                fieldErrors.supplierAddress ||
-                "Địa chỉ nhà cung cấp; gửi sang MISA ở trường địa chỉ đối tượng."
+                <span id="inbound-doc-date-help">
+                  {fieldErrors.documentDate ||
+                    t("inbound.draft.documentDateHelper")}
+                </span>
+              }
+            >
+              <Box
+                className="hn-inbound-draft__date"
+                role="group"
+                aria-label={t("inbound.draft.documentDate")}
+                aria-invalid={Boolean(fieldErrors.documentDate)}
+                aria-describedby="inbound-doc-date-help"
+              >
+                <UiVuexyDateField
+                  id="inbound-doc-date"
+                  field="inbound-document-date"
+                  aria-label={t("inbound.draft.documentDate")}
+                  value={documentDateValue}
+                  onChange={(next) =>
+                    updateDocumentDate(next?.format("YYYY-MM-DD") ?? "")
+                  }
+                  minDate={documentDateBounds.minDate}
+                  maxDate={documentDateBounds.maxDate}
+                  disabled={!mutable || headerLocked}
+                  showToday
+                />
+                {formValues.documentDate && mutable && !headerLocked ? (
+                  <ActionIconButton
+                    kind="close"
+                    className="hn-inbound-draft__date-clear"
+                    label={`${t("shared.form.autocompleteClear")}: ${t("inbound.draft.documentDate")}`}
+                    onClick={() => updateDocumentDate("")}
+                  />
+                ) : null}
+              </Box>
+            </UiFormField>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <UiFormField
+              label="Ngày hạch toán"
+              htmlFor="inbound-posting-date"
+              required
+              error={Boolean(fieldErrors.postingDate)}
+              helperText={
+                fieldErrors.postingDate ||
+                "Gửi sang MISA làm ngày hạch toán. Mặc định = ngày giờ lập phiếu; kế toán sửa được tới khi MISA sinh chứng từ."
+              }
+            >
+              <Box className="hn-inbound-draft__date">
+                <UiVuexyDateField
+                  id="inbound-posting-date"
+                  field="inbound-posting-date"
+                  aria-label="Ngày hạch toán"
+                  value={
+                    formValues.postingDate
+                      ? dayjs(
+                          `${formValues.postingDate}T${formValues.postingTime || "00:00:00"}`,
+                        )
+                      : null
+                  }
+                  format={
+                    formValues.postingTime
+                      ? "DD/MM/YYYY HH:mm:ss"
+                      : "DD/MM/YYYY"
+                  }
+                  withTime
+                  showToday
+                  onChange={(next) => {
+                    setField("postingTime", next?.format("HH:mm:ss") ?? "");
+                    setField("postingDate", next?.format("YYYY-MM-DD") ?? "");
+                  }}
+                  minDate={documentDateBounds.minDate}
+                  maxDate={documentDateBounds.maxDate}
+                  disabled={!mutable || headerLocked}
+                />
+              </Box>
+            </UiFormField>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <UiTextField
+              id="inbound-doc-no"
+              label="Số chứng từ"
+              fullWidth
+              value={shownDocNo}
+              placeholder="Tự sinh khi lưu"
+              disabled={!docNoEditable || headerLocked}
+              onChange={(event) => {
+                setDocNoEdited(true);
+                setField("docNo", event.target.value);
+              }}
+              onBlur={() => {
+                // Xóa trống hoặc gõ lại đúng số dự kiến: quay về số hệ thống cấp.
+                if (!customDocNo || customDocNo === nextNumberText)
+                  setDocNoEdited(false);
+              }}
+              slotProps={{ htmlInput: { maxLength: 80 } }}
+              error={Boolean(fieldErrors.docNo)}
+              helperText={
+                fieldErrors.docNo ||
+                (documentId || createdReceipt
+                  ? "Số đã cấp cho phiếu, không đổi được. Chứng từ MISA dùng đúng số này."
+                  : !docNoEditable
+                    ? "Phiếu nhận vào nhiều kho được tách mỗi kho một phiếu, hệ thống tự cấp số cho từng phiếu."
+                    : docNoEdited
+                      ? "Số tự nhập; trùng số đã có thì không lưu được. Xóa trống để hệ thống tự cấp."
+                      : "Số dự kiến của kho, cấp chính thức khi lưu; có thể sửa thành số khác. Chứng từ MISA dùng đúng số này.")
               }
             />
           </Grid>
-        ) : null}
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <UiTextField
-            id="inbound-deliverer"
-            label="Người giao hàng"
-            fullWidth
-            placeholder="VD: Nguyễn Văn A – xe 29C-123.45"
-            value={formValues.delivererName}
-            onChange={(event) => setField("delivererName", event.target.value)}
-            disabled={!mutable || headerLocked}
-            slotProps={{ htmlInput: { maxLength: 200 } }}
-            error={Boolean(fieldErrors.delivererName)}
-            helperText={fieldErrors.delivererName}
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <UiTextField
-            id="inbound-memo"
-            label="Diễn giải"
-            fullWidth
-            value={formValues.journalMemo}
-            onChange={(event) => {
-              setMemoEdited(true);
-              setField("journalMemo", event.target.value);
-            }}
-            disabled={!mutable || headerLocked}
-            slotProps={{ htmlInput: { maxLength: 500 } }}
-            error={Boolean(fieldErrors.journalMemo)}
-            helperText={
-              fieldErrors.journalMemo ||
-              "Tự gợi ý theo nhà cung cấp; gửi sang MISA làm diễn giải chứng từ."
+          <Grid size={{ xs: 12, sm: 6 }}>
+            {/* Danh sách kho gõ-để-tìm: số kho tăng theo thời gian, cuộn tay
+              hết menu là hỏng thao tác nhập nhanh. */}
+            <UiAutocomplete
+              label={
+                documentId
+                  ? t("inbound.draft.warehouse")
+                  : "Kho nhận (tùy chọn)"
+              }
+              required={Boolean(documentId)}
+              value={formValues.warehouseId || null}
+              onChange={(next) => {
+                const id = next == null ? "" : String(next);
+                setFormValues((current) => ({
+                  ...current,
+                  warehouseId: id,
+                }));
+                if (id) {
+                  setLines((current) =>
+                    current.map((line) =>
+                      line.isNote ? line : { ...line, warehouseId: id },
+                    ),
+                  );
+                }
+                if (fieldErrors.warehouseId) {
+                  setFieldErrors((current) => ({
+                    ...current,
+                    warehouseId: "",
+                  }));
+                }
+              }}
+              disabled={!mutable || headerLocked || Boolean(documentId)}
+              error={Boolean(fieldErrors.warehouseId)}
+              helperText={
+                fieldErrors.warehouseId ||
+                (documentId
+                  ? undefined
+                  : formValues.warehouseId
+                    ? "Mọi dòng hàng (cả dòng thêm sau) nhận vào kho này; cột Kho ở bảng bị khóa theo."
+                    : "Không chọn: mỗi dòng hàng tự chọn kho ở cột Kho; nhiều kho thì khi lưu tách mỗi kho một phiếu.")
+              }
+              placeholder={
+                documentId
+                  ? t("inbound.draft.warehousePlaceholder")
+                  : "Không chọn — kho theo từng dòng"
+              }
+              options={warehouseSelectOptions.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
+            />
+          </Grid>
+          <Grid
+            size={12}
+            sx={
+              formValues.purchaseType === "OTHER"
+                ? { display: "none" }
+                : undefined
             }
-          />
-        </Grid>
-        <Grid size={12}>
-          <Stack
-            direction="row"
-            sx={{ alignItems: "center", gap: 1.5, flexWrap: "wrap" }}
           >
-            <Box component="span" sx={{ color: "text.secondary" }}>
-              Kèm theo
-            </Box>
+            <UiAutocomplete
+              label={t("inbound.draft.supplier")}
+              required
+              value={formValues.supplierId || null}
+              onChange={(next) => {
+                const id = next == null ? "" : String(next);
+                if (id && misaOn) {
+                  void pickMisaVendor(id);
+                  return;
+                }
+                applySupplier(
+                  supplierOptions.find((item) => item.value === id) ?? null,
+                );
+              }}
+              disabled={!mutable || headerLocked}
+              error={Boolean(fieldErrors.supplierId)}
+              helperText={
+                fieldErrors.supplierId ||
+                (misaOn ? t("inbound.misa.vendor.help") : undefined)
+              }
+              placeholder={t("inbound.draft.supplierPlaceholder")}
+              loading={supplierLookup.loading}
+              onInputChange={supplierLookup.onSearch}
+              filterMode="server"
+              options={supplierOptions}
+              noOptionsText={
+                supplierLookup.error
+                  ? t("inbound.draft.supplierLoadError")
+                  : t("inbound.draft.supplierEmpty")
+              }
+            />
+            {supplierLookup.error ? (
+              <UiAlert tone="warning">
+                <Stack
+                  direction="row"
+                  sx={{ alignItems: "center", gap: 1, flexWrap: "wrap" }}
+                >
+                  <span>
+                    {getApiErrorMessage(
+                      supplierLookup.error,
+                      t("inbound.draft.supplierLoadError"),
+                    )}
+                  </span>
+                  <ActionButton
+                    kind="refresh"
+                    appearance="tonal"
+                    onClick={supplierLookup.retry}
+                  >
+                    {t("inbound.draft.supplierRetry")}
+                  </ActionButton>
+                </Stack>
+              </UiAlert>
+            ) : null}
+          </Grid>
+          {formValues.purchaseType !== "OTHER" ? (
+            <Grid size={12}>
+              <UiTextField
+                id="inbound-supplier-address"
+                label="Địa chỉ"
+                fullWidth
+                value={formValues.supplierAddress}
+                onChange={(event) =>
+                  setField("supplierAddress", event.target.value)
+                }
+                disabled={!mutable || headerLocked}
+                slotProps={{ htmlInput: { maxLength: 500 } }}
+                error={Boolean(fieldErrors.supplierAddress)}
+                helperText={
+                  fieldErrors.supplierAddress ||
+                  "Địa chỉ nhà cung cấp; gửi sang MISA ở trường địa chỉ đối tượng."
+                }
+              />
+            </Grid>
+          ) : null}
+          <Grid size={{ xs: 12, sm: 6 }}>
             <UiTextField
-              id="inbound-original-docs"
-              aria-label="Số chứng từ gốc kèm theo"
-              placeholder="Số lượng"
-              value={formValues.originalDocCount}
+              id="inbound-deliverer"
+              label="Người giao hàng"
+              fullWidth
+              placeholder="VD: Nguyễn Văn A – xe 29C-123.45"
+              value={formValues.delivererName}
               onChange={(event) =>
-                setField(
-                  "originalDocCount",
-                  event.target.value.replace(/[^\d]/g, ""),
-                )
+                setField("delivererName", event.target.value)
               }
               disabled={!mutable || headerLocked}
-              slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 3 } }}
-              sx={{ width: 120 }}
-              error={Boolean(fieldErrors.originalDocCount)}
+              slotProps={{ htmlInput: { maxLength: 200 } }}
+              error={Boolean(fieldErrors.delivererName)}
+              helperText={fieldErrors.delivererName}
             />
-            <span>chứng từ gốc</span>
-            {fieldErrors.originalDocCount ? (
-              <Box
-                component="span"
-                sx={{ color: "error.main", typography: "caption" }}
-              >
-                {fieldErrors.originalDocCount}
-              </Box>
-            ) : null}
-          </Stack>
-        </Grid>
-        <Grid size={12}>
-          <UiTextField
-            id="inbound-source"
-            label={t("inbound.draft.sourceRef")}
-            fullWidth
-            placeholder={t("inbound.draft.sourceRefPlaceholder")}
-            value={formValues.sourceName}
-            onChange={(event) => {
-              setFormValues((current) => ({
-                ...current,
-                sourceName: event.target.value,
-              }));
-              if (fieldErrors.sourceName) {
-                setFieldErrors((current) => ({
-                  ...current,
-                  sourceName: "",
-                }));
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <UiTextField
+              id="inbound-memo"
+              label="Diễn giải"
+              fullWidth
+              value={formValues.journalMemo}
+              onChange={(event) => {
+                setMemoEdited(true);
+                setField("journalMemo", event.target.value);
+              }}
+              disabled={!mutable || headerLocked}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              error={Boolean(fieldErrors.journalMemo)}
+              helperText={
+                fieldErrors.journalMemo ||
+                "Tự gợi ý theo nhà cung cấp; gửi sang MISA làm diễn giải chứng từ."
               }
-            }}
-            disabled={!mutable || headerLocked}
-            slotProps={{ htmlInput: { maxLength: 200 } }}
-            error={Boolean(fieldErrors.sourceName)}
-            helperText={fieldErrors.sourceName}
-          />
-        </Grid>
-        <Grid size={12}>
-          <Box
-            component="h3"
-            sx={{ m: 0, mt: 1, typography: "subtitle1", fontWeight: 700 }}
-          >
-            Hàng tiền
-          </Box>
-          {editLines ? (
-            <>
-              {fieldErrors.lines ? (
-                <Box sx={{ mt: 1 }}>
-                  <UiAlert tone="error">{fieldErrors.lines}</UiAlert>
+            />
+          </Grid>
+          <Grid size={12}>
+            <Stack
+              direction="row"
+              sx={{ alignItems: "center", gap: 1.5, flexWrap: "wrap" }}
+            >
+              <Box component="span" sx={{ color: "text.secondary" }}>
+                Kèm theo
+              </Box>
+              <UiTextField
+                id="inbound-original-docs"
+                aria-label="Số chứng từ gốc kèm theo"
+                placeholder="Số lượng"
+                value={formValues.originalDocCount}
+                onChange={(event) =>
+                  setField(
+                    "originalDocCount",
+                    event.target.value.replace(/[^\d]/g, ""),
+                  )
+                }
+                disabled={!mutable || headerLocked}
+                slotProps={{
+                  htmlInput: { inputMode: "numeric", maxLength: 3 },
+                }}
+                sx={{ width: 120 }}
+                error={Boolean(fieldErrors.originalDocCount)}
+              />
+              <span>chứng từ gốc</span>
+              {fieldErrors.originalDocCount ? (
+                <Box
+                  component="span"
+                  sx={{ color: "error.main", typography: "caption" }}
+                >
+                  {fieldErrors.originalDocCount}
                 </Box>
               ) : null}
-              <InboundLinesEditor
-                lines={lines}
-                onChange={(next) => {
-                  setLines(next);
-                  if (fieldErrors.lines && next.length) {
-                    setFieldErrors((current) => ({ ...current, lines: "" }));
-                  }
-                  if (Object.keys(lineErrors).length) {
-                    setLineErrors((current) => {
-                      const keys = new Set(next.map((line) => line.key));
-                      const kept: Record<string, string> = {};
-                      for (const [key, message] of Object.entries(current)) {
-                        const line = next.find((item) => item.key === key);
-                        if (
-                          keys.has(key) &&
-                          line &&
-                          (line.isNote
-                            ? !line.noteText?.trim()
-                            : !line.productId)
-                        )
-                          kept[key] = message;
-                      }
-                      return kept;
-                    });
-                  }
-                }}
-                defaultWarehouseId={
-                  lineWarehouse || warehouseOptions[0]?.value || ""
+            </Stack>
+          </Grid>
+          <Grid size={12}>
+            <UiTextField
+              id="inbound-source"
+              label={t("inbound.draft.sourceRef")}
+              fullWidth
+              placeholder={t("inbound.draft.sourceRefPlaceholder")}
+              value={formValues.sourceName}
+              onChange={(event) => {
+                setFormValues((current) => ({
+                  ...current,
+                  sourceName: event.target.value,
+                }));
+                if (fieldErrors.sourceName) {
+                  setFieldErrors((current) => ({
+                    ...current,
+                    sourceName: "",
+                  }));
                 }
-                lockedWarehouseId={lineWarehouse}
-                warehouses={warehouseOptions.map((option) => ({
-                  value: option.value,
-                  code: option.label.split(" · ")[0] || option.label,
-                }))}
-                showAccounts={showAccounts}
-                priceVisible={priceVisible}
-                disabled={!mutable || headerLocked}
-                errors={lineErrors}
-              />
-            </>
-          ) : (
-            <Box sx={{ mt: 1 }}>
-              <UiAlert tone="info">
-                Phiếu này lập theo cách cũ: dòng hàng hình thành từ lượt quét,
-                không sửa ở đây.
-              </UiAlert>
+              }}
+              disabled={!mutable || headerLocked}
+              slotProps={{ htmlInput: { maxLength: 200 } }}
+              error={Boolean(fieldErrors.sourceName)}
+              helperText={fieldErrors.sourceName}
+            />
+          </Grid>
+          <Grid size={12}>
+            <Box
+              component="h3"
+              sx={{ m: 0, mt: 1, typography: "subtitle1", fontWeight: 700 }}
+            >
+              Hàng tiền
             </Box>
-          )}
-        </Grid>
-        <Grid size={12}>
-          <UiTextField
-            id="inbound-note"
-            label="Ghi chú nội bộ"
-            fullWidth
-            multiline
-            minRows={3}
-            value={formValues.note}
-            onChange={(event) => {
-              setFormValues((current) => ({
-                ...current,
-                note: event.target.value,
-              }));
-              if (fieldErrors.note) {
-                setFieldErrors((current) => ({ ...current, note: "" }));
+            {editLines ? (
+              <>
+                {fieldErrors.lines ? (
+                  <Box sx={{ mt: 1 }}>
+                    <UiAlert tone="error">{fieldErrors.lines}</UiAlert>
+                  </Box>
+                ) : null}
+                <InboundLinesEditor
+                  lines={lines}
+                  onChange={(next) => {
+                    setLines(next);
+                    if (fieldErrors.lines && next.length) {
+                      setFieldErrors((current) => ({ ...current, lines: "" }));
+                    }
+                    if (Object.keys(lineErrors).length) {
+                      setLineErrors((current) => {
+                        const keys = new Set(next.map((line) => line.key));
+                        const kept: Record<string, string> = {};
+                        for (const [key, message] of Object.entries(current)) {
+                          const line = next.find((item) => item.key === key);
+                          if (
+                            keys.has(key) &&
+                            line &&
+                            (line.isNote
+                              ? !line.noteText?.trim()
+                              : !line.productId)
+                          )
+                            kept[key] = message;
+                        }
+                        return kept;
+                      });
+                    }
+                  }}
+                  defaultWarehouseId={
+                    lineWarehouse || warehouseOptions[0]?.value || ""
+                  }
+                  lockedWarehouseId={lineWarehouse}
+                  warehouses={warehouseOptions.map((option) => ({
+                    value: option.value,
+                    code: option.label.split(" · ")[0] || option.label,
+                  }))}
+                  showAccounts={showAccounts}
+                  priceVisible={priceVisible}
+                  disabled={!mutable || headerLocked}
+                  errors={lineErrors}
+                />
+              </>
+            ) : (
+              <Box sx={{ mt: 1 }}>
+                <UiAlert tone="info">
+                  Phiếu này lập theo cách cũ: dòng hàng hình thành từ lượt quét,
+                  không sửa ở đây.
+                </UiAlert>
+              </Box>
+            )}
+          </Grid>
+          <Grid size={12}>
+            <UiTextField
+              id="inbound-note"
+              label="Ghi chú nội bộ"
+              fullWidth
+              multiline
+              minRows={3}
+              value={formValues.note}
+              onChange={(event) => {
+                setFormValues((current) => ({
+                  ...current,
+                  note: event.target.value,
+                }));
+                if (fieldErrors.note) {
+                  setFieldErrors((current) => ({ ...current, note: "" }));
+                }
+              }}
+              disabled={!mutable || headerLocked}
+              // Lỗi server (vd quá độ dài) chiếm chỗ helperText đếm ký tự —
+              // báo sai ở đâu quan trọng hơn số ký tự còn lại.
+              error={Boolean(fieldErrors.note)}
+              helperText={
+                fieldErrors.note ||
+                `${formValues.note.length}/1000 · Chỉ lưu trên WMS, không gửi sang MISA (MISA dùng ô Diễn giải).`
               }
-            }}
-            disabled={!mutable || headerLocked}
-            // Lỗi server (vd quá độ dài) chiếm chỗ helperText đếm ký tự —
-            // báo sai ở đâu quan trọng hơn số ký tự còn lại.
-            error={Boolean(fieldErrors.note)}
-            helperText={
-              fieldErrors.note ||
-              `${formValues.note.length}/1000 · Chỉ lưu trên WMS, không gửi sang MISA (MISA dùng ô Diễn giải).`
-            }
-            slotProps={{ htmlInput: { maxLength: 1000 } }}
-          />
+              slotProps={{ htmlInput: { maxLength: 1000 } }}
+            />
+          </Grid>
         </Grid>
-      </Grid>
 
-      {!documentId ? (
-        <>
-          {createdReceipt ? (
-            <Box sx={{ mt: 2 }}>
-              <UiAlert
-                tone={
-                  pendingFiles.some((entry) => entry.status === "failed")
-                    ? "warning"
-                    : "info"
-                }
-              >
-                {t("inbound.draft.attachmentsReceiptCreated", {
-                  code: createdReceipt.code || createdReceipt.id,
-                })}
-              </UiAlert>
-            </Box>
-          ) : null}
-          <PendingDocumentAttachments
-            files={pendingFiles}
-            busy={saving}
-            locked={Boolean(createdReceipt)}
-            onSelect={selectFiles}
-            onRemove={(id) => {
-              if (!submittingRef.current)
-                setPendingFiles((current) =>
-                  current.filter((entry) => entry.id !== id),
-                );
-            }}
-          />
-        </>
-      ) : null}
+        {!documentId ? (
+          <>
+            {createdReceipt ? (
+              <Box sx={{ mt: 2 }}>
+                <UiAlert
+                  tone={
+                    pendingFiles.some((entry) => entry.status === "failed")
+                      ? "warning"
+                      : "info"
+                  }
+                >
+                  {t("inbound.draft.attachmentsReceiptCreated", {
+                    code: createdReceipt.code || createdReceipt.id,
+                  })}
+                </UiAlert>
+              </Box>
+            ) : null}
+            <PendingDocumentAttachments
+              files={pendingFiles}
+              busy={saving}
+              locked={Boolean(createdReceipt)}
+              onSelect={selectFiles}
+              onRemove={(id) => {
+                if (!submittingRef.current)
+                  setPendingFiles((current) =>
+                    current.filter((entry) => entry.id !== id),
+                  );
+              }}
+            />
+          </>
+        ) : null}
 
-      {documentId ? (
-        <Grid size={12} sx={{ mt: 2 }}>
-          <DocumentAttachmentsPanel
-            documentType="INBOUND"
-            documentId={documentId}
-            disabled={!mutable || headerLocked}
-          />
-        </Grid>
+        {documentId ? (
+          <Grid size={12} sx={{ mt: 2 }}>
+            <DocumentAttachmentsPanel
+              documentType="INBOUND"
+              documentId={documentId}
+              disabled={!mutable || headerLocked}
+            />
+          </Grid>
+        ) : null}
+      </UiDrawer>
+      {misaFailure ? (
+        <InboundMisaFailDialog
+          failure={misaFailure}
+          mode={!documentId ? "create" : misaDraft ? "draft" : "edit"}
+          canPrice={priceVisible}
+          busy={saving}
+          onBack={() => setMisaFailure(null)}
+          onRetry={() => void handleSave()}
+          onSaveDraft={!documentId && onDraftSaved ? saveDraftOnly : undefined}
+        />
       ) : null}
-    </UiDrawer>
+      {misaCreated ? (
+        <InboundMisaCreatedDialog
+          code={misaCreated.code}
+          lineCount={misaCreated.lineCount}
+          quantity={misaCreated.quantity}
+          onStart={() => onSaved(misaCreated.id)}
+        />
+      ) : null}
+    </>
   );
 }

@@ -38,6 +38,8 @@ type InboundListParams = {
   pendingProductInfo?: boolean;
   /** "Sắp xếp theo": desc = Mới nhất (tạo/sửa gần nhất), asc = Cũ nhất. */
   sortOrder?: "desc" | "asc";
+  /** "Trạng thái MISA" (chỉ người có quyền giá). */
+  misaState?: string;
 };
 export const inboundKeys = {
   all: ["inbound"] as const,
@@ -93,7 +95,7 @@ export function useInboundScanEntries(
  * một lỗi. Khai `onError` rỗng ở đây chỉ để CHẶN lưới an toàn đó, không đảm
  * nhận việc hiển thị (nơi gọi lo hết).
  */
-function useInvalidateInboundMutation<TVariables, TResult>(
+export function useInvalidateInboundMutation<TVariables, TResult>(
   mutationFn: (variables: TVariables) => Promise<TResult>,
 ) {
   const queryClient = useQueryClient();
