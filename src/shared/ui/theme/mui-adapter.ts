@@ -379,6 +379,17 @@ export function buildMuiTheme(
             borderRadius: C.card.radius,
             animation: `hn-fade-in-up ${MOTION.duration.normal}ms ${MOTION.easing.out} backwards`,
           },
+          // Nút hành động (Thử lại…) canh giữa theo chiều dọc, cách mép phải bằng
+          // đệm khung. MUI ghim lên trên và kéo lệch phải, chỉ hợp với nút đóng nhỏ.
+          action: ({ ownerState }) =>
+            ownerState.action
+              ? {
+                  alignSelf: "center",
+                  alignItems: "center",
+                  paddingTop: 0,
+                  marginRight: 0,
+                }
+              : {},
         },
       },
       /**

@@ -55,6 +55,12 @@ describe("UiAlert", () => {
         Kết nối chập chờn.
       </UiAlert>,
     );
-    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Thử lại" });
+    // Nút canh giữa khung, không bị ghim lên trên như nút đóng mặc định.
+    expect(button.parentElement).toHaveStyle({
+      alignSelf: "center",
+      paddingTop: "0px",
+      marginRight: "0px",
+    });
   });
 });
