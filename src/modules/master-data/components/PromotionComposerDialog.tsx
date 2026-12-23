@@ -683,7 +683,10 @@ export function PromotionComposerDialog({
                     : copy("Tháng", "Month")
                 }
                 value={draft.periodIndex}
-                minWidth={130}
+                minWidth={150}
+                // 12 tháng vượt ngưỡng tự bật ô gõ-để-tìm: ô đó hẹp, cắt chữ và
+                // có nút × xóa tháng dù tháng là bắt buộc.
+                searchable={false}
                 onChange={(v) => patch({ periodIndex: v })}
                 options={indexOptions}
               />
