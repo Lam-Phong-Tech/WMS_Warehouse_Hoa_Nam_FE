@@ -39,6 +39,11 @@ export function InboundMisaFailDialog({
     <UiDialog
       open
       onClose={busy ? undefined : onBack}
+      closeButton={{
+        label: t("common.close"),
+        onClick: onBack,
+        disabled: busy,
+      }}
       maxWidth="sm"
       fullWidth
       title={t(
