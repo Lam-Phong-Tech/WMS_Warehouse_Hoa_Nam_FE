@@ -55,6 +55,9 @@ export function ActionIconButton({
       aria-label={ariaLabel ?? text}
       style={style}
       sx={{
+        // Icon là font chữ: để thừa kế line-height của trang thì glyph ngồi trên
+        // baseline, lệch lên khỏi tâm nút.
+        "& > .fi": { display: "inline-flex", lineHeight: 1 },
         ...(tonal ? actionSurfaceSx(kind) : null),
         ...(kind === "cancel"
           ? { "&:hover": { color: "var(--wms-link)" } }
