@@ -624,6 +624,14 @@ export const MESSAGES_VI = {
     confirm: "Xác nhận đã in",
   },
   inbound: {
+    account: {
+      open: "Mở danh sách {field}",
+      number: "Số tài khoản",
+      name: "Tên tài khoản",
+      empty: "Không có tài khoản phù hợp.",
+      notLoaded:
+        "Chưa đọc được danh mục tài khoản của MISA. Có thể gõ số tài khoản khác.",
+    },
     list: {
       statusUnknown: "Chưa xác định",
       colDocument: "Phiếu nhập",
@@ -1312,6 +1320,7 @@ export const MESSAGES_VI = {
         startDateHelp:
           "Phiếu tạo trước ngày này KHÔNG gửi (đã nhập tay trên MISA). Từ ngày này kế toán ngừng tạo phiếu nhập kho bằng tay trên MISA.",
         debit: "TK Nợ mặc định",
+        accountsError: "Chưa đọc được danh mục tài khoản của MISA: {message}",
         debitHelp: "Dùng khi SKU chưa có TK kho.",
         credit: "TK Có",
         vat: "TK thuế GTGT",

@@ -10,8 +10,6 @@ import {
 import type { InboundPriceSource } from "@/modules/inbound/types";
 import {
   applySku,
-  CREDIT_ACCOUNTS,
-  DEBIT_ACCOUNTS,
   lineAmount,
   newDraftLine,
   newNoteLine,
@@ -24,21 +22,14 @@ import {
 
 import { UiIcon, UiSelect } from "@/shared/ui";
 import { useT } from "@/shared/i18n/useT";
+import { normalizeSearch } from "@/modules/inbound/utils/normalize-search";
+import { InboundAccountField } from "./InboundAccountField";
 import { InboundPriceInput } from "./InboundPriceInput";
 import "./inbound-lines-editor.css";
 
 const money = new Intl.NumberFormat("vi-VN");
 function fmt(value: number | null | undefined): string {
   return value === null || value === undefined ? "" : money.format(value);
-}
-
-function normalizeSearch(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase();
 }
 
 /** Tô đậm phần khớp với từ khóa (không phân biệt dấu). */
@@ -329,10 +320,6 @@ export interface InboundLinesEditorProps {
   barSlot: HTMLElement | null;
   /** Đổi giá trị thì cuộn tới và đặt con trỏ vào ô Nguồn đơn giá của dòng `key`. */
   priceFocus?: { key: string } | null;
-}
-
-function optionsWith(list: string[], current: string): string[] {
-  return current && !list.includes(current) ? [current, ...list] : list;
 }
 
 /**
@@ -725,46 +712,28 @@ export function InboundLinesEditor({
                       {accounts ? (
                         <>
                           <td className="acc">
-                            <div className="hn-inbound-lines__pick acc">
-                              <UiSelect
-                                fullWidth
-                                searchable={false}
-                                aria-label={`TK Nợ dòng ${goodsNo}`}
-                                value={line.debitAccount}
-                                disabled={disabled}
-                                onChange={(value) =>
-                                  patch(line.key, { debitAccount: value })
-                                }
-                                options={optionsWith(
-                                  DEBIT_ACCOUNTS,
-                                  line.debitAccount,
-                                ).map((account) => ({
-                                  value: account,
-                                  label: account,
-                                }))}
-                              />
-                            </div>
+                            <InboundAccountField
+                              side="debit"
+                              warehouseId={line.warehouseId || warehouseId}
+                              aria-label={`TK Nợ dòng ${goodsNo}`}
+                              value={line.debitAccount}
+                              disabled={disabled}
+                              onChange={(value) =>
+                                patch(line.key, { debitAccount: value })
+                              }
+                            />
                           </td>
                           <td className="acc">
-                            <div className="hn-inbound-lines__pick acc">
-                              <UiSelect
-                                fullWidth
-                                searchable={false}
-                                aria-label={`TK Có dòng ${goodsNo}`}
-                                value={line.creditAccount}
-                                disabled={disabled}
-                                onChange={(value) =>
-                                  patch(line.key, { creditAccount: value })
-                                }
-                                options={optionsWith(
-                                  CREDIT_ACCOUNTS,
-                                  line.creditAccount,
-                                ).map((account) => ({
-                                  value: account,
-                                  label: account,
-                                }))}
-                              />
-                            </div>
+                            <InboundAccountField
+                              side="credit"
+                              warehouseId={line.warehouseId || warehouseId}
+                              aria-label={`TK Có dòng ${goodsNo}`}
+                              value={line.creditAccount}
+                              disabled={disabled}
+                              onChange={(value) =>
+                                patch(line.key, { creditAccount: value })
+                              }
+                            />
                           </td>
                         </>
                       ) : null}

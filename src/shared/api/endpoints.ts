@@ -68,6 +68,7 @@ export const API_ENDPOINTS = {
   /** Phiếu nhập ↔ chứng từ "Mua hàng nhập kho" của MISA AMIS. */
   INBOUND_MISA_SUMMARY: "/inbound-misa/summary",
   INBOUND_MISA_VENDORS: "/inbound-misa/vendors",
+  INBOUND_MISA_ACCOUNTS: "/inbound-misa/accounts",
   INBOUND_MISA_VENDOR_SELECT: "/inbound-misa/vendors/select",
   INBOUND_MISA_SETTINGS: "/inbound-misa/settings",
   INBOUND_MISA_SETTING: "/inbound-misa/settings/:connection",

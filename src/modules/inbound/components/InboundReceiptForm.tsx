@@ -312,6 +312,7 @@ export function InboundReceiptForm({
               accounting={misa.accounting}
               draft={misa.draft}
               onDraftChange={misa.onDraftChange}
+              warehouseId={document.warehouseId}
               t={t}
             />
           ) : (

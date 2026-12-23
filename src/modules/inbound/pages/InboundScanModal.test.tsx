@@ -52,6 +52,7 @@ const { misaVendors, submitMisa, saveMisa, resolveMisa } = vi.hoisted(() => ({
 vi.mock("@/modules/inbound/hooks/use-inbound-misa", () => ({
   useInboundMisaSummary: vi.fn(() => ({ data: undefined })),
   useInboundMisaVendorSearch: vi.fn(() => misaVendors),
+  useInboundMisaAccounts: vi.fn(() => ({ data: undefined })),
   useSubmitInboundMisa: vi.fn(() => ({
     isPending: false,
     mutateAsync: submitMisa,

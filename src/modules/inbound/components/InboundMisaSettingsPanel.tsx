@@ -25,6 +25,7 @@ import {
   useSyncInboundMisaCatalogs,
 } from "@/modules/inbound/hooks/use-inbound-misa";
 import type {
+  InboundMisaAccount,
   InboundMisaConnectionSettings,
   InboundMisaSettings,
 } from "@/modules/inbound/services/inboundMisaService";
@@ -63,6 +64,57 @@ export function InboundMisaSettingsPanel() {
   );
 }
 
+/** Chọn trong danh mục tài khoản MISA; chưa đọc được danh mục thì gõ số tài khoản. */
+function AccountInput({
+  id,
+  label,
+  accounts,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  accounts: InboundMisaAccount[];
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  if (accounts.length === 0) {
+    return (
+      <UiTextField
+        id={id}
+        fullWidth
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+  }
+  const options = accounts.map((row) => ({
+    value: row.number,
+    label: `${row.number} · ${row.name}`,
+  }));
+  return (
+    <UiSelect
+      id={id}
+      fullWidth
+      searchable
+      // Tài khoản bắt buộc: xóa ô thì giữ nguyên giá trị đang có.
+      clearValue={value}
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      options={
+        accounts.some((row) => row.number === value)
+          ? options
+          : [{ value, label: value }, ...options]
+      }
+      onChange={onChange}
+    />
+  );
+}
+
 function ConnectionCard({
   connection,
   settings,
@@ -96,6 +148,8 @@ function ConnectionCard({
   const disabled = busy || !connection.can_edit;
   const fieldId = (name: string) => `misa-${connection.key}-${name}`;
   const choose = { value: "", label: t("inbound.misa.config.choose") };
+
+  const accounts = connection.accounts ?? [];
 
   const save = async () => {
     setError("");
@@ -203,12 +257,13 @@ function ConnectionCard({
                 htmlFor={fieldId("debit")}
                 helperText={t("inbound.misa.config.debitHelp")}
               >
-                <UiTextField
+                <AccountInput
                   id={fieldId("debit")}
-                  fullWidth
+                  label={t("inbound.misa.config.debit")}
+                  accounts={accounts}
                   value={form.debit}
                   disabled={disabled}
-                  onChange={(event) => patch({ debit: event.target.value })}
+                  onChange={(value) => patch({ debit: value })}
                 />
               </UiFormField>
             </Grid>
@@ -218,12 +273,13 @@ function ConnectionCard({
                 htmlFor={fieldId("credit")}
                 required
               >
-                <UiTextField
+                <AccountInput
                   id={fieldId("credit")}
-                  fullWidth
+                  label={t("inbound.misa.config.credit")}
+                  accounts={accounts}
                   value={form.credit}
                   disabled={disabled}
-                  onChange={(event) => patch({ credit: event.target.value })}
+                  onChange={(value) => patch({ credit: value })}
                 />
               </UiFormField>
             </Grid>
@@ -233,12 +289,13 @@ function ConnectionCard({
                 htmlFor={fieldId("vat")}
                 required
               >
-                <UiTextField
+                <AccountInput
                   id={fieldId("vat")}
-                  fullWidth
+                  label={t("inbound.misa.config.vat")}
+                  accounts={accounts}
                   value={form.vat}
                   disabled={disabled}
-                  onChange={(event) => patch({ vat: event.target.value })}
+                  onChange={(value) => patch({ vat: value })}
                 />
               </UiFormField>
             </Grid>
@@ -339,6 +396,13 @@ function ConnectionCard({
           <UiText variant="secondary">
             {t("inbound.misa.config.mapHelp")}
           </UiText>
+          {connection.accounts_error ? (
+            <UiAlert tone="warning">
+              {t("inbound.misa.config.accountsError", {
+                message: connection.accounts_error,
+              })}
+            </UiAlert>
+          ) : null}
           {error ? <UiAlert tone="error">{error}</UiAlert> : null}
           {connection.can_edit ? (
             <Stack

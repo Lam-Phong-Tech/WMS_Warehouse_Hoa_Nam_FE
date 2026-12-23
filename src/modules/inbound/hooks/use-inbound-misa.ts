@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useInvalidateInboundMutation } from "@/modules/inbound/hooks/use-inbound";
 import type { UseInboundSupplierSearchResult } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import {
+  fetchInboundMisaAccounts,
   fetchInboundMisaSettings,
   fetchInboundMisaSummary,
   resolveInboundMisaDiff,
@@ -97,6 +98,17 @@ export function useInboundMisaVendorSearch(
       return vendor ? selectInboundMisaVendor(warehouseId, vendor) : null;
     },
   };
+}
+
+/** Danh mục tài khoản MISA của kho. Lỗi tải: ô tài khoản dùng gợi ý sẵn và nhận số gõ tay. */
+export function useInboundMisaAccounts(warehouseId: string) {
+  return useQuery({
+    queryKey: ["inbound", "misa-accounts", warehouseId],
+    queryFn: ({ signal }) => fetchInboundMisaAccounts(warehouseId, signal),
+    enabled: Boolean(warehouseId),
+    staleTime: 60_000,
+    retry: false,
+  });
 }
 
 export function useInboundMisaSettings(enabled: boolean) {

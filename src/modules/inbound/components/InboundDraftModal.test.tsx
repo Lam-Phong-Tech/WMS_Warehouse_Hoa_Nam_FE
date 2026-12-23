@@ -16,6 +16,7 @@ vi.mock("@/shared/api/documentAttachmentService", async (importOriginal) => ({
 const { submitMisa } = vi.hoisted(() => ({ submitMisa: vi.fn() }));
 vi.mock("@/modules/inbound/hooks/use-inbound-misa", () => ({
   useInboundMisaSummary: vi.fn(() => ({ data: undefined })),
+  useInboundMisaAccounts: vi.fn(() => ({ data: undefined })),
   useSubmitInboundMisa: vi.fn(() => ({
     isPending: false,
     mutateAsync: submitMisa,
@@ -904,8 +905,8 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
               product_id: "SKU-1",
               qty_document: 3,
               warehouse_id: "WH-1",
-              debit_account: "1561",
-              credit_account: "3311",
+              debit_account: null,
+              credit_account: null,
               price_source: "MANUAL",
               unit_price: 99000,
             },
@@ -1011,10 +1012,10 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
     expect(
       await screen.findByRole("combobox", { name: "TK Nợ dòng 1" }),
-    ).toHaveTextContent("1561");
-    expect(
-      screen.getByRole("combobox", { name: "TK Có dòng 1" }),
-    ).toHaveTextContent("3311");
+    ).toHaveValue("1561");
+    expect(screen.getByRole("combobox", { name: "TK Có dòng 1" })).toHaveValue(
+      "3311",
+    );
     fireEvent.click(screen.getByRole("switch", { name: "Hiển thị tài khoản" }));
     expect(screen.queryByRole("combobox", { name: "TK Nợ dòng 1" })).toBeNull();
   });

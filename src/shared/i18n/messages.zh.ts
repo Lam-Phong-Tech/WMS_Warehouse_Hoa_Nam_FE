@@ -1230,6 +1230,13 @@ const MESSAGES_ZH_BASE: MessageTree = {
     confirm: "确认已打印",
   },
   inbound: {
+    account: {
+      open: "打开{field}列表",
+      number: "科目编号",
+      name: "科目名称",
+      empty: "没有匹配的科目。",
+      notLoaded: "尚未读取 MISA 会计科目表，可手工输入科目编号。",
+    },
     list: {
       statusUnknown: "未确定",
       colDocument: "入库单",
@@ -1887,6 +1894,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
         startDateHelp:
           "此日期之前创建的单据不发送（已在 MISA 手工录入）。自此日期起会计停止在 MISA 手工录入入库单。",
         debit: "默认借方科目",
+        accountsError: "无法读取 MISA 会计科目表：{message}",
         debitHelp: "SKU 没有库存科目时使用。",
         credit: "贷方科目",
         vat: "增值税科目",

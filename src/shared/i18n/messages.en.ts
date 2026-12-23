@@ -638,6 +638,14 @@ export const MESSAGES_EN: MessageTree = {
     confirm: "Confirm printed",
   },
   inbound: {
+    account: {
+      open: "Open {field} list",
+      number: "Account no.",
+      name: "Account name",
+      empty: "No matching account.",
+      notLoaded:
+        "The MISA chart of accounts has not been loaded. You can type another account number.",
+    },
     list: {
       statusUnknown: "Not determined",
       colDocument: "Receipt note",
@@ -1334,6 +1342,7 @@ export const MESSAGES_EN: MessageTree = {
         startDateHelp:
           "Receipts created before this date are NOT sent (already entered in MISA by hand). From this date accountants stop entering warehouse receipts by hand in MISA.",
         debit: "Default debit account",
+        accountsError: "Could not load the MISA chart of accounts: {message}",
         debitHelp: "Used when the SKU has no stock account.",
         credit: "Credit account",
         vat: "VAT account",

@@ -23,7 +23,7 @@ export interface DraftLine {
   touched?: boolean;
   /** Kho nhận của dòng; khác nhau giữa các dòng thì khi lưu tách mỗi kho một phiếu. */
   warehouseId: string;
-  /** TK Nợ (mặc định TK kho của SKU, trống thì 1561) và TK Có (mặc định 3311). */
+  /** TK Nợ / TK Có; trống = tài khoản mặc định theo cấu hình kết nối MISA của kho. */
   debitAccount: string;
   creditAccount: string;
   /** Dòng ghi chú (diễn giải MISA): không mã hàng, không tính tiền, không quét. */
@@ -31,17 +31,18 @@ export interface DraftLine {
   noteText?: string;
 }
 
+/** Dùng khi chưa tải được tài khoản mặc định của kho. */
 export const DEFAULT_DEBIT_ACCOUNT = "1561";
 export const DEFAULT_CREDIT_ACCOUNT = "3311";
-/** Gợi ý trong ô chọn TK (như mockup); vẫn giữ TK đang có nếu không nằm trong danh sách. */
+/** Gợi ý khi chưa đọc được danh mục tài khoản của MISA. */
 export const DEBIT_ACCOUNTS = ["1561", "1562", "152", "153"];
 export const CREDIT_ACCOUNTS = ["3311", "1111", "1121"];
 
 export function newDraftLine(warehouseId = ""): DraftLine {
   return {
     warehouseId,
-    debitAccount: DEFAULT_DEBIT_ACCOUNT,
-    creditAccount: DEFAULT_CREDIT_ACCOUNT,
+    debitAccount: "",
+    creditAccount: "",
     key: crypto.randomUUID(),
     productId: "",
     skuCode: "",
@@ -64,7 +65,11 @@ export function newNoteLine(): DraftLine {
 /** Dòng hàng chưa nhập gì (dòng trống mặc định) — bỏ qua khi lưu. */
 export function isBlankLine(line: DraftLine): boolean {
   return (
-    !line.isNote && !line.id && !line.productId && !line.skuText.trim() && line.scanned === 0
+    !line.isNote &&
+    !line.id &&
+    !line.productId &&
+    !line.skuText.trim() &&
+    line.scanned === 0
   );
 }
 
@@ -85,16 +90,25 @@ export function applySku(line: DraftLine, sku: InboundSkuOption): DraftLine {
     fixedPrice: fixed,
     lastPrice: last,
     priceSource: source,
-    debitAccount: sku.inventoryAccount || line.debitAccount || DEFAULT_DEBIT_ACCOUNT,
+    debitAccount: sku.inventoryAccount || line.debitAccount,
     unitPrice:
-      source === "FIXED" ? String(fixed) : source === "LAST" ? String(last) : "",
+      source === "FIXED"
+        ? String(fixed)
+        : source === "LAST"
+          ? String(last)
+          : "",
   };
 }
 
 export function lineAmount(line: DraftLine): number | null {
   const qty = Number(line.qty);
   const price = line.unitPrice === "" ? NaN : Number(line.unitPrice);
-  if (line.isNote || !line.productId || !Number.isFinite(qty) || !Number.isFinite(price)) {
+  if (
+    line.isNote ||
+    !line.productId ||
+    !Number.isFinite(qty) ||
+    !Number.isFinite(price)
+  ) {
     return null;
   }
   return Math.round(qty * price);
@@ -108,7 +122,8 @@ export function validateDraftLines(
   const errors: Record<string, string> = {};
   for (const line of lines) {
     if (line.isNote) {
-      if (!line.noteText?.trim()) errors[line.key] = "Nhập nội dung ghi chú hoặc xóa dòng.";
+      if (!line.noteText?.trim())
+        errors[line.key] = "Nhập nội dung ghi chú hoặc xóa dòng.";
       continue;
     }
     const qty = Number(line.qty);
@@ -133,4 +148,3 @@ export function validateDraftLines(
   }
   return errors;
 }
-

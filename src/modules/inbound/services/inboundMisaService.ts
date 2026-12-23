@@ -24,6 +24,21 @@ export interface InboundMisaVendor {
   address: string;
 }
 
+/** Tài khoản hạch toán được trên MISA (không gồm tài khoản tổng hợp). */
+export interface InboundMisaAccount {
+  number: string;
+  name: string;
+  /** Thuộc nhóm hàng tồn kho / mua hàng: hiện sẵn ở ô TK Nợ. */
+  debit: boolean;
+}
+
+export interface InboundMisaAccounts {
+  debitDefault: string;
+  creditDefault: string;
+  /** Rỗng: kho không nối MISA hoặc chưa đọc được danh mục tài khoản. */
+  accounts: InboundMisaAccount[];
+}
+
 export interface InboundMisaSelectedSupplier {
   id: string;
   label: string;
@@ -46,6 +61,9 @@ export interface InboundMisaConnectionSettings {
   branch_id: string | null;
   purchase_purpose_id: string | null;
   branches: { id: string; name: string }[];
+  accounts?: InboundMisaAccount[];
+  /** Lỗi của lần đọc danh mục tài khoản gần nhất. */
+  accounts_error?: string | null;
   stocks: { code: string; name: string }[];
   warehouses: {
     id: string;
@@ -145,6 +163,25 @@ export async function searchInboundMisaVendors(
     name: row.name,
     address: row.address ?? "",
   }));
+}
+
+export async function fetchInboundMisaAccounts(
+  warehouseId: string,
+  signal?: AbortSignal,
+): Promise<InboundMisaAccounts> {
+  const row = await http.get<{
+    debit_default: string;
+    credit_default: string;
+    accounts?: InboundMisaAccount[];
+  }>(API_ENDPOINTS.INBOUND_MISA_ACCOUNTS, {
+    params: { warehouse_id: warehouseId },
+    signal,
+  });
+  return {
+    debitDefault: row.debit_default,
+    creditDefault: row.credit_default,
+    accounts: row.accounts ?? [],
+  };
 }
 
 /** Nhà cung cấp WMS ứng với nhà cung cấp MISA (BE tạo và liên kết nếu chưa có). */

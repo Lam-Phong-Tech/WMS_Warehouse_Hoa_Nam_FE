@@ -36,6 +36,7 @@ import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-su
 import { pastDateBounds } from "@/shared/validation/date-rules";
 import { formatQuantity } from "@/shared/utils/format-number";
 import type { NumberRule } from "@/shared/validation/number-rules";
+import { InboundAccountField } from "./InboundAccountField";
 import { inboundTime } from "./inbound-receipt-history";
 
 const BADGE_KEY = {
@@ -345,25 +346,18 @@ function formatPriceText(value: number | null | undefined): string {
   return MONEY_FORMATTER.format(value);
 }
 
-function withCurrentChoice(
-  choices: UiSelectChoice[],
-  current: string,
-): UiSelectChoice[] {
-  if (choices.some((choice) => String(choice.value) === current)) {
-    return choices;
-  }
-  return [{ value: current, label: current || EMPTY_TEXT }, ...choices];
-}
-
 export function MisaLinesTable({
   accounting,
   draft,
   onDraftChange,
+  warehouseId,
   t,
 }: {
   accounting: InboundMisaAccountingData;
   draft: InboundMisaDraft;
   onDraftChange: (next: InboundMisaDraft) => void;
+  /** Kho nhận của phiếu: quyết định danh mục tài khoản MISA. */
+  warehouseId: string;
   t: TranslateFn;
 }) {
   const showAccounts =
@@ -377,31 +371,6 @@ export function MisaLinesTable({
     draft,
   );
   const columnCount = 5 + (showAccounts ? 2 : 0) + (showPrice ? 3 : 0);
-
-  const debitChoices: UiSelectChoice[] = [];
-  const creditChoices: UiSelectChoice[] = [];
-  for (const line of accounting.lines) {
-    if (
-      line.debitAccount &&
-      !debitChoices.some((choice) => String(choice.value) === line.debitAccount)
-    ) {
-      debitChoices.push({
-        value: line.debitAccount,
-        label: line.debitAccount,
-      });
-    }
-    if (
-      line.creditAccount &&
-      !creditChoices.some(
-        (choice) => String(choice.value) === line.creditAccount,
-      )
-    ) {
-      creditChoices.push({
-        value: line.creditAccount,
-        label: line.creditAccount,
-      });
-    }
-  }
 
   const updateLine = (
     line: InboundMisaLine,
@@ -537,28 +506,25 @@ export function MisaLinesTable({
                   {showAccounts ? (
                     <>
                       <td>
-                        <UiSelect
+                        <InboundAccountField
+                          side="debit"
+                          warehouseId={warehouseId}
                           aria-label={`${t("inbound.misa.table.colDebitAccount")} ${lineNo}`}
                           value={debitValue}
-                          options={withCurrentChoice(debitChoices, debitValue)}
                           onChange={(value) =>
                             updateLine(line, { debitAccount: value })
                           }
-                          minWidth={78}
                         />
                       </td>
                       <td>
-                        <UiSelect
+                        <InboundAccountField
+                          side="credit"
+                          warehouseId={warehouseId}
                           aria-label={`${t("inbound.misa.table.colCreditAccount")} ${lineNo}`}
                           value={creditValue}
-                          options={withCurrentChoice(
-                            creditChoices,
-                            creditValue,
-                          )}
                           onChange={(value) =>
                             updateLine(line, { creditAccount: value })
                           }
-                          minWidth={78}
                         />
                       </td>
                     </>

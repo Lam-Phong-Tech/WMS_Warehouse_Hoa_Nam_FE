@@ -2,7 +2,8 @@
  * Bảng dòng hàng phiếu nhập — theo mockup Hoa_Nam_UIUX_V2/nhap_kho/luong_nhap_kho_misa.html
  * (.tbl-x / .dt / .sku-cb / .sku-pop). Màu lấy token --ops-* của app.
  */
-.hn-inbound-lines {
+.hn-inbound-lines,
+.hn-inbound-lines__sku.acc {
   --il-line: var(--ops-line, #d9e8ef);
   --il-title: var(--ops-heading, #003b63);
   --il-muted: var(--ops-muted, #627c8e);
@@ -17,7 +18,8 @@
 }
 
 /* Nền tối: các dải nền sáng cố định ở trên làm chữ sáng không đọc được. */
-:root[data-theme="dark"] .hn-inbound-lines {
+:root[data-theme="dark"] .hn-inbound-lines,
+:root[data-theme="dark"] .hn-inbound-lines__sku.acc {
   --il-head: var(--ops-pale);
   --il-foot: color-mix(in srgb, var(--ops-pale) 50%, var(--ops-surface));
   --il-err: var(--ops-danger-soft);
@@ -256,6 +258,24 @@
   outline: 0;
   color: inherit;
 }
+/* Ô TK Nợ / TK Có: đủ rộng cho số tài khoản, danh sách có cột tên. */
+.hn-inbound-lines__sku.acc {
+  width: 104px;
+  margin-top: 0;
+}
+.hn-inbound-lines__popup.acc {
+  width: 420px;
+}
+.hn-inbound-lines__popup.acc td:first-child {
+  width: 120px;
+}
+.hn-inbound-lines__popup-note {
+  padding: 8px 12px;
+  border-top: 1px solid var(--ops-line, #d9e8ef);
+  background: #f3f6f8;
+  color: var(--ops-muted, #627c8e);
+  font-size: 13px;
+}
 .hn-inbound-lines__sku button {
   position: relative;
   flex-shrink: 0;
@@ -308,9 +328,6 @@
 }
 .hn-inbound-lines__pick.wh {
   width: 160px;
-}
-.hn-inbound-lines__pick.acc {
-  width: 98px;
 }
 .hn-inbound-draft .hn-inbound-lines__pick .MuiOutlinedInput-root {
   height: 34px;
@@ -502,4 +519,14 @@
 }
 .hn-inbound-lines__table tbody tr.is-note td + td {
   border-left-color: transparent;
+}
+
+/* Danh sách bật lên nằm ngoài .hn-inbound-lines nên đặt màu nền tối riêng. */
+:root[data-theme="dark"] .hn-inbound-lines__popup th,
+:root[data-theme="dark"] .hn-inbound-lines__popup-foot,
+:root[data-theme="dark"] .hn-inbound-lines__popup-note {
+  background: var(--ops-pale);
+}
+:root[data-theme="dark"] .hn-inbound-lines__popup td {
+  border-top-color: var(--ops-line);
 }
