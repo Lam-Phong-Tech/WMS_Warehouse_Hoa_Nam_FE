@@ -107,7 +107,7 @@ for (const mode of ["light", "dark"] as const) {
       await page.screenshot({
         path: `test-results/inbound-receipt/planned-${mode}-${width}.png`,
       });
-      await page.getByRole("button", { name: /Import Excel/ }).click();
+      await page.getByRole("button", { name: /Nhập từ Excel/ }).click();
       const dialog = page.getByRole("dialog", {
         name: "Nhập serial từ Excel",
       });
