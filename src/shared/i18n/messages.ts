@@ -909,7 +909,7 @@ export const MESSAGES_VI = {
       collapse: "Thu nhỏ",
       plannedHint:
         "Mỗi mã phải khớp một dòng hàng của phiếu; SKU không có trên phiếu hoặc vượt số lượng chứng từ sẽ bị từ chối.",
-      importButton: "Import Excel",
+      importButton: "Nhập từ Excel",
       matchTitle: "Đối chiếu chứng từ ↔ thực quét",
       matchTitlePosted: "Đối chiếu chứng từ ↔ thực nhận",
       entriesTitlePosted: "Mã đã nhập của phiếu",
@@ -981,7 +981,7 @@ export const MESSAGES_VI = {
       close: "Đóng",
       viewDocument: "Xem phiếu",
       import: {
-        title: "Import serial từ Excel",
+        title: "Nhập serial từ Excel",
         step1: "1. Chọn file",
         step2: "2. Kiểm tra",
         step3: "3. Ghi nhận",
@@ -1040,7 +1040,7 @@ export const MESSAGES_VI = {
         done: "Đã ghi nhận {done} / {total} dòng.",
         stopped: "Đã dừng: ghi nhận {done} / {total} dòng.",
         stoppedHint:
-          "Các dòng chưa gửi không được ghi nhận. Import lại file để ghi nhận tiếp; dòng đã nhận sẽ được báo là đã quét.",
+          "Các dòng chưa gửi không được ghi nhận. Nhập lại file để ghi nhận tiếp; dòng đã nhận sẽ được báo là đã quét.",
         rejectedRows: "{count} dòng bị từ chối lúc ghi nhận",
         errNoSheet: "File không có sheet nào.",
         errNoHeader:

@@ -1273,7 +1273,7 @@ describe("IN-03 · đối chiếu chứng từ và nhận thiếu", () => {
       screen.getByText(/^Còn thiếu \d+ \/ \d+ so với chứng từ$/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Import Excel/ }),
+      screen.getByRole("button", { name: /Nhập từ Excel/ }),
     ).toBeInTheDocument();
   });
 

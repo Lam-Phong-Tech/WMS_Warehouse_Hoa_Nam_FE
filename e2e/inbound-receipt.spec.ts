@@ -109,7 +109,7 @@ for (const mode of ["light", "dark"] as const) {
       });
       await page.getByRole("button", { name: /Import Excel/ }).click();
       const dialog = page.getByRole("dialog", {
-        name: "Import serial từ Excel",
+        name: "Nhập serial từ Excel",
       });
       const box = (await dialog.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
