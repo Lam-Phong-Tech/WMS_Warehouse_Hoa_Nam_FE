@@ -120,7 +120,7 @@ function WarehouseList({
   const [perPage, setPerPage] = useState(10);
   const [createOpen, setCreateOpen] = useState(false);
   const [opened, setOpened] = useState<{
-    id: string;
+    row: WarehouseRecord;
     mode: WarehouseDialogMode;
   } | null>(null);
   const [rowMenu, setRowMenu] = useState<{
@@ -177,7 +177,7 @@ function WarehouseList({
     setPage(1);
   };
   const open = (row: WarehouseRecord, mode: WarehouseDialogMode) =>
-    setOpened({ id: row.id, mode });
+    setOpened({ row, mode });
   const statusLabel = (value: string) =>
     statusOptions(t).find((option) => option.value === value)?.label;
 
@@ -546,8 +546,8 @@ function WarehouseList({
       ) : null}
       {opened ? (
         <WarehouseDetailDialog
-          key={`${opened.id}:${opened.mode}`}
-          id={opened.id}
+          key={`${opened.row.id}:${opened.mode}`}
+          row={opened.row}
           mode={opened.mode}
           onClose={() => setOpened(null)}
         />

@@ -18,12 +18,18 @@ export interface UiDialogProps extends Omit<DialogProps, "title"> {
   actions?: ReactNode;
   /** Nút X ở góc phải tiêu đề; nằm ngoài title để không lẫn vào tên của dialog. */
   closeButton?: { label: string; onClick: () => void; disabled?: boolean };
+  /**
+   * Nội dung đã có sẵn lúc mở: hiện ngay, không phủ skeleton chờ các lượt đọc khác.
+   * Dialog nào tự tải dữ liệu lúc mở thì đừng bật.
+   */
+  contentReady?: boolean;
   children: ReactNode;
 }
 export function UiDialog({
   title,
   actions,
   closeButton,
+  contentReady = false,
   children,
   ...rest
 }: UiDialogProps) {
@@ -56,7 +62,10 @@ export function UiDialog({
         </DialogTitle>
       ) : null}
       <DialogContent>
-        <CoordinatedLoadingBoundary mode="dialog" active={rest.open}>
+        <CoordinatedLoadingBoundary
+          mode="dialog"
+          active={rest.open && !contentReady}
+        >
           {children}
         </CoordinatedLoadingBoundary>
       </DialogContent>

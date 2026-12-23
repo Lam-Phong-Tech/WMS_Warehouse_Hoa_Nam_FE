@@ -410,10 +410,44 @@ describe("WarehouseConfigScreen — danh sách kho", () => {
     expect(screen.getByText("Không tìm thấy kho phù hợp")).toBeInTheDocument();
   });
 
+  it("form sửa mở ngay bằng dữ liệu của dòng, không skeleton", async () => {
+    setup({ isSuperAdmin: true });
+    fetchWarehouse.mockReturnValue(new Promise(() => {}));
+    await userEvent.click(screen.getByRole("button", { name: "Sửa" }));
+    // Lượt đọc chi tiết chưa xong mà form đã đủ nội dung ngay sau cú bấm.
+    expect(document.querySelector("#warehouse-name")).toHaveValue(
+      "Kho tổng Hoa Nam",
+    );
+    const dialog = screen.getByRole("dialog", { name: "Sửa thông tin kho" });
+    expect(dialog.querySelector(".hn-skeleton")).toBeNull();
+    expect(dialog.querySelector('[data-loading-blocked="true"]')).toBeNull();
+  });
+
+  it("bản đọc ngầm cập nhật ô chưa sửa, giữ ô đang gõ; lưu chỉ gửi ô đã đổi", async () => {
+    setup({ isSuperAdmin: true });
+    let resolve: (value: unknown) => void = () => {};
+    fetchWarehouse.mockReturnValue(new Promise((done) => (resolve = done)));
+    const user = userEvent.setup();
+    await openEdit();
+    await user.type(document.querySelector("#warehouse-name")!, " A");
+    resolve({ ...WAREHOUSE, name: "Tên khác", contact_person: "Trần Thị B" });
+    expect(await screen.findByDisplayValue("Trần Thị B")).toBeInTheDocument();
+    expect(document.querySelector("#warehouse-name")).toHaveValue(
+      "Kho tổng Hoa Nam A",
+    );
+    await user.click(screen.getByRole("button", { name: /Lưu/ }));
+    await waitFor(() =>
+      expect(updateWarehouse).toHaveBeenCalledWith("wh-1", {
+        name: "Kho tổng Hoa Nam A",
+      }),
+    );
+  });
+
   it("lỗi khi lưu giữ form mở và hiện ngay trong form", async () => {
     setup({ isSuperAdmin: true });
     updateWarehouse.mockRejectedValueOnce(new Error("boom"));
     await openEdit();
+    await userEvent.type(document.querySelector("#warehouse-name")!, " mới");
     await userEvent.click(screen.getByRole("button", { name: /Lưu/ }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(document.querySelector("#warehouse-name")).toBeInTheDocument();

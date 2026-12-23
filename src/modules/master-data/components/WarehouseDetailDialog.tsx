@@ -17,7 +17,6 @@ import { useAuthStore } from "@/shared/store/auth.store";
 import {
   Grid,
   MenuItem,
-  Skeleton,
   Stack,
   UiAddressField,
   UiAlert,
@@ -52,13 +51,18 @@ function formValuesOf(warehouse: WarehouseRecord): WarehouseFormValues {
   };
 }
 
-/** Xem hoặc sửa một kho. Mọi việc sửa kho nằm trong form này, không nằm trên trang. */
+/**
+ * Xem hoặc sửa một kho. Mọi việc sửa kho nằm trong form này, không nằm trên trang.
+ *
+ * Mở ngay bằng dòng của bảng (đã đủ mọi trường) rồi đọc lại ngầm bản mới nhất. Trước
+ * đây form chờ lượt đọc đó nên người dùng thấy skeleton nháy rồi mới tới nội dung.
+ */
 export function WarehouseDetailDialog({
-  id,
+  row,
   mode: initialMode,
   onClose,
 }: {
-  id: string;
+  row: WarehouseRecord;
   mode: WarehouseDialogMode;
   onClose: () => void;
 }) {
@@ -67,16 +71,25 @@ export function WarehouseDetailDialog({
   const [mode, setMode] = useState<WarehouseDialogMode>(
     canManage ? initialMode : "view",
   );
-  // gcTime 0: mỗi lần mở đọc lại từ máy chủ, form không khởi tạo từ bản cũ.
+  // Danh mục kho có thể lấy từ cache cũ nên vẫn đọc lại; `background` để lượt đọc
+  // này không bật skeleton của trang.
   const detail = useQuery({
-    queryKey: ["warehouse", "detail", id],
-    queryFn: () => fetchWarehouse(id),
+    queryKey: ["warehouse", "detail", row.id],
+    queryFn: () => fetchWarehouse(row.id),
     gcTime: 0,
+    meta: { loading: "background" },
   });
-  const warehouse = detail.data ? toWarehouse(detail.data) : null;
+  const warehouse = detail.data ? toWarehouse(detail.data) : row;
 
-  if (warehouse && mode === "edit") {
-    return <WarehouseEditForm warehouse={warehouse} onClose={onClose} />;
+  if (mode === "edit") {
+    return (
+      <WarehouseEditForm
+        warehouse={warehouse}
+        // Chuyển từ Xem sang Sửa: thay nội dung tại chỗ, không chạy lại hiệu ứng mở.
+        animateOpen={initialMode === "edit"}
+        onClose={onClose}
+      />
+    );
   }
 
   const shown = (value: string) => value || EMPTY_TEXT;
@@ -84,14 +97,11 @@ export function WarehouseDetailDialog({
     <UiDialog
       className="hn-settings-dialog hn-warehouse-settings"
       open
+      contentReady
       onClose={onClose}
       closeButton={{ label: t("masterData.warehouse.close"), onClick: onClose }}
       maxWidth="md"
-      title={t(
-        mode === "edit"
-          ? "masterData.warehouse.editTitle"
-          : "masterData.warehouse.viewTitle",
-      )}
+      title={t("masterData.warehouse.viewTitle")}
       actions={
         <>
           <ActionButton
@@ -101,7 +111,7 @@ export function WarehouseDetailDialog({
           >
             {t("masterData.warehouse.close")}
           </ActionButton>
-          {warehouse && canManage ? (
+          {canManage ? (
             <ActionButton
               className="hn-settings-primary"
               kind="edit"
@@ -113,81 +123,76 @@ export function WarehouseDetailDialog({
         </>
       }
     >
-      {warehouse ? (
-        <Stack spacing={2}>
-          <UiDescriptions
-            columns={2}
-            items={[
-              {
-                label: t("masterData.warehouse.fieldCode"),
-                value: shown(warehouse.code),
-              },
-              {
-                label: t("masterData.warehouse.fieldName"),
-                value: shown(warehouse.name),
-              },
-              {
-                label: t("masterData.warehouse.fieldDocPrefix"),
-                value: shown(warehouse.doc_prefix),
-              },
-              {
-                label: t("masterData.status.label"),
-                value: statusOptions(t).find(
-                  (option) => option.value === warehouse.status,
-                )?.label,
-              },
-              {
-                label: t("masterData.warehouse.fieldAddress"),
-                value: shown(warehouseAddressText(warehouse.address)),
-                span: 2,
-              },
-              {
-                label: t("masterData.warehouse.fieldContact"),
-                value: shown(warehouse.contact_person),
-              },
-              {
-                label: t("masterData.warehouse.fieldPhone"),
-                value: shown(warehouse.phone),
-              },
-            ]}
-          />
-          {!canManage ? (
-            <UiText className="hn-settings-muted" variant="secondary">
-              {t("masterData.warehouse.readOnlyNotice")}
-            </UiText>
-          ) : null}
-        </Stack>
-      ) : detail.isError ? (
-        <UiAlert
-          tone="error"
-          action={
-            <ActionButton
-              kind="refresh"
-              onClick={() => void detail.refetch()}
-            />
-          }
-        >
-          {getApiErrorMessage(
-            detail.error,
-            t("masterData.warehouse.errLoadDetail"),
-          )}
-        </UiAlert>
-      ) : (
-        <Stack spacing={1}>
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} variant="text" height={28} />
-          ))}
-        </Stack>
-      )}
+      <Stack spacing={2}>
+        {detail.isError ? (
+          <UiAlert
+            tone="error"
+            action={
+              <ActionButton
+                kind="refresh"
+                onClick={() => void detail.refetch()}
+              />
+            }
+          >
+            {getApiErrorMessage(
+              detail.error,
+              t("masterData.warehouse.errLoadDetail"),
+            )}
+          </UiAlert>
+        ) : null}
+        <UiDescriptions
+          columns={2}
+          items={[
+            {
+              label: t("masterData.warehouse.fieldCode"),
+              value: shown(warehouse.code),
+            },
+            {
+              label: t("masterData.warehouse.fieldName"),
+              value: shown(warehouse.name),
+            },
+            {
+              label: t("masterData.warehouse.fieldDocPrefix"),
+              value: shown(warehouse.doc_prefix),
+            },
+            {
+              label: t("masterData.status.label"),
+              value: statusOptions(t).find(
+                (option) => option.value === warehouse.status,
+              )?.label,
+            },
+            {
+              label: t("masterData.warehouse.fieldAddress"),
+              value: shown(warehouseAddressText(warehouse.address)),
+              span: 2,
+            },
+            {
+              label: t("masterData.warehouse.fieldContact"),
+              value: shown(warehouse.contact_person),
+            },
+            {
+              label: t("masterData.warehouse.fieldPhone"),
+              value: shown(warehouse.phone),
+            },
+          ]}
+        />
+        {!canManage ? (
+          <UiText className="hn-settings-muted" variant="secondary">
+            {t("masterData.warehouse.readOnlyNotice")}
+          </UiText>
+        ) : null}
+      </Stack>
     </UiDialog>
   );
 }
 
 function WarehouseEditForm({
   warehouse,
+  animateOpen,
   onClose,
 }: {
   warehouse: WarehouseRecord;
+  animateOpen: boolean;
   onClose: () => void;
 }) {
   const t = useT();
@@ -201,27 +206,20 @@ function WarehouseEditForm({
    * người không đủ quyền không bấm vào rồi mới biết.
    */
   const canChangeStatus = useAuthStore((state) => state.isSuperAdmin);
-  // Bản chụp lúc mở form: dữ liệu làm mới ngầm không ghi đè nội dung đang gõ.
-  const [initial] = useState(() => formValuesOf(warehouse));
-  const [values, setValues] = useState(initial);
+  // Chỉ giữ các ô người dùng đã sửa: bản đọc ngầm cập nhật những ô còn lại mà
+  // không ghi đè nội dung đang gõ.
+  const [edits, setEdits] = useState<Partial<WarehouseFormValues>>({});
+  const initial = formValuesOf(warehouse);
+  const values: WarehouseFormValues = { ...initial, ...edits };
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const mutation = useMutation({
-    mutationFn: (next: WarehouseFormValues) =>
-      updateWarehouse(warehouse.id, {
-        name: next.name.trim(),
-        address: next.address?.trim() || null,
-        contact_person: next.contact_person?.trim() || null,
-        phone: next.phone?.trim() || null,
-        // Chỉ gửi khi người dùng đổi: BE khoá đổi tiền tố khi kho đã có phiếu, gửi
-        // nguyên giá trị cũ thì vô hại nhưng gửi chuỗi rỗng sẽ xoá tiền tố.
-        ...((next.doc_prefix ?? "") !== (initial.doc_prefix ?? "")
-          ? { doc_prefix: next.doc_prefix?.trim() || null }
-          : {}),
-        status: next.status,
-      }),
+    // Chỉ gửi ô đã đổi: không ghi đè phần người khác vừa sửa, và không đụng tiền tố
+    // (BE khoá khi kho đã có phiếu).
+    mutationFn: (changes: Record<string, string | null>) =>
+      updateWarehouse(warehouse.id, changes),
     // Danh mục kho dùng chung nằm ở `["ref","warehouses",...]`. Chỉ vô hiệu
     // `["warehouse"]` thì dropdown ở mọi màn khác vẫn giữ tên cũ tới 30 phút,
     // và bản đã ghi xuống IndexedDB còn giữ lâu hơn.
@@ -236,7 +234,11 @@ function WarehouseEditForm({
   });
 
   const change = (field: keyof WarehouseFormValues, value: string) => {
-    setValues((current) => ({ ...current, [field]: value }));
+    setEdits((current) => {
+      const next = { ...current, [field]: value };
+      if (value === initial[field]) delete next[field];
+      return next;
+    });
     setFieldErrors((current) =>
       current[field] ? { ...current, [field]: "" } : current,
     );
@@ -267,8 +269,18 @@ function WarehouseEditForm({
     const errors = validateForm(values, t);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
+    if (!dirty) {
+      onClose();
+      return;
+    }
     try {
-      await mutation.mutateAsync(values);
+      await mutation.mutateAsync(
+        Object.fromEntries(
+          (Object.keys(edits) as Array<keyof WarehouseFormValues>)
+            .filter((field) => values[field] !== initial[field])
+            .map((field) => [field, values[field]?.trim() || null]),
+        ),
+      );
       toast.success(t("masterData.warehouse.savedTitle"));
       onClose();
     } catch (error) {
@@ -327,6 +339,8 @@ function WarehouseEditForm({
       <UiDialog
         className="hn-settings-dialog hn-warehouse-settings"
         open
+        contentReady
+        transitionDuration={animateOpen ? undefined : 0}
         onClose={() => void requestClose()}
         maxWidth="md"
         title={t("masterData.warehouse.editTitle")}
@@ -497,6 +511,7 @@ function WarehouseEditForm({
       <UiDialog
         className="hn-settings-dialog"
         open={confirmOpen}
+        contentReady
         onClose={() => setConfirmOpen(false)}
         maxWidth="xs"
         title={confirmCopy.title}

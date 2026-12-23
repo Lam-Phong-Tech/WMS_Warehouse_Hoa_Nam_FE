@@ -93,6 +93,7 @@ export function WarehouseCreateDialog({ onClose }: { onClose: () => void }) {
       className="hn-settings-dialog"
       open
       onClose={close}
+      contentReady
       title={t("masterData.warehouse.createTitle")}
       closeButton={{
         label: t("masterData.warehouse.close"),
