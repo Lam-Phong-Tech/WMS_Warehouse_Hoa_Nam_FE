@@ -56,7 +56,6 @@ const ROUTES_WITH_OWN_HEADER: string[] = [
   ROUTES.AUDIT_LOGS,
   ROUTES.WAREHOUSE_CONFIG,
   ROUTES.INVENTORY,
-  ROUTES.INBOUND_QR_LABELS,
   ROUTES.REVERSE,
   ROUTES.PV_PRODUCT_CATALOG,
   // Nhóm Zalo mini app PV: trang tự dựng tiêu đề (kèm nút Làm mới); không cần

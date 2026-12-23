@@ -765,6 +765,11 @@ export const MESSAGES_EN: MessageTree = {
       scannedPrefix: "Scanned",
       scannedSuffix: "units",
       finishButton: "Carton scan complete",
+      fieldLabel: "Carton code (optional)",
+      fieldPlaceholder: "Scan the carton label",
+      fieldHint: "Scan the carton label first, then the units inside.",
+      fieldInvalid:
+        "A carton code may only contain unaccented letters, digits and common symbols, no |, at most 100 characters, and cannot be a BOX- code.",
     },
     scan: {
       noResult: "The system returned no scan result.",
@@ -1095,6 +1100,18 @@ export const MESSAGES_EN: MessageTree = {
         rowRegistered: "Serial already exists in the system",
         rowRegisteredAt:
           "Serial already exists in the system (received on {doc})",
+        cartons: "Cartons",
+        colCarton: "Carton",
+        noteCarton:
+          "Code on the carton label. Units in the same carton share one code (merged cells work), one SKU per carton. Leave blank for loose units.",
+        rowCartonComponent:
+          "Carton codes are only for serialised goods; components use box codes",
+        rowCartonIsSerial: "Carton code is the same as a serial in the file",
+        rowCartonReceived: "This carton was already received",
+        rowCartonReceiving: "Carton is on another unfinished receipt",
+        rowCartonTaken: "Carton code is already used by another box or tray",
+        rowCartonOtherSku:
+          "This carton holds SKU {sku}; each carton can hold only one SKU",
         validBox: "{sku} × {rows} rows, {count} units",
         rowOverDocument:
           "Above document quantity: {sku} already has {scanned}/{expected}",
@@ -1644,6 +1661,11 @@ export const MESSAGES_EN: MessageTree = {
       cancelReasonShort: "The cancel reason must be at least {min} characters.",
       cancelled: "Issue note cancelled.",
       cancelError: "Cancelling the note failed.",
+      cartonTitle: "Issue the whole carton {code}?",
+      cartonBody:
+        "The carton still has {count} units of {sku} in stock. All of them will be added to this issue.",
+      cartonConfirm: "Add all {count} units",
+      cartonDone: "Added {count} units of carton {code} to the issue.",
       unscanTitle: "Remove the product from reconciliation?",
       unscanDescription:
         "The product will be removed from the note's reconciliation list. To count it again you must rescan that product.",
@@ -1666,7 +1688,7 @@ export const MESSAGES_EN: MessageTree = {
       additionalInfo: "Additional information",
       step1: "Scan and reconcile goods",
       autoSku: "Detect SKU from the scanned code",
-      scanField: "Scan product QR/barcode",
+      scanField: "Scan a product or carton code",
       scanning: "Scanning...",
       scanAction: "Scan",
       linesEmpty: "The note has no line to issue.",

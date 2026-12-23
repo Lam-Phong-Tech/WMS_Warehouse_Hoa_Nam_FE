@@ -5,6 +5,16 @@ export function isValidLotNo(value: string): boolean {
   return value.length <= LOT_NO_MAX && LOT_NO_PATTERN.test(value);
 }
 
+/** Mã thùng trên tem NCC: cùng luật với BE (ASCII in được, không có dấu |). */
+export const CARTON_CODE_MAX = 100;
+export function isValidCartonCode(value: string): boolean {
+  return (
+    value.length <= CARTON_CODE_MAX &&
+    /^[\x20-\x7b\x7d\x7e]+$/.test(value) &&
+    !parseBoxCode(value)
+  );
+}
+
 /**
  * Mã HỘP linh kiện scan-driven: BOX-<SKU>-<seq>, ví dụ BOX-HN-COMP-BASE-003-0001
  *   -> sku_code = HN-COMP-BASE-003, box_seq = 0001

@@ -68,6 +68,8 @@ type ScanOptions = {
   includeCodeValue?: boolean;
   quantity?: number;
   containerId?: string;
+  /** Mã thùng trên tem; BE tự tạo thùng ở lần quét đầu. Bỏ qua khi có containerId. */
+  cartonCode?: string;
   /**
    * Loại người dùng chọn cho SKU MỚI khi quét mã item lần đầu (loại chưa suy ra
    * được từ mã). Bỏ trống với SKU đã tồn tại; SKU mới mà thiếu -> BE trả
@@ -789,6 +791,7 @@ export async function scanInboundDocument(
     if (options.includeCodeValue !== false) body.code_value = code;
     if (options.lineId) body.line_id = options.lineId;
     if (options.containerId) body.container_id = options.containerId;
+    else if (options.cartonCode) body.carton_code = options.cartonCode;
     if (options.newSkuType) body.new_sku_type = options.newSkuType;
     const lotNo = options.lotNo?.trim().toUpperCase();
     if (lotNo) body.lot_no = lotNo;
@@ -940,11 +943,15 @@ export async function fetchInboundScanEntries(
 export async function checkInboundScanImport(
   documentId: string,
   codes: string[],
+  cartons: string[] = [],
 ): Promise<TakenScanCode[]> {
-  if (codes.length === 0) return [];
+  if (codes.length === 0 && cartons.length === 0) return [];
   const rows = await http.post<RawRecord[]>(
     endpoint(API_ENDPOINTS.INBOUND_SCAN_IMPORT_CHECK, documentId),
-    { codes },
+    {
+      ...(codes.length ? { codes } : {}),
+      ...(cartons.length ? { cartons } : {}),
+    },
   );
   return rowsOf(rows).map((row) => ({
     code: text(row.code),

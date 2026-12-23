@@ -61,7 +61,6 @@ export const API_ENDPOINTS = {
   DASHBOARD_ALERTS: "/safe-stock-alerts",
 
   INBOUND_DOCUMENTS: "/inbound-documents",
-  INBOUND_QR_LABELS: "/inbound-qr-labels",
   /** Ô "Mã hàng" của bảng dòng hàng phiếu nhập (lập danh sách trước). */
   INBOUND_SKU_LOOKUP: "/inbound-sku-lookup",
   INBOUND_NEXT_NUMBER: "/inbound-next-number",
@@ -115,6 +114,7 @@ export const API_ENDPOINTS = {
   OUTBOUND_CANCEL: "/outbound-documents/:id/cancel",
   OUTBOUND_POST_ISSUE: "/outbound-documents/:id/post-issue",
   OUTBOUND_SCAN: "/outbound-documents/:id/scans",
+  OUTBOUND_CARTONS: "/outbound-documents/:id/cartons",
   OUTBOUND_UNMATCH: "/outbound-documents/:id/unmatch",
   OUTBOUND_REVERSE: "/outbound-documents/:id/reversals",
   OUTBOUND_ITEM_RFID: "/outbound-documents/:id/items/:itemId/rfid",

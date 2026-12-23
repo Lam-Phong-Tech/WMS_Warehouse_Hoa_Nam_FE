@@ -58,7 +58,7 @@ const technicalTokens = new Set(
   IN-01 IN-02 20V D id X IP A-Z Z-A A-01 A03 SP-0001-20260822-AB12
   SN-SP-0001-8F3C1A2B XK-2026-000123 HCM PX-HCM PN-HCM NK00001
   MISA AMIS ITEM A4 App DCD7781D2
-  ma_sku serial so_lo so_luong ma_quet
+  ma_sku serial so_lo so_luong ma_quet ma_thung
 `
     .trim()
     .split(/\s+/),

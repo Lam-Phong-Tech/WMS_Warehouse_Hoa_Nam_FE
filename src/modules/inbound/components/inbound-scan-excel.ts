@@ -1,7 +1,11 @@
 import * as XLSX from "xlsx";
 import type { TranslateFn } from "@/shared/i18n/useT";
 import type { InboundLine, InboundScanEntry } from "../types";
-import { isValidLotNo, parseBoxCode } from "../utils/scan-codes";
+import {
+  isValidCartonCode,
+  isValidLotNo,
+  parseBoxCode,
+} from "../utils/scan-codes";
 
 /** Khớp giới hạn của API kiểm tra trước (`scan-import/check`). */
 export const SCAN_IMPORT_MAX_ROWS = 5000;
@@ -10,7 +14,14 @@ const CODE_MAX = 100;
 /** Lỗi của file có sẵn câu cho người dùng (khác lỗi kỹ thuật của thư viện đọc). */
 export class ScanExcelError extends Error {}
 
-const COLUMNS = ["ma_sku", "serial", "so_lo", "so_luong", "ma_quet"] as const;
+const COLUMNS = [
+  "ma_sku",
+  "serial",
+  "so_lo",
+  "ma_thung",
+  "so_luong",
+  "ma_quet",
+] as const;
 type ScanColumn = (typeof COLUMNS)[number];
 
 /** Một dòng của file "Import serial từ Excel" — mỗi dòng = một lần quét. */
@@ -28,6 +39,8 @@ export interface ScanImportItem {
   /** Mã hiện cho người dùng: serial / mã quét / mã hộp. */
   code: string;
   lotNo: string;
+  /** Mã thùng chứa máy này; trống = hàng lẻ. */
+  cartonCode: string;
   quantity: number;
   /** Chuỗi gửi vào API quét — cùng định dạng với quét tay. */
   payload: string;
@@ -36,7 +49,13 @@ export interface ScanImportItem {
 
 export interface TakenScanCode {
   code: string;
-  status: "REGISTERED" | "RECEIVING" | "IN_DOCUMENT";
+  status:
+    | "REGISTERED"
+    | "RECEIVING"
+    | "IN_DOCUMENT"
+    | "CARTON_RECEIVED"
+    | "CARTON_RECEIVING"
+    | "CARTON_INVALID";
   docNo?: string;
 }
 
@@ -52,6 +71,16 @@ const HEADER_ALIASES: Record<ScanColumn, string[]> = {
   ],
   serial: ["serial", "so_serial", "số serial", "serial_number"],
   so_lo: ["so_lo", "so lo", "số lô", "lot", "lot_no"],
+  ma_thung: [
+    "ma_thung",
+    "ma thung",
+    "mã thùng",
+    "thùng",
+    "carton",
+    "carton_code",
+    "carton code",
+    "carton no",
+  ],
   so_luong: ["so_luong", "so luong", "số lượng", "sl", "qty"],
   ma_quet: ["ma_quet", "ma quet", "mã quét", "code"],
 };
@@ -84,7 +113,8 @@ export function parseScanExcel(
     raw: false,
   });
   // sheet_to_json bỏ qua các dòng trống phía trên vùng dữ liệu.
-  const firstRow = XLSX.utils.decode_range(sheet["!ref"] ?? "A1").s.r;
+  const origin = XLSX.utils.decode_range(sheet["!ref"] ?? "A1").s;
+  const firstRow = origin.r;
 
   let headerIndex = -1;
   let columns: Record<ScanColumn, number> | null = null;
@@ -110,6 +140,15 @@ export function parseScanExcel(
   if (!columns)
     throw new ScanExcelError(t("inbound.receive.import.errNoHeader"));
 
+  // Ô mã thùng thường được gộp cho cả thùng, Excel chỉ lưu giá trị ở ô đầu.
+  const cartonAt = new Map<number, number>();
+  for (const { s, e } of sheet["!merges"] ?? []) {
+    const column = columns.ma_thung + origin.c;
+    if (columns.ma_thung < 0 || column < s.c || column > e.c) continue;
+    for (let row = s.r; row <= e.r; row += 1)
+      cartonAt.set(row - firstRow, s.r - firstRow);
+  }
+
   const rows: ScanExcelRow[] = [];
   for (let index = headerIndex + 1; index < raw.length; index += 1) {
     const read = (key: ScanColumn) =>
@@ -121,6 +160,13 @@ export function parseScanExcel(
       ma_sku: read("ma_sku"),
       serial: read("serial"),
       so_lo: read("so_lo"),
+      ma_thung:
+        columns.ma_thung < 0
+          ? ""
+          : cellText(
+              raw[cartonAt.get(index) ?? index]?.[columns.ma_thung],
+              shown[cartonAt.get(index) ?? index]?.[columns.ma_thung],
+            ),
       so_luong: read("so_luong"),
       ma_quet: read("ma_quet"),
       rounded: [columns.serial, columns.ma_quet].some((column) => {
@@ -128,7 +174,9 @@ export function parseScanExcel(
         return typeof value === "number" && value >= 1e15;
       }),
     };
-    if (COLUMNS.some((key) => row[key] !== "")) rows.push(row);
+    // Ô gộp kéo quá dòng cuối không tạo ra dòng quét mới.
+    if (COLUMNS.some((key) => key !== "ma_thung" && row[key] !== ""))
+      rows.push(row);
   }
   if (rows.length === 0)
     throw new ScanExcelError(t("inbound.receive.import.errEmpty"));
@@ -155,6 +203,10 @@ export function scanRowIdentity(row: ScanExcelRow): string {
   if (parseBoxCode(scanned)) return "";
   if (/^HN\d+\|/.test(scanned)) return compositeFields(scanned).ITEM ?? "";
   return scanned || row.serial.trim().toUpperCase();
+}
+
+export function scanRowCarton(row: ScanExcelRow): string {
+  return row.ma_thung.trim().toUpperCase();
 }
 
 /**
@@ -196,9 +248,25 @@ export function checkScanRows(
       .filter(Boolean)
       .map((code) => String(code).toUpperCase()),
   );
-  const taken = new Map(
-    context.taken.map((row) => [row.code.toUpperCase(), row]),
-  );
+  // Mã thùng và mã máy là hai loại mã khác nhau nên tra riêng.
+  const isCarton = (row: TakenScanCode) => row.status.startsWith("CARTON_");
+  const takenMap = (carton: boolean) =>
+    new Map(
+      context.taken
+        .filter((row) => isCarton(row) === carton)
+        .map((row) => [row.code.toUpperCase(), row]),
+    );
+  const taken = takenMap(false);
+  const takenCartons = takenMap(true);
+  const identities = new Set(rows.map(scanRowIdentity).filter(Boolean));
+  // Mỗi thùng chỉ chứa một mã hàng, tính cả các máy đã quét trong phiếu.
+  const cartonSkus = new Map<string, string>();
+  for (const entry of context.entries)
+    if (entry.status === "ACTIVE" && entry.containerCode && entry.sku)
+      cartonSkus.set(
+        entry.containerCode.toUpperCase(),
+        entry.sku.trim().toUpperCase(),
+      );
   const seen = new Map<string, number>();
 
   return rows.map((source) => {
@@ -210,6 +278,7 @@ export function checkScanRows(
       ? compositeFields(scanned)
       : null;
     const identity = scanRowIdentity(source);
+    const cartonCode = scanRowCarton(source);
     const explicitLot = source.so_lo.trim().toUpperCase();
     const lotNo =
       explicitLot || composite?.LOT || context.defaultLot.trim().toUpperCase();
@@ -222,6 +291,7 @@ export function checkScanRows(
       sku: sku?.code ?? source.ma_sku.trim(),
       code: box?.boxCode ?? identity,
       lotNo,
+      cartonCode,
       quantity: Number.isFinite(quantity) ? quantity : 0,
       payload: "",
     };
@@ -238,6 +308,29 @@ export function checkScanRows(
       return fail(
         t("inbound.receive.import.rowCodeOtherSku", { sku: embeddedSku }),
       );
+
+    if (cartonCode) {
+      const used = takenCartons.get(cartonCode);
+      const cartonSku = cartonSkus.get(cartonCode);
+      if (sku.component || box)
+        return fail(t("inbound.receive.import.rowCartonComponent"));
+      if (!isValidCartonCode(cartonCode))
+        return fail(t("inbound.carton.fieldInvalid"));
+      if (identities.has(cartonCode))
+        return fail(t("inbound.receive.import.rowCartonIsSerial"));
+      if (used?.status === "CARTON_RECEIVED")
+        return fail(t("inbound.receive.import.rowCartonReceived"));
+      if (used?.status === "CARTON_RECEIVING")
+        return fail(
+          t("inbound.receive.import.rowCartonReceiving") +
+            (used.docNo ? ` (${used.docNo})` : ""),
+        );
+      if (used) return fail(t("inbound.receive.import.rowCartonTaken"));
+      if (cartonSku && cartonSku !== skuKey)
+        return fail(
+          t("inbound.receive.import.rowCartonOtherSku", { sku: cartonSku }),
+        );
+    }
 
     if (box) {
       if (!sku.component)
@@ -298,6 +391,7 @@ export function checkScanRows(
         }),
       );
     sku.used += quantity;
+    if (cartonCode) cartonSkus.set(cartonCode, skuKey);
     return item;
   });
 }

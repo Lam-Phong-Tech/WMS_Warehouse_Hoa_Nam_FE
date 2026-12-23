@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { cleanupTestState } from "@/test/setup";
 import { renderWithProviders } from "@/test/test-utils";
 import { translate } from "@/shared/i18n/useT";
@@ -9,6 +9,9 @@ const services = vi.hoisted(() => ({
   fetchPackingLabels: vi.fn(),
   fetchPrinterConfigs: vi.fn(),
   fetchAvailableQtyBySku: vi.fn(),
+  findOutboundCarton: vi.fn(),
+  scanOutboundCarton: vi.fn(),
+  scanOutboundItem: vi.fn(),
 }));
 
 vi.mock("@/modules/outbound/services/alignedOutboundService", () => services);
@@ -190,4 +193,52 @@ it("does not offer the header edit action after the document leaves DRAFT", asyn
       name: translate("vi", "outbound.edit.action"),
     }),
   ).toBeNull();
+});
+
+it("quét mã thùng thì hỏi lại rồi đưa cả thùng vào phiếu, mã khác quét như cũ", async () => {
+  const detail = await services.fetchOutboundDetail();
+  services.fetchOutboundDetail.mockResolvedValue({
+    ...detail,
+    document: { ...detail.document, status: "SCANNING", scanned: 0 },
+    lines: [{ ...detail.lines[0], scanned: 0, remaining: 1 }],
+  });
+  services.fetchPackingLabels.mockResolvedValue([]);
+  services.findOutboundCarton.mockImplementation(async (_id, code) =>
+    code === "CTN-1"
+      ? { code, skuCode: "SKU-001", skuName: "Máy khoan", itemCount: 6 }
+      : null,
+  );
+  services.scanOutboundCarton.mockResolvedValue({ version: 2 });
+  services.scanOutboundItem.mockResolvedValue({ version: 3 });
+  renderWithProviders(
+    <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
+  );
+  const scan = async (code: string) => {
+    const input = await screen.findByPlaceholderText(
+      "Quét mã sản phẩm hoặc mã thùng",
+    );
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: code } });
+    fireEvent.keyDown(input, { key: "Enter" });
+  };
+
+  await scan("CTN-1");
+  fireEvent.click(await screen.findByRole("button", { name: "Đưa cả 6 máy" }));
+  await waitFor(() =>
+    expect(services.scanOutboundCarton).toHaveBeenCalledWith({
+      documentId: "OUT-1",
+      code: "CTN-1",
+      scanSource: "MANUAL",
+      ifMatch: 1,
+    }),
+  );
+  expect(services.scanOutboundItem).not.toHaveBeenCalled();
+
+  await scan("SN-1");
+  await waitFor(() =>
+    expect(services.scanOutboundItem).toHaveBeenCalledWith(
+      expect.objectContaining({ codeValue: "SN-1", ifMatch: 2 }),
+    ),
+  );
+  expect(services.scanOutboundCarton).toHaveBeenCalledTimes(1);
 });

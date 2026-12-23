@@ -750,6 +750,11 @@ export const MESSAGES_VI = {
       scannedPrefix: "Đã quét",
       scannedSuffix: "máy",
       finishButton: "Đã quét xong thùng",
+      fieldLabel: "Mã thùng (tùy chọn)",
+      fieldPlaceholder: "Quét tem thùng",
+      fieldHint: "Quét tem thùng trước, rồi quét các máy bên trong.",
+      fieldInvalid:
+        "Mã thùng chỉ gồm chữ không dấu, số và ký hiệu thường, không có dấu |, tối đa 100 ký tự và không phải mã hộp BOX-.",
     },
     scan: {
       noResult: "Hệ thống không trả kết quả quét.",
@@ -1075,6 +1080,18 @@ export const MESSAGES_VI = {
         rowReceiving: "Serial đang ở một phiếu nhập khác chưa xong",
         rowRegistered: "Serial đã có trong hệ thống",
         rowRegisteredAt: "Serial đã có trong hệ thống (đã nhập ở {doc})",
+        cartons: "Số thùng",
+        colCarton: "Mã thùng",
+        noteCarton:
+          "Mã trên tem thùng. Các máy cùng thùng ghi cùng một mã (gộp ô cũng được), mỗi thùng một SKU. Bỏ trống nếu là hàng lẻ.",
+        rowCartonComponent:
+          "Mã thùng chỉ dùng cho hàng có serial; linh kiện dùng mã hộp",
+        rowCartonIsSerial: "Mã thùng trùng với một serial trong file",
+        rowCartonReceived: "Thùng này đã nhập kho trước đó",
+        rowCartonReceiving: "Thùng đang ở một phiếu nhập khác chưa xong",
+        rowCartonTaken: "Mã thùng đã được dùng cho hộp hoặc khay khác",
+        rowCartonOtherSku:
+          "Thùng này đang chứa SKU {sku}; mỗi thùng chỉ một SKU",
         validBox: "{sku} × {rows} dòng {count} chiếc",
         rowOverDocument: "Vượt SL chứng từ: {sku} đã đủ {scanned}/{expected}",
       },
@@ -1620,6 +1637,11 @@ export const MESSAGES_VI = {
       cancelReasonShort: "Lý do hủy phải có ít nhất {min} ký tự.",
       cancelled: "Đã hủy phiếu xuất.",
       cancelError: "Hủy phiếu thất bại.",
+      cartonTitle: "Xuất cả thùng {code}?",
+      cartonBody:
+        "Thùng còn {count} máy {sku} trong kho. Tất cả sẽ được đưa vào phiếu xuất này.",
+      cartonConfirm: "Đưa cả {count} máy",
+      cartonDone: "Đã đưa {count} máy của thùng {code} vào phiếu.",
       unscanTitle: "Gỡ sản phẩm khỏi đối chiếu?",
       unscanDescription:
         "Sản phẩm sẽ bị gỡ khỏi danh sách đối chiếu của phiếu xuất. Muốn tính lại vào phiếu, bạn phải quét lại sản phẩm đó.",
@@ -1642,7 +1664,7 @@ export const MESSAGES_VI = {
       additionalInfo: "Thông tin bổ sung",
       step1: "Quét và đối chiếu hàng",
       autoSku: "Tự nhận SKU từ mã quét",
-      scanField: "Quét QR/mã vạch sản phẩm",
+      scanField: "Quét mã sản phẩm hoặc mã thùng",
       scanning: "Đang quét...",
       scanAction: "Quét",
       linesEmpty: "Phiếu chưa có dòng hàng cần xuất.",

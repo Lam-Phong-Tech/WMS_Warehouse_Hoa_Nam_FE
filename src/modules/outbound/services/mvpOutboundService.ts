@@ -4,6 +4,7 @@ import {
   nullableApiNumber,
 } from "@/shared/api/api-read-values";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
+import { normalizeError } from "@/shared/api/api-error";
 import { http } from "@/shared/api/http";
 import type { ApiMeta } from "@/shared/types/api-response";
 import { formatAddress } from "@/shared/lib/vn-address";
@@ -452,8 +453,7 @@ function normalizeDetail(row: RawRecord): OutboundDetail {
   ).map(normalizeMovement);
   const statusHistory = rowsOf(
     (row.status_history ?? row.statusHistory ?? []) as
-      | RawRecord[]
-      | { data?: RawRecord[] },
+      RawRecord[] | { data?: RawRecord[] },
   ).map(normalizeStatusHistory);
   const itemMatches = rowsOf(
     (row.item_matches ?? []) as RawRecord[] | { data?: RawRecord[] },
@@ -630,10 +630,56 @@ export async function scanOutboundItem(input: {
     printError: text(row.print_error) || null,
     scanSource: (text(row.scan_source) || null) as OutboundScanSource | null,
     scanSourceOrigin: (text(row.scan_source_origin) || null) as
-      | "EXPLICIT"
-      | "INFERRED"
-      | null,
+      "EXPLICIT" | "INFERRED" | null,
   };
+}
+
+export interface OutboundCartonPlan {
+  code: string;
+  skuCode: string;
+  skuName: string;
+  /** Số máy còn trong kho của thùng và chưa có trong phiếu. */
+  itemCount: number;
+}
+
+/** Tra mã vừa quét có phải mã thùng không; không phải thì trả null (chỉ đọc). */
+export async function findOutboundCarton(
+  documentId: string,
+  code: string,
+): Promise<OutboundCartonPlan | null> {
+  try {
+    const row = await http.get<RawRecord>(
+      endpoint(API_ENDPOINTS.OUTBOUND_CARTONS, documentId),
+      { params: { code } },
+    );
+    return {
+      code: text(row.carton_code, code),
+      skuCode: text(row.sku_code),
+      skuName: text(row.sku_name),
+      itemCount: num(row.item_count),
+    };
+  } catch (error) {
+    if (normalizeError(error).status === 404) return null;
+    throw error;
+  }
+}
+
+/** Đưa mọi máy còn trong thùng vào phiếu: được cả thùng hoặc không được gì. */
+export async function scanOutboundCarton(input: {
+  documentId: string;
+  code: string;
+  ifMatch: number;
+  scanSource?: OutboundScanSource;
+}): Promise<{ version: number }> {
+  const row = await http.post<RawRecord>(
+    endpoint(API_ENDPOINTS.OUTBOUND_CARTONS, input.documentId),
+    {
+      code: input.code,
+      ...(input.scanSource ? { scan_source: input.scanSource } : {}),
+    },
+    headers(input.ifMatch),
+  );
+  return { version: num(row.version) };
 }
 
 export interface OutboundUnmatchResult {
@@ -727,15 +773,13 @@ function normalizeImport(payload: RawRecord): OutboundImportResult {
   const importRow = (payload.import ?? {}) as RawRecord;
   const rows = rowsOf(
     (payload.rows ?? []) as RawRecord[] | { data?: RawRecord[] },
-  ).map(
-    (row): OutboundImportRow => ({
-      id: text(row.id),
-      rowNo: num(row.row_no),
-      status: text(row.validation_status),
-      normalized: parseJsonObject(row.normalized_payload),
-      errors: parseJsonArray(row.validation_errors ?? row.errors),
-    }),
-  );
+  ).map((row): OutboundImportRow => ({
+    id: text(row.id),
+    rowNo: num(row.row_no),
+    status: text(row.validation_status),
+    normalized: parseJsonObject(row.normalized_payload),
+    errors: parseJsonArray(row.validation_errors ?? row.errors),
+  }));
   return {
     id: text(importRow.id),
     importNo: text(importRow.import_no),

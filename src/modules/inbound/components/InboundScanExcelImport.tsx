@@ -13,10 +13,12 @@ import {
   downloadScanErrors,
   downloadScanTemplate,
   parseScanExcel,
+  scanRowCarton,
   scanRowIdentity,
   ScanExcelError,
   type ScanImportItem,
 } from "./inbound-scan-excel";
+import { isValidCartonCode } from "../utils/scan-codes";
 import { RichText, ScanDialog, ScanNotice } from "./InboundScanParts";
 
 const VISIBLE_ROWS = 200;
@@ -121,6 +123,8 @@ export function InboundScanExcelImport({
     [items],
   );
   const lots = new Set(valid.map((item) => item.lotNo).filter(Boolean)).size;
+  const cartons = new Set(valid.map((item) => item.cartonCode).filter(Boolean))
+    .size;
   const bySku = new Map<string, { rows: number; quantity: number }>();
   for (const item of valid) {
     const current = bySku.get(item.sku) ?? { rows: 0, quantity: 0 };
@@ -171,7 +175,14 @@ export function InboundScanExcelImport({
       const codes = [...new Set(rows.map(scanRowIdentity))].filter(
         (code) => code && code.length <= 100,
       );
-      const taken = await checkInboundScanImport(detail.document.id, codes);
+      const cartons = [...new Set(rows.map(scanRowCarton))].filter(
+        isValidCartonCode,
+      );
+      const taken = await checkInboundScanImport(
+        detail.document.id,
+        codes,
+        cartons,
+      );
       setItems(
         checkScanRows(
           rows,
@@ -214,6 +225,7 @@ export function InboundScanExcelImport({
     ["ma_sku", "yes", "noteSku"],
     ["serial", "requiredSerial", "noteSerial"],
     ["so_lo", "no", "noteLot"],
+    ["ma_thung", "no", "noteCarton"],
     ["so_luong", "requiredQuantity", "noteQuantity"],
     ["ma_quet", "no", "noteCode"],
   ] as const;
@@ -337,6 +349,7 @@ export function InboundScanExcelImport({
           </td>
           <td className="is-mono">{item.code || EMPTY_TEXT}</td>
           <td className="is-mono">{item.lotNo || EMPTY_TEXT}</td>
+          <td className="is-mono">{item.cartonCode || EMPTY_TEXT}</td>
           <td className={message ? "is-red" : "is-green"}>
             {message ?? t("inbound.receive.import.valid")}
           </td>
@@ -344,7 +357,7 @@ export function InboundScanExcelImport({
       ))}
       {tail ? (
         <tr>
-          <td colSpan={5} className="hn-scan-sub">
+          <td colSpan={6} className="hn-scan-sub">
             {t("inbound.receive.import.moreRows", { count: tail })}
           </td>
         </tr>
@@ -358,6 +371,7 @@ export function InboundScanExcelImport({
         <th>SKU</th>
         <th>{t("inbound.receive.import.colSerial")}</th>
         <th>{t("inbound.detail.colLot")}</th>
+        <th>{t("inbound.receive.import.colCarton")}</th>
         <th>{t("inbound.receive.import.colError")}</th>
       </tr>
     </thead>
@@ -468,6 +482,10 @@ export function InboundScanExcelImport({
               <dt>{t("inbound.receive.import.lots")}</dt>
               <dd>{lots}</dd>
             </div>
+            <div>
+              <dt>{t("inbound.receive.import.cartons")}</dt>
+              <dd>{formatQuantity(cartons)}</dd>
+            </div>
           </dl>
           {invalid.length ? (
             <ScanNotice tone="warning">
@@ -495,7 +513,7 @@ export function InboundScanExcelImport({
                 )}
                 {valid.length ? (
                   <tr>
-                    <td colSpan={5} className="hn-scan-sub">
+                    <td colSpan={6} className="hn-scan-sub">
                       {t("inbound.receive.import.validSummary", {
                         count: valid.length,
                         detail: validDetail,

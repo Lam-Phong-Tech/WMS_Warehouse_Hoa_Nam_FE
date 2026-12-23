@@ -1061,6 +1061,21 @@ body
     min-width: 780px;
   }
 }
+/* Bảng nhiều cột trên màn hẹp: cuộn ngang thay vì ép cột lỗi còn vài ký tự. */
+.hn-scan-table td:is(.is-red, .is-green):last-child {
+  min-width: 180px;
+}
+@media (max-width: 1100px) {
+  .hn-scan-row {
+    flex-wrap: wrap;
+  }
+  .hn-scan-row__code {
+    flex: 1 1 100%;
+  }
+  .hn-scan-row .hn-scan-row__lot {
+    flex: 1 1 200px;
+  }
+}
 @media (max-width: 760px) {
   .hn-scan-row {
     flex-wrap: wrap;

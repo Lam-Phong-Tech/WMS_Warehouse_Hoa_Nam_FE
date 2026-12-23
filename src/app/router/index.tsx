@@ -28,7 +28,6 @@ import {
   IamUsersGd1Page,
   ImportQualityReportPage,
   InboundPage,
-  InboundQrLabelsPage,
   InventoryFlowReportPage,
   InventoryPage,
   LoginPage,
@@ -281,10 +280,6 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.INBOUND,
             element: routeEl(ROUTES.INBOUND, <InboundPage />),
-          },
-          {
-            path: ROUTES.INBOUND_QR_LABELS,
-            element: routeEl(ROUTES.INBOUND_QR_LABELS, <InboundQrLabelsPage />),
           },
           {
             path: ROUTES.PUTAWAY,

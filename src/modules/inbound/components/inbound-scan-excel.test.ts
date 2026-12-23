@@ -26,6 +26,7 @@ const row = (no: number, data: Partial<ScanExcelRow>): ScanExcelRow => ({
   so_lo: "",
   so_luong: "",
   ma_quet: "",
+  ma_thung: "",
   rounded: false,
   ...data,
 });
@@ -133,5 +134,76 @@ describe("checkScanRows", () => {
     expect(
       scanRowIdentity(row(2, { ma_quet: "HN1|SKU=KP 90A1|ITEM=X1" })),
     ).toBe("X1");
+  });
+});
+
+describe("mã thùng (ma_thung)", () => {
+  it("điền mã thùng cho mọi dòng của ô gộp, không tạo thêm dòng thừa", () => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["ma_sku", "serial", "Mã thùng"],
+      ["KP 90A1", "S1", "ctn-1"],
+      ["KP 90A1", "S2"],
+      ["KP 90A1", "S3"],
+    ]);
+    sheet["!merges"] = [{ s: { r: 1, c: 2 }, e: { r: 2, c: 2 } }];
+    sheet["!merges"].push({ s: { r: 3, c: 2 }, e: { r: 6, c: 2 } });
+    sheet["!ref"] = "A1:C7";
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, "S");
+    const rows = parseScanExcel(
+      XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer,
+      t,
+    );
+    expect(rows.map((item) => [item.serial, item.ma_thung])).toEqual([
+      ["S1", "ctn-1"],
+      ["S2", "ctn-1"],
+      ["S3", ""],
+    ]);
+    expect(check(rows).map((item) => item.cartonCode)).toEqual([
+      "CTN-1",
+      "CTN-1",
+      "",
+    ]);
+  });
+
+  it("chặn thùng của linh kiện, thùng đã nhập, trùng serial và hai SKU một thùng", () => {
+    const two = [
+      ...lines,
+      { sku: "KP 90A2", productType: "PRODUCT", expected: 9, scanned: 0 },
+    ] as InboundLine[];
+    const result = check(
+      [
+        row(2, { serial: "S1", ma_thung: "CTN-1" }),
+        row(3, { serial: "S2", ma_sku: "KP 90A2", ma_thung: "ctn-1" }),
+        row(4, { serial: "S3", ma_sku: "KP 90A2", ma_thung: "OLD" }),
+        row(5, { serial: "S4", ma_sku: "KP 90A2", ma_thung: "BUSY" }),
+        row(6, { serial: "S5", ma_sku: "KP 90A2", ma_thung: "S1" }),
+        row(7, { serial: "S6", ma_sku: "KP 90A2", ma_thung: "A|B" }),
+        row(8, { serial: "S7", ma_sku: "KP 90A2", ma_thung: "HERE" }),
+        row(9, { ma_sku: "CTAC6351", serial: "C1", ma_thung: "CTN-9" }),
+      ],
+      {
+        lines: two,
+        entries: [
+          { status: "ACTIVE", containerCode: "HERE", sku: "KP 90A1" },
+        ] as InboundScanEntry[],
+        taken: [
+          { code: "OLD", status: "CARTON_RECEIVED" },
+          { code: "BUSY", status: "CARTON_RECEIVING", docNo: "NK9" },
+          // Mã thùng trùng chữ với serial không làm serial bị coi là đã có.
+          { code: "S7", status: "CARTON_INVALID" },
+        ],
+      },
+    );
+    expect(result.map((item) => item.error)).toEqual([
+      undefined,
+      "rowCartonOtherSku",
+      "rowCartonReceived",
+      "rowCartonReceiving (NK9)",
+      "rowCartonIsSerial",
+      "fieldInvalid",
+      "rowCartonOtherSku",
+      "rowCartonComponent",
+    ]);
   });
 });

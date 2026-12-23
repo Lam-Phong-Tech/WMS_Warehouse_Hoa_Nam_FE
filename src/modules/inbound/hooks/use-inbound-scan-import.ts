@@ -91,6 +91,7 @@ export function useInboundScanImport(
                 includeCodeValue: true,
                 quantity: item.quantity,
                 lotNo: item.lotNo || undefined,
+                cartonCode: item.cartonCode || undefined,
                 entrySource: "EXCEL_IMPORT",
                 // Gửi lại cùng dòng phải dùng lại đúng key để server không cộng hai lần.
                 idempotencyKey: `inbound-import-${runId}-${item.row}`,

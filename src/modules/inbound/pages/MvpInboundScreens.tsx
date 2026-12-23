@@ -138,7 +138,13 @@ import {
   InboundScanImportBanner,
 } from "../components/InboundScanExcelImport";
 import { useInboundScanImport } from "../hooks/use-inbound-scan-import";
-import { LOT_NO_MAX, isValidLotNo, parseBoxCode } from "../utils/scan-codes";
+import {
+  CARTON_CODE_MAX,
+  LOT_NO_MAX,
+  isValidCartonCode,
+  isValidLotNo,
+  parseBoxCode,
+} from "../utils/scan-codes";
 import "./inbound-scan-drawer.css";
 
 /** Lý do hủy phiếu phải đủ ý — dưới ngưỡng này là "ok"/"x" vô nghĩa cho tra soát. */
@@ -507,6 +513,7 @@ export function InboundScanModal({
     code: string;
     quantity: number;
     containerId?: string;
+    cartonCode?: string;
     skuCode: string;
   } | null>(null);
   // Giữ CHUỖI người dùng gõ để báo lỗi thay vì ép về 1 im lặng (ô number cũ
@@ -533,6 +540,8 @@ export function InboundScanModal({
     useState<ReceiptEvidence | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [activeCarton, setActiveCarton] = useState<ActiveCarton | null>(null);
+  const [cartonInput, setCartonInput] = useState("");
+  const [cartonError, setCartonError] = useState<string | null>(null);
   const [scanEntryPage, setScanEntryPage] = useState(1);
   const [scanLogPage, setScanLogPage] = useState(1);
   const [misaEdit, setMisaEdit] = useState<MisaEditSession | null>(null);
@@ -759,11 +768,29 @@ export function InboundScanModal({
       boxQuantityRef.current?.focus();
     }
   }, [shownTab, pendingBox, canScan, working]);
-  const activeCartonScannedQty = activeCarton
-    ? activeEntries
-        .filter((entry) => entry.containerId === activeCarton.id)
-        .reduce((sum, entry) => sum + entry.quantity, 0)
-    : 0;
+  const activeCartonEntries = activeCarton
+    ? activeEntries.filter((entry) =>
+        activeCarton.id
+          ? entry.containerId === activeCarton.id
+          : entry.containerCode?.toUpperCase() === activeCarton.code,
+      )
+    : [];
+  const activeCartonScannedQty = activeCartonEntries.reduce(
+    (sum, entry) => sum + entry.quantity,
+    0,
+  );
+  /** Ô "Mã thùng": mở thùng theo mã trên tem, thùng chưa có thì server tự tạo. */
+  const openCartonFromField = () => {
+    const code = cartonInput.trim().toUpperCase();
+    if (!code || activeCarton) return;
+    if (!isValidCartonCode(code)) {
+      setCartonError(t("inbound.carton.fieldInvalid"));
+      return;
+    }
+    setCartonInput("");
+    setActiveCarton({ code });
+    toast.success(t("inbound.carton.opened", { code }));
+  };
   const handleCartonDetected = (
     classified: ScanClassifyResponse,
     rawCode: string,
@@ -789,7 +816,10 @@ export function InboundScanModal({
       toast.error(message);
       return;
     }
-    if (activeCarton && activeCarton.id !== cartonId) {
+    const sameCarton = activeCarton?.id
+      ? activeCarton.id === cartonId
+      : activeCarton?.code === cartonCode.toUpperCase();
+    if (activeCarton && !sameCarton) {
       const message = t("inbound.carton.finishFirst", {
         active: activeCarton.code,
         next: cartonCode,
@@ -799,7 +829,7 @@ export function InboundScanModal({
       return;
     }
     setScanCode("");
-    if (activeCarton?.id === cartonId) {
+    if (activeCarton) {
       toast.info(t("inbound.carton.alreadyActive", { code: cartonCode }));
       return;
     }
@@ -814,7 +844,8 @@ export function InboundScanModal({
 
   const handleCompleteCarton = async () => {
     if (!activeCarton || !canScan || !isMutable) return;
-    if (activeCartonScannedQty <= 0) {
+    const containerId = activeCarton.id ?? activeCartonEntries[0]?.containerId;
+    if (activeCartonScannedQty <= 0 || !containerId) {
       setActiveCarton(null);
       toast.info(t("inbound.carton.closedEmpty", { code: activeCarton.code }));
       return;
@@ -822,7 +853,7 @@ export function InboundScanModal({
     try {
       const result = await completeCartonMutation.mutateAsync({
         id: documentId,
-        containerId: activeCarton.id,
+        containerId,
       });
       setActiveCarton(null);
       toast.success(
@@ -849,12 +880,14 @@ export function InboundScanModal({
     code,
     quantity: scanQuantity,
     containerId,
+    cartonCode,
     boxSkuCode,
     newSkuType,
   }: {
     code: string;
     quantity: number;
     containerId?: string;
+    cartonCode?: string;
     boxSkuCode?: string;
     newSkuType?: "PRODUCT" | "COMPONENT";
   }): Promise<boolean> => {
@@ -869,7 +902,7 @@ export function InboundScanModal({
     const scanFingerprint = [
       code,
       scanQuantity,
-      containerId ?? "",
+      containerId ?? cartonCode ?? "",
       newSkuType ?? "",
       scanLotNo,
     ].join("|");
@@ -889,6 +922,7 @@ export function InboundScanModal({
         includeCodeValue: true,
         quantity: scanQuantity,
         containerId,
+        cartonCode,
         newSkuType,
         idempotencyKey: scanAttemptKey,
         lotNo: scanLotNo || undefined,
@@ -969,6 +1003,7 @@ export function InboundScanModal({
           code,
           quantity: scanQuantity,
           containerId,
+          cartonCode,
           skuCode: parseCompositeSkuCode(code) ?? code,
         });
         return false;
@@ -1040,6 +1075,7 @@ export function InboundScanModal({
       code: normalizedCode,
       quantity: 1,
       containerId: activeCarton?.id,
+      cartonCode: activeCarton?.id ? undefined : activeCarton?.code,
     });
   };
 
@@ -1082,6 +1118,7 @@ export function InboundScanModal({
       code: pending.code,
       quantity: pending.quantity,
       containerId: pending.containerId,
+      cartonCode: pending.cartonCode,
       newSkuType: type,
     });
   };
@@ -1976,6 +2013,40 @@ export function InboundScanModal({
                             }}
                             error={Boolean(lotError)}
                             helperText={lotError ?? t("inbound.scan.lotHint")}
+                          />
+                          <UiTextField
+                            className="hn-scan-row__lot"
+                            value={activeCarton?.code ?? cartonInput}
+                            disabled={!canScan || busy || Boolean(activeCarton)}
+                            label={t("inbound.carton.fieldLabel")}
+                            placeholder={t("inbound.carton.fieldPlaceholder")}
+                            onChange={(event) => {
+                              setCartonInput(event.target.value.toUpperCase());
+                              if (cartonError) setCartonError(null);
+                            }}
+                            onBlur={openCartonFromField}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Enter") return;
+                              event.preventDefault();
+                              // Rời ô là mở thùng, con trỏ sang ô quét máy.
+                              (event.target as HTMLElement)
+                                .closest(".hn-scan-row")
+                                ?.querySelector<HTMLInputElement>(
+                                  ".hn-scan-row__code input",
+                                )
+                                ?.focus();
+                            }}
+                            slotProps={{
+                              inputLabel: { shrink: true },
+                              htmlInput: {
+                                maxLength: CARTON_CODE_MAX,
+                                "aria-label": t("inbound.carton.fieldLabel"),
+                              },
+                            }}
+                            error={Boolean(cartonError)}
+                            helperText={
+                              cartonError ?? t("inbound.carton.fieldHint")
+                            }
                           />
                           {plannedDocument ? (
                             <ActionButton

@@ -728,6 +728,65 @@ describe("IN-03 · carton scan context (Đã quét xong thùng)", () => {
     });
   });
 
+  it("ô Mã thùng mở thùng theo tem NCC, máy quét sau mang carton_code", async () => {
+    const scanMutate = vi
+      .fn()
+      .mockResolvedValue([
+        { code_value: "SN-0002", status: "VALID", version: 5 },
+      ]);
+    const completeMutate = vi.fn().mockResolvedValue({
+      documentId: "IN-1",
+      containerId: CARTON_UUID,
+      cartonCode: "CTN-NEW",
+      actualItemQty: 1,
+    });
+    mockHooks(
+      [{ ...CARTON_ENTRY, containerCode: "CTN-NEW" } as never],
+      vi.fn(),
+      completeMutate,
+    );
+    vi.mocked(useScanInbound).mockReturnValue({
+      isPending: false,
+      mutateAsync: scanMutate,
+    } as never);
+    // Quét lại đúng tem thùng ở ô chính không bị coi là thùng khác.
+    vi.mocked(classifyScanCodes)
+      .mockResolvedValueOnce({ classification: "ITEM" } as never)
+      .mockResolvedValueOnce({
+        ...CARTON_CLASSIFY,
+        container_code: "CTN-NEW",
+      } as never);
+
+    renderWithProviders(
+      <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
+    );
+    const field = await screen.findByLabelText("Mã thùng (tùy chọn)");
+    fireEvent.change(field, { target: { value: "ctn-new" } });
+    fireEvent.blur(field);
+    await screen.findByText("Thùng đang quét: CTN-NEW");
+    await scanCode("SN-0002");
+    await waitFor(() =>
+      expect(scanMutate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: "SN-0002",
+          cartonCode: "CTN-NEW",
+          containerId: undefined,
+        }),
+      ),
+    );
+    await scanCode("CTN-NEW");
+    await waitFor(() => expect(classifyScanCodes).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/trước khi chuyển sang/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Đã quét xong thùng/ }));
+    await waitFor(() =>
+      expect(completeMutate).toHaveBeenCalledWith({
+        id: "IN-1",
+        containerId: CARTON_UUID,
+      }),
+    );
+  });
+
   it("chặn chuyển thùng khi thùng hiện tại chưa bấm xong (CTN-T07)", async () => {
     mockHooks([]);
     vi.mocked(classifyScanCodes)

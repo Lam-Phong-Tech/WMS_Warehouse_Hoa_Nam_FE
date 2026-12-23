@@ -51,11 +51,13 @@ import {
   fetchOutboundDetail,
   fetchPackingLabels,
   fetchPrinterConfigs,
+  findOutboundCarton,
   postOutboundIssue,
   previewPackingLabel,
   printLabelSnapshot,
   readyPackingLabel,
   reprintLabelSnapshot,
+  scanOutboundCarton,
   scanOutboundItem,
   unmatchOutboundItem,
   type IssueEvidence,
@@ -457,18 +459,53 @@ export function AlignedOutboundDetailModal({
       if (!detail || !codeValue) {
         throw new Error(t("outbound.detail.needScanCode"));
       }
-      return scanOutboundItem({
+      const ifMatch = version ?? detail.document.version;
+      // Mã trên tem có thể là mã thùng: hỏi lại rồi đưa cả thùng vào phiếu.
+      const carton =
+        /^HN\d+\|/i.test(codeValue) || codeValue.length > 100
+          ? null
+          : await findOutboundCarton(documentId, codeValue);
+      if (carton) {
+        const accepted = await confirm({
+          title: t("outbound.detail.cartonTitle", { code: carton.code }),
+          content: t("outbound.detail.cartonBody", {
+            count: carton.itemCount,
+            sku: [carton.skuCode, carton.skuName].filter(Boolean).join(" · "),
+          }),
+          confirmText: t("outbound.detail.cartonConfirm", {
+            count: carton.itemCount,
+          }),
+          cancelText: t("outbound.detail.unscanCancel"),
+        });
+        if (!accepted) return null;
+        const { version: next } = await scanOutboundCarton({
+          documentId,
+          code: carton.code,
+          scanSource: input.scanSource,
+          ifMatch,
+        });
+        return {
+          version: next,
+          message: t("outbound.detail.cartonDone", {
+            count: carton.itemCount,
+            code: carton.code,
+          }),
+        };
+      }
+      const { version: next } = await scanOutboundItem({
         documentId,
         lineId: lineId || undefined,
         codeValue,
         scanSource: input.scanSource,
-        ifMatch: version ?? detail.document.version,
+        ifMatch,
       });
+      return { version: next, message: t("outbound.detail.scanned") };
     },
     onSuccess: async (result) => {
+      if (!result) return;
       setVersion(result.version || null);
       setScanCode("");
-      toast.success(t("outbound.detail.scanned"));
+      toast.success(result.message);
       await refresh();
     },
     onError: (error) =>

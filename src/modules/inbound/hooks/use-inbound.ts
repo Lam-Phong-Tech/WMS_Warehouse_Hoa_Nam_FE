@@ -178,6 +178,7 @@ export function useScanInbound() {
       includeCodeValue,
       quantity,
       containerId,
+      cartonCode,
       newSkuType,
       idempotencyKey,
       lotNo,
@@ -193,6 +194,8 @@ export function useScanInbound() {
       includeCodeValue: boolean;
       quantity?: number;
       containerId?: string;
+      /** Mã thùng trên tem khi thùng chưa có trong hệ thống. */
+      cartonCode?: string;
       /**
        * Loại người dùng chọn cho SKU mới khi quét mã item lần đầu (PRODUCT/
        * COMPONENT). Bỏ trống với SKU đã tồn tại.
@@ -212,6 +215,7 @@ export function useScanInbound() {
         includeCodeValue,
         quantity,
         containerId,
+        cartonCode,
         newSkuType,
         idempotencyKey,
         lotNo,

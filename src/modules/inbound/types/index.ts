@@ -297,7 +297,8 @@ export interface InboundScanEntry {
 }
 
 export interface ActiveCarton {
-  id: string;
+  /** Trống khi thùng mở bằng mã gõ/quét: server tạo thùng ở lần quét máy đầu tiên. */
+  id?: string;
   code: string;
   skuId?: string;
 }
