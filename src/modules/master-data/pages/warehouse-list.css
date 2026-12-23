@@ -1,0 +1,76 @@
+/* WH-01: khung, bảng, bộ lọc và phân trang dùng nguyên quy cách IN-01 (inbound-list.css).
+   Ở đây chỉ khai phần riêng: hàng lọc hai ô và bề rộng cột. */
+.hn-warehouse-list .hn-inbound-filters {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.hn-warehouse-list .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) max-content;
+}
+/* IN-01 dời ô lọc xuống hàng hai ở tablet vì có bốn ô; ở đây hai ô vừa một hàng. */
+.hn-warehouse-list .hn-inbound-filters > .hn-inbound-filter:nth-child(n) {
+  grid-column: auto;
+  grid-row: auto;
+}
+.hn-warehouse-list .hn-warehouse-col-code {
+  min-width: 180px;
+}
+.hn-warehouse-list .hn-warehouse-col-name {
+  min-width: 220px;
+}
+.hn-warehouse-list .hn-warehouse-col-prefix {
+  min-width: 130px;
+}
+.hn-warehouse-list .hn-warehouse-col-address {
+  min-width: 300px;
+}
+.hn-warehouse-list .hn-warehouse-col-contact {
+  min-width: 170px;
+}
+.hn-warehouse-list .hn-warehouse-col-phone {
+  min-width: 150px;
+}
+.hn-warehouse-list .hn-warehouse-name {
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+.hn-warehouse-list .hn-warehouse-phone {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* IN-01 cho mọi nút kế thừa cỡ chữ trang; thẻ tab giữ độ đậm như tab Kết nối MISA. */
+.hn-warehouse-list .MuiTab-root {
+  font-weight: 600;
+}
+
+@container hn-inbound (max-width: 560px) {
+  .hn-warehouse-list .hn-inbound-filters,
+  .hn-warehouse-list .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hn-warehouse-list .hn-inbound-table tbody tr {
+    padding: 14px;
+  }
+  .hn-warehouse-list .hn-inbound-table tbody tr > td {
+    grid-column: 1 / -1;
+    padding: 0;
+    border-left: 0;
+    text-align: left;
+  }
+  .hn-warehouse-list .hn-inbound-table tbody tr > td.hn-inbound-code {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hn-warehouse-list .hn-inbound-table tbody tr > td.hn-inbound-actions-cell {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    box-shadow: none;
+  }
+  /* Thẻ trên điện thoại không có đầu bảng nên mỗi giá trị kèm tên cột. */
+  .hn-warehouse-list .hn-inbound-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--ops-muted);
+    font-weight: 400;
+  }
+}

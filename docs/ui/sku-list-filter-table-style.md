@@ -51,7 +51,7 @@ Chỉ thêm viền; không đổi màu nền, chữ, khoảng cách đã quy đ�
 | Giữa đầu bảng và nội dung               | Một dải **xanh** `2px solid --ops-link` (màu xanh theo bảng màu chung, đổi theo theme); không dùng màu xanh lá của MISA.                       |
 | Dòng ghi chú / ô gộp nhiều cột          | Không vẽ vạch chia bên trong ô gộp.                                                                                                            |
 
-Khai màu qua token như trên để đúng dark mode. Đang áp: Danh sách phiếu nhập (IN-01) và bảng Hàng tiền trong phiếu nhập; bảng khác chuyển dần khi được sửa.
+Khai màu qua token như trên để đúng dark mode. Đang áp: Danh sách phiếu nhập (IN-01), Cấu hình kho (WH-01) và bảng Hàng tiền trong phiếu nhập; bảng khác chuyển dần khi được sửa.
 
 ### Menu tiêu đề cột, ghim cột, cột Chức năng, dòng tổng — chốt 19/12/2026
 

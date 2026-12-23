@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,16 +23,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * Hợp đồng phía BE nằm ở tests/Feature/WarehousePauseContractTest.php (repo BE).
  */
 
-const { updateWarehouse, fetchWarehouse } = vi.hoisted(() => ({
+const { createWarehouse, updateWarehouse, fetchWarehouse } = vi.hoisted(() => ({
+  createWarehouse: vi.fn().mockResolvedValue({ id: "wh-9" }),
   updateWarehouse: vi.fn().mockResolvedValue({}),
   fetchWarehouse: vi.fn(),
 }));
 
 vi.mock("@/modules/master-data/services/warehouse.service", () => ({
+  createWarehouse,
   updateWarehouse,
   fetchWarehouse,
   CANONICAL_WAREHOUSE_CODE: "KHO-TONG-HN",
 }));
+
+// setup.ts giả lập useCan luôn đúng; ở đây cần kiểm quyền thật.
+vi.unmock("@/modules/auth/utils/permission");
 
 const { useWarehouseDirectory } = vi.hoisted(() => ({
   useWarehouseDirectory: vi.fn(),
@@ -51,13 +62,18 @@ const WAREHOUSE = {
 function setup({
   isSuperAdmin,
   status = "ACTIVE",
+  others = [],
+  permissionCodes = ["warehouse.view", "warehouse.manage"],
 }: {
   isSuperAdmin: boolean;
   status?: string;
+  others?: Array<Record<string, unknown>>;
+  permissionCodes?: string[];
 }) {
+  window.localStorage.clear();
   const row = { ...WAREHOUSE, status };
   useWarehouseDirectory.mockReturnValue({
-    data: [row],
+    data: [row, ...others],
     isLoading: false,
     error: null,
   });
@@ -68,7 +84,7 @@ function setup({
     isSuperAdmin,
     // warehouse.manage có ở cả hai kịch bản: điều được kiểm ở đây là RANH GIỚI giữa
     // "sửa được thông tin kho" và "bật/tắt được kho", không phải quyền vào màn.
-    permissionCodes: ["warehouse.view", "warehouse.manage"],
+    permissionCodes,
   });
 
   const queryClient = new QueryClient({
@@ -94,6 +110,12 @@ function statusSelect(): HTMLElement {
   return document.querySelector<HTMLElement>("#warehouse-status")!;
 }
 
+/** Mọi việc sửa nằm trong form mở từ nút "Sửa" của dòng. */
+async function openEdit() {
+  await userEvent.click(screen.getByRole("button", { name: "Sửa" }));
+  await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+}
+
 async function pickStatus(user: UserEvent, label: string) {
   await user.click(statusSelect());
   await user.click(await screen.findByRole("option", { name: label }));
@@ -113,7 +135,7 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
   it("Q02/Q04: không phải Super Admin thì ô trạng thái bị khoá và nói rõ vì sao", async () => {
     setup({ isSuperAdmin: false });
 
-    await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+    await openEdit();
     expect(statusSelect()).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByText(/Chỉ Super Admin được đổi trạng thái/i),
@@ -123,7 +145,7 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
   it("Q02/Q04: Super Admin mở được ô trạng thái", async () => {
     setup({ isSuperAdmin: true });
 
-    await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+    await openEdit();
     expect(statusSelect()).not.toHaveAttribute("aria-disabled");
     expect(
       screen.queryByText(/Chỉ Super Admin được đổi trạng thái/i),
@@ -132,7 +154,7 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
 
   it("Q02: tạm dừng phải qua hộp xác nhận nói rõ hậu quả, và chỉ ghi sau khi đồng ý", async () => {
     setup({ isSuperAdmin: true });
-    await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+    await openEdit();
 
     const user = userEvent.setup();
     await pickStatus(user, "Ngừng hoạt động");
@@ -159,7 +181,7 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
 
   it("Q04: mở lại kho dùng câu chữ riêng, không dùng chung câu của tạm dừng", async () => {
     setup({ isSuperAdmin: true, status: "INACTIVE" });
-    await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+    await openEdit();
 
     const user = userEvent.setup();
     await pickStatus(user, "Đang hoạt động");
@@ -188,7 +210,7 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
 
   it("Q04: bấm Hủy trong hộp xác nhận thì KHÔNG ghi gì", async () => {
     setup({ isSuperAdmin: true, status: "INACTIVE" });
-    await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+    await openEdit();
 
     const user = userEvent.setup();
     await pickStatus(user, "Đang hoạt động");
@@ -203,7 +225,7 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
   it("Q03: màn KHÔNG tự dựng lại cảnh báo tạm dừng — shell đã lo", async () => {
     setup({ isSuperAdmin: true, status: "INACTIVE" });
 
-    await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+    await openEdit();
     // Cảnh báo "kho đang tạm dừng" là trạng thái toàn hệ thống nên do
     // WarehousePausedBanner ở shell dựng một lần. Bản trước màn này dựng thêm một
     // dải giống hệt, và vì màn nằm TRONG shell nên người dùng thấy hai dải chồng
@@ -211,14 +233,14 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
     expect(
       screen.queryByText(/Kho đang tạm dừng hoạt động/i),
     ).not.toBeInTheDocument();
-    // Trạng thái vẫn phải đọc được ở ô "Trạng thái hiện tại".
+    // Trạng thái vẫn phải đọc được ở nhãn trên dòng và ô trong form.
     expect(screen.getAllByText(/Ngừng hoạt động/i).length).toBeGreaterThan(0);
   });
 
   it("kho đang hoạt động thì không hiện cảnh báo tạm dừng", async () => {
     setup({ isSuperAdmin: true });
 
-    await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+    await openEdit();
     expect(
       screen.queryByText(/Kho đang tạm dừng hoạt động/i),
     ).not.toBeInTheDocument();
@@ -226,7 +248,7 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
 
   it("sửa thông tin mà không đổi trạng thái thì lưu thẳng, không hỏi xác nhận", async () => {
     setup({ isSuperAdmin: true });
-    await waitFor(() => expect(statusSelect()).toBeInTheDocument());
+    await openEdit();
 
     const user = userEvent.setup();
     const name = document.querySelector<HTMLInputElement>("#warehouse-name")!;
@@ -238,5 +260,131 @@ describe("WarehouseConfigScreen — trạng thái kho", () => {
     expect(
       screen.queryByText(/Tạm dừng hoạt động kho\?/i),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("WarehouseConfigScreen — danh sách kho", () => {
+  const HCM = {
+    ...WAREHOUSE,
+    id: "wh-2",
+    code: "KHO-HCM",
+    name: "Kho Tp.Hồ Chí Minh",
+    doc_prefix: "HCM",
+    status: "INACTIVE",
+  };
+  const bodyRows = () =>
+    screen
+      .getAllByRole("row")
+      .filter((row) => row.closest("tbody"))
+      .map((row) => row.textContent ?? "");
+
+  it("trang chỉ có bảng; form sửa mở từ nút Sửa của đúng dòng", async () => {
+    setup({ isSuperAdmin: true, others: [HCM] });
+    expect(bodyRows()).toHaveLength(2);
+    expect(document.querySelector("#warehouse-name")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Lưu/ }),
+    ).not.toBeInTheDocument();
+
+    const row = screen
+      .getAllByRole("row")
+      .find((item) => item.textContent?.includes("KHO-HCM"))!;
+    await userEvent.click(within(row).getByRole("button", { name: "Sửa" }));
+    await waitFor(() => expect(fetchWarehouse).toHaveBeenCalledWith("wh-2"));
+  });
+
+  it("tìm không cần dấu, lọc trạng thái và xóa lọc", async () => {
+    setup({ isSuperAdmin: true, others: [HCM] });
+    const user = userEvent.setup();
+    const search = screen.getByRole("textbox", { name: "Tìm kho" });
+    await user.type(search, "ho chi minh");
+    expect(bodyRows()).toHaveLength(1);
+    expect(bodyRows()[0]).toContain("KHO-HCM");
+
+    await user.clear(search);
+    await user.type(search, "khong co kho nay");
+    expect(screen.getByText("Không tìm thấy kho phù hợp")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Xóa lọc" }));
+    expect(bodyRows()).toHaveLength(2);
+
+    await user.click(
+      screen.getByRole("combobox", { name: /Lọc kho theo trạng thái/ }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Ngừng hoạt động" }),
+    );
+    expect(bodyRows()).toHaveLength(1);
+    expect(bodyRows()[0]).toContain("KHO-HCM");
+  });
+
+  it("người chỉ có quyền xem: không có Thêm kho, Sửa", async () => {
+    setup({ isSuperAdmin: false, permissionCodes: ["warehouse.view"] });
+    expect(
+      screen.queryByRole("button", { name: "Thêm kho" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sửa" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Xem" }));
+    expect(
+      await screen.findByText(/chỉ có quyền xem nên không thể sửa/),
+    ).toBeInTheDocument();
+    expect(document.querySelector("#warehouse-name")).toBeNull();
+  });
+
+  it("đóng form khi đang sửa dở thì hỏi trước khi bỏ thay đổi", async () => {
+    setup({ isSuperAdmin: true });
+    await openEdit();
+    const user = userEvent.setup();
+    await user.type(
+      document.querySelector<HTMLInputElement>("#warehouse-name")!,
+      " mới",
+    );
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(await screen.findByText("Bỏ thay đổi chưa lưu?")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
+    await waitFor(() =>
+      expect(document.querySelector("#warehouse-name")).toBeNull(),
+    );
+    expect(updateWarehouse).not.toHaveBeenCalled();
+  });
+
+  it("lỗi khi lưu giữ form mở và hiện ngay trong form", async () => {
+    setup({ isSuperAdmin: true });
+    updateWarehouse.mockRejectedValueOnce(new Error("boom"));
+    await openEdit();
+    await userEvent.click(screen.getByRole("button", { name: /Lưu/ }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(document.querySelector("#warehouse-name")).toBeInTheDocument();
+  });
+
+  it("thêm kho gửi đúng mã, tên, tiền tố rồi đóng form", async () => {
+    setup({ isSuperAdmin: true });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Thêm kho" }));
+    await user.type(
+      document.querySelector("#warehouse-create-code")!,
+      "kho-dn",
+    );
+    await user.type(
+      document.querySelector("#warehouse-create-name")!,
+      "Kho Đà Nẵng",
+    );
+    await user.type(
+      document.querySelector("#warehouse-create-doc-prefix")!,
+      "dn",
+    );
+    await user.click(screen.getByRole("button", { name: "Tạo kho" }));
+    await waitFor(() =>
+      expect(createWarehouse).toHaveBeenCalledWith({
+        code: "KHO-DN",
+        name: "Kho Đà Nẵng",
+        doc_prefix: "DN",
+      }),
+    );
+    await waitFor(() =>
+      expect(document.querySelector("#warehouse-create-code")).toBeNull(),
+    );
   });
 });
