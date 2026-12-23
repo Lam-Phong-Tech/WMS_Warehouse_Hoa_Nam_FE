@@ -20,25 +20,13 @@ import {
 } from "@/shared/constants/business-labels";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
-import { formatQuantity } from "@/shared/utils/format-number";
 import { inboundTime } from "./inbound-receipt-history";
-import { InboundMisaAccounting as InboundMisaAccountingBlock } from "./InboundMisaAccounting";
-import type { InboundMisaDraft } from "../utils/misaAccounting";
+import { InboundReceiptForm, type InboundMisaView } from "./InboundReceiptForm";
 import type {
   InboundDetail,
-  InboundMisaAccounting,
   InboundOperationEvent,
   InboundStatus,
 } from "../types";
-
-export interface InboundMisaView {
-  accounting: InboundMisaAccounting;
-  draft: InboundMisaDraft;
-  editable: boolean;
-  busy?: boolean;
-  onDraftChange: (next: InboundMisaDraft) => void;
-  onRequestEdit: () => void;
-}
 
 export function InboundReceiptNote({ note }: { note?: string }) {
   const t = useT();
@@ -236,40 +224,16 @@ function latestPostedEvent(events: InboundOperationEvent[]) {
     );
 }
 
-function quantitySummary(detail: InboundDetail, t: TranslateFn) {
-  const lines = detail.lines;
-  const units = new Set(
-    lines.map((line) => line.productUnit?.trim()).filter(Boolean),
-  );
-  const unit = units.size === 1 ? ` ${[...units][0]}` : "";
-  const totalDocument = lines.reduce(
-    (sum, line) => sum + (line.qtyDocument ?? line.expected),
-    0,
-  );
-  const lineCount = t("inbound.detail.infoLineCount", { count: lines.length });
-  if (detail.document.status === "POSTED") {
-    const totalPosted = lines.reduce((sum, line) => sum + line.posted, 0);
-    return `${lineCount} · ${formatQuantity(totalPosted)}/${formatQuantity(totalDocument)}${unit}`;
-  }
-  return `${lineCount} · ${t("inbound.detail.infoQtyDocument", {
-    quantity: `${formatQuantity(totalDocument)}${unit}`,
-  })}`;
-}
-
-/**
- * Tab "Tổng quan (MISA)" cho kế toán/quản lý (BE bật priceVisible): thẻ gộp
- * cuối tab gồm thông tin thật từ phiếu WMS. Chưa có dữ liệu MISA từ BE nên
- * không dựng khối Kế toán (MISA)/trạng thái giả ở đây.
- */
+/** Tab "Tổng quan (MISA)" cho kế toán/quản lý (BE bật priceVisible). */
 export function InboundReceiptMisaOverview({
   detail,
-  warehouseName,
+  warehouse,
   events,
   attachments,
   misa,
 }: {
   detail: InboundDetail;
-  warehouseName: string;
+  warehouse: { code: string; name: string };
   events: InboundOperationEvent[];
   attachments?: ReactNode;
   misa?: InboundMisaView;
@@ -283,37 +247,13 @@ export function InboundReceiptMisaOverview({
     : t("inbound.detail.infoNotPostedYet");
   return (
     <>
-      {misa ? (
-        <InboundMisaAccountingBlock
-          key={misa.accounting.state}
-          accounting={misa.accounting}
-          draft={misa.draft}
-          editable={misa.editable}
-          busy={misa.busy}
-          onDraftChange={misa.onDraftChange}
-          onRequestEdit={misa.onRequestEdit}
-        />
-      ) : null}
-      <section className="hn-inbound-section hn-inbound-misa-overview">
-        <div className="hn-inbound-info-panel">
-          <dl className="hn-inbound-info-grid">
-            <Field label={t("inbound.detail.infoPostedAt")}>{postedAt}</Field>
-            <Field label={t("inbound.detail.infoReceivedWarehouse")}>
-              {warehouseName}
-            </Field>
-            <Field label={t("inbound.detail.fieldSource")}>
-              {detail.document.sourceReference ||
-                (detail.document.source === "-" ? "" : detail.document.source)}
-            </Field>
-            <Field label={t("inbound.detail.infoQuantity")}>
-              {quantitySummary(detail, t)}
-            </Field>
-            <Field label={t("shared.attachments.title")} wide>
-              {attachments}
-            </Field>
-          </dl>
-        </div>
-      </section>
+      <InboundReceiptForm
+        detail={detail}
+        warehouse={warehouse}
+        postedAt={postedAt}
+        attachments={attachments}
+        misa={misa}
+      />
       <InboundCancelInfo detail={detail} events={events} />
     </>
   );

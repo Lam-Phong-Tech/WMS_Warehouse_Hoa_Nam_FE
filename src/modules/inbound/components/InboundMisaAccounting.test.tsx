@@ -7,7 +7,8 @@ import type {
   InboundMisaState,
 } from "@/modules/inbound/types";
 import { resolveMisaDraft } from "@/modules/inbound/utils/misaAccounting";
-import { InboundMisaAccounting } from "./InboundMisaAccounting";
+import type { InboundDetail } from "@/modules/inbound/types";
+import { InboundReceiptForm } from "./InboundReceiptForm";
 
 function fixture(
   state: InboundMisaState = "MISSING",
@@ -76,6 +77,37 @@ function fixture(
   };
 }
 
+/** Phiếu WMS ứng với các dòng MISA của fixture. */
+function receipt(data: InboundMisaAccountingData): InboundDetail {
+  return {
+    document: {
+      id: "IN-1",
+      code: "PN00012",
+      source: "HD-164",
+      date: "2026-12-18",
+      warehouseId: "wh-1",
+      createdBy: "Người lập",
+      status: "POSTED",
+      supplierAddress: "Số 1 Trần Phú, Hà Nội",
+      delivererName: "Nguyễn Văn A",
+      originalDocCount: 2,
+      note: "Hàng về trễ",
+      lineNotes: [{ position: 1, text: "Giao đợt 1" }],
+    },
+    supplier: null,
+    statusHistory: [],
+    lines: data.lines.map((line) => ({
+      id: line.lineId,
+      sku: line.sku,
+      skuName: line.skuName,
+      productUnit: line.unit,
+      qtyDocument: line.qty,
+      expected: line.qty,
+      scanned: line.qty,
+    })),
+  } as unknown as InboundDetail;
+}
+
 function renderAccounting(
   data: InboundMisaAccountingData,
   options: { editable?: boolean; busy?: boolean } = {},
@@ -86,16 +118,21 @@ function renderAccounting(
   function Host() {
     const [draft, setDraft] = useState(initialDraft);
     return (
-      <InboundMisaAccounting
-        accounting={data}
-        draft={draft}
-        editable={options.editable ?? false}
-        busy={options.busy}
-        onDraftChange={(next) => {
-          onDraftChange(next);
-          setDraft(next);
+      <InboundReceiptForm
+        detail={receipt(data)}
+        warehouse={{ code: "KHO-MB", name: "Kho miền Bắc" }}
+        postedAt="18/12/2026 10:42"
+        misa={{
+          accounting: data,
+          draft,
+          editable: options.editable ?? false,
+          busy: options.busy,
+          onDraftChange: (next) => {
+            onDraftChange(next);
+            setDraft(next);
+          },
+          onRequestEdit,
         }}
-        onRequestEdit={onRequestEdit}
       />
     );
   }
@@ -130,7 +167,7 @@ const BANNER_TEXT: Record<InboundMisaState, string> = {
   REMOVED: "Đề nghị trên MISA đã xóa",
 };
 
-describe("InboundMisaAccounting", () => {
+describe("InboundReceiptForm · phiếu có MISA", () => {
   it.each(Object.entries(BADGES))(
     "hiển thị đúng badge và banner cho trạng thái %s",
     (state, badge) => {
@@ -162,7 +199,7 @@ describe("InboundMisaAccounting", () => {
     },
   );
 
-  it("SENT chưa sửa có nút Sửa; CREATED/DIFF/IMPORT/REMOVED không mở ô nhập kể cả editable", () => {
+  it("Trạng thái còn sửa được có nút Sửa; CREATED/DIFF/IMPORT/REMOVED không mở ô nhập kể cả editable", () => {
     const sent = fixture("SENT");
     const { onRequestEdit, unmount } = renderAccounting(sent, {
       editable: false,
@@ -172,6 +209,18 @@ describe("InboundMisaAccounting", () => {
     expect(onRequestEdit).toHaveBeenCalledTimes(1);
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
     unmount();
+    for (const state of ["MISSING", "READY", "ERROR"] as const) {
+      const view = renderAccounting(fixture(state));
+      expect(screen.getByRole("button", { name: "Sửa" }), state).toBeVisible();
+      expect(screen.queryAllByRole("textbox"), state).toHaveLength(0);
+      view.unmount();
+    }
+    // Không có quyền ghi (BE không trả thao tác nào) thì không có nút Sửa.
+    const readOnly = renderAccounting(
+      fixture("SENT", { availableActions: [] }),
+    );
+    expect(screen.queryByRole("button", { name: "Sửa" })).toBeNull();
+    readOnly.unmount();
 
     const sentEditing = renderAccounting(sent, { editable: true });
     expect(screen.queryByRole("button", { name: "Sửa" })).toBeNull();
@@ -187,13 +236,13 @@ describe("InboundMisaAccounting", () => {
     }
   });
 
-  it("header Chứng từ MISA khóa là text, MISSING editable sửa được và gọi onDraftChange", () => {
-    const missing = fixture("MISSING");
-    const { onDraftChange, unmount } = renderAccounting(missing, {
+  it("bấm Sửa thì ô gửi MISA mở ra, sửa gọi onDraftChange", () => {
+    const { onDraftChange } = renderAccounting(fixture("MISSING"), {
       editable: true,
     });
-    const description = screen.getByLabelText("Diễn giải");
-    fireEvent.change(description, { target: { value: "Nội dung mới" } });
+    fireEvent.change(screen.getByLabelText("Diễn giải"), {
+      target: { value: "Nội dung mới" },
+    });
     expect(onDraftChange).toHaveBeenCalledTimes(1);
     const nextDraft = onDraftChange.mock.calls[0][0];
     expect(nextDraft.header.description).toBe("Nội dung mới");
@@ -201,59 +250,58 @@ describe("InboundMisaAccounting", () => {
     expect(nextDraft.lines).toEqual({
       "line-1": { priceSource: "FIXED", unitPrice: 1000 },
     });
-    unmount();
-
-    renderAccounting(fixture("MISSING"), { editable: false });
-    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-    expect(screen.getByText("Kubota Việt Nam")).toBeInTheDocument();
-    expect(
-      screen.getByText("Mua hàng trong nước nhập kho chưa thanh toán"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("MISA HN - Hoa Nam")).toBeInTheDocument();
-    expect(screen.getAllByText("18/12/2026").length).toBeGreaterThan(0);
-    expect(screen.getByText("PN00012")).toBeInTheDocument();
-    expect(screen.getByText("1561 (theo SKU)")).toBeInTheDocument();
-    expect(screen.getAllByText("3311").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("1331").length).toBeGreaterThan(0);
   });
 
-  it("Nhật ký đồng bộ MISA thu gọn mặc định, mở/đóng được; ERROR mở sẵn", () => {
-    const sent = renderAccounting(fixture("SENT"));
+  it("chỉ xem: đủ các ô của form tạo phiếu, đúng thứ tự, không có ô nhập", () => {
+    const { container } = renderAccounting(fixture("CREATED"));
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    const fields = [
+      ...container.querySelectorAll(".hn-inbound-form__field"),
+    ].map((field) => [
+      field.querySelector("dt")?.firstChild?.textContent,
+      field.querySelector("dd")?.textContent,
+    ]);
+    expect(fields).toEqual([
+      ["Ngày chứng từ", "18/12/2026"],
+      ["Ngày hạch toán", "18/12/2026"],
+      ["Số chứng từ", "PN00012"],
+      ["Kho nhận", "KHO-MB · Kho miền Bắc"],
+      ["Nhà cung cấp", "Kubota Việt Nam"],
+      ["Địa chỉ", "Số 1 Trần Phú, Hà Nội"],
+      ["Người giao hàng", "Nguyễn Văn A"],
+      ["Diễn giải", "Mua hàng theo HĐ 164"],
+      ["Mã chứng từ bên ngoài", "HD-164"],
+      ["Ghi chú nội bộ", "Hàng về trễ"],
+    ]);
+    expect(
+      screen.getByText("Kho MISA: Kho máy - Hoa Nam (MISA HN - Hoa Nam)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Giao đợt 1")).toBeInTheDocument();
+  });
+
+  it("Nhật ký đồng bộ MISA mở sẵn, thu gọn/mở lại được", () => {
+    renderAccounting(fixture("SENT"));
     const toggle = screen.getByRole("button", {
       name: /Nhật ký đồng bộ MISA/,
     });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent("2");
-    expect(
-      screen.getByText(/MISA nhận đề nghị \(callback\)/),
-    ).toBeInTheDocument();
-    expect(
-      within(toggle.closest("section")!).queryAllByRole("row"),
-    ).toHaveLength(0);
-    fireEvent.click(toggle);
+    const log = toggle.closest("section")!;
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const logSection = toggle.closest("section");
-    expect(logSection).not.toBeNull();
-    expect(within(logSection!).getAllByRole("row")).toHaveLength(2);
+    expect(toggle).toHaveTextContent("2");
+    expect(within(log).getAllByRole("row")).toHaveLength(2);
     expect(
-      screen.getByText("Tạo phiếu – MISA nhận đề nghị"),
+      within(log).getByText("Tạo phiếu – MISA nhận đề nghị"),
     ).toBeInTheDocument();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    sent.unmount();
-
-    renderAccounting(fixture("ERROR"));
-    const errorToggle = screen.getByRole("button", {
-      name: /Nhật ký đồng bộ MISA/,
-    });
-    expect(errorToggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(log).queryAllByRole("row")).toHaveLength(0);
     expect(
-      within(errorToggle.closest("section")!).getAllByRole("row"),
-    ).toHaveLength(2);
+      within(log).getByText(/MISA nhận đề nghị \(callback\)/),
+    ).toBeInTheDocument();
   });
 });
 
-describe("InboundMisaAccounting · bảng Dòng hàng gửi sang MISA", () => {
+describe("InboundReceiptForm · bảng Hàng tiền", () => {
   const missingPriceLine = {
     lineId: "line-2",
     sku: "CTAC6351",
@@ -265,52 +313,49 @@ describe("InboundMisaAccounting · bảng Dòng hàng gửi sang MISA", () => {
     priceOptions: {},
   };
 
-  it("bảng dòng hàng hiển thị đủ cột, SKU + lô + SL + ĐVT + thành tiền", () => {
+  it("chỉ xem: cùng cột với form tạo phiếu, dòng thiếu giá được tô và đếm", () => {
     const base = fixture("MISSING");
     renderAccounting(
       fixture("MISSING", { lines: [base.lines[0], missingPriceLine] }),
-      { editable: false },
     );
+    const table = screen.getByRole("region", { name: "Hàng tiền" });
     expect(
-      screen.getByRole("heading", { name: /Dòng hàng gửi sang MISA/ }),
-    ).toBeInTheDocument();
-    for (const column of [
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
       "#",
-      "Mã hàng (MISA)",
-      "Số lô",
+      "Mã hàng",
+      "Tên hàng",
       "Kho",
       "TK Nợ",
       "TK Có",
-      "SL",
+      "ĐVT",
+      "Số lượng",
       "Nguồn đơn giá",
       "Đơn giá",
       "Thành tiền",
-    ]) {
-      expect(
-        screen.getByRole("columnheader", { name: column }),
-        column,
-      ).toBeInTheDocument();
-    }
-    const row = screen.getByRole("row", { name: /KP 90A6/ });
-    expect(within(row).getByText("KP 90A6")).toBeInTheDocument();
-    expect(within(row).getByText("Khoan búa KP 90A6")).toBeInTheDocument();
-    expect(within(row).getByText("L0000251906")).toBeInTheDocument();
-    expect(within(row).getByText("Kho máy - Hoa Nam")).toBeInTheDocument();
-    expect(within(row).getByText("1561")).toBeInTheDocument();
-    expect(within(row).getByText("3311")).toBeInTheDocument();
-    expect(within(row).getByText("60 Chiếc")).toBeInTheDocument();
-    expect(within(row).getByText("Giá mua cố định")).toBeInTheDocument();
-    expect(within(row).getByText("1.000")).toBeInTheDocument();
-    expect(within(row).getByText("60.000")).toBeInTheDocument();
-    expect(screen.getByText("Tổng tiền hàng")).toBeInTheDocument();
-    expect(screen.getByText("60.000 đ")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Đơn giá lấy từ dòng hàng lúc lập phiếu/),
-    ).toBeInTheDocument();
-    const missingRow = screen.getByRole("row", { name: /CTAC6351/ });
-    expect(
-      within(missingRow).getByText("SKU chưa có giá mua"),
-    ).toBeInTheDocument();
+    ]);
+    const cells = within(within(table).getByRole("row", { name: /KP 90A6/ }))
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+    expect(cells).toEqual([
+      "1",
+      "KP 90A6",
+      "Khoan búa KP 90A6",
+      "KHO-MB",
+      "1561",
+      "3311",
+      "Chiếc",
+      "60Đã quét 60",
+      "Giá mua cố định",
+      "1.000",
+      "60.000",
+    ]);
+    expect(within(table).getByText("1 dòng chưa có giá")).toBeInTheDocument();
+    expect(within(table).getByRole("row", { name: /CTAC6351/ })).toHaveClass(
+      "is-error",
+    );
   });
 
   it("đổi nguồn đơn giá/đơn giá gọi onDraftChange", async () => {
@@ -359,44 +404,14 @@ describe("InboundMisaAccounting · bảng Dòng hàng gửi sang MISA", () => {
     });
   });
 
-  it("thiếu giá hiện (chưa đủ đơn giá)", () => {
+  it("đang sửa mà thiếu giá thì hiện (chưa đủ đơn giá)", () => {
     const base = fixture("MISSING");
     renderAccounting(
       fixture("MISSING", { lines: [base.lines[0], missingPriceLine] }),
-      { editable: false },
+      { editable: true },
     );
     expect(screen.getByText("(chưa đủ đơn giá)")).toBeInTheDocument();
     expect(screen.getByText("60.000 đ")).toBeInTheDocument();
-  });
-
-  it("khóa thì không có ô nhập nguồn đơn giá", () => {
-    renderAccounting(fixture("CREATED"), { editable: false });
-    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
-    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-    expect(screen.getByText("Giá mua cố định")).toBeInTheDocument();
-    expect(screen.getByText("1.000")).toBeInTheDocument();
-  });
-
-  it("IMPORT vẫn render bảng nhưng không cột TK/giá", () => {
-    renderAccounting(fixture("IMPORT"), { editable: false });
-    expect(
-      screen.getByRole("columnheader", { name: "Mã hàng (MISA)" }),
-    ).toBeInTheDocument();
-    for (const column of [
-      "TK Nợ",
-      "TK Có",
-      "Nguồn đơn giá",
-      "Đơn giá",
-      "Thành tiền",
-    ]) {
-      expect(
-        screen.queryByRole("columnheader", { name: column }),
-        column,
-      ).toBeNull();
-    }
-    expect(screen.queryByText("Tổng tiền hàng")).toBeNull();
-    const row = screen.getByRole("row", { name: /KP 90A6/ });
-    expect(within(row).getByText("60 Chiếc")).toBeInTheDocument();
-    expect(within(row).getByText("L0000251906")).toBeInTheDocument();
+    expect(screen.getByText("SKU chưa có giá mua")).toBeInTheDocument();
   });
 });

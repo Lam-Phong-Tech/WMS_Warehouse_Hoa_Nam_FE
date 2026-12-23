@@ -9,7 +9,6 @@ import {
   misaBannerTone,
   misaAccountingPayload,
   misaFooterActions,
-  misaHistoryDefaultOpen,
   misaLinesTotal,
   resolveMisaDraft,
 } from "./misaAccounting";
@@ -80,27 +79,24 @@ describe("misaAccounting helpers", () => {
   });
 
   it("isMisaEditable chỉ cho MISSING/READY/ERROR/SENT-đang-sửa", () => {
-    const expected: Record<InboundMisaState, [boolean, boolean]> = {
-      MISSING: [true, true],
-      READY: [true, true],
-      SENT: [false, true],
-      CREATED: [false, false],
-      DIFF: [false, false],
-      ERROR: [true, true],
-      IMPORT: [false, false],
-      REMOVED: [false, false],
+    const expected: Record<InboundMisaState, boolean> = {
+      MISSING: true,
+      READY: true,
+      SENT: true,
+      CREATED: false,
+      DIFF: false,
+      ERROR: true,
+      IMPORT: false,
+      REMOVED: false,
     };
-    for (const [state, [whenNotEditing, whenEditing]] of Object.entries(
-      expected,
-    ) as Array<[InboundMisaState, [boolean, boolean]]>) {
-      expect(isMisaEditable(state, false), `${state} not editing`).toBe(
-        whenNotEditing,
-      );
-      expect(isMisaEditable(state, true), `${state} editing`).toBe(whenEditing);
+    for (const [state, editable] of Object.entries(expected) as Array<
+      [InboundMisaState, boolean]
+    >) {
+      expect(isMisaEditable(state), state).toBe(editable);
     }
   });
 
-  it("misaBannerTone và misaHistoryDefaultOpen theo 7 state", () => {
+  it("misaBannerTone theo 7 state", () => {
     expect(misaBannerTone("MISSING")).toBe("warning");
     expect(misaBannerTone("READY")).toBe("info");
     expect(misaBannerTone("SENT")).toBe("info");
@@ -108,18 +104,6 @@ describe("misaAccounting helpers", () => {
     expect(misaBannerTone("CREATED")).toBe("success");
     expect(misaBannerTone("DIFF")).toBe("error");
     expect(misaBannerTone("ERROR")).toBe("error");
-
-    for (const state of [
-      "MISSING",
-      "READY",
-      "SENT",
-      "CREATED",
-      "DIFF",
-      "IMPORT",
-    ] as const) {
-      expect(misaHistoryDefaultOpen(state), state).toBe(false);
-    }
-    expect(misaHistoryDefaultOpen("ERROR")).toBe(true);
   });
 
   it("misaLinesTotal cộng dòng có giá, đếm dòng thiếu giá và ưu tiên draft", () => {

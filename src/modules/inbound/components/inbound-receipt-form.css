@@ -1,0 +1,127 @@
+/* Tab "Tổng quan (MISA)": form tạo phiếu nhập kho ở chế độ chỉ xem. */
+.hn-inbound-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  color: var(--ops-heading);
+}
+.hn-inbound-form__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.hn-inbound-form__top span {
+  color: var(--ops-muted);
+}
+.hn-inbound-form__total {
+  margin-left: auto;
+  text-align: right;
+  line-height: 1.2;
+}
+.hn-inbound-form__total span {
+  display: block;
+  font-size: 12px;
+}
+.hn-inbound-form__total b {
+  font-size: 20px;
+}
+.hn-inbound-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.hn-inbound-form__grid > * {
+  min-width: 0;
+}
+.hn-inbound-form__grid > .is-wide {
+  grid-column: 1 / -1;
+}
+.hn-inbound-form__grid h3 {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.75;
+}
+.hn-inbound-form__field dl,
+.hn-inbound-form__field dd {
+  margin: 0;
+}
+.hn-inbound-form__field dt {
+  margin-bottom: 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.hn-inbound-form__field dt i {
+  color: var(--ops-danger);
+  font-style: normal;
+}
+.hn-inbound-form__field dd {
+  box-sizing: border-box;
+  min-height: var(--ops-control-height);
+  padding: 9px 12px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-surface);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.hn-inbound-form__field dd.is-multiline {
+  min-height: 80px;
+  white-space: pre-wrap;
+}
+.hn-inbound-form__field p {
+  margin: 5px 0 0;
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.hn-inbound-form__docs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.hn-inbound-form__docs b {
+  box-sizing: border-box;
+  width: 120px;
+  min-height: var(--ops-control-height);
+  padding: 9px 12px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-surface);
+  font-weight: 400;
+  line-height: 20px;
+}
+.hn-inbound-form__docs span {
+  color: var(--ops-muted);
+}
+/* Bảng chỉ xem không có thanh kéo riêng ở chân form nên hiện thanh cuộn của khung. */
+.hn-inbound-lines.is-view .hn-inbound-lines__scroll {
+  scrollbar-width: thin;
+}
+.hn-inbound-lines.is-view .hn-inbound-lines__scroll::-webkit-scrollbar {
+  display: block;
+  height: 8px;
+}
+.hn-inbound-lines.is-view .hn-inbound-lines__table .stk-1 {
+  min-width: 110px;
+}
+.hn-inbound-lines.is-view .hn-inbound-lines__table td,
+.hn-inbound-form .hn-inbound-misa-table td {
+  white-space: nowrap;
+}
+.hn-inbound-lines.is-view .hn-inbound-lines__table td.hn-inbound-lines__note {
+  width: auto;
+  white-space: normal;
+}
+@media (max-width: 599.95px) {
+  .hn-inbound-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

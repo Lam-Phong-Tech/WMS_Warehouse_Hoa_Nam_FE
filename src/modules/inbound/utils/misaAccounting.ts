@@ -33,16 +33,9 @@ export interface InboundMisaFooterAction {
   disabled: boolean;
 }
 
-export function isMisaEditable(
-  state: InboundMisaState,
-  editing: boolean,
-): boolean {
-  return (
-    state === "MISSING" ||
-    state === "READY" ||
-    state === "ERROR" ||
-    (state === "SENT" && editing)
-  );
+/** Phần kế toán còn sửa được: MISA chưa sinh chứng từ. */
+export function isMisaEditable(state: InboundMisaState): boolean {
+  return ["MISSING", "READY", "ERROR", "SENT"].includes(state);
 }
 
 export function misaBannerTone(state: InboundMisaState): InboundMisaBannerTone {
@@ -57,10 +50,6 @@ export function misaBannerTone(state: InboundMisaState): InboundMisaBannerTone {
     default:
       return "info";
   }
-}
-
-export function misaHistoryDefaultOpen(state: InboundMisaState): boolean {
-  return state === "ERROR";
 }
 
 export function createMisaDraft(

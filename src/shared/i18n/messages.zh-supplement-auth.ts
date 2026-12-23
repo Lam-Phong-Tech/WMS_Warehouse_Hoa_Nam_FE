@@ -47,8 +47,7 @@ export const ZH_SUPPLEMENT_AUTH: Record<string, string> = {
   "auth.login.powTimeout": "设备验证超时。请重试。",
   "auth.login.stepUpCodeLabel": "验证码",
   "auth.login.stepUpContinueSubmit": "继续登录",
-  "auth.login.stepUpEmailSubtitle":
-    "为安全起见，6 位验证码已发送到 {email}。",
+  "auth.login.stepUpEmailSubtitle": "为安全起见，6 位验证码已发送到 {email}。",
   "auth.login.stepUpMfaSubtitle":
     "为安全起见，请输入身份验证器应用中的 6 位验证码。",
   "auth.login.stepUpResend": "重新发送验证码",
@@ -139,8 +138,7 @@ export const ZH_SUPPLEMENT_AUTH: Record<string, string> = {
   "auth.personal.mandatory": "必填",
   "auth.personal.maxDevices": "并发设备",
   "auth.personal.maxSessions": "每台设备会话数",
-  "auth.personal.mfaCodeInvalid":
-    "请输入六位身份验证器代码或有效的恢复代码。",
+  "auth.personal.mfaCodeInvalid": "请输入六位身份验证器代码或有效的恢复代码。",
   "auth.personal.mfaCodesSaved": "我已保存恢复代码",
   "auth.personal.mfaDisableCode": "身份验证器或恢复代码",
   "auth.personal.mfaDisablePassword": "当前密码",
@@ -216,8 +214,7 @@ export const ZH_SUPPLEMENT_AUTH: Record<string, string> = {
   "auth.personal.sectionPicker": "账号设置",
   "auth.personal.securitySubtitle": "管理密码和活动会话。",
   "auth.personal.securityTitle": "账号安全",
-  "auth.personal.semanticColors":
-    "状态颜色保持其含义：完成、需要注意和错误。",
+  "auth.personal.semanticColors": "状态颜色保持其含义：完成、需要注意和错误。",
   "auth.personal.sessionActivityNote":
     "最近活动记录登录或令牌刷新，不记录应用中的每个操作。",
   "auth.personal.sessionDetails": "会话详情",
@@ -225,7 +222,8 @@ export const ZH_SUPPLEMENT_AUTH: Record<string, string> = {
   "auth.personal.sessionMissing": "此会话已不可用",
   "auth.personal.sessionMissingHint": "会话可能已结束。请刷新列表检查。",
   "auth.personal.sessionReference": "参考",
-  "auth.personal.sessionStillActive": "会话仍处于活动状态。您可以再次查看并确认操作。",
+  "auth.personal.sessionStillActive":
+    "会话仍处于活动状态。您可以再次查看并确认操作。",
   "auth.personal.sessionsCount": "{count} 个登录会话",
   "auth.personal.sessionsOnDevice": "此设备上的会话",
   "auth.personal.sessionsSubtitle": "管理账号登录的位置。",

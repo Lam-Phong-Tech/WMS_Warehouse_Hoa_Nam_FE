@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import dayjs from "dayjs";
 import { toast } from "sonner";
 import {
@@ -8,7 +8,6 @@ import {
   UiNumberField,
   UiSelect,
   UiStatusBadge,
-  UiTextField,
   UiVuexyDateField,
   type UiSelectChoice,
   type UiStatusTone,
@@ -17,6 +16,7 @@ import { EMPTY_TEXT } from "@/shared/constants/display";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import type {
   InboundMisaAccounting as InboundMisaAccountingData,
+  InboundMisaEvent,
   InboundMisaHeader,
   InboundMisaLine,
   InboundMisaPriceSource,
@@ -25,7 +25,6 @@ import type {
 import {
   isMisaEditable,
   misaBannerTone,
-  misaHistoryDefaultOpen,
   misaLinesTotal,
   type InboundMisaDraft,
   type InboundMisaLineDraft,
@@ -37,15 +36,6 @@ import { pastDateBounds } from "@/shared/validation/date-rules";
 import { formatQuantity } from "@/shared/utils/format-number";
 import type { NumberRule } from "@/shared/validation/number-rules";
 import { inboundTime } from "./inbound-receipt-history";
-
-export interface InboundMisaAccountingProps {
-  accounting: InboundMisaAccountingData;
-  draft: InboundMisaDraft;
-  editable: boolean;
-  busy?: boolean;
-  onDraftChange: (next: InboundMisaDraft) => void;
-  onRequestEdit: () => void;
-}
 
 const BADGE_KEY = {
   MISSING: "inbound.misa.badge.missing",
@@ -72,25 +62,13 @@ function badgeTone(state: InboundMisaState): UiStatusTone {
   }
 }
 
-function displayDate(value?: string): string {
-  if (!value) return EMPTY_TEXT;
-  const [year, month, day] = value.split("-");
-  return year && month && day ? `${day}/${month}/${year}` : value;
-}
-
 function MisaBanner({
   accounting,
   missingPriceCount,
-  editable,
-  busy,
-  onRequestEdit,
   t,
 }: {
   accounting: InboundMisaAccountingData;
   missingPriceCount: number;
-  editable: boolean;
-  busy?: boolean;
-  onRequestEdit: () => void;
   t: TranslateFn;
 }) {
   const state = accounting.state;
@@ -136,17 +114,6 @@ function MisaBanner({
           title={t("inbound.misa.banner.sentTitle", {
             at: inboundTime(accounting.sentAt),
           })}
-          action={
-            !editable && accounting.availableActions.includes("EDIT_HEADER") ? (
-              <ActionButton
-                kind="edit"
-                label={t("inbound.misa.edit")}
-                loading={busy}
-                disabled={busy}
-                onClick={onRequestEdit}
-              />
-            ) : undefined
-          }
         >
           {t("inbound.misa.banner.sentBody")}
         </UiAlert>
@@ -227,35 +194,8 @@ function MisaBanner({
   }
 }
 
-function LockedField({
-  label,
-  value,
-  required,
-  wide,
-  error,
-  help,
-}: {
-  label: string;
-  value?: string;
-  required?: boolean;
-  wide?: boolean;
-  error?: boolean;
-  help?: string;
-}) {
-  return (
-    <div className={`hn-inbound-misa-field${wide ? " is-wide" : ""}`}>
-      <dt>
-        {label}
-        {required ? <i aria-hidden="true"> *</i> : null}
-      </dt>
-      <dd className={error ? "is-error" : undefined}>{value || EMPTY_TEXT}</dd>
-      {help ? <div className="hn-inbound-misa-help">{help}</div> : null}
-    </div>
-  );
-}
-
 /** Ô ngày của khối kế toán: cùng lịch với form phiếu nhập, chỉ nhận ngày đã qua. */
-function MisaDateField({
+export function MisaDateField({
   id,
   label,
   value,
@@ -298,7 +238,7 @@ function MisaDateField({
 }
 
 /** Nhà cung cấp chọn từ danh mục MISA của kho; BE trả nhà cung cấp WMS đã liên kết. */
-function MisaVendorField({
+export function MisaVendorField({
   warehouseId,
   header,
   onPick,
@@ -354,178 +294,6 @@ function MisaVendorField({
   );
 }
 
-function MisaHeaderCard({
-  accounting,
-  draft,
-  inputsEnabled,
-  onDraftChange,
-  t,
-}: {
-  accounting: InboundMisaAccountingData;
-  draft: InboundMisaDraft;
-  inputsEnabled: boolean;
-  onDraftChange: (next: InboundMisaDraft) => void;
-  t: TranslateFn;
-}) {
-  const { header } = draft;
-  const updateHeader = (patch: Partial<InboundMisaHeader>) =>
-    onDraftChange({ ...draft, header: { ...draft.header, ...patch } });
-  const voucherType =
-    accounting.state === "IMPORT"
-      ? t("inbound.misa.header.voucherTypeImport")
-      : t("inbound.misa.header.voucherTypeDomestic");
-  const accountsHelp = accounting.connection?.name
-    ? t("inbound.misa.header.accountsHelp", {
-        connection: accounting.connection.name,
-      })
-    : t("inbound.misa.header.accountsHelpNoConnection");
-
-  return (
-    <section className="hn-inbound-misa-card">
-      <h3>{t("inbound.misa.header.title")}</h3>
-      {inputsEnabled ? (
-        <div className="hn-inbound-misa-fields">
-          <LockedField
-            label={t("inbound.misa.header.connection")}
-            value={accounting.connection?.name}
-          />
-          <LockedField
-            label={t("inbound.misa.header.voucherType")}
-            value={voucherType}
-            wide
-          />
-          <MisaVendorField
-            warehouseId={accounting.lines[0]?.warehouseId ?? ""}
-            header={header}
-            onPick={updateHeader}
-            t={t}
-          />
-          <div className="hn-inbound-misa-field">
-            <UiFormField
-              label={t("inbound.misa.header.warehouse")}
-              htmlFor="inbound-misa-stock"
-              required
-              helperText={t("inbound.misa.header.warehouseHelp")}
-            >
-              <UiSelect
-                id="inbound-misa-stock"
-                fullWidth
-                aria-label={t("inbound.misa.header.warehouse")}
-                value={header.warehouseCode ?? ""}
-                options={(accounting.stockOptions ?? []).map((stock) => ({
-                  value: stock.code,
-                  label: `${stock.code} · ${stock.name}`,
-                }))}
-                onChange={(value) => {
-                  const stock = accounting.stockOptions?.find(
-                    (row) => row.code === value,
-                  );
-                  if (stock)
-                    updateHeader({
-                      warehouseCode: stock.code,
-                      warehouseName: `${stock.code} · ${stock.name}`,
-                    });
-                }}
-              />
-            </UiFormField>
-          </div>
-          <div className="hn-inbound-misa-field">
-            <MisaDateField
-              id="inbound-misa-voucher-date"
-              label={t("inbound.misa.header.voucherDate")}
-              value={header.voucherDate}
-              onChange={(voucherDate) => updateHeader({ voucherDate })}
-            />
-          </div>
-          <div className="hn-inbound-misa-field">
-            <MisaDateField
-              id="inbound-misa-accounting-date"
-              label={t("inbound.misa.header.accountingDate")}
-              required
-              value={header.accountingDate}
-              onChange={(accountingDate) => updateHeader({ accountingDate })}
-            />
-          </div>
-          <LockedField
-            label={t("inbound.misa.header.voucherNo")}
-            value={accounting.header.voucherNo}
-          />
-          <div className="hn-inbound-misa-field is-wide">
-            <UiTextField
-              label={t("inbound.misa.header.description")}
-              value={header.description ?? ""}
-              onChange={(event) =>
-                updateHeader({ description: event.target.value })
-              }
-              fullWidth
-            />
-          </div>
-        </div>
-      ) : (
-        <dl className="hn-inbound-misa-fields">
-          <LockedField
-            label={t("inbound.misa.header.connection")}
-            value={accounting.connection?.name}
-          />
-          <LockedField
-            label={t("inbound.misa.header.voucherType")}
-            value={voucherType}
-            wide
-          />
-          <LockedField
-            label={t("inbound.misa.header.supplier")}
-            value={accounting.header.supplierName}
-            required
-          />
-          <LockedField
-            label={t("inbound.misa.header.warehouse")}
-            value={accounting.header.warehouseName}
-            required
-            help={t("inbound.misa.header.warehouseHelp")}
-          />
-          <LockedField
-            label={t("inbound.misa.header.voucherDate")}
-            value={displayDate(accounting.header.voucherDate)}
-          />
-          <LockedField
-            label={t("inbound.misa.header.accountingDate")}
-            value={displayDate(accounting.header.accountingDate)}
-            required
-          />
-          <LockedField
-            label={t("inbound.misa.header.voucherNo")}
-            value={accounting.header.voucherNo}
-          />
-          <LockedField
-            label={t("inbound.misa.header.description")}
-            value={accounting.header.description}
-            wide
-          />
-        </dl>
-      )}
-      <div className="hn-inbound-misa-accounts">
-        <div className="hn-inbound-misa-kv">
-          <span>{t("inbound.misa.header.debitAccount")}</span>
-          <strong>{accounting.header.debitAccount || EMPTY_TEXT}</strong>
-        </div>
-        <div className="hn-inbound-misa-kv">
-          <span>{t("inbound.misa.header.creditAccount")}</span>
-          <strong>{accounting.header.creditAccount || EMPTY_TEXT}</strong>
-        </div>
-        <div className="hn-inbound-misa-kv">
-          <span>{t("inbound.misa.header.vatAccount")}</span>
-          <strong>{accounting.header.vatAccount || EMPTY_TEXT}</strong>
-        </div>
-        <div className="hn-inbound-misa-kv">
-          <span>{t("inbound.misa.header.purchaseGroup")}</span>
-          <strong>{accounting.header.purchaseGroupLabel || EMPTY_TEXT}</strong>
-        </div>
-      </div>
-      <div className="hn-inbound-misa-help">{accountsHelp}</div>
-    </section>
-  );
-}
-
 const MONEY_FORMATTER = new Intl.NumberFormat("vi-VN");
 const MISA_PRICE_RULE: NumberRule = { min: 0, integer: true };
 
@@ -543,22 +311,6 @@ function formatPriceText(value: number | null | undefined): string {
   return MONEY_FORMATTER.format(value);
 }
 
-function priceSourceLabel(
-  source: InboundMisaPriceSource | "",
-  t: TranslateFn,
-): string {
-  switch (source) {
-    case "FIXED":
-      return t("inbound.misa.table.priceSourceFixed");
-    case "LAST":
-      return t("inbound.misa.table.priceSourceLast");
-    case "MANUAL":
-      return t("inbound.misa.table.priceSourceManual");
-    default:
-      return EMPTY_TEXT;
-  }
-}
-
 function withCurrentChoice(
   choices: UiSelectChoice[],
   current: string,
@@ -569,16 +321,14 @@ function withCurrentChoice(
   return [{ value: current, label: current || EMPTY_TEXT }, ...choices];
 }
 
-function MisaLinesTable({
+export function MisaLinesTable({
   accounting,
   draft,
-  inputsEnabled,
   onDraftChange,
   t,
 }: {
   accounting: InboundMisaAccountingData;
   draft: InboundMisaDraft;
-  inputsEnabled: boolean;
   onDraftChange: (next: InboundMisaDraft) => void;
   t: TranslateFn;
 }) {
@@ -637,11 +387,10 @@ function MisaLinesTable({
   };
 
   return (
-    <section className="hn-inbound-misa-card">
-      <h3>
-        {t("inbound.misa.table.title")}{" "}
-        <span className="hn-inbound-misa-count">{accounting.lines.length}</span>
-      </h3>
+    <section
+      className="hn-inbound-misa-card"
+      aria-label={t("inbound.misa.table.title")}
+    >
       <div className="hn-inbound-misa-table-wrap">
         <table className="hn-inbound-misa-table">
           <thead>
@@ -754,40 +503,29 @@ function MisaLinesTable({
                   {showAccounts ? (
                     <>
                       <td>
-                        {inputsEnabled ? (
-                          <UiSelect
-                            aria-label={`${t("inbound.misa.table.colDebitAccount")} ${lineNo}`}
-                            value={debitValue}
-                            options={withCurrentChoice(
-                              debitChoices,
-                              debitValue,
-                            )}
-                            onChange={(value) =>
-                              updateLine(line, { debitAccount: value })
-                            }
-                            minWidth={78}
-                          />
-                        ) : (
-                          line.debitAccount || EMPTY_TEXT
-                        )}
+                        <UiSelect
+                          aria-label={`${t("inbound.misa.table.colDebitAccount")} ${lineNo}`}
+                          value={debitValue}
+                          options={withCurrentChoice(debitChoices, debitValue)}
+                          onChange={(value) =>
+                            updateLine(line, { debitAccount: value })
+                          }
+                          minWidth={78}
+                        />
                       </td>
                       <td>
-                        {inputsEnabled ? (
-                          <UiSelect
-                            aria-label={`${t("inbound.misa.table.colCreditAccount")} ${lineNo}`}
-                            value={creditValue}
-                            options={withCurrentChoice(
-                              creditChoices,
-                              creditValue,
-                            )}
-                            onChange={(value) =>
-                              updateLine(line, { creditAccount: value })
-                            }
-                            minWidth={78}
-                          />
-                        ) : (
-                          line.creditAccount || EMPTY_TEXT
-                        )}
+                        <UiSelect
+                          aria-label={`${t("inbound.misa.table.colCreditAccount")} ${lineNo}`}
+                          value={creditValue}
+                          options={withCurrentChoice(
+                            creditChoices,
+                            creditValue,
+                          )}
+                          onChange={(value) =>
+                            updateLine(line, { creditAccount: value })
+                          }
+                          minWidth={78}
+                        />
                       </td>
                     </>
                   ) : null}
@@ -798,36 +536,29 @@ function MisaLinesTable({
                   {showPrice ? (
                     <>
                       <td>
-                        {inputsEnabled ? (
-                          <UiSelect
-                            aria-label={`${t("inbound.misa.table.colPriceSource")} ${lineNo}`}
-                            value={priceSource}
-                            options={priceOptions}
-                            placeholder={t(
-                              "inbound.misa.table.priceSourceNone",
-                            )}
-                            error={missingPrice}
-                            onChange={(value) => {
-                              const source = value as
-                                InboundMisaPriceSource | "";
-                              let nextPrice: number | null = null;
-                              if (source === "FIXED") {
-                                nextPrice = fixedPrice ?? null;
-                              } else if (source === "LAST") {
-                                nextPrice = lastPrice ?? null;
-                              } else if (source === "MANUAL") {
-                                nextPrice = hasPrice ? unitPrice : null;
-                              }
-                              updateLine(line, {
-                                priceSource: source,
-                                unitPrice: nextPrice,
-                              });
-                            }}
-                            minWidth={195}
-                          />
-                        ) : (
-                          priceSourceLabel(priceSource, t)
-                        )}
+                        <UiSelect
+                          aria-label={`${t("inbound.misa.table.colPriceSource")} ${lineNo}`}
+                          value={priceSource}
+                          options={priceOptions}
+                          placeholder={t("inbound.misa.table.priceSourceNone")}
+                          error={missingPrice}
+                          onChange={(value) => {
+                            const source = value as InboundMisaPriceSource | "";
+                            let nextPrice: number | null = null;
+                            if (source === "FIXED") {
+                              nextPrice = fixedPrice ?? null;
+                            } else if (source === "LAST") {
+                              nextPrice = lastPrice ?? null;
+                            } else if (source === "MANUAL") {
+                              nextPrice = hasPrice ? unitPrice : null;
+                            }
+                            updateLine(line, {
+                              priceSource: source,
+                              unitPrice: nextPrice,
+                            });
+                          }}
+                          minWidth={195}
+                        />
                         {missingPrice ? (
                           <div className="hn-inbound-misa-help is-error">
                             {t("inbound.misa.table.priceMissingHelp")}
@@ -835,7 +566,7 @@ function MisaLinesTable({
                         ) : null}
                       </td>
                       <td className="is-num">
-                        {inputsEnabled && priceSource === "MANUAL" ? (
+                        {priceSource === "MANUAL" ? (
                           <UiNumberField
                             value={
                               unitPrice === null || !Number.isFinite(unitPrice)
@@ -905,17 +636,14 @@ function MisaLinesTable({
   );
 }
 
-function MisaHistory({
-  accounting,
+export function MisaHistory({
+  events,
   t,
 }: {
-  accounting: InboundMisaAccountingData;
+  events: InboundMisaEvent[];
   t: TranslateFn;
 }) {
-  const [open, setOpen] = useState(() =>
-    misaHistoryDefaultOpen(accounting.state),
-  );
-  const events = accounting.events;
+  const [open, setOpen] = useState(true);
   const latest = events[events.length - 1];
   return (
     <section className="hn-inbound-misa-card hn-inbound-misa-log">
@@ -968,18 +696,26 @@ function MisaHistory({
   );
 }
 
-export function InboundMisaAccounting({
+/** Trạng thái MISA của phiếu: nhãn, thông báo và nút Sửa phần kế toán. */
+export function MisaNotice({
   accounting,
   draft,
   editable,
   busy,
-  onDraftChange,
   onRequestEdit,
-}: InboundMisaAccountingProps): ReactNode {
+}: {
+  accounting: InboundMisaAccountingData;
+  draft: InboundMisaDraft;
+  editable: boolean;
+  busy?: boolean;
+  onRequestEdit: () => void;
+}) {
   const t = useT();
-  const inputsEnabled = editable && isMisaEditable(accounting.state, true);
   const { missingPriceCount } = misaLinesTotal(accounting, draft);
-
+  const canEdit =
+    !editable &&
+    isMisaEditable(accounting.state) &&
+    accounting.availableActions.length > 0;
   return (
     <section className="hn-inbound-misa">
       <div className="hn-inbound-misa-heading-row">
@@ -988,30 +724,23 @@ export function InboundMisaAccounting({
           tone={badgeTone(accounting.state)}
           label={t(BADGE_KEY[accounting.state])}
         />
+        {canEdit ? (
+          <span className="hn-inbound-misa-heading-row__action">
+            <ActionButton
+              kind="edit"
+              label={t("inbound.misa.edit")}
+              loading={busy}
+              disabled={busy}
+              onClick={onRequestEdit}
+            />
+          </span>
+        ) : null}
       </div>
       <MisaBanner
         accounting={accounting}
         missingPriceCount={missingPriceCount}
-        editable={editable}
-        busy={busy}
-        onRequestEdit={onRequestEdit}
         t={t}
       />
-      <MisaHeaderCard
-        accounting={accounting}
-        draft={draft}
-        inputsEnabled={inputsEnabled}
-        onDraftChange={onDraftChange}
-        t={t}
-      />
-      <MisaLinesTable
-        accounting={accounting}
-        draft={draft}
-        inputsEnabled={inputsEnabled}
-        onDraftChange={onDraftChange}
-        t={t}
-      />
-      <MisaHistory accounting={accounting} t={t} />
     </section>
   );
 }

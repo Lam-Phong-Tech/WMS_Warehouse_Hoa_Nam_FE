@@ -33,8 +33,7 @@ export const ZH_SUPPLEMENT_IAM: Record<string, string> = {
   "iam.roleUi.chooseRole": "选择角色",
   "iam.roleUi.clearGroup": "清除分组",
   "iam.roleUi.confirmSave": "确认保存",
-  "iam.roleUi.conflictBody":
-    "您的编辑已保留。请加载当前数据进行比较后再保存。",
+  "iam.roleUi.conflictBody": "您的编辑已保留。请加载当前数据进行比较后再保存。",
   "iam.roleUi.conflictTitle": "此角色已在其他会话中更新",
   "iam.roleUi.create": "创建角色",
   "iam.roleUi.createHint": "创建角色后，在权限矩阵中选择其权限。",
@@ -67,14 +66,12 @@ export const ZH_SUPPLEMENT_IAM: Record<string, string> = {
   "iam.roleUi.loadMembersError": "无法加载受影响用户",
   "iam.roleUi.members": "{count} 个用户",
   "iam.roleUi.membersPartial": "{count}+ 个用户",
-  "iam.roleUi.membersPartialHint":
-    "用户按页加载；此计数仅包含已识别的用户。",
+  "iam.roleUi.membersPartialHint": "用户按页加载；此计数仅包含已识别的用户。",
   "iam.roleUi.membersUnknown": "用户数据不可用",
   "iam.roleUi.metadataError": "无法保存角色信息",
   "iam.roleUi.metadataHint": "编辑角色信息不会更改已授予的权限。",
   "iam.roleUi.noChanges": "没有未保存的更改",
-  "iam.roleUi.noVersionHint":
-    "服务未提供角色版本，无法进行并发更新锁定。",
+  "iam.roleUi.noVersionHint": "服务未提供角色版本，无法进行并发更新锁定。",
   "iam.roleUi.notApplicable": "不适用",
   "iam.roleUi.notGranted": "未授予",
   "iam.roleUi.otherActions": "其他操作",
@@ -116,16 +113,13 @@ export const ZH_SUPPLEMENT_IAM: Record<string, string> = {
   "iam.userUi.extraRoleCount": "+{count} 个其他角色",
   "iam.userUi.next": "继续",
   "iam.userUi.overview": "概览",
-  "iam.userUi.permissionPreview":
-    "来自角色和直接授权的 {count} 个权限代码。",
-  "iam.userUi.permissionsLoadError":
-    "无法加载直接权限。账号权限摘要不完整。",
+  "iam.userUi.permissionPreview": "来自角色和直接授权的 {count} 个权限代码。",
+  "iam.userUi.permissionsLoadError": "无法加载直接权限。账号权限摘要不完整。",
   "iam.userUi.review": "检查并保存",
   "iam.userUi.roleFilterPartial":
     "角色筛选仅检查前 100 个匹配账号。请缩小搜索范围以获得完整结果。",
   "iam.userUi.roleScope": "角色与范围",
-  "iam.userUi.statusConfirmBody":
-    "账号 {name} 停用或锁定后将无法再登录。",
+  "iam.userUi.statusConfirmBody": "账号 {name} 停用或锁定后将无法再登录。",
   "iam.userUi.statusConfirmTitle": "停用此账号？",
   "iam.userUi.subtitle": "管理账号、角色和数据访问范围。",
   "iam.userUi.title": "用户",
@@ -133,12 +127,16 @@ export const ZH_SUPPLEMENT_IAM: Record<string, string> = {
   "iam.userUi.viewPermissions": "查看全部权限",
   "iam.warehouseAccess.tab": "仓库权限",
   "iam.warehouseAccess.title": "按仓库授权",
-  "iam.warehouseAccess.hint": "查看：可看到该仓库数据。创建/编辑：可在该仓库创建和编辑单据。默认每人只在一个仓库创建/编辑。",
+  "iam.warehouseAccess.hint":
+    "查看：可看到该仓库数据。创建/编辑：可在该仓库创建和编辑单据。默认每人只在一个仓库创建/编辑。",
   "iam.warehouseAccess.roleViewAll": "角色允许查看所有仓库",
   "iam.warehouseAccess.roleWriteAll": "角色允许在所有仓库创建/编辑",
-  "iam.warehouseAccess.notConfigured": "尚未按仓库授权：用户沿用角色的数据范围。",
-  "iam.warehouseAccess.multiWriteActive": "该用户可在多个仓库创建/编辑（例外），请定期复核。",
-  "iam.warehouseAccess.multiWriteWarning": "该用户将可在 {count} 个仓库创建/编辑单据。这是例外，需要填写原因。",
+  "iam.warehouseAccess.notConfigured":
+    "尚未按仓库授权：用户沿用角色的数据范围。",
+  "iam.warehouseAccess.multiWriteActive":
+    "该用户可在多个仓库创建/编辑（例外），请定期复核。",
+  "iam.warehouseAccess.multiWriteWarning":
+    "该用户将可在 {count} 个仓库创建/编辑单据。这是例外，需要填写原因。",
   "iam.warehouseAccess.colWarehouse": "仓库",
   "iam.warehouseAccess.colView": "查看",
   "iam.warehouseAccess.colWrite": "创建/编辑",

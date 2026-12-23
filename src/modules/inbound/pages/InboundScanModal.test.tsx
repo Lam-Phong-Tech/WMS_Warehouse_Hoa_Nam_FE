@@ -1356,7 +1356,7 @@ describe("IN-03 · Tổng quan (MISA) theo quyền giá", () => {
     cleanupTestState();
   });
 
-  it("kế toán thấy tab Tổng quan (MISA), thẻ gộp 5 mục và không còn Thông tin phiếu", async () => {
+  it("kế toán thấy tab Tổng quan (MISA), form chỉ xem và không còn Thông tin phiếu", async () => {
     mockHooks([ACTIVE_ENTRY]);
     vi.mocked(useInboundDetail).mockReturnValue({
       data: {
@@ -1425,27 +1425,28 @@ describe("IN-03 · Tổng quan (MISA) theo quyền giá", () => {
     });
     expect(within(overview).queryByText("Thông tin phiếu")).toBeNull();
     expect(
-      within(overview).getByText("Ghi nhận lúc").parentElement,
+      within(overview).getByText("Ghi nhận lúc:").parentElement,
     ).toHaveTextContent("18/12/2026 10:42 · Nguyễn Văn Kho");
     expect(
-      within(overview).getByText("Kho nhận (WMS)").parentElement,
+      within(overview).getByText("Kho nhận").parentElement,
     ).toHaveTextContent("Kho tổng Hoa Nam");
     expect(
       within(overview).getByText("Mã chứng từ bên ngoài").parentElement,
     ).toHaveTextContent("HD-164");
+    const goods = within(overview).getByRole("region", { name: "Hàng tiền" });
+    expect(goods).toHaveTextContent("402");
+    expect(within(goods).getByText("Máy khoan thứ hai")).toBeInTheDocument();
+    // Phiếu không gửi MISA vẫn có mục nhật ký, báo là chưa có.
     expect(
-      within(overview).getByText("Số lượng").parentElement,
-    ).toHaveTextContent("2 dòng · 402/402 Chiếc");
+      within(overview).getByText("Chưa có nhật ký đồng bộ MISA."),
+    ).toBeInTheDocument();
     const panel = within(overview).getByTestId("attachments-panel");
-    expect(
-      within(overview).getByText("Chứng từ đính kèm").parentElement,
-    ).toContainElement(panel);
     expect(panel).toHaveAttribute("data-disabled", "true");
-    expect(panel).toHaveAttribute("data-hide-when-empty", "true");
-    expect(panel).toHaveAttribute("data-hide-title", "true");
+    expect(panel).not.toHaveAttribute("data-hide-when-empty", "true");
+    expect(panel).toHaveAttribute("data-hide-title", "false");
   });
 
-  it("kế toán thấy Chưa ghi nhận và SL theo chứng từ khi chưa nhập kho, không lấy updatedAt", async () => {
+  it("kế toán thấy Chưa ghi nhận khi chưa nhập kho, không lấy updatedAt", async () => {
     mockHooks();
     vi.mocked(useInboundDetail).mockReturnValue({
       data: {
@@ -1492,14 +1493,11 @@ describe("IN-03 · Tổng quan (MISA) theo quyền giá", () => {
       name: "Tổng quan (MISA)",
     });
     expect(
-      within(overview).getByText("Ghi nhận lúc").parentElement,
+      within(overview).getByText("Ghi nhận lúc:").parentElement,
     ).toHaveTextContent("Chưa ghi nhận");
     expect(
-      within(overview).getByText("Ghi nhận lúc").parentElement,
+      within(overview).getByText("Ghi nhận lúc:").parentElement,
     ).not.toHaveTextContent("19/12/2026");
-    expect(
-      within(overview).getByText("Số lượng").parentElement,
-    ).toHaveTextContent("1 dòng · 2 Cái theo chứng từ");
   });
 
   it("nhân viên kho giữ tab Tổng quan và thẻ Thông tin phiếu, không có thẻ gộp", async () => {
@@ -1651,10 +1649,10 @@ describe("IN-03 · Kế toán (MISA) từ dữ liệu BE", () => {
     });
     expect(within(overview).queryByText(/Kế toán \(MISA\)/)).toBeNull();
     expect(within(overview).queryByText("Chứng từ MISA")).toBeNull();
-    expect(within(overview).getByText("Ghi nhận lúc")).toBeInTheDocument();
+    expect(within(overview).getByText("Ghi nhận lúc:")).toBeInTheDocument();
   });
 
-  it("kế toán thấy khối MISA trước thẻ gộp 5 mục", async () => {
+  it("kế toán thấy thông báo MISA, đầu phiếu, Hàng tiền rồi nhật ký", async () => {
     mockPostedDetail(MISA_ACCOUNTING);
     renderWithProviders(
       <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
@@ -1668,18 +1666,14 @@ describe("IN-03 · Kế toán (MISA) từ dữ liệu BE", () => {
     });
     const banner = within(overview).getByRole("alert");
     expect(banner).toHaveTextContent("Đã tự gửi đề nghị lúc 18/12/2026 10:20");
-    const header = within(overview).getByRole("heading", {
-      level: 3,
-      name: "Chứng từ MISA",
-    });
+    const header = within(overview).getByText("Số chứng từ");
     const table = within(overview).getByRole("heading", {
       level: 3,
-      name: /Dòng hàng gửi sang MISA/,
+      name: "Hàng tiền",
     });
     const history = within(overview).getByRole("button", {
       name: /Nhật ký đồng bộ MISA/,
     });
-    const merged = within(overview).getByText("Ghi nhận lúc");
 
     const follows = (first: Element, second: Element) =>
       Boolean(
@@ -1690,9 +1684,7 @@ describe("IN-03 · Kế toán (MISA) từ dữ liệu BE", () => {
     expect(follows(banner, header)).toBe(true);
     expect(follows(header, table)).toBe(true);
     expect(follows(table, history)).toBe(true);
-    expect(follows(history, merged)).toBe(true);
     expect(within(overview).getByText("Kubota Việt Nam")).toBeInTheDocument();
-    expect(within(overview).getByText("L0000251906")).toBeInTheDocument();
   });
 
   it("NV kho không thấy khối MISA dù payload có", async () => {
@@ -1750,7 +1742,8 @@ describe("IN-03 · Kế toán (MISA) từ dữ liệu BE", () => {
     expect(within(overview).getByLabelText("Diễn giải")).toHaveValue(
       "Nội dung mới",
     );
-    expect(within(overview).getByText("74.040")).toBeInTheDocument();
+    // Tổng ở đầu phiếu và Thành tiền của dòng cùng đổi theo.
+    expect(within(overview).getAllByText("74.040")).toHaveLength(2);
     expect(within(overview).getByText("74.040 đ")).toBeInTheDocument();
   });
 
@@ -1926,6 +1919,7 @@ describe("IN-03 · Kế toán (MISA) từ dữ liệu BE", () => {
     renderWithProviders(
       <InboundScanModal documentId="IN-1" onClose={vi.fn()} />,
     );
+    fireEvent.click(await screen.findByRole("button", { name: "Sửa" }));
     fireEvent.change(await screen.findByLabelText("Diễn giải"), {
       target: { value: "Diễn giải mới" },
     });

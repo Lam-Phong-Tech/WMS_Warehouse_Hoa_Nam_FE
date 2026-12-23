@@ -572,7 +572,7 @@ export function InboundScanModal({
     ? resolveMisaDraft(detail.misa, misaSession?.override ?? null)
     : null;
   const misaEditable = Boolean(
-    detail?.misa && isMisaEditable(detail.misa.state, misaEditing),
+    detail?.misa && misaEditing && isMisaEditable(detail.misa.state),
   );
   const misaTotal =
     detail?.misa && misaDraft ? misaLinesTotal(detail.misa, misaDraft) : null;
@@ -586,7 +586,7 @@ export function InboundScanModal({
         )
       : [];
   const misaFootNote =
-    detail?.misa && !(detail.misa.state === "SENT" && misaEditing)
+    detail?.misa && !misaEditing
       ? t(MISA_FOOT_NOTE_KEY[detail.misa.state])
       : null;
   const misaStateLabel = detail?.misa
@@ -672,6 +672,9 @@ export function InboundScanModal({
   );
   const warehouseName = String(
     warehouse?.name ?? warehouse?.warehouse_name ?? "",
+  ).trim();
+  const warehouseCode = String(
+    warehouse?.code ?? warehouse?.warehouse_code ?? "",
   ).trim();
   const skuRows = useMemo(
     () => skuQuery.data?.data ?? [],
@@ -1690,7 +1693,7 @@ export function InboundScanModal({
                   {isAccountingView ? (
                     <InboundReceiptMisaOverview
                       detail={detail}
-                      warehouseName={warehouseName}
+                      warehouse={{ code: warehouseCode, name: warehouseName }}
                       events={operationHistory}
                       misa={
                         detail.misa && misaDraft
@@ -1709,8 +1712,6 @@ export function InboundScanModal({
                           documentType="INBOUND"
                           documentId={documentId}
                           disabled
-                          hideWhenEmpty
-                          hideTitle
                         />
                       }
                     />
@@ -2211,7 +2212,7 @@ export function InboundScanModal({
                 </span>
               ) : null}
               <div className="hn-inbound-misa-footer__actions">
-                {detail.misa.state === "SENT" && misaEditing ? (
+                {misaEditing ? (
                   <ActionButton
                     kind="cancel"
                     disabled={busy || working}

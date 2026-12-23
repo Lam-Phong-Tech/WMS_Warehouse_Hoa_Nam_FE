@@ -1,7 +1,8 @@
 export const MESSAGES_NFC_VI = {
   outboundProductsTitle: "Sản phẩm đã xuất & NFC",
   outboundInDocument: "Sản phẩm trong phiếu & NFC",
-  outboundHelp: "Gắn, thay và thu hồi chip thực hiện trên App Scanner. Web dùng để tra cứu.",
+  outboundHelp:
+    "Gắn, thay và thu hồi chip thực hiện trên App Scanner. Web dùng để tra cứu.",
   outboundAll: "Tất cả sản phẩm",
   outboundAssigned: "Đã gắn NFC",
   outboundUnassigned: "Chưa gắn NFC",
@@ -13,8 +14,10 @@ export const MESSAGES_NFC_VI = {
   outboundShowing: "Hiển thị {from}–{to} / {total} sản phẩm",
   outboundNoResults: "Không có sản phẩm phù hợp",
   outboundEmpty: "Chưa có sản phẩm",
-  outboundDocumentEmptyHelp: "Sản phẩm đã đối chiếu trên App Scanner sẽ xuất hiện tại đây.",
-  outboundGlobalEmptyHelp: "Sản phẩm trong phiếu đã xuất kho sẽ xuất hiện tại đây.",
+  outboundDocumentEmptyHelp:
+    "Sản phẩm đã đối chiếu trên App Scanner sẽ xuất hiện tại đây.",
+  outboundGlobalEmptyHelp:
+    "Sản phẩm trong phiếu đã xuất kho sẽ xuất hiện tại đây.",
   outboundDocument: "Phiếu xuất",
   outboundCopyUid: "Sao chép UID NFC",
   outboundCopy: "Sao chép",

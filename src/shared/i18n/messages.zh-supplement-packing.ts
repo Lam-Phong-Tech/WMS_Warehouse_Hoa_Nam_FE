@@ -12,7 +12,8 @@ export const ZH_SUPPLEMENT_PACKING: Record<string, string> = {
   "packingLabelReport.attemptUnit": "次打印尝试",
   "packingLabelReport.attempts": "打印尝试",
   "packingLabelReport.attemptsInPeriod": "期间内 {count} 次打印尝试",
-  "packingLabelReport.attemptsRecorded": "已记录尝试：{count} · 再发送 1 次尝试",
+  "packingLabelReport.attemptsRecorded":
+    "已记录尝试：{count} · 再发送 1 次尝试",
   "packingLabelReport.awaitingFirstPrint": "等待首次打印",
   "packingLabelReport.awaitingResponse": "等待响应",
   "packingLabelReport.backToDetails": "返回标签详情",
@@ -95,8 +96,7 @@ export const ZH_SUPPLEMENT_PACKING: Record<string, string> = {
   "packingLabelReport.notReadyGate":
     "标签尚未准备好打印。请打开出库单检查并准备快照。",
   "packingLabelReport.notRecorded": "未记录",
-  "packingLabelReport.offline":
-    "网络已断开。筛选已保留；重新连接后加载报告。",
+  "packingLabelReport.offline": "网络已断开。筛选已保留；重新连接后加载报告。",
   "packingLabelReport.openOutbound": "打开出库单",
   "packingLabelReport.operator": "操作人",
   "packingLabelReport.outbound": "出库单",
@@ -113,8 +113,7 @@ export const ZH_SUPPLEMENT_PACKING: Record<string, string> = {
   "packingLabelReport.pendingGate":
     "尚未收到打印机的最终响应。再次发送前请检查状态。",
   "packingLabelReport.perPage": "每页 {count} 条",
-  "packingLabelReport.periodCaption":
-    "标签创建期间：{from} – {to} · 越南时间",
+  "packingLabelReport.periodCaption": "标签创建期间：{from} – {to} · 越南时间",
   "packingLabelReport.previewLabel": "预览标签",
   "packingLabelReport.previewRegion": "标签预览",
   "packingLabelReport.previousPage": "上一页",
@@ -131,8 +130,7 @@ export const ZH_SUPPLEMENT_PACKING: Record<string, string> = {
   "packingLabelReport.printer": "打印机",
   "packingLabelReport.printerAll": "打印机：全部",
   "packingLabelReport.printerConfirmed": "打印机已确认打印成功。",
-  "packingLabelReport.printerFailed":
-    "打印机报告错误。重试前请检查历史记录。",
+  "packingLabelReport.printerFailed": "打印机报告错误。重试前请检查历史记录。",
   "packingLabelReport.printerOption": "打印机：{name}",
   "packingLabelReport.printingStatus": "标签打印状态",
   "packingLabelReport.products": "标签上的产品",
@@ -162,8 +160,7 @@ export const ZH_SUPPLEMENT_PACKING: Record<string, string> = {
   "packingLabelReport.rowsPerPage": "每页行数",
   "packingLabelReport.scope": "范围",
   "packingLabelReport.searchLabel": "搜索标签列表",
-  "packingLabelReport.searchPlaceholder":
-    "搜索标签代码、出库单、SKU、收件人…",
+  "packingLabelReport.searchPlaceholder": "搜索标签代码、出库单、SKU、收件人…",
   "packingLabelReport.snapshot": "标签快照",
   "packingLabelReport.snapshotError": "无法加载标签快照",
   "packingLabelReport.snapshotStatus": "快照状态",
@@ -172,16 +169,13 @@ export const ZH_SUPPLEMENT_PACKING: Record<string, string> = {
   "packingLabelReport.statusFilter": "状态",
   "packingLabelReport.statusSummary":
     "{printed} 次成功，{failed} 次失败，{pending} 次未确定",
-  "packingLabelReport.submitPrintError":
-    "无法发送打印命令。请检查快照。",
-  "packingLabelReport.subtitle":
-    "跟踪标签快照、每次打印尝试和打印机响应。",
+  "packingLabelReport.submitPrintError": "无法发送打印命令。请检查快照。",
+  "packingLabelReport.subtitle": "跟踪标签快照、每次打印尝试和打印机响应。",
   "packingLabelReport.successRate": "占全部打印尝试的 {rate}%",
   "packingLabelReport.successful": "成功",
   "packingLabelReport.successfulAttempts": "成功的打印尝试",
   "packingLabelReport.successfulCount": "{count} 次成功",
-  "packingLabelReport.tableRegion":
-    "标签报告表格，可横向滚动查看所有列",
+  "packingLabelReport.tableRegion": "标签报告表格，可横向滚动查看所有列",
   "packingLabelReport.time": "时间",
   "packingLabelReport.title": "包装标签报告 – 打印 / 重新打印",
   "packingLabelReport.undetermined": "未确定",

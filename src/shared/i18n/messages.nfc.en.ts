@@ -1,7 +1,8 @@
 export const MESSAGES_NFC_EN = {
   outboundProductsTitle: "Issued products & NFC",
   outboundInDocument: "Document items & NFC",
-  outboundHelp: "Use the Scanner App to assign, replace or revoke chips. This web view is for lookup.",
+  outboundHelp:
+    "Use the Scanner App to assign, replace or revoke chips. This web view is for lookup.",
   outboundAll: "All products",
   outboundAssigned: "NFC assigned",
   outboundUnassigned: "NFC unassigned",
@@ -13,8 +14,10 @@ export const MESSAGES_NFC_EN = {
   outboundShowing: "Showing {from}–{to} / {total} products",
   outboundNoResults: "No matching products",
   outboundEmpty: "No products yet",
-  outboundDocumentEmptyHelp: "Items matched in the Scanner App will appear here.",
-  outboundGlobalEmptyHelp: "Items in posted outbound documents will appear here.",
+  outboundDocumentEmptyHelp:
+    "Items matched in the Scanner App will appear here.",
+  outboundGlobalEmptyHelp:
+    "Items in posted outbound documents will appear here.",
   outboundDocument: "Outbound document",
   outboundCopyUid: "Copy NFC UID",
   outboundCopy: "Copy",

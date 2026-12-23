@@ -161,9 +161,12 @@ export const RBAC_VI = {
     hint: "Xem: thấy dữ liệu của kho. Lập/sửa: được lập và sửa phiếu ở kho. Mặc định mỗi người chỉ lập/sửa ở một kho.",
     roleViewAll: "Vai trò cho xem mọi kho",
     roleWriteAll: "Vai trò cho lập/sửa mọi kho",
-    notConfigured: "Chưa phân quyền theo kho: người dùng đang theo phạm vi dữ liệu của vai trò.",
-    multiWriteActive: "Người dùng đang được lập/sửa ở nhiều kho (ngoại lệ). Rà soát định kỳ.",
-    multiWriteWarning: "Người dùng sẽ được lập/sửa phiếu ở {count} kho. Đây là ngoại lệ, cần ghi rõ lý do.",
+    notConfigured:
+      "Chưa phân quyền theo kho: người dùng đang theo phạm vi dữ liệu của vai trò.",
+    multiWriteActive:
+      "Người dùng đang được lập/sửa ở nhiều kho (ngoại lệ). Rà soát định kỳ.",
+    multiWriteWarning:
+      "Người dùng sẽ được lập/sửa phiếu ở {count} kho. Đây là ngoại lệ, cần ghi rõ lý do.",
     colWarehouse: "Kho",
     colView: "Xem",
     colWrite: "Lập/sửa",
@@ -354,9 +357,12 @@ export const RBAC_EN = {
     hint: "View: sees the warehouse's data. Create/edit: may create and edit documents in the warehouse. By default each user creates/edits in one warehouse only.",
     roleViewAll: "Role grants view on every warehouse",
     roleWriteAll: "Role grants create/edit on every warehouse",
-    notConfigured: "No per-warehouse access yet: the user follows the data scope of their role.",
-    multiWriteActive: "This user may create/edit in several warehouses (exception). Review regularly.",
-    multiWriteWarning: "The user will be able to create/edit documents in {count} warehouses. This is an exception and needs a reason.",
+    notConfigured:
+      "No per-warehouse access yet: the user follows the data scope of their role.",
+    multiWriteActive:
+      "This user may create/edit in several warehouses (exception). Review regularly.",
+    multiWriteWarning:
+      "The user will be able to create/edit documents in {count} warehouses. This is an exception and needs a reason.",
     colWarehouse: "Warehouse",
     colView: "View",
     colWrite: "Create/edit",
@@ -371,7 +377,8 @@ export const RBAC_EN = {
     notEffective: "Not in effect",
     empty: "No warehouse assigned.",
     reasonLabel: "Reason for multi-warehouse create/edit",
-    reasonHint: "Example: warehouse lead covering both warehouses until month end.",
+    reasonHint:
+      "Example: warehouse lead covering both warehouses until month end.",
     reasonRequired: "Please enter a reason (at least {min} characters).",
     loadError: "Could not load warehouse access.",
     edit: "Adjust warehouses",

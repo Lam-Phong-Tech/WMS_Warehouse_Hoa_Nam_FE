@@ -16,6 +16,19 @@
   min-width: 0;
 }
 
+/* Nền tối: các dải nền sáng cố định ở trên làm chữ sáng không đọc được. */
+:root[data-theme="dark"] .hn-inbound-lines {
+  --il-head: var(--ops-pale);
+  --il-foot: color-mix(in srgb, var(--ops-pale) 50%, var(--ops-surface));
+  --il-err: var(--ops-danger-soft);
+}
+:root[data-theme="dark"] .hn-inbound-lines__table tr.is-note td {
+  background: var(--il-foot);
+}
+:root[data-theme="dark"] .hn-inbound-lines__warn {
+  color: var(--ops-warning-text);
+}
+
 /* Khung bảng: bảng cuộn ngang + dòng "Tổng số / phân trang" bên dưới (như MISA). */
 .hn-inbound-lines__frame {
   border: 1px solid var(--il-line);
