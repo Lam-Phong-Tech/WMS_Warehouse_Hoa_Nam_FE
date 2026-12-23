@@ -75,6 +75,9 @@ export interface InboundMisaRetry {
 export interface InboundMisaMissing {
   code: string;
   message: string;
+  /** Số dòng trên phiếu và mã hàng bị thiếu (chỉ có với lỗi thuộc dòng hàng). */
+  line_nos?: number[];
+  skus?: string[];
 }
 
 export interface InboundMisaStock {

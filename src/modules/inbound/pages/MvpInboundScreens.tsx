@@ -2494,6 +2494,9 @@ export function InboundScanModal({
           onRetry={() =>
             void handleMisaAction(misaFailure.action, misaFailure.draft)
           }
+          skuIdOf={(code) =>
+            detail?.lines.find((line) => line.sku === code)?.productId
+          }
         />
       ) : null}
       {misaCreatedOpen && detail ? (

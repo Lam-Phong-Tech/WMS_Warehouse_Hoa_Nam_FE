@@ -1206,9 +1206,21 @@ export const MESSAGES_VI = {
         titleEdit: "Chưa lưu được thay đổi",
         back: "Quay lại sửa",
         retry: "Thử lại",
-        missingTitle: "Chưa gửi được sang MISA: thiếu dữ liệu",
+        missingTitleCreate: "Phiếu chưa được tạo – còn thiếu {count} thông tin",
+        missingTitleDraft:
+          "Chưa gửi được sang MISA – còn thiếu {count} thông tin",
+        missingTitleEdit:
+          "Chưa lưu được thay đổi – còn thiếu {count} thông tin",
+        itemPrice: "Chưa có đơn giá",
+        itemNotLinked: "Mã hàng chưa liên kết với MISA",
+        itemUnit: "Đơn vị tính khác với MISA",
+        itemVat: "Chưa có thuế suất GTGT",
+        itemLines: "Dòng {lines}",
+        fixPrice: "Nhập đơn giá",
+        openSku: "Mở mã hàng",
         missingHintPrice:
           "Bổ sung dữ liệu còn thiếu rồi bấm lại “Lưu & quét hàng”.",
+        missingHintEdit: "Bổ sung dữ liệu còn thiếu rồi lưu lại.",
         missingHintNoPrice:
           "Bạn không xem được giá: bấm “Lưu nháp”, kế toán phụ trách kho sẽ điền giá và tạo phiếu.",
         rejectedTitle: "MISA từ chối đề nghị",

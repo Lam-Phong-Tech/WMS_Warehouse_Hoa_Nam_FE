@@ -157,6 +157,11 @@
 .hn-inbound-lines__table .num {
   text-align: right;
 }
+/* Quy tắc chung `table td` cho ngắt giữa chữ làm vỡ "Chiếc" và số tiền ("75.000.00|0"). */
+.hn-inbound-lines__table td.num,
+.hn-inbound-lines__table .unit {
+  white-space: nowrap;
+}
 
 .hn-inbound-lines__table .req {
   color: var(--wms-error-text, #c2413a);

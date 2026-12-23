@@ -269,6 +269,7 @@ export function InboundDraftModal({
     misaResult?: { sent: boolean; draft: boolean };
   } | null>(null);
   /** MISA chưa nhận đề nghị: hiện lý do, dữ liệu trên form giữ nguyên. */
+  const [priceFocus, setPriceFocus] = useState<{ key: string } | null>(null);
   const [misaFailure, setMisaFailure] = useState<InboundMisaFailure | null>(
     null,
   );
@@ -889,6 +890,11 @@ export function InboundDraftModal({
     }
   };
 
+  /** Dòng đầu tiên còn trống đơn giá: nơi nút "Nhập đơn giá" đưa con trỏ tới. */
+  const unpricedLine = lines.find(
+    (line) => !line.isNote && line.productId && line.unitPrice.trim() === "",
+  );
+
   const saveDraftOnly = () => {
     setSavingDraft(true);
     void handleSave(false).finally(() => setSavingDraft(false));
@@ -1473,6 +1479,7 @@ export function InboundDraftModal({
                   priceVisible={priceVisible}
                   disabled={!mutable || headerLocked}
                   errors={lineErrors}
+                  priceFocus={priceFocus}
                   barSlot={barSlot}
                 />
               </>
@@ -1568,6 +1575,17 @@ export function InboundDraftModal({
           onBack={() => setMisaFailure(null)}
           onRetry={() => void handleSave()}
           onSaveDraft={!documentId && onDraftSaved ? saveDraftOnly : undefined}
+          skuIdOf={(code) =>
+            lines.find((line) => line.skuCode === code)?.productId || undefined
+          }
+          onFixPrice={
+            priceVisible && editLines && unpricedLine
+              ? () => {
+                  setMisaFailure(null);
+                  setPriceFocus({ key: unpricedLine.key });
+                }
+              : undefined
+          }
         />
       ) : null}
       {misaCreated ? (

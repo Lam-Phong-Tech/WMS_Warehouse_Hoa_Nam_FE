@@ -327,6 +327,8 @@ export interface InboundLinesEditorProps {
   errors: Record<string, string>;
   /** Chỗ đặt thanh kéo ngang của bảng: cuối thân form, ngay trên hàng nút. */
   barSlot: HTMLElement | null;
+  /** Đổi giá trị thì cuộn tới và đặt con trỏ vào ô Nguồn đơn giá của dòng `key`. */
+  priceFocus?: { key: string } | null;
 }
 
 function optionsWith(list: string[], current: string): string[] {
@@ -349,6 +351,7 @@ export function InboundLinesEditor({
   disabled,
   errors,
   barSlot,
+  priceFocus,
 }: InboundLinesEditorProps) {
   const warehouseId = lockedWarehouseId || defaultWarehouseId;
   const accounts = priceVisible && showAccounts;
@@ -388,6 +391,12 @@ export function InboundLinesEditor({
   const focusPage = pageOf(focusKey);
   const errorPage = pageOf(lines.find((line) => errors[line.key])?.key ?? null);
   // Điều chỉnh state ngay khi render (không dùng effect) khi trang cần tới thay đổi.
+  const [seenPriceFocus, setSeenPriceFocus] = useState(priceFocus);
+  if (seenPriceFocus !== priceFocus) {
+    setSeenPriceFocus(priceFocus);
+    const target = pageOf(priceFocus?.key ?? null);
+    if (target !== null) setPage(target);
+  }
   const [jump, setJump] = useState({ focusPage, errorPage });
   if (jump.focusPage !== focusPage || jump.errorPage !== errorPage) {
     setJump({ focusPage, errorPage });
@@ -437,6 +446,19 @@ export function InboundLinesEditor({
     if (el.firstElementChild) observer.observe(el.firstElementChild);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!priceFocus) return;
+    const cell = [
+      ...(scrollRef.current?.querySelectorAll<HTMLElement>(
+        "[data-price-line]",
+      ) ?? []),
+    ].find((item) => item.dataset.priceLine === priceFocus.key);
+    cell?.scrollIntoView?.({ block: "center", inline: "center" });
+    cell
+      ?.querySelector<HTMLElement>("[role='combobox']")
+      ?.focus({ preventScroll: true });
+  }, [priceFocus]);
 
   const patch = (key: string, next: Partial<DraftLine>) =>
     onChange(
@@ -746,7 +768,7 @@ export function InboundLinesEditor({
                           </td>
                         </>
                       ) : null}
-                      <td>{line.unit}</td>
+                      <td className="unit">{line.unit}</td>
                       <td className="num">
                         <input
                           className="hn-inbound-lines__in num"
@@ -771,7 +793,10 @@ export function InboundLinesEditor({
                         line.productId ? (
                           <>
                             <td>
-                              <div className="hn-inbound-lines__pick price">
+                              <div
+                                className="hn-inbound-lines__pick price"
+                                data-price-line={line.key}
+                              >
                                 <UiSelect
                                   fullWidth
                                   searchable={false}
