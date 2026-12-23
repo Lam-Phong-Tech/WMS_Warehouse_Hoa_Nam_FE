@@ -140,8 +140,55 @@
   color: var(--ops-muted);
   font-size: 13px;
 }
-.promo-gap {
-  margin-left: 12px;
+.promo-lb b {
+  color: var(--ops-heading);
+}
+.promo-check--block + .promo-lb {
+  margin-top: 12px;
+}
+.promo-warehouses {
+  width: 100%;
+  margin: 8px 0 12px;
+  border: 1px solid var(--ops-line);
+  border-collapse: collapse;
+  color: var(--ops-text);
+  font-size: 13.5px;
+}
+.promo-warehouses :is(th, td) {
+  padding: 0;
+  border-bottom: 1px solid var(--ops-line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.promo-warehouses th {
+  padding: 8px 10px;
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  font-weight: 700;
+}
+.promo-warehouses :is(th, td):first-child {
+  width: 40px;
+  padding: 0 12px;
+}
+.promo-warehouses th:nth-child(2) {
+  width: 32%;
+}
+.promo-warehouses input {
+  display: block;
+  accent-color: var(--ops-primary);
+  cursor: pointer;
+}
+/* Nhãn lấp đầy ô: bấm chỗ nào trên dòng cũng chọn được kho. */
+.promo-warehouses label {
+  display: block;
+  padding: 9px 10px;
+  cursor: pointer;
+}
+.promo-warehouses td b {
+  color: var(--ops-heading);
+}
+.promo-warehouses tr.on td {
+  background: var(--ops-pale);
 }
 .promo-grow-2 {
   flex: 2 1 220px;
@@ -286,6 +333,10 @@
   font-size: 13px;
 }
 @media (max-width: 600px) {
+  /* Mã kho dài như KHO-TONG-HN vẫn nằm trên một dòng. */
+  .promo-warehouses th:nth-child(2) {
+    width: 46%;
+  }
   .promo-num,
   .promo-money {
     width: 100%;

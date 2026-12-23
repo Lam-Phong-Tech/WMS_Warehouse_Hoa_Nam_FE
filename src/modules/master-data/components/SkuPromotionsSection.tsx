@@ -40,7 +40,7 @@ const dmy = (value: string | null) =>
   value ? value.split("-").reverse().join("/") : "";
 
 export function SkuPromotionsSection({
-  sku,
+  sku: skuProp,
   canManage,
 }: {
   /** null = SKU đang tạo mới, chưa có id. */
@@ -48,6 +48,13 @@ export function SkuPromotionsSection({
   canManage: boolean;
 }) {
   const copy = usePromotionCopy();
+  // Form cha dựng lại object này mỗi lần render; giữ nguyên tham chiếu để hộp
+  // soạn không bị đặt lại, mất nội dung đang nhập.
+  const { id, code, name, unit } = skuProp ?? {};
+  const sku = useMemo<SkuRef | null>(
+    () => (id && code !== undefined ? { id, code, name, unit } : null),
+    [id, code, name, unit],
+  );
   const promotions = useSkuPromotions(sku?.id ?? "", Boolean(sku));
   const [editing, setEditing] = useState<Promotion | null | undefined>(
     undefined,

@@ -505,6 +505,11 @@ export function PromotionComposerDialog({
     const year = String(dayjs().year() - 1 + i);
     return { value: year, label: year };
   });
+  const selectedWarehouses = warehouseRows.filter((w) =>
+    draft.warehouseIds.includes(w.id),
+  ).length;
+  const allWarehouses =
+    warehouseRows.length > 0 && selectedWarehouses === warehouseRows.length;
   const indexOptions =
     draft.periodType === "QUARTER"
       ? [1, 2, 3, 4].map((q) => ({
@@ -1219,33 +1224,86 @@ export function PromotionComposerDialog({
               "Can be combined with other programs",
             )}
           </label>
+          <div className="promo-lb">
+            {copy("Áp dụng cho kho", "Warehouses")}{" "}
+            <b>
+              ({selectedWarehouses}/{warehouseRows.length})
+            </b>
+          </div>
+          <table className="promo-warehouses">
+            <thead>
+              <tr>
+                <th>
+                  <input
+                    type="checkbox"
+                    aria-label={copy(
+                      "Chọn tất cả kho",
+                      "Select all warehouses",
+                    )}
+                    ref={(node) => {
+                      if (node)
+                        node.indeterminate =
+                          selectedWarehouses > 0 && !allWarehouses;
+                    }}
+                    checked={allWarehouses}
+                    disabled={warehouseRows.length === 0}
+                    onChange={() =>
+                      patch({
+                        // Giữ kho của chương trình mà người soạn không được ghi.
+                        warehouseIds: [
+                          ...draft.warehouseIds.filter(
+                            (id) => !warehouseRows.some((w) => w.id === id),
+                          ),
+                          ...(allWarehouses
+                            ? []
+                            : warehouseRows.map((w) => w.id)),
+                        ],
+                      })
+                    }
+                  />
+                </th>
+                <th>{copy("Mã kho", "Warehouse code")}</th>
+                <th>{copy("Tên kho", "Warehouse name")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {warehouseRows.map((warehouse) => {
+                const checked = draft.warehouseIds.includes(warehouse.id);
+                const inputId = `promo-warehouse-${warehouse.id}`;
+                return (
+                  <tr key={warehouse.id} className={checked ? "on" : undefined}>
+                    <td>
+                      <input
+                        id={inputId}
+                        type="checkbox"
+                        aria-label={`${warehouse.code} ${warehouse.name}`}
+                        checked={checked}
+                        onChange={() =>
+                          patch({
+                            warehouseIds: checked
+                              ? draft.warehouseIds.filter(
+                                  (id) => id !== warehouse.id,
+                                )
+                              : [...draft.warehouseIds, warehouse.id],
+                          })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <label htmlFor={inputId}>
+                        <b>{warehouse.code}</b>
+                      </label>
+                    </td>
+                    <td>
+                      <label htmlFor={inputId}>{warehouse.name}</label>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
           <div className="promo-row">
             <span className="promo-lb">
-              {copy("Áp dụng cho kho:", "Warehouses:")}
-            </span>
-            {warehouseRows.map((warehouse) => (
-              <label
-                key={warehouse.id}
-                className="promo-check"
-                title={warehouse.name}
-              >
-                <input
-                  type="checkbox"
-                  checked={draft.warehouseIds.includes(warehouse.id)}
-                  onChange={(e) =>
-                    patch({
-                      warehouseIds: e.target.checked
-                        ? [...draft.warehouseIds, warehouse.id]
-                        : draft.warehouseIds.filter(
-                            (id) => id !== warehouse.id,
-                          ),
-                    })
-                  }
-                />
-                {warehouse.code}
-              </label>
-            ))}
-            <span className="promo-lb promo-gap">
               {copy("Giới hạn số suất:", "Quota:")}
             </span>
             <UiTextField

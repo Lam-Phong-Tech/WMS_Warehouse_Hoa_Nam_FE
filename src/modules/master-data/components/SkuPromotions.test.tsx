@@ -231,4 +231,38 @@ describe("SkuPromotionsSection", () => {
       warehouse_ids: ["wh-hn"],
     });
   });
+
+  it("giữ nội dung đang nhập khi form SKU phía sau render lại, chọn kho theo bảng", async () => {
+    const client = new QueryClient();
+    const ui = () => (
+      <QueryClientProvider client={client}>
+        <SkuPromotionsSection sku={{ ...sku }} canManage />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(ui());
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Thêm chương trình/ }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    const name = await dialog.findByRole("textbox", {
+      name: /Tên chương trình/,
+    });
+    fireEvent.change(name, { target: { value: "Đang nhập dở" } });
+    const all = dialog.getByRole("checkbox", { name: "Chọn tất cả kho" });
+    expect(all).toBeChecked();
+    fireEvent.click(dialog.getByText("Kho HCM"));
+    rerender(ui());
+    expect(name).toHaveValue("Đang nhập dở");
+    expect(
+      dialog.getByRole("checkbox", { name: "KHO-TONG-HN Kho HN" }),
+    ).toBeChecked();
+    expect(
+      dialog.getByRole("checkbox", { name: "KHO-HCM Kho HCM" }),
+    ).not.toBeChecked();
+    expect(all).toBePartiallyChecked();
+    fireEvent.click(all);
+    expect(
+      dialog.getByRole("checkbox", { name: "KHO-HCM Kho HCM" }),
+    ).toBeChecked();
+  });
 });
