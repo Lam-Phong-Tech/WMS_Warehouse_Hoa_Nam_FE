@@ -9,6 +9,8 @@ import {
   WarehouseDetailDialog,
   type WarehouseDialogMode,
 } from "@/modules/master-data/components/WarehouseDetailDialog";
+import { WarehouseMisaCell } from "@/modules/master-data/components/WarehouseMisaCell";
+import { WarehouseMisaSyncButton } from "@/modules/master-data/components/WarehouseMisaSyncButton";
 import {
   statusOptions,
   toWarehouse,
@@ -48,6 +50,8 @@ const COLUMN_KEYS = [
   "index",
   "code",
   "name",
+  "status",
+  "misa",
   "prefix",
   "address",
   "contact",
@@ -55,9 +59,12 @@ const COLUMN_KEYS = [
 ] as const;
 const DEFAULT_PINNED = ["index", "code"] as const;
 const ROW_MENU_MODES = ["view", "edit"] as const;
+/** Cột không sắp xếp được: số thứ tự và ô chọn kho MISA. */
+const UNSORTABLE: readonly string[] = ["index", "misa"];
 const SORT_ACCESSORS = {
   code: (row: WarehouseRecord) => row.code,
   name: (row: WarehouseRecord) => row.name,
+  status: (row: WarehouseRecord) => row.status,
   prefix: (row: WarehouseRecord) => row.doc_prefix,
   address: (row: WarehouseRecord) => warehouseAddressText(row.address),
   contact: (row: WarehouseRecord) => row.contact_person,
@@ -104,7 +111,7 @@ export function WarehouseConfigScreen() {
  *
  * KHÔNG lặp lại cảnh báo "kho đang tạm dừng" ở đây: nó là trạng thái TOÀN HỆ THỐNG do
  * shell dựng một lần (AppLayout -> WarehousePausedBanner). Trạng thái từng kho đọc ở
- * nhãn dưới mã kho.
+ * cột Trạng thái.
  */
 function WarehouseList({
   canManage,
@@ -201,23 +208,13 @@ function WarehouseList({
       thClass: "hn-warehouse-col-code",
       tdClass: "hn-inbound-code",
       cell: (row) => (
-        <>
-          <button
-            type="button"
-            title={row.code}
-            onClick={() => open(row, "view")}
-          >
-            {row.code || EMPTY_TEXT}
-          </button>
-          <div className="hn-inbound-code-status">
-            <span
-              className={`hn-inbound-status${row.status === "ACTIVE" ? " hn-inbound-status--posted" : ""}`}
-            >
-              <i />
-              {statusLabel(row.status)}
-            </span>
-          </div>
-        </>
+        <button
+          type="button"
+          title={row.code}
+          onClick={() => open(row, "view")}
+        >
+          {row.code || EMPTY_TEXT}
+        </button>
       ),
     },
     {
@@ -226,6 +223,25 @@ function WarehouseList({
       thClass: "hn-warehouse-col-name",
       tdClass: "hn-warehouse-name",
       cell: (row) => row.name || EMPTY_TEXT,
+    },
+    {
+      key: "status",
+      label: t("masterData.status.label"),
+      thClass: "hn-warehouse-col-status",
+      cell: (row) => (
+        <span
+          className={`hn-inbound-status${row.status === "ACTIVE" ? " hn-inbound-status--posted" : ""}`}
+        >
+          <i />
+          {statusLabel(row.status)}
+        </span>
+      ),
+    },
+    {
+      key: "misa",
+      label: t("masterData.warehouse.misaColumn"),
+      thClass: "hn-warehouse-col-misa",
+      cell: (row) => <WarehouseMisaCell row={row} canManage={canManage} />,
     },
     {
       key: "prefix",
@@ -269,6 +285,7 @@ function WarehouseList({
         </div>
         {canManage ? (
           <div className="hn-inbound-header-actions">
+            <WarehouseMisaSyncButton />
             <ActionButton
               kind="create"
               icon={<UiIcon name="plus" />}
@@ -383,7 +400,7 @@ function WarehouseList({
                     colKey={column.key}
                     label={column.label}
                     className={column.thClass}
-                    sortable={column.key !== "index"}
+                    sortable={!UNSORTABLE.includes(column.key)}
                     sortState={sortState}
                     onSort={setSort}
                     pinned={pins.isPinned(column.key)}

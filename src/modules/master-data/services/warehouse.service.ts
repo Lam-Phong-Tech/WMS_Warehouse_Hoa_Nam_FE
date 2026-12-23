@@ -2,6 +2,9 @@ import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { http } from "@/shared/api/http";
 import { WmsContractError } from "@/shared/api/wms-contract";
 
+/** Gọi MISA qua WMS chậm hơn API thường: kéo danh mục rồi mới gửi. */
+export const MISA_TIMEOUT_MS = 120_000;
+
 type RawRecord = Record<string, unknown>;
 
 export const CANONICAL_WAREHOUSE_CODE = "KHO-TONG-HN";
@@ -113,5 +116,9 @@ export async function updateWarehouse(
 }
 
 export async function createWarehouse(payload: RawRecord): Promise<RawRecord> {
-  return http.post<RawRecord>(API_ENDPOINTS.WAREHOUSES, payload);
+  return http.post<RawRecord>(
+    API_ENDPOINTS.WAREHOUSES,
+    payload,
+    payload.misa_connection ? { timeout: MISA_TIMEOUT_MS } : undefined,
+  );
 }

@@ -17,6 +17,43 @@
 .hn-warehouse-list .hn-warehouse-col-name {
   min-width: 220px;
 }
+.hn-warehouse-list .hn-warehouse-col-status {
+  min-width: 170px;
+}
+.hn-warehouse-list .hn-inbound-status {
+  white-space: nowrap;
+}
+.hn-warehouse-list .hn-warehouse-col-misa {
+  min-width: 340px;
+}
+.hn-warehouse-misa {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.hn-warehouse-misa .MuiSelect-select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hn-warehouse-misa-note {
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.hn-warehouse-misa-note--error {
+  color: var(--wms-error-text);
+}
+.hn-warehouse-misa-note button {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ops-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 .hn-warehouse-list .hn-warehouse-col-prefix {
   min-width: 130px;
 }

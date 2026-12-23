@@ -36,6 +36,15 @@ vi.mock("@/modules/master-data/services/warehouse.service", () => ({
   CANONICAL_WAREHOUSE_CODE: "KHO-TONG-HN",
 }));
 
+const misaApi = vi.hoisted(() => ({
+  fetchWarehouseMisa: vi.fn(),
+  syncWarehouseMisa: vi.fn(),
+  linkWarehouseMisa: vi.fn(),
+  pushWarehouseMisa: vi.fn(),
+}));
+
+vi.mock("@/modules/master-data/services/warehouse-misa.service", () => misaApi);
+
 // setup.ts giả lập useCan luôn đúng; ở đây cần kiểm quyền thật.
 vi.unmock("@/modules/auth/utils/permission");
 
@@ -64,12 +73,20 @@ function setup({
   status = "ACTIVE",
   others = [],
   permissionCodes = ["warehouse.view", "warehouse.manage"],
+  misa = {},
 }: {
   isSuperAdmin: boolean;
   status?: string;
   others?: Array<Record<string, unknown>>;
   permissionCodes?: string[];
+  misa?: Record<string, unknown>;
 }) {
+  misaApi.fetchWarehouseMisa.mockResolvedValue({
+    write_enabled: true,
+    connections: [],
+    links: [],
+    ...misa,
+  });
   window.localStorage.clear();
   const row = { ...WAREHOUSE, status };
   useWarehouseDirectory.mockReturnValue({
@@ -502,5 +519,195 @@ describe("WarehouseConfigScreen — danh sách kho", () => {
 
     await user.click(screen.getByRole("button", { name: "Hủy" }));
     expect(await screen.findByText("Bỏ thay đổi chưa lưu?")).toBeVisible();
+  });
+});
+
+describe("WarehouseConfigScreen — kho MISA", () => {
+  const HN = {
+    key: "HN",
+    name: "MISA Hà Nội",
+    can_edit: true,
+    last_success_at: null,
+    last_failed: false,
+    stocks: [{ code: "KHO-HN", name: "Kho Hà Nội" }],
+  };
+  const link = (patch: Record<string, unknown> = {}) => ({
+    warehouse_id: "wh-1",
+    connection: "HN",
+    stock_code: "KHO-HN",
+    stock_name: "Kho Hà Nội",
+    state: "LINKED",
+    last_error: null,
+    ...patch,
+  });
+  const misaSelect = () =>
+    screen.findByRole("combobox", { name: "Kho MISA của KHO-TONG-HN" });
+
+  it("trạng thái là cột riêng, không còn nằm dưới mã kho", async () => {
+    setup({ isSuperAdmin: true });
+    expect(
+      document.querySelector(
+        'td[data-col="status"], td[data-label="Trạng thái"]',
+      ),
+    ).toHaveTextContent("Đang hoạt động");
+    expect(document.querySelector(".hn-inbound-code")).toHaveTextContent(
+      /^KHO-TONG-HN$/,
+    );
+    expect(await screen.findByText("Chưa kết nối MISA")).toBeInTheDocument();
+    expect(screen.queryByTestId("warehouse-misa-sync")).not.toBeInTheDocument();
+  });
+
+  it("chọn kho MISA là lưu ngay và không mở form của dòng", async () => {
+    misaApi.linkWarehouseMisa.mockResolvedValue({});
+    setup({ isSuperAdmin: true, misa: { connections: [HN] } });
+    const user = userEvent.setup();
+    await user.click(await misaSelect());
+    await user.click(
+      await screen.findByRole("option", { name: "KHO-HN · Kho Hà Nội" }),
+    );
+    await waitFor(() =>
+      expect(misaApi.linkWarehouseMisa).toHaveBeenCalledWith(
+        "wh-1",
+        "HN",
+        "KHO-HN",
+      ),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("tạo trên MISA và bỏ liên kết đều phải xác nhận", async () => {
+    misaApi.pushWarehouseMisa.mockResolvedValue({ state: "PENDING" });
+    setup({ isSuperAdmin: true, misa: { connections: [HN] } });
+    const user = userEvent.setup();
+    await user.click(await misaSelect());
+    await user.click(
+      await screen.findByRole("option", {
+        name: "Tạo kho này trên MISA Hà Nội",
+      }),
+    );
+    expect(misaApi.pushWarehouseMisa).not.toHaveBeenCalled();
+    await user.click(
+      await screen.findByRole("button", { name: "Tạo trên MISA" }),
+    );
+    await waitFor(() =>
+      expect(misaApi.pushWarehouseMisa).toHaveBeenCalledWith("wh-1", "HN"),
+    );
+
+    cleanup();
+    setup({
+      isSuperAdmin: true,
+      misa: { connections: [HN], links: [link()] },
+    });
+    await user.click(await misaSelect());
+    await user.click(
+      await screen.findByRole("option", { name: "Chưa liên kết" }),
+    );
+    expect(misaApi.linkWarehouseMisa).not.toHaveBeenCalled();
+    await user.click(
+      await screen.findByRole("button", { name: "Bỏ liên kết" }),
+    );
+    await waitFor(() =>
+      expect(misaApi.linkWarehouseMisa).toHaveBeenCalledWith(
+        "wh-1",
+        null,
+        null,
+      ),
+    );
+  });
+
+  it("lỗi tạo trên MISA hiện lý do và nút gửi lại; chưa mở quyền ghi thì không mời tạo", async () => {
+    const failed = link({
+      state: "FAILED",
+      stock_code: "KHO-TONG-HN",
+      stock_name: null,
+      last_error: "Chi nhánh sai",
+    });
+    setup({ isSuperAdmin: true, misa: { connections: [HN], links: [failed] } });
+    expect(
+      await screen.findByText(/Tạo trên MISA lỗi: Chi nhánh sai/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gửi lại" })).toBeInTheDocument();
+
+    cleanup();
+    setup({
+      isSuperAdmin: true,
+      misa: { write_enabled: false, connections: [HN], links: [failed] },
+    });
+    await misaSelect();
+    expect(
+      screen.queryByRole("button", { name: "Gửi lại" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("người chỉ xem thấy kho MISA nhưng không đổi hay đồng bộ được", async () => {
+    setup({
+      isSuperAdmin: false,
+      permissionCodes: ["warehouse.view"],
+      misa: { connections: [HN], links: [link()] },
+    });
+    expect(await screen.findByText("KHO-HN · Kho Hà Nội")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Kho MISA của KHO-TONG-HN" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("warehouse-misa-sync")).not.toBeInTheDocument();
+  });
+
+  it("nút đồng bộ gọi API", async () => {
+    misaApi.syncWarehouseMisa.mockResolvedValue({
+      results: [
+        { connection: "HN", name: HN.name, error: null, unlinked_stocks: 1 },
+      ],
+    });
+    setup({ isSuperAdmin: true, misa: { connections: [HN] } });
+    await userEvent.click(await screen.findByTestId("warehouse-misa-sync"));
+    await waitFor(() =>
+      expect(misaApi.syncWarehouseMisa).toHaveBeenCalledTimes(1),
+    );
+  });
+
+  async function fillCreate(user: UserEvent) {
+    await user.click(screen.getByTestId("warehouse-create-open"));
+    const type = (id: string, value: string) =>
+      user.type(document.querySelector<HTMLInputElement>(id)!, value);
+    await type("#warehouse-create-code", "KHO-HCM3");
+    await type("#warehouse-create-name", "Kho 3");
+    await type("#warehouse-create-doc-prefix", "HCM3");
+  }
+
+  it("thêm kho: một kết nối thì chọn sẵn và gửi kèm", async () => {
+    setup({ isSuperAdmin: true, misa: { connections: [HN] } });
+    const user = userEvent.setup();
+    await misaSelect();
+    await fillCreate(user);
+    await user.click(screen.getByTestId("warehouse-create-submit"));
+    await waitFor(() =>
+      expect(createWarehouse).toHaveBeenCalledWith(
+        expect.objectContaining({ code: "KHO-HCM3", misa_connection: "HN" }),
+      ),
+    );
+  });
+
+  it("thêm kho: nhiều kết nối thì bắt chọn, chọn không tạo thì không gửi", async () => {
+    setup({
+      isSuperAdmin: true,
+      misa: { connections: [HN, { ...HN, key: "HCM", name: "MISA HCM" }] },
+    });
+    const user = userEvent.setup();
+    await misaSelect();
+    await fillCreate(user);
+    await user.click(screen.getByTestId("warehouse-create-submit"));
+    expect(
+      await screen.findByText("Chọn MISA để tạo kho, hoặc chọn không tạo"),
+    ).toBeInTheDocument();
+    expect(createWarehouse).not.toHaveBeenCalled();
+    await user.click(document.querySelector("#warehouse-create-misa")!);
+    await user.click(
+      await screen.findByRole("option", { name: "Không tạo trên MISA" }),
+    );
+    await user.click(screen.getByTestId("warehouse-create-submit"));
+    await waitFor(() => expect(createWarehouse).toHaveBeenCalled());
+    expect(createWarehouse.mock.calls[0][0]).not.toHaveProperty(
+      "misa_connection",
+    );
   });
 });

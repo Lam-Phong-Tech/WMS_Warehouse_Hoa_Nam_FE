@@ -2,12 +2,22 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { createWarehouse } from "@/modules/master-data/services/warehouse.service";
+import { useWarehouseMisa } from "@/modules/master-data/hooks/use-warehouse-misa";
+import type { WarehouseMisaCreateResult } from "@/modules/master-data/services/warehouse-misa.service";
 import { getApiErrorMessage, resolveFormErrors } from "@/shared/api/api-error";
 import { invalidateMasterDerived } from "@/shared/cache/invalidation";
 import { ActionButton } from "@/shared/components/actions";
 import { useT } from "@/shared/i18n/useT";
 import { useAuthStore } from "@/shared/store/auth.store";
-import { Stack, UiAlert, UiDialog, UiText, useUiConfirm } from "@/shared/ui";
+import {
+  MenuItem,
+  Stack,
+  UiAlert,
+  UiDialog,
+  UiText,
+  UiTextField,
+  useUiConfirm,
+} from "@/shared/ui";
 import { WarehouseFormFields } from "./WarehouseFormFields";
 import {
   WAREHOUSE_CODE_PATTERN,
@@ -15,6 +25,10 @@ import {
   validateForm,
   type NewWarehouseValues,
 } from "./warehouse-form";
+
+/** Giá trị "không tạo trên MISA", tách khỏi rỗng (chưa chọn). */
+const NO_MISA = "none";
+type SubmitValues = NewWarehouseValues & { misa: string };
 
 const EMPTY_VALUES: NewWarehouseValues = {
   code: "",
@@ -35,11 +49,22 @@ export function WarehouseCreateDialog({ onClose }: { onClose: () => void }) {
   const canChangeStatus = useAuthStore((state) => state.isSuperAdmin);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
+  const misaStatus = useWarehouseMisa();
+  const [misaChoice, setMisaChoice] = useState("");
+  const targets = (misaStatus.data?.connections ?? []).filter(
+    (connection) => connection.can_edit,
+  );
+  const writeEnabled = misaStatus.data?.write_enabled ?? false;
+  // Một kết nối thì chọn sẵn; nhiều kết nối thì bắt chọn vì MISA không cho xóa kho.
+  const misa = !writeEnabled
+    ? NO_MISA
+    : misaChoice || (targets.length === 1 ? targets[0].key : "");
 
   const mutation = useMutation({
-    mutationFn: (next: NewWarehouseValues) =>
+    mutationFn: ({ misa: target, ...next }: SubmitValues) =>
       createWarehouse({
         ...next,
+        ...(target ? { misa_connection: target } : {}),
         address: next.address || null,
         contact_person: next.contact_person || null,
         phone: next.phone || null,
@@ -95,12 +120,27 @@ export function WarehouseCreateDialog({ onClose }: { onClose: () => void }) {
     if (!next.doc_prefix) {
       nextErrors.doc_prefix = t("masterData.warehouse.errDocPrefix");
     }
+    if (targets.length > 0 && !misa) {
+      nextErrors.misa = t("masterData.warehouse.misaCreateRequired");
+    }
     setErrors(nextErrors);
     setFormError("");
     if (Object.keys(nextErrors).length > 0) return;
     try {
-      await mutation.mutateAsync(next);
+      const created = await mutation.mutateAsync({
+        ...next,
+        misa: targets.length > 0 && misa !== NO_MISA ? misa : "",
+      });
+      const result = created.misa as WarehouseMisaCreateResult | undefined;
       toast.success(t("masterData.warehouse.createdTitle"));
+      // Kho đã có trên WMS nên không giữ form lại; gửi lại ở cột Kho MISA.
+      if (result?.state === "FAILED") {
+        toast.warning(
+          t("masterData.warehouse.misaCreateFailed", {
+            message: result.message ?? "",
+          }),
+        );
+      }
       onClose();
     } catch (error) {
       const { fieldErrors, message } = resolveFormErrors(error, [
@@ -154,7 +194,8 @@ export function WarehouseCreateDialog({ onClose }: { onClose: () => void }) {
               kind="save"
               data-testid="warehouse-create-submit"
               onClick={() => void submit()}
-              disabled={mutation.isPending}
+              // Chưa biết có kết nối MISA hay không thì chưa cho lưu, tránh bỏ sót lựa chọn.
+              disabled={mutation.isPending || misaStatus.isLoading}
             >
               {mutation.isPending
                 ? t("masterData.common.saving")
@@ -179,6 +220,46 @@ export function WarehouseCreateDialog({ onClose }: { onClose: () => void }) {
             disabled={mutation.isPending}
             onChange={change}
           />
+          {targets.length > 0 ? (
+            <UiTextField
+              id="warehouse-create-misa"
+              select
+              slotProps={{
+                select: {
+                  MenuProps: {
+                    slotProps: { paper: { className: "hn-settings-menu" } },
+                  },
+                },
+              }}
+              label={t("masterData.warehouse.misaCreateLabel")}
+              required
+              fullWidth
+              disabled={mutation.isPending || !writeEnabled}
+              value={misa}
+              error={Boolean(errors.misa)}
+              helperText={
+                errors.misa ||
+                t(
+                  writeEnabled
+                    ? "masterData.warehouse.misaCreateHint"
+                    : "masterData.warehouse.misaWriteOff",
+                )
+              }
+              onChange={(event) => {
+                setMisaChoice(event.target.value);
+                setErrors((current) => ({ ...current, misa: "" }));
+              }}
+            >
+              {targets.map((connection) => (
+                <MenuItem key={connection.key} value={connection.key}>
+                  {connection.name}
+                </MenuItem>
+              ))}
+              <MenuItem value={NO_MISA}>
+                {t("masterData.warehouse.misaCreateNone")}
+              </MenuItem>
+            </UiTextField>
+          ) : null}
         </Stack>
       </UiDialog>
       {confirmDialog}
