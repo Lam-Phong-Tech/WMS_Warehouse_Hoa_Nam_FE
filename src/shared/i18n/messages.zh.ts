@@ -1297,6 +1297,8 @@ const MESSAGES_ZH_BASE: MessageTree = {
       warehouse: "收货仓库",
       warehousePlaceholder: "选择收货仓库",
       supplier: "供应商",
+      supplierOptional: "供应商（可选）",
+      supplierHelp: "从 WMS 供应商列表中选择；可留空。",
       supplierPlaceholder: "搜索供应商编码或名称...",
       errSupplier: "请选择供应商。",
       supplierEmpty: "未找到供应商",
@@ -1693,7 +1695,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
         removedBody: "单据已取消或全部冲销，WMS 已删除 MISA 上的凭证请求。",
         diffTitleQty: "数量不一致：WMS {wms}，MISA 凭证 {misa}",
         diffReversalBody:
-          "MISA 已于 {at} 生成凭证，之后单据在 WMS 冲销。WMS 无法修改已记账凭证。请在 MISA 为冲销部分创建“采购退货”，然后按已在 MISA 处理。",
+          "MISA 已于 {at} 生成凭证，之后单据在 WMS 冲销。WMS 无法修改已记账凭证。请在 MISA 调整已冲销部分（采购单据请创建“采购退货”），然后按已在 MISA 处理。",
         missingTitle: "草稿 – 未发送 MISA，有 {count} 行缺少单价",
         missingTitleNoPrice: "草稿 – 未发送 MISA",
         missingBody:
@@ -1707,10 +1709,10 @@ const MESSAGES_ZH_BASE: MessageTree = {
           "编辑单据时系统会重新发送并更新原请求（同一编码），不会重复创建——重新发送失败则不会保存修改；取消单据则删除请求。入库时如实收数量与凭证不同，系统会自动更新数量。建议入库后再生成凭证；若提前生成而收货短缺，单据会提示差异。",
         createdTitle: "MISA 已于 {at} 生成凭证",
         createdBody:
-          "凭证已在 MISA 记账，因此此部分已锁定。如需调整请在 MISA 上操作（或使用冲销单据 →“采购退货”，后续阶段支持）。",
+          "凭证已在 MISA 记账，因此此部分已锁定。如需调整请在 MISA 上操作。",
         diffTitle: "数量与 MISA 凭证不一致",
         diffBody:
-          "MISA 已于 {at} 按制单时清单生成凭证，之后仓库登记收货短缺。WMS 无法修改已记账凭证。请在 MISA 上调整（修改凭证或创建“采购退货”），然后按已在 MISA 处理。",
+          "MISA 已于 {at} 按制单时清单生成凭证，之后仓库登记收货短缺。WMS 无法修改已记账凭证。请在 MISA 上调整（修改凭证；采购单据可创建“采购退货”），然后按已在 MISA 处理。",
         errorTitle: "向 MISA 更新实收数量失败 — 需重新发送",
         errorMeta: "第 {attempts}/{max} 次发送于 {at} · MISA 消息：",
         errorBody:
@@ -1779,7 +1781,6 @@ const MESSAGES_ZH_BASE: MessageTree = {
         saveAndScanHint: "向 MISA 发送请求；MISA 接受后创建单据并打开扫描",
       },
       vendor: {
-        help: "从 MISA 供应商目录选择。输入编码或名称搜索。",
         placeholder: "输入供应商编码或名称",
         empty: "MISA 目录中没有匹配的供应商",
         error: "无法从 MISA 目录获取供应商",
@@ -1842,7 +1843,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
         title: "对 MISA 的影响",
         pending: "未生成凭证：系统按剩余数量重新发送请求。全部冲销则删除请求。",
         created:
-          "已生成凭证：WMS 无法修改 MISA 凭证。会计在 MISA 自行创建“采购退货”；系统会在单据上提醒。",
+          "已生成凭证：WMS 无法修改 MISA 凭证。会计在 MISA 自行调整（采购单据请创建“采购退货”）；系统会在单据上提醒。",
       },
       list: {
         filter: "MISA 状态",
@@ -1869,12 +1870,12 @@ const MESSAGES_ZH_BASE: MessageTree = {
         writeOffTitle: "服务器已锁定写入 MISA",
         writeOffBody:
           "即使在此开启发送，在系统管理员于服务器开放 MISA 写入前仍无法发送。",
-        enabled: "创建单据时将采购入库单发送到 MISA（必须成功）",
+        enabled: "创建单据时将入库单发送到 MISA（必须成功）",
         on: "开启",
         off: "关闭",
         startDate: "开始发送日期",
         startDateHelp:
-          "此日期之前创建的单据不发送（已在 MISA 手工录入）。自此日期起会计停止手工录入采购入库单。",
+          "此日期之前创建的单据不发送（已在 MISA 手工录入）。自此日期起会计停止在 MISA 手工录入入库单。",
         debit: "默认借方科目",
         debitHelp: "SKU 没有库存科目时使用。",
         credit: "贷方科目",

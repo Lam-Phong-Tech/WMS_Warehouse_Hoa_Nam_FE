@@ -706,6 +706,8 @@ export const MESSAGES_EN: MessageTree = {
       warehouse: "Receiving warehouse",
       warehousePlaceholder: "Choose a receiving warehouse",
       supplier: "Supplier",
+      supplierOptional: "Supplier (optional)",
+      supplierHelp: "Choose from the WMS supplier list; can be left blank.",
       supplierPlaceholder: "Search supplier code or name...",
       errSupplier: "Select a supplier.",
       supplierEmpty: "No suppliers found",
@@ -1128,7 +1130,7 @@ export const MESSAGES_EN: MessageTree = {
           "The receipt was cancelled or fully reversed, so WMS deleted the voucher request in MISA.",
         diffTitleQty: "Quantity mismatch: WMS {wms}, MISA voucher {misa}",
         diffReversalBody:
-          "MISA created the voucher at {at}, then the receipt was reversed in WMS. WMS cannot change a posted voucher. Create a “Purchase return” in MISA for the reversed part, then press Processed in MISA.",
+          "MISA created the voucher at {at}, then the receipt was reversed in WMS. WMS cannot change a posted voucher. Adjust the reversed part in MISA (for purchase receipts, create a “Purchase return”), then press Processed in MISA.",
         missingTitle:
           "Draft receipt – not sent to MISA, {count} line(s) missing unit price",
         missingTitleNoPrice: "Draft receipt – not sent to MISA",
@@ -1143,10 +1145,10 @@ export const MESSAGES_EN: MessageTree = {
           "Editing the receipt resends the same request (same code) without duplicating it — if the resend fails the change is not saved; cancelling the receipt deletes the request. When posting, if received quantity differs from the voucher, the system updates the quantity automatically. Create the voucher after the receipt is posted; if created earlier and goods are short, the receipt reports a mismatch.",
         createdTitle: "MISA created the voucher at {at}",
         createdBody:
-          "The voucher is posted in MISA, so this part is locked. To adjust it, work in MISA (or use Reverse receipt → “Purchase return” in a later phase).",
+          "The voucher is posted in MISA, so this part is locked. To adjust it, work in MISA.",
         diffTitle: "Quantity differs from the MISA voucher",
         diffBody:
-          "MISA created the voucher at {at} (from the created receipt list) before the warehouse posted a shortage. WMS cannot change a posted voucher. Adjust it in MISA (edit voucher or create a “Purchase return”), then press Processed in MISA.",
+          "MISA created the voucher at {at} (from the created receipt list) before the warehouse posted a shortage. WMS cannot change a posted voucher. Adjust it in MISA (edit the voucher; purchase receipts can use a “Purchase return”), then press Processed in MISA.",
         errorTitle:
           "Failed to update received quantity in MISA — resend needed",
         errorMeta: "attempt {attempts}/{max} at {at} · MISA message:",
@@ -1218,7 +1220,6 @@ export const MESSAGES_EN: MessageTree = {
           "Send the request to MISA; the receipt is created and scanning opens once MISA accepts it",
       },
       vendor: {
-        help: "Choose from the MISA supplier list. Type a code or name to search.",
         placeholder: "Type supplier code or name",
         empty: "No matching supplier in the MISA list",
         error: "Could not load the supplier from the MISA list",
@@ -1287,7 +1288,7 @@ export const MESSAGES_EN: MessageTree = {
         pending:
           "Voucher not created: the request is resent with the remaining quantity. If everything is reversed, the request is deleted.",
         created:
-          "Voucher created: WMS cannot change it. The accountant creates a “Purchase return” in MISA; a reminder is recorded on the receipt.",
+          "Voucher created: WMS cannot change it. The accountant adjusts it in MISA (for purchase receipts, a “Purchase return”); a reminder is recorded on the receipt.",
       },
       list: {
         filter: "MISA status",
@@ -1316,12 +1317,12 @@ export const MESSAGES_EN: MessageTree = {
         writeOffTitle: "Writing to MISA is locked on the server",
         writeOffBody:
           "Even when sending is on here, receipts cannot be sent until the system administrator enables MISA writing on the server.",
-        enabled: "Send purchase receipts to MISA on creation (must succeed)",
+        enabled: "Send warehouse receipts to MISA on creation (must succeed)",
         on: "On",
         off: "Off",
         startDate: "Start sending from",
         startDateHelp:
-          "Receipts created before this date are NOT sent (already entered in MISA by hand). From this date accountants stop entering purchase receipts by hand.",
+          "Receipts created before this date are NOT sent (already entered in MISA by hand). From this date accountants stop entering warehouse receipts by hand in MISA.",
         debit: "Default debit account",
         debitHelp: "Used when the SKU has no stock account.",
         credit: "Credit account",

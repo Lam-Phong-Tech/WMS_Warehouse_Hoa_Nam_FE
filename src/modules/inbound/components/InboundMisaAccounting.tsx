@@ -32,6 +32,7 @@ import {
 import { ActionButton } from "@/shared/components/actions/ActionButton";
 import { getApiErrorMessage } from "@/shared/api/api-error";
 import { useInboundMisaVendorSearch } from "@/modules/inbound/hooks/use-inbound-misa";
+import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import { pastDateBounds } from "@/shared/validation/date-rules";
 import { formatQuantity } from "@/shared/utils/format-number";
 import type { NumberRule } from "@/shared/validation/number-rules";
@@ -237,47 +238,80 @@ export function MisaDateField({
   );
 }
 
-/** Nhà cung cấp chọn từ danh mục MISA của kho; BE trả nhà cung cấp WMS đã liên kết. */
+/**
+ * Phiếu nhập kho khác (optional): chọn từ Danh sách NCC của WMS, bỏ trống được. Phiếu Mua
+ * hàng nhập kho đã gửi: chọn từ danh mục MISA, BE trả nhà cung cấp WMS đã liên kết.
+ */
 export function MisaVendorField({
   warehouseId,
+  optional,
   header,
   onPick,
   t,
 }: {
   warehouseId: string;
+  optional: boolean;
   header: InboundMisaHeader;
   onPick: (patch: Partial<InboundMisaHeader>) => void;
   t: TranslateFn;
 }) {
-  const lookup = useInboundMisaVendorSearch(warehouseId, true);
+  const misaLookup = useInboundMisaVendorSearch(warehouseId, !optional);
+  const wmsLookup = useInboundSupplierSearch(optional);
+  const lookup = optional ? wmsLookup : misaLookup;
   const [linking, setLinking] = useState(false);
   const current = header.supplierId
     ? { value: header.supplierId, label: header.supplierName }
     : null;
   return (
     <UiAutocomplete
-      label={t("inbound.misa.header.supplier")}
-      required
+      label={t(
+        optional
+          ? "inbound.draft.supplierOptional"
+          : "inbound.misa.header.supplier",
+      )}
+      required={!optional}
       value={current?.value ?? null}
-      options={current ? [current, ...lookup.options] : lookup.options}
+      options={
+        current && !lookup.options.some((row) => row.value === current.value)
+          ? [current, ...lookup.options]
+          : lookup.options
+      }
       filterMode="server"
-      disableClearable
+      disableClearable={!optional}
       disabled={linking}
       loading={lookup.loading || linking}
       onInputChange={lookup.onSearch}
       placeholder={t("inbound.misa.vendor.placeholder")}
-      noOptionsText={t("inbound.misa.vendor.empty")}
+      noOptionsText={t(
+        optional ? "inbound.draft.supplierEmpty" : "inbound.misa.vendor.empty",
+      )}
       error={Boolean(lookup.error)}
       helperText={
         lookup.error
-          ? getApiErrorMessage(lookup.error, t("inbound.misa.vendor.error"))
+          ? getApiErrorMessage(
+              lookup.error,
+              t(
+                optional
+                  ? "inbound.draft.supplierLoadError"
+                  : "inbound.misa.vendor.error",
+              ),
+            )
           : undefined
       }
       onChange={(next) => {
         const value = next == null ? "" : String(next);
-        if (!value || value === current?.value) return;
+        if (value === (current?.value ?? "")) return;
+        if (optional) {
+          const supplier = lookup.options.find((row) => row.value === value);
+          onPick({
+            supplierId: supplier?.value,
+            supplierName: supplier?.label ?? "",
+          });
+          return;
+        }
+        if (!value) return;
         setLinking(true);
-        lookup
+        misaLookup
           .select(value)
           .then((supplier) => {
             if (supplier)

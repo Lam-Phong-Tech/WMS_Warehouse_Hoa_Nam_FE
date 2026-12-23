@@ -10,6 +10,16 @@ import { resolveMisaDraft } from "@/modules/inbound/utils/misaAccounting";
 import type { InboundDetail } from "@/modules/inbound/types";
 import { InboundReceiptForm } from "./InboundReceiptForm";
 
+vi.mock("@/modules/inbound/hooks/use-inbound-supplier-search", () => ({
+  useInboundSupplierSearch: () => ({
+    options: [{ value: "sup-2", label: "NCC-002 - Husqvarna Việt Nam" }],
+    loading: false,
+    error: null,
+    retry: vi.fn(),
+    onSearch: vi.fn(),
+  }),
+}));
+
 function fixture(
   state: InboundMisaState = "MISSING",
   overrides: Partial<InboundMisaAccountingData> = {},
@@ -78,7 +88,10 @@ function fixture(
 }
 
 /** Phiếu WMS ứng với các dòng MISA của fixture. */
-function receipt(data: InboundMisaAccountingData): InboundDetail {
+function receipt(
+  data: InboundMisaAccountingData,
+  purchaseType?: string,
+): InboundDetail {
   return {
     document: {
       id: "IN-1",
@@ -88,6 +101,7 @@ function receipt(data: InboundMisaAccountingData): InboundDetail {
       warehouseId: "wh-1",
       createdBy: "Người lập",
       status: "POSTED",
+      purchaseType,
       supplierAddress: "Số 1 Trần Phú, Hà Nội",
       delivererName: "Nguyễn Văn A",
       originalDocCount: 2,
@@ -110,7 +124,7 @@ function receipt(data: InboundMisaAccountingData): InboundDetail {
 
 function renderAccounting(
   data: InboundMisaAccountingData,
-  options: { editable?: boolean; busy?: boolean } = {},
+  options: { editable?: boolean; busy?: boolean; purchaseType?: string } = {},
 ) {
   const initialDraft = resolveMisaDraft(data, null);
   const onDraftChange = vi.fn();
@@ -119,7 +133,7 @@ function renderAccounting(
     const [draft, setDraft] = useState(initialDraft);
     return (
       <InboundReceiptForm
-        detail={receipt(data)}
+        detail={receipt(data, options.purchaseType)}
         warehouse={{ code: "KHO-MB", name: "Kho miền Bắc" }}
         postedAt="18/12/2026 10:42"
         misa={{
@@ -278,6 +292,28 @@ describe("InboundReceiptForm · phiếu có MISA", () => {
       screen.getByText("Kho MISA: Kho máy - Hoa Nam (MISA HN - Hoa Nam)"),
     ).toBeInTheDocument();
     expect(screen.getByText("Giao đợt 1")).toBeInTheDocument();
+  });
+
+  it("phiếu nhập kho khác: nhà cung cấp vẫn hiện, sửa thì lấy từ danh sách WMS", () => {
+    const view = renderAccounting(fixture("SENT"), { purchaseType: "OTHER" });
+    expect(screen.getByText("Kubota Việt Nam")).toBeInTheDocument();
+    view.unmount();
+    const { onDraftChange } = renderAccounting(fixture("SENT"), {
+      purchaseType: "OTHER",
+      editable: true,
+    });
+    const field = screen.getByRole("combobox", {
+      name: "Nhà cung cấp (tùy chọn)",
+    });
+    expect(field).not.toBeRequired();
+    fireEvent.mouseDown(field);
+    fireEvent.click(
+      screen.getByRole("option", { name: "NCC-002 - Husqvarna Việt Nam" }),
+    );
+    expect(onDraftChange.mock.lastCall?.[0].header).toMatchObject({
+      supplierId: "sup-2",
+      supplierName: "NCC-002 - Husqvarna Việt Nam",
+    });
   });
 
   it("Nhật ký đồng bộ MISA mở sẵn, thu gọn/mở lại được", () => {

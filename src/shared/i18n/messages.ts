@@ -691,6 +691,8 @@ export const MESSAGES_VI = {
       warehouse: "Kho nhận",
       warehousePlaceholder: "Chọn kho nhận",
       supplier: "Nhà cung cấp",
+      supplierOptional: "Nhà cung cấp (tùy chọn)",
+      supplierHelp: "Chọn từ Danh sách nhà cung cấp của WMS; có thể để trống.",
       supplierPlaceholder: "Tìm mã hoặc tên nhà cung cấp...",
       errSupplier: "Chọn nhà cung cấp.",
       supplierEmpty: "Không tìm thấy nhà cung cấp",
@@ -1107,7 +1109,7 @@ export const MESSAGES_VI = {
           "Phiếu đã hủy hoặc đã đảo hết nên WMS xóa đề nghị chứng từ trên MISA.",
         diffTitleQty: "Lệch số lượng: WMS {wms}, chứng từ MISA {misa}",
         diffReversalBody:
-          "MISA đã sinh chứng từ lúc {at}, sau đó phiếu bị đảo trên WMS. WMS không sửa được chứng từ đã hạch toán. Kế toán lập “Trả lại hàng mua” trên MISA cho phần đã đảo, rồi bấm Đã xử lý trên MISA.",
+          "MISA đã sinh chứng từ lúc {at}, sau đó phiếu bị đảo trên WMS. WMS không sửa được chứng từ đã hạch toán. Kế toán điều chỉnh trên MISA cho phần đã đảo (phiếu mua hàng thì lập “Trả lại hàng mua”), rồi bấm Đã xử lý trên MISA.",
         missingTitle:
           "Phiếu nháp – chưa gửi MISA, còn thiếu đơn giá {count} dòng",
         missingTitleNoPrice: "Phiếu nháp – chưa gửi MISA",
@@ -1122,10 +1124,10 @@ export const MESSAGES_VI = {
           "Sửa phiếu thì hệ thống gửi lại, cập nhật đúng đề nghị cũ (cùng mã), không tạo trùng — gửi lại không thành công thì không lưu thay đổi; hủy phiếu thì xóa đề nghị. Khi ghi nhận nhập, nếu số thực nhận khác chứng từ, hệ thống tự cập nhật số lượng. Nên sinh chứng từ sau khi phiếu đã nhập kho; sinh trước mà nhận thiếu thì phiếu báo lệch.",
         createdTitle: "MISA đã sinh chứng từ lúc {at}",
         createdBody:
-          "Chứng từ đã hạch toán trên MISA nên phần này khóa. Cần điều chỉnh thì làm trên MISA (hoặc dùng Đảo phiếu → “Trả lại hàng mua” ở giai đoạn sau).",
+          "Chứng từ đã hạch toán trên MISA nên phần này khóa. Cần điều chỉnh thì làm trên MISA.",
         diffTitle: "Lệch số lượng với chứng từ MISA",
         diffBody:
-          "MISA đã sinh chứng từ lúc {at} (theo danh sách lập phiếu) trước khi kho ghi nhận nhập thiếu. WMS không sửa được chứng từ đã hạch toán. Kế toán điều chỉnh trên MISA (sửa chứng từ hoặc lập “Trả lại hàng mua”), rồi bấm Đã xử lý trên MISA.",
+          "MISA đã sinh chứng từ lúc {at} (theo danh sách lập phiếu) trước khi kho ghi nhận nhập thiếu. WMS không sửa được chứng từ đã hạch toán. Kế toán điều chỉnh trên MISA (sửa chứng từ; phiếu mua hàng có thể lập “Trả lại hàng mua”), rồi bấm Đã xử lý trên MISA.",
         errorTitle: "Cập nhật số thực nhận sang MISA lỗi — cần gửi lại",
         errorMeta: "lần gửi {attempts}/{max} lúc {at} · Thông báo của MISA:",
         errorBody:
@@ -1195,7 +1197,6 @@ export const MESSAGES_VI = {
           "Gửi đề nghị sang MISA; MISA nhận thành công thì tạo phiếu và mở màn quét",
       },
       vendor: {
-        help: "Chọn từ danh mục nhà cung cấp của MISA. Gõ mã hoặc tên để tìm.",
         placeholder: "Gõ mã hoặc tên nhà cung cấp",
         empty: "Không có nhà cung cấp phù hợp trong danh mục MISA",
         error: "Chưa lấy được nhà cung cấp từ danh mục MISA",
@@ -1263,7 +1264,7 @@ export const MESSAGES_VI = {
         pending:
           "Chưa sinh chứng từ: hệ thống gửi lại đề nghị với số lượng còn lại. Đảo hết thì xóa đề nghị.",
         created:
-          "Đã sinh chứng từ: WMS không sửa được chứng từ MISA. Kế toán tự lập “Trả lại hàng mua” trên MISA; hệ thống ghi nhắc việc này vào phiếu.",
+          "Đã sinh chứng từ: WMS không sửa được chứng từ MISA. Kế toán tự điều chỉnh trên MISA (phiếu mua hàng thì lập “Trả lại hàng mua”); hệ thống ghi nhắc việc này vào phiếu.",
       },
       list: {
         filter: "Trạng thái MISA",
@@ -1292,12 +1293,12 @@ export const MESSAGES_VI = {
         writeOffBody:
           "Bật gửi ở đây thì phiếu nhập vẫn không gửi được cho tới khi quản trị hệ thống mở quyền ghi MISA trên máy chủ.",
         enabled:
-          "Gửi phiếu nhập mua hàng sang MISA khi tạo phiếu (bắt buộc thành công)",
+          "Gửi phiếu nhập kho sang MISA khi tạo phiếu (bắt buộc thành công)",
         on: "Bật",
         off: "Tắt",
         startDate: "Ngày bắt đầu gửi",
         startDateHelp:
-          "Phiếu tạo trước ngày này KHÔNG gửi (đã nhập tay trên MISA). Từ ngày này kế toán ngừng tạo phiếu nhập mua hàng bằng tay.",
+          "Phiếu tạo trước ngày này KHÔNG gửi (đã nhập tay trên MISA). Từ ngày này kế toán ngừng tạo phiếu nhập kho bằng tay trên MISA.",
         debit: "TK Nợ mặc định",
         debitHelp: "Dùng khi SKU chưa có TK kho.",
         credit: "TK Có",

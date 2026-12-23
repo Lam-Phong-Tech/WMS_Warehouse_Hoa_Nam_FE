@@ -13,24 +13,9 @@ vi.mock("@/shared/api/documentAttachmentService", async (importOriginal) => ({
   >()),
   uploadDocumentAttachment: vi.fn(),
 }));
-const { misaVendors, submitMisa } = vi.hoisted(() => ({
-  submitMisa: vi.fn(),
-  misaVendors: {
-    options: [{ value: "amis-1", label: "NCC00012 · Kubota Việt Nam" }],
-    loading: false,
-    error: null,
-    retry: vi.fn(),
-    onSearch: vi.fn(),
-    select: vi.fn(async () => ({
-      id: "SUP-M",
-      label: "NCC00012 · Kubota Việt Nam",
-      address: "Bình Dương",
-    })),
-  },
-}));
+const { submitMisa } = vi.hoisted(() => ({ submitMisa: vi.fn() }));
 vi.mock("@/modules/inbound/hooks/use-inbound-misa", () => ({
   useInboundMisaSummary: vi.fn(() => ({ data: undefined })),
-  useInboundMisaVendorSearch: vi.fn(() => misaVendors),
   useSubmitInboundMisa: vi.fn(() => ({
     isPending: false,
     mutateAsync: submitMisa,
@@ -88,9 +73,9 @@ const headerExtra = {
   posting_date: expect.any(String),
   posting_time: expect.stringMatching(/^\d{2}:\d{2}:\d{2}$/),
   deliverer_name: null,
-  journal_memo: "Mua hàng của NCC-001 - Honda",
+  journal_memo: "Nhập kho khác",
   original_doc_count: null,
-  purchase_type: "DOMESTIC",
+  purchase_type: "OTHER",
   supplier_address: null,
 };
 
@@ -437,7 +422,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
 });
 
 describe("IN-01 · nhà cung cấp", () => {
-  it("bắt buộc chọn nhà cung cấp trước khi tạo phiếu", async () => {
+  it("không chọn nhà cung cấp vẫn tạo được phiếu", async () => {
     renderWithProviders(
       <InboundDraftModal
         documentId={null}
@@ -445,13 +430,22 @@ describe("IN-01 · nhà cung cấp", () => {
         onSaved={vi.fn()}
       />,
     );
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Lưu & quét hàng" }),
+    expect(
+      await screen.findByRole("combobox", {
+        name: "Nhà cung cấp (tùy chọn)",
+      }),
+    ).not.toBeRequired();
+    await selectSku();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          supplier_id: null,
+          purchase_type: "OTHER",
+          journal_memo: "Nhập kho khác",
+        }),
+      ),
     );
-
-    expect(await screen.findByText("Chọn nhà cung cấp.")).toBeInTheDocument();
-    expect(create).not.toHaveBeenCalled();
   });
 
   it("hiện nhà cung cấp đã chọn khi sửa phiếu", async () => {
@@ -489,7 +483,7 @@ describe("IN-01 · nhà cung cấp", () => {
     );
   });
 
-  it("chặn lưu phiếu cũ chưa có nhà cung cấp cho đến khi chọn", async () => {
+  it("phiếu cũ chưa có nhà cung cấp vẫn lưu được", async () => {
     const date = dayjs().subtract(1, "day").format("YYYY-MM-DD");
     vi.mocked(useInboundDetail).mockReturnValue({
       data: {
@@ -519,8 +513,64 @@ describe("IN-01 · nhà cung cấp", () => {
       await screen.findByRole("button", { name: "Lưu thông tin" }),
     );
 
-    expect(await screen.findByText("Chọn nhà cung cấp.")).toBeInTheDocument();
-    expect(update).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: expect.objectContaining({ supplier_id: null }),
+        }),
+      ),
+    );
+  });
+
+  it("sửa nháp mua hàng cũ thì chuyển sang nhập kho khác, phiếu đã gửi MISA giữ loại cũ", async () => {
+    for (const [misaDraft, type] of [
+      [true, "OTHER"],
+      [false, "DOMESTIC"],
+    ] as const) {
+      update.mockClear();
+      vi.mocked(useInboundDetail).mockReturnValue({
+        data: {
+          document: {
+            id: "IN-1",
+            date: dayjs().format("YYYY-MM-DD"),
+            warehouseId: "WH-1",
+            source: "-",
+            status: "DRAFT",
+            version: 7,
+            purchaseType: "DOMESTIC",
+            misaDraft,
+          },
+          misa: { state: misaDraft ? "READY" : "SENT" },
+          supplier,
+        },
+        isError: false,
+        refetch: vi.fn(),
+      } as unknown as ReturnType<typeof useInboundDetail>);
+      const view = renderWithProviders(
+        <InboundDraftModal
+          documentId="IN-1"
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+          onDraftSaved={vi.fn()}
+        />,
+      );
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: misaDraft ? "Lưu nháp" : "Lưu thông tin",
+        }),
+      );
+      await waitFor(() =>
+        expect(update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            payload: expect.objectContaining({
+              purchase_type: type,
+              supplier_id: "SUP-1",
+            }),
+          }),
+        ),
+      );
+      view.unmount();
+    }
   });
 
   it("giữ nhà cung cấp đã chọn khi kết quả tìm kiếm thay đổi", async () => {
@@ -990,7 +1040,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
   });
 
-  it("không còn ô Loại nhập, phiếu mới là mua hàng trong nước", async () => {
+  it("không còn ô Loại nhập, phiếu mới là nhập kho khác", async () => {
     renderWithProviders(
       <InboundDraftModal
         documentId={null}
@@ -1004,7 +1054,10 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     fireEvent.click(screen.getByRole("button", { name: "Lưu & quét hàng" }));
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({ purchase_type: "DOMESTIC" }),
+        expect.objectContaining({
+          supplier_id: "SUP-1",
+          purchase_type: "OTHER",
+        }),
       ),
     );
     // Không sửa ô số: để hệ thống cấp số.
@@ -1264,7 +1317,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     expect(create.mock.calls[1][0]).toMatchObject({ misa_action: "DRAFT" });
   });
 
-  it("kho đã bật gửi MISA: chọn nhà cung cấp từ danh mục MISA, tự điền địa chỉ", async () => {
+  it("kho đã bật gửi MISA: nhà cung cấp vẫn lấy từ danh sách của WMS", async () => {
     vi.mocked(useInboundMisaSummary).mockReturnValue({
       data: { warehouseIds: ["WH-1"], errorCount: null },
     } as unknown as ReturnType<typeof useInboundMisaSummary>);
@@ -1275,15 +1328,10 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
         onSaved={vi.fn()}
       />,
     );
-    const field = await screen.findByRole("combobox", { name: /Nhà cung cấp/ });
-    fireEvent.mouseDown(field);
-    fireEvent.click(
-      await screen.findByRole("option", { name: "NCC00012 · Kubota Việt Nam" }),
-    );
-    await waitFor(() =>
-      expect(misaVendors.select).toHaveBeenCalledWith("amis-1"),
-    );
-    expect(await screen.findByDisplayValue("Bình Dương")).toBeInTheDocument();
+    await selectSupplier();
+    expect(
+      screen.queryByRole("option", { name: "NCC00012 · Kubota Việt Nam" }),
+    ).toBeNull();
     vi.mocked(useInboundMisaSummary).mockReturnValue({
       data: undefined,
     } as unknown as ReturnType<typeof useInboundMisaSummary>);

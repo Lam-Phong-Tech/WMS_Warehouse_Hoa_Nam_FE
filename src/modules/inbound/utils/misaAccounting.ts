@@ -165,7 +165,7 @@ export interface InboundMisaAccountingPayload {
     doc_date?: string;
     posting_date?: string;
     journal_memo?: string | null;
-    supplier_id?: string;
+    supplier_id?: string | null;
     stock_code?: string;
   };
   lines?: Array<{
@@ -192,8 +192,8 @@ export function misaAccountingPayload(
     header.posting_date = after.accountingDate;
   if ((after.description ?? "") !== (before.description ?? ""))
     header.journal_memo = after.description?.trim() || null;
-  if (after.supplierId && after.supplierId !== before.supplierId)
-    header.supplier_id = after.supplierId;
+  if ((after.supplierId ?? "") !== (before.supplierId ?? ""))
+    header.supplier_id = after.supplierId || null;
   if (after.warehouseCode && after.warehouseCode !== before.warehouseCode)
     header.stock_code = after.warehouseCode;
 

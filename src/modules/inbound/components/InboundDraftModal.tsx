@@ -47,7 +47,6 @@ import {
 import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import {
   useInboundMisaSummary,
-  useInboundMisaVendorSearch,
   useSubmitInboundMisa,
 } from "@/modules/inbound/hooks/use-inbound-misa";
 import {
@@ -97,10 +96,13 @@ interface FormValues {
   /** Giờ hạch toán HH:mm:ss; "" = phiếu cũ chưa có giờ. */
   postingTime: string;
   delivererName: string;
-  /** Diễn giải — tự gợi ý theo NCC cho tới khi người dùng sửa. */
+  /** Diễn giải — phiếu mới điền sẵn "Nhập kho khác" như MISA. */
   journalMemo: string;
   originalDocCount: string;
-  /** "" = phiếu cũ chưa chọn loại nhập (không tự gán, tránh bắt nhập hóa đơn khi sửa). */
+  /**
+   * Form lập "Phiếu nhập kho – Khác" (OTHER). "" = phiếu cũ chưa có loại nhập; DOMESTIC chỉ
+   * còn ở phiếu đã gửi MISA dạng Mua hàng nhập kho (MISA không cho đổi loại chứng từ).
+   */
   purchaseType: InboundPurchaseType | "";
   supplierAddress: string;
 }
@@ -183,16 +185,11 @@ const EMPTY_FORM: FormValues = {
   postingDate: "",
   postingTime: "",
   delivererName: "",
-  journalMemo: "",
+  journalMemo: "Nhập kho khác",
   originalDocCount: "",
-  purchaseType: "DOMESTIC",
+  purchaseType: "OTHER",
   supplierAddress: "",
 };
-
-/** Gợi ý Diễn giải: "Mua hàng của <NCC>". */
-function memoFor(supplierLabel: string): string {
-  return supplierLabel ? `Mua hàng của ${supplierLabel}` : "";
-}
 
 function linePayload(
   line: DraftLine,
@@ -300,7 +297,6 @@ export function InboundDraftModal({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [lines, setLines] = useState<DraftLine[]>(() => [newDraftLine()]);
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
-  const [memoEdited, setMemoEdited] = useState(false);
   /** Người dùng tự nhập số chứng từ; chưa sửa thì hệ thống cấp số kế tiếp lúc lưu. */
   const [docNoEdited, setDocNoEdited] = useState(false);
   const [expanded, setExpanded] = useState(true);
@@ -344,31 +340,23 @@ export function InboundDraftModal({
   const mutable = !documentId || status === "DRAFT" || status === "SCANNING";
   /** Phiếu nháp của kho đã bật gửi MISA: "Lưu & quét hàng" mới gửi MISA và tạo phiếu. */
   const misaDraft = Boolean(detail?.document.misaDraft);
-  /**
-   * Kho dùng danh mục nhà cung cấp MISA. Phiếu nhiều kho lấy danh mục theo dòng đầu;
-   * BE tự khớp nhà cung cấp cho kết nối còn lại, không khớp thì báo thiếu.
-   */
+  /** Kho của phiếu có gửi MISA không. Phiếu nhiều kho xét theo dòng đầu. */
   const firstWarehouseRow = warehousesQuery.data?.[0] as
     Record<string, unknown> | undefined;
-  const vendorWarehouse =
+  const misaWarehouse =
     lineWarehouse ||
     lines.find((line) => !line.isNote && line.warehouseId)?.warehouseId ||
     text(firstWarehouseRow?.id ?? firstWarehouseRow?.warehouse_id);
   const misaOn = Boolean(
-    vendorWarehouse &&
-    misaSummary.data?.warehouseIds.includes(vendorWarehouse) &&
-    // Phiếu cũ lập trước khi bật gửi vẫn theo danh mục WMS.
+    misaWarehouse &&
+    misaSummary.data?.warehouseIds.includes(misaWarehouse) &&
+    // Phiếu cũ lập trước khi bật gửi không gửi MISA.
     (!detail || misaDraft || detail.misa),
   );
-  const wmsSupplierLookup = useInboundSupplierSearch(!misaOn);
-  const misaVendorLookup = useInboundMisaVendorSearch(vendorWarehouse, misaOn);
-  const supplierLookup = misaOn ? misaVendorLookup : wmsSupplierLookup;
-  const [linkingVendor, setLinkingVendor] = useState(false);
+  const supplierLookup = useInboundSupplierSearch();
+  const supplierRequired = formValues.purchaseType === "DOMESTIC";
   const saving =
-    submitting ||
-    linkingVendor ||
-    createMutation.isPending ||
-    updateMutation.isPending;
+    submitting || createMutation.isPending || updateMutation.isPending;
   const headerLocked = saving || Boolean(createdReceipt);
   const documentDateBounds = pastDateBounds();
   const parsedDocumentDate = dayjs(formValues.documentDate);
@@ -387,37 +375,14 @@ export function InboundDraftModal({
       ? [selectedSupplier, ...supplierLookup.options]
       : supplierLookup.options;
 
-  const applySupplier = (
-    option: { value: string; label: string } | null,
-    address?: string,
-  ) => {
+  const applySupplier = (option: { value: string; label: string } | null) => {
     setSelectedSupplier(option);
     setFormValues((current) => ({
       ...current,
       supplierId: option?.value ?? "",
-      ...(address === undefined ? {} : { supplierAddress: address }),
-      ...(memoEdited ? {} : { journalMemo: memoFor(option?.label ?? "") }),
     }));
     if (fieldErrors.supplierId) {
       setFieldErrors((current) => ({ ...current, supplierId: "" }));
-    }
-  };
-
-  /** Danh mục MISA: lấy nhà cung cấp WMS đã liên kết (BE tạo nếu chưa có) rồi gắn vào phiếu. */
-  const pickMisaVendor = async (value: string) => {
-    if (value === formValues.supplierId) return;
-    setLinkingVendor(true);
-    try {
-      const supplier = await misaVendorLookup.select(value);
-      if (supplier)
-        applySupplier(
-          { value: supplier.id, label: supplier.label },
-          supplier.address,
-        );
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, t("inbound.misa.vendor.error")));
-    } finally {
-      setLinkingVendor(false);
     }
   };
 
@@ -470,10 +435,13 @@ export function InboundDraftModal({
         detail.document.originalDocCount === undefined
           ? ""
           : String(detail.document.originalDocCount),
-      purchaseType: detail.document.purchaseType ?? "",
+      purchaseType:
+        detail.document.purchaseType === "DOMESTIC" &&
+        (!detail.misa || detail.document.misaDraft)
+          ? "OTHER"
+          : (detail.document.purchaseType ?? ""),
       supplierAddress: detail.document.supplierAddress ?? "",
     });
-    setMemoEdited(Boolean(detail.document.journalMemo));
     const loaded: DraftLine[] = (detail.lines ?? []).map((line) => ({
       ...newDraftLine(),
       id: line.id,
@@ -638,8 +606,7 @@ export function InboundDraftModal({
         "Số chứng từ chỉ gồm chữ không dấu, số và các ký tự . / _ -";
     }
     // Kho nhận đầu phiếu là tùy chọn: trống thì kho lấy theo từng dòng (cột Kho).
-    // Nhập khác (hàng mượn, hàng gửi…) không cần nhà cung cấp — mockup ẩn ô này.
-    if (!formValues.supplierId && formValues.purchaseType !== "OTHER") {
+    if (!formValues.supplierId && supplierRequired) {
       errors.supplierId = t("inbound.draft.errSupplier");
     }
     if (
@@ -706,10 +673,7 @@ export function InboundDraftModal({
         ? null
         : Number(formValues.originalDocCount),
     purchase_type: formValues.purchaseType || null,
-    supplier_address:
-      formValues.purchaseType === "OTHER"
-        ? null
-        : formValues.supplierAddress.trim() || null,
+    supplier_address: formValues.supplierAddress.trim() || null,
   });
 
   const setField = (field: keyof FormValues, value: string) => {
@@ -736,10 +700,7 @@ export function InboundDraftModal({
         const payload: UpdateInboundPayload = {
           doc_date: formValues.documentDate || null,
           source_reference: formValues.sourceName?.trim() || null,
-          supplier_id:
-            formValues.purchaseType === "OTHER"
-              ? null
-              : formValues.supplierId || null,
+          supplier_id: formValues.supplierId || null,
           note: formValues.note?.trim() || null,
           ...headerExtra(),
           ...(editLines && draft.goods.length > 0
@@ -789,10 +750,7 @@ export function InboundDraftModal({
         doc_date: formValues.documentDate || null,
         dst_warehouse_id: lineWarehouse || goodsWarehouse(draft.goods[0]),
         source_reference: formValues.sourceName?.trim() || null,
-        supplier_id:
-          formValues.purchaseType === "OTHER"
-            ? null
-            : formValues.supplierId || null,
+        supplier_id: formValues.supplierId || null,
         note: formValues.note?.trim() || null,
         ...headerExtra(),
         lines: draft.goods.map((line) =>
@@ -1289,24 +1247,17 @@ export function InboundDraftModal({
               }))}
             />
           </Grid>
-          <Grid
-            size={12}
-            sx={
-              formValues.purchaseType === "OTHER"
-                ? { display: "none" }
-                : undefined
-            }
-          >
+          <Grid size={12}>
             <UiAutocomplete
-              label={t("inbound.draft.supplier")}
-              required
+              label={t(
+                supplierRequired
+                  ? "inbound.draft.supplier"
+                  : "inbound.draft.supplierOptional",
+              )}
+              required={supplierRequired}
               value={formValues.supplierId || null}
               onChange={(next) => {
                 const id = next == null ? "" : String(next);
-                if (id && misaOn) {
-                  void pickMisaVendor(id);
-                  return;
-                }
                 applySupplier(
                   supplierOptions.find((item) => item.value === id) ?? null,
                 );
@@ -1314,8 +1265,7 @@ export function InboundDraftModal({
               disabled={!mutable || headerLocked}
               error={Boolean(fieldErrors.supplierId)}
               helperText={
-                fieldErrors.supplierId ||
-                (misaOn ? t("inbound.misa.vendor.help") : undefined)
+                fieldErrors.supplierId || t("inbound.draft.supplierHelp")
               }
               placeholder={t("inbound.draft.supplierPlaceholder")}
               loading={supplierLookup.loading}
@@ -1351,26 +1301,24 @@ export function InboundDraftModal({
               </UiAlert>
             ) : null}
           </Grid>
-          {formValues.purchaseType !== "OTHER" ? (
-            <Grid size={12}>
-              <UiTextField
-                id="inbound-supplier-address"
-                label="Địa chỉ"
-                fullWidth
-                value={formValues.supplierAddress}
-                onChange={(event) =>
-                  setField("supplierAddress", event.target.value)
-                }
-                disabled={!mutable || headerLocked}
-                slotProps={{ htmlInput: { maxLength: 500 } }}
-                error={Boolean(fieldErrors.supplierAddress)}
-                helperText={
-                  fieldErrors.supplierAddress ||
-                  "Địa chỉ nhà cung cấp; gửi sang MISA ở trường địa chỉ đối tượng."
-                }
-              />
-            </Grid>
-          ) : null}
+          <Grid size={12}>
+            <UiTextField
+              id="inbound-supplier-address"
+              label="Địa chỉ"
+              fullWidth
+              value={formValues.supplierAddress}
+              onChange={(event) =>
+                setField("supplierAddress", event.target.value)
+              }
+              disabled={!mutable || headerLocked}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              error={Boolean(fieldErrors.supplierAddress)}
+              helperText={
+                fieldErrors.supplierAddress ||
+                "Địa chỉ nhà cung cấp; gửi sang MISA ở trường địa chỉ đối tượng."
+              }
+            />
+          </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <UiTextField
               id="inbound-deliverer"
@@ -1394,7 +1342,6 @@ export function InboundDraftModal({
               fullWidth
               value={formValues.journalMemo}
               onChange={(event) => {
-                setMemoEdited(true);
                 setField("journalMemo", event.target.value);
               }}
               disabled={!mutable || headerLocked}
@@ -1402,7 +1349,7 @@ export function InboundDraftModal({
               error={Boolean(fieldErrors.journalMemo)}
               helperText={
                 fieldErrors.journalMemo ||
-                "Tự gợi ý theo nhà cung cấp; gửi sang MISA làm diễn giải chứng từ."
+                "Gửi sang MISA làm diễn giải chứng từ."
               }
             />
           </Grid>

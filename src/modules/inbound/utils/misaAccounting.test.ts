@@ -78,6 +78,15 @@ describe("misaAccounting helpers", () => {
     });
   });
 
+  it("bỏ nhà cung cấp thì gửi null", () => {
+    const base = accounting("SENT");
+    const draft = createMisaDraft(base);
+    draft.header.supplierId = undefined;
+    expect(misaAccountingPayload(base, draft, true).header).toEqual({
+      supplier_id: null,
+    });
+  });
+
   it("isMisaEditable chỉ cho MISSING/READY/ERROR/SENT-đang-sửa", () => {
     const expected: Record<InboundMisaState, boolean> = {
       MISSING: true,

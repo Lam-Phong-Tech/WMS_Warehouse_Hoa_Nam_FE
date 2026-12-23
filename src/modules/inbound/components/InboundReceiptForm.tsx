@@ -139,6 +139,7 @@ export function InboundReceiptForm({
     .filter(Boolean)
     .join(" · ");
   const originalDocs = document.originalDocCount;
+  const supplierOptional = document.purchaseType === "OTHER";
   const createdBy = document.createdBy === "-" ? "" : document.createdBy;
   const updateHeader = (patch: Partial<InboundMisaHeader>) =>
     misa?.onDraftChange({
@@ -252,27 +253,26 @@ export function InboundReceiptForm({
             <div className="hn-inbound-form__field is-wide">
               <MisaVendorField
                 warehouseId={document.warehouseId}
+                optional={supplierOptional}
                 header={misa.draft.header}
                 onPick={updateHeader}
                 t={t}
               />
             </div>
           </>
-        ) : document.purchaseType !== "OTHER" ? (
+        ) : (
           <ViewField
             label={t("inbound.draft.supplier")}
-            required
+            required={!supplierOptional}
             wide
             value={supplierName}
           />
-        ) : null}
-        {document.purchaseType !== "OTHER" ? (
-          <ViewField
-            label={t("inbound.receiptView.address")}
-            wide
-            value={document.supplierAddress}
-          />
-        ) : null}
+        )}
+        <ViewField
+          label={t("inbound.receiptView.address")}
+          wide
+          value={document.supplierAddress}
+        />
         <ViewField
           label={t("inbound.receiptView.deliverer")}
           value={document.delivererName}

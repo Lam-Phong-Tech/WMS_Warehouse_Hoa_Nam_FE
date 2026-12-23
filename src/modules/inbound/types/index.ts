@@ -65,7 +65,7 @@ export interface InboundDocument {
   delivererName?: string;
   journalMemo?: string;
   originalDocCount?: number | null;
-  /** Loại nhập: chỉ DOMESTIC (mua trong nước) gửi chứng từ Mua hàng nhập kho sang MISA. */
+  /** Loại nhập: OTHER gửi MISA phiếu Nhập kho khác, DOMESTIC gửi Mua hàng nhập kho, IMPORT không gửi. */
   purchaseType?: InboundPurchaseType;
   supplierAddress?: string;
   invoiceStatus?: InboundInvoiceStatus;
@@ -220,7 +220,7 @@ export type InboundPurchaseType = "DOMESTIC" | "IMPORT" | "OTHER";
 export type InboundInvoiceStatus =
   "WITH_INVOICE" | "INVOICE_LATER" | "NO_INVOICE";
 
-/** Các ô đầu phiếu theo mẫu "Mua hàng nhập kho" của MISA. */
+/** Các ô đầu phiếu theo mẫu "Phiếu nhập kho" của MISA. */
 export interface InboundHeaderExtraPayload {
   posting_date?: string | null;
   posting_time?: string | null;
