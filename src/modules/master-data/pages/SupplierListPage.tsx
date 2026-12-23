@@ -439,6 +439,7 @@ function SupplierForm({
   onReload: (checkCreation?: SupplierPayload) => void;
   onSaved: (row: Supplier, created: boolean) => void;
 }) {
+  const t = useT();
   const { copy } = useSupplierCopy();
   const { confirm, confirmDialog } = useUiConfirm();
   const [name, setName] = useState(supplier?.name ?? "");
@@ -528,6 +529,11 @@ function SupplierForm({
       open
       title={supplier ? copy.edit : copy.create}
       onClose={close}
+      closeButton={{
+        label: t("common.close"),
+        onClick: close,
+        disabled: mutation.isPending,
+      }}
       className="hn-ncc-dialog"
       actions={
         <>

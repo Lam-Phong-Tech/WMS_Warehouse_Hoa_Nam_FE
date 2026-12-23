@@ -200,6 +200,30 @@ describe("supplier list", () => {
       ).not.toBeInTheDocument(),
     );
   });
+  it("nút X đóng form, có thay đổi chưa lưu thì hỏi lại", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Sửa NCC-001" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
+      target: { value: "Draft name" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Đóng" }));
+    const confirm = await screen.findByRole("dialog", {
+      name: "Bỏ thay đổi chưa lưu?",
+    });
+    fireEvent.click(
+      within(confirm).getByRole("button", { name: "Bỏ thay đổi" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "Sửa NCC-001" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Đóng",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
   it("preserves draft and blocks stale resubmission after 412", async () => {
     vi.mocked(updateSupplier).mockRejectedValue({
       response: { status: 412 },
