@@ -265,4 +265,18 @@ describe("SkuPromotionsSection", () => {
       dialog.getByRole("checkbox", { name: "KHO-HCM Kho HCM" }),
     ).toBeChecked();
   });
+
+  it("nút × đóng hộp soạn; xóa ưu đãi cuối thì bảng báo trống", async () => {
+    renderSection();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Thêm chương trình/ }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(
+      await dialog.findByRole("button", { name: "Xóa ưu đãi 1" }),
+    );
+    expect(dialog.getByText("Chưa có ưu đãi nào.")).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Đóng" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 });

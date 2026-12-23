@@ -533,6 +533,11 @@ export function PromotionComposerDialog({
     <UiDialog
       open={open}
       onClose={save.isPending ? undefined : onClose}
+      closeButton={{
+        label: copy("Đóng", "Close"),
+        onClick: onClose,
+        disabled: save.isPending,
+      }}
       maxWidth="md"
       className="promo-composer"
       title={
@@ -655,22 +660,26 @@ export function PromotionComposerDialog({
             ))}
           </div>
           {draft.periodType === "RANGE" ? (
-            <div className="promo-row">
-              <span className="promo-lb">{copy("Từ ngày", "From")}</span>
-              <UiVuexyDateField
-                aria-label={copy("Từ ngày", "From")}
-                value={draft.startsOn}
-                maxDate={draft.endsOn}
-                onChange={(v) => patch({ startsOn: v })}
-              />
-              <span className="promo-lb">{copy("Đến ngày", "To")}</span>
-              <UiVuexyDateField
-                aria-label={copy("Đến ngày", "To")}
-                value={draft.endsOn}
-                minDate={draft.startsOn}
-                placeholder={copy("Không giới hạn", "Open-ended")}
-                onChange={(v) => patch({ endsOn: v })}
-              />
+            <div className="promo-dates">
+              <div>
+                <span className="promo-lb">{copy("Từ ngày", "From")}</span>
+                <UiVuexyDateField
+                  aria-label={copy("Từ ngày", "From")}
+                  value={draft.startsOn}
+                  maxDate={draft.endsOn}
+                  onChange={(v) => patch({ startsOn: v })}
+                />
+              </div>
+              <div>
+                <span className="promo-lb">{copy("Đến ngày", "To")}</span>
+                <UiVuexyDateField
+                  aria-label={copy("Đến ngày", "To")}
+                  value={draft.endsOn}
+                  minDate={draft.startsOn}
+                  placeholder={copy("Không giới hạn", "Open-ended")}
+                  onChange={(v) => patch({ endsOn: v })}
+                />
+              </div>
             </div>
           ) : draft.periodType === "NONE" ? (
             <p className="promo-muted">
@@ -818,8 +827,9 @@ export function PromotionComposerDialog({
                 }
               />
               <ActionButton
-                kind="remove"
+                kind="delete"
                 iconOnly
+                className="promo-del"
                 aria-label={copy(
                   `Xóa dòng mua kèm ${index + 1}`,
                   `Remove add-on ${index + 1}`,
@@ -901,244 +911,312 @@ export function PromotionComposerDialog({
               )}
             </span>
           </h4>
-          {draft.rewards.map((reward, index) => (
-            <div className="promo-card" key={reward.key}>
-              <ActionButton
-                kind="remove"
-                iconOnly
-                className="promo-card__remove"
-                aria-label={copy(
-                  `Xóa ưu đãi ${index + 1}`,
-                  `Remove reward ${index + 1}`,
-                )}
-                onClick={() =>
-                  patch({
-                    rewards: draft.rewards.filter((r) => r.key !== reward.key),
-                  })
-                }
-              />
-              <div className="promo-row">
-                <UiSelect
-                  aria-label={copy(
-                    `Loại ưu đãi ${index + 1}`,
-                    `Reward type ${index + 1}`,
-                  )}
-                  value={reward.type}
-                  minWidth={240}
-                  onChange={(v) =>
-                    patchReward(reward.key, { type: v as PromotionRewardType })
-                  }
-                  options={[
-                    {
-                      value: "GIFT_SKU",
-                      label: copy(
-                        "Tặng sản phẩm (khách chọn)",
-                        "Gift product (customer picks)",
-                      ),
-                    },
-                    {
-                      value: "GIFT_OTHER",
-                      label: copy("Tặng quà khác", "Other gift"),
-                    },
-                    {
-                      value: "CASH",
-                      label: copy("Chiết khấu bằng tiền", "Cash discount"),
-                    },
-                    {
-                      value: "PCT",
-                      label: copy("Chiết khấu theo %", "Percent discount"),
-                    },
-                  ]}
-                />
-                {reward.type === "GIFT_SKU" || reward.type === "GIFT_OTHER" ? (
-                  <>
-                    <span className="promo-lb">
-                      {copy("Số lượng", "Quantity")}
-                    </span>
-                    <UiTextField
-                      size="small"
-                      className="promo-num"
-                      slotProps={{
-                        htmlInput: {
-                          "aria-label": copy(
-                            `Số lượng tặng ${index + 1}`,
-                            `Gift quantity ${index + 1}`,
-                          ),
-                        },
-                      }}
-                      inputMode="decimal"
-                      value={reward.qty}
-                      onChange={(e) =>
-                        patchReward(reward.key, { qty: e.target.value })
-                      }
-                    />
-                  </>
+          <div className="promo-frame">
+            <table className="promo-grid promo-rewards">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{copy("Loại ưu đãi", "Reward type")}</th>
+                  <th>{copy("Khách được", "Customer gets")}</th>
+                  <th>{copy("Số lượng", "Quantity")}</th>
+                  <th aria-label={copy("Xóa", "Remove")} />
+                </tr>
+              </thead>
+              <tbody>
+                {draft.rewards.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="promo-rewards__empty">
+                      {copy("Chưa có ưu đãi nào.", "No rewards yet.")}
+                    </td>
+                  </tr>
                 ) : null}
-                {reward.type === "CASH" ? (
-                  <>
-                    <UiTextField
-                      size="small"
-                      className="promo-money"
-                      slotProps={{
-                        htmlInput: {
-                          "aria-label": copy(
-                            `Số tiền giảm ${index + 1}`,
-                            `Discount amount ${index + 1}`,
-                          ),
-                        },
-                      }}
-                      inputMode="numeric"
-                      value={reward.amount}
-                      onChange={(e) =>
-                        patchReward(reward.key, { amount: e.target.value })
-                      }
-                    />
-                    <span className="promo-lb">đ</span>
-                  </>
-                ) : null}
-                {reward.type === "PCT" ? (
-                  <>
-                    <UiTextField
-                      size="small"
-                      className="promo-num"
-                      slotProps={{
-                        htmlInput: {
-                          "aria-label": copy(
-                            `Phần trăm giảm ${index + 1}`,
-                            `Discount percent ${index + 1}`,
-                          ),
-                        },
-                      }}
-                      inputMode="decimal"
-                      value={reward.percent}
-                      onChange={(e) =>
-                        patchReward(reward.key, { percent: e.target.value })
-                      }
-                    />
-                    <span className="promo-lb">%</span>
-                    <span className="promo-lb">{copy("tối đa", "max")}</span>
-                    <UiTextField
-                      size="small"
-                      className="promo-money"
-                      slotProps={{
-                        htmlInput: {
-                          "aria-label": copy(
-                            `Mức giảm tối đa ${index + 1}`,
-                            `Maximum discount ${index + 1}`,
-                          ),
-                        },
-                      }}
-                      placeholder={copy("Không giới hạn", "No limit")}
-                      inputMode="numeric"
-                      value={reward.maxAmount}
-                      onChange={(e) =>
-                        patchReward(reward.key, { maxAmount: e.target.value })
-                      }
-                    />
-                  </>
-                ) : null}
-                {reward.type === "CASH" || reward.type === "PCT" ? (
-                  <UiSelect
-                    aria-label={copy(
-                      `Áp vào ${index + 1}`,
-                      `Applies to ${index + 1}`,
-                    )}
-                    value={reward.target}
-                    minWidth={190}
-                    onChange={(v) =>
-                      patchReward(reward.key, {
-                        target: v as PromotionRewardTarget,
-                      })
-                    }
-                    options={targetOptions}
-                  />
-                ) : null}
-              </div>
-              {reward.type === "GIFT_SKU" ? (
-                <div className="promo-row">
-                  <span className="promo-lb">
-                    {copy("Khách chọn một trong:", "Customer picks one of:")}
-                  </span>
-                  <div className="promo-tags">
-                    {reward.giftSkus.map((gift) => (
-                      <span key={gift.id} className="promo-tag">
-                        {gift.code}
-                        <button
-                          type="button"
+                {draft.rewards.map((reward, index) => {
+                  const isGift =
+                    reward.type === "GIFT_SKU" || reward.type === "GIFT_OTHER";
+                  return (
+                    <tr key={reward.key}>
+                      <td>{index + 1}</td>
+                      <td>
+                        <UiSelect
                           aria-label={copy(
-                            `Bỏ ${gift.code}`,
-                            `Remove ${gift.code}`,
+                            `Loại ưu đãi ${index + 1}`,
+                            `Reward type ${index + 1}`,
+                          )}
+                          value={reward.type}
+                          fullWidth
+                          onChange={(v) =>
+                            patchReward(reward.key, {
+                              type: v as PromotionRewardType,
+                            })
+                          }
+                          options={[
+                            {
+                              value: "GIFT_SKU",
+                              label: copy("Tặng sản phẩm", "Gift product"),
+                            },
+                            {
+                              value: "GIFT_OTHER",
+                              label: copy("Tặng quà khác", "Other gift"),
+                            },
+                            {
+                              value: "CASH",
+                              label: copy("Chiết khấu tiền", "Cash discount"),
+                            },
+                            {
+                              value: "PCT",
+                              label: copy(
+                                "Chiết khấu theo %",
+                                "Percent discount",
+                              ),
+                            },
+                          ]}
+                        />
+                      </td>
+                      <td>
+                        {isGift ? null : (
+                          <div className="promo-row">
+                            {reward.type === "CASH" ? (
+                              <>
+                                <UiTextField
+                                  size="small"
+                                  className="promo-money"
+                                  slotProps={{
+                                    htmlInput: {
+                                      "aria-label": copy(
+                                        `Số tiền giảm ${index + 1}`,
+                                        `Discount amount ${index + 1}`,
+                                      ),
+                                    },
+                                  }}
+                                  inputMode="numeric"
+                                  value={reward.amount}
+                                  onChange={(e) =>
+                                    patchReward(reward.key, {
+                                      amount: e.target.value,
+                                    })
+                                  }
+                                />
+                                <span className="promo-lb">đ</span>
+                              </>
+                            ) : null}
+                            {reward.type === "PCT" ? (
+                              <>
+                                <UiTextField
+                                  size="small"
+                                  className="promo-num"
+                                  slotProps={{
+                                    htmlInput: {
+                                      "aria-label": copy(
+                                        `Phần trăm giảm ${index + 1}`,
+                                        `Discount percent ${index + 1}`,
+                                      ),
+                                    },
+                                  }}
+                                  inputMode="decimal"
+                                  value={reward.percent}
+                                  onChange={(e) =>
+                                    patchReward(reward.key, {
+                                      percent: e.target.value,
+                                    })
+                                  }
+                                />
+                                <span className="promo-lb">%</span>
+                                <span className="promo-lb">
+                                  {copy("tối đa", "max")}
+                                </span>
+                                <UiTextField
+                                  size="small"
+                                  className="promo-money"
+                                  slotProps={{
+                                    htmlInput: {
+                                      "aria-label": copy(
+                                        `Mức giảm tối đa ${index + 1}`,
+                                        `Maximum discount ${index + 1}`,
+                                      ),
+                                    },
+                                  }}
+                                  placeholder={copy(
+                                    "Không giới hạn",
+                                    "No limit",
+                                  )}
+                                  inputMode="numeric"
+                                  value={reward.maxAmount}
+                                  onChange={(e) =>
+                                    patchReward(reward.key, {
+                                      maxAmount: e.target.value,
+                                    })
+                                  }
+                                />
+                              </>
+                            ) : null}
+                            {reward.type === "CASH" || reward.type === "PCT" ? (
+                              <UiSelect
+                                aria-label={copy(
+                                  `Áp vào ${index + 1}`,
+                                  `Applies to ${index + 1}`,
+                                )}
+                                value={reward.target}
+                                minWidth={190}
+                                onChange={(v) =>
+                                  patchReward(reward.key, {
+                                    target: v as PromotionRewardTarget,
+                                  })
+                                }
+                                options={targetOptions}
+                              />
+                            ) : null}
+                          </div>
+                        )}
+                        {reward.type === "GIFT_SKU" ? (
+                          <div className="promo-gifts">
+                            <span className="promo-lb">
+                              {copy(
+                                "Khách chọn một trong:",
+                                "Customer picks one of:",
+                              )}
+                            </span>
+                            <div className="promo-tags">
+                              {reward.giftSkus.map((gift) => (
+                                <span key={gift.id} className="promo-tag">
+                                  <b>{gift.code}</b>
+                                  {gift.name ? <span>{gift.name}</span> : null}
+                                  <button
+                                    type="button"
+                                    aria-label={copy(
+                                      `Bỏ ${gift.code}`,
+                                      `Remove ${gift.code}`,
+                                    )}
+                                    onClick={() =>
+                                      patchReward(reward.key, {
+                                        giftSkus: reward.giftSkus.filter(
+                                          (g) => g.id !== gift.id,
+                                        ),
+                                      })
+                                    }
+                                  >
+                                    ×
+                                  </button>
+                                </span>
+                              ))}
+                              <div className="promo-tags__picker">
+                                <PromotionSkuPicker
+                                  ariaLabel={copy(
+                                    `Thêm sản phẩm tặng ${index + 1}`,
+                                    `Add gift product ${index + 1}`,
+                                  )}
+                                  placeholder={copy(
+                                    "＋ Thêm sản phẩm tặng",
+                                    "＋ Add gift product",
+                                  )}
+                                  value={null}
+                                  exclude={reward.giftSkus.map((g) => g.id)}
+                                  onChange={(next) =>
+                                    next &&
+                                    patchReward(reward.key, {
+                                      giftSkus: [...reward.giftSkus, next],
+                                    })
+                                  }
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        ) : null}
+                        {reward.type === "GIFT_OTHER" ? (
+                          <div className="promo-row">
+                            <UiTextField
+                              size="small"
+                              className="promo-grow-2"
+                              label={copy("Tên quà", "Gift name")}
+                              placeholder={copy(
+                                "VD: Áo mưa Hoa Nam",
+                                "e.g. Raincoat",
+                              )}
+                              value={reward.giftName}
+                              onChange={(e) =>
+                                patchReward(reward.key, {
+                                  giftName: e.target.value,
+                                })
+                              }
+                            />
+                            <UiTextField
+                              size="small"
+                              className="promo-grow-1"
+                              label={copy("Đơn vị", "Unit")}
+                              value={reward.giftUnit}
+                              onChange={(e) =>
+                                patchReward(reward.key, {
+                                  giftUnit: e.target.value,
+                                })
+                              }
+                            />
+                            <UiTextField
+                              size="small"
+                              className="promo-grow-1"
+                              label={copy(
+                                "Giá trị ước tính (đ)",
+                                "Estimated value",
+                              )}
+                              inputMode="numeric"
+                              value={reward.giftValue}
+                              onChange={(e) =>
+                                patchReward(reward.key, {
+                                  giftValue: e.target.value,
+                                })
+                              }
+                            />
+                          </div>
+                        ) : null}
+                      </td>
+                      <td
+                        data-label={copy("Số lượng", "Quantity")}
+                        className={isGift ? undefined : "is-empty"}
+                      >
+                        {isGift ? (
+                          <UiTextField
+                            size="small"
+                            className="promo-num"
+                            slotProps={{
+                              htmlInput: {
+                                "aria-label": copy(
+                                  `Số lượng tặng ${index + 1}`,
+                                  `Gift quantity ${index + 1}`,
+                                ),
+                              },
+                            }}
+                            inputMode="decimal"
+                            value={reward.qty}
+                            onChange={(e) =>
+                              patchReward(reward.key, { qty: e.target.value })
+                            }
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td>
+                        <ActionButton
+                          kind="delete"
+                          iconOnly
+                          className="promo-del"
+                          aria-label={copy(
+                            `Xóa ưu đãi ${index + 1}`,
+                            `Remove reward ${index + 1}`,
                           )}
                           onClick={() =>
-                            patchReward(reward.key, {
-                              giftSkus: reward.giftSkus.filter(
-                                (g) => g.id !== gift.id,
+                            patch({
+                              rewards: draft.rewards.filter(
+                                (r) => r.key !== reward.key,
                               ),
                             })
                           }
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                    <div className="promo-tags__picker">
-                      <PromotionSkuPicker
-                        ariaLabel={copy(
-                          `Thêm sản phẩm tặng ${index + 1}`,
-                          `Add gift product ${index + 1}`,
-                        )}
-                        placeholder={copy(
-                          "＋ Thêm sản phẩm tặng",
-                          "＋ Add gift product",
-                        )}
-                        value={null}
-                        exclude={reward.giftSkus.map((g) => g.id)}
-                        onChange={(next) =>
-                          next &&
-                          patchReward(reward.key, {
-                            giftSkus: [...reward.giftSkus, next],
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-              {reward.type === "GIFT_OTHER" ? (
-                <div className="promo-row">
-                  <UiTextField
-                    size="small"
-                    className="promo-grow-2"
-                    label={copy("Tên quà", "Gift name")}
-                    placeholder={copy("VD: Áo mưa Hoa Nam", "e.g. Raincoat")}
-                    value={reward.giftName}
-                    onChange={(e) =>
-                      patchReward(reward.key, { giftName: e.target.value })
-                    }
-                  />
-                  <UiTextField
-                    size="small"
-                    className="promo-grow-1"
-                    label={copy("Đơn vị", "Unit")}
-                    value={reward.giftUnit}
-                    onChange={(e) =>
-                      patchReward(reward.key, { giftUnit: e.target.value })
-                    }
-                  />
-                  <UiTextField
-                    size="small"
-                    className="promo-grow-1"
-                    label={copy("Giá trị ước tính (đ)", "Estimated value")}
-                    inputMode="numeric"
-                    value={reward.giftValue}
-                    onChange={(e) =>
-                      patchReward(reward.key, { giftValue: e.target.value })
-                    }
-                  />
-                </div>
-              ) : null}
-            </div>
-          ))}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <button
             type="button"
             className="promo-addl"
@@ -1230,78 +1308,83 @@ export function PromotionComposerDialog({
               ({selectedWarehouses}/{warehouseRows.length})
             </b>
           </div>
-          <table className="promo-warehouses">
-            <thead>
-              <tr>
-                <th>
-                  <input
-                    type="checkbox"
-                    aria-label={copy(
-                      "Chọn tất cả kho",
-                      "Select all warehouses",
-                    )}
-                    ref={(node) => {
-                      if (node)
-                        node.indeterminate =
-                          selectedWarehouses > 0 && !allWarehouses;
-                    }}
-                    checked={allWarehouses}
-                    disabled={warehouseRows.length === 0}
-                    onChange={() =>
-                      patch({
-                        // Giữ kho của chương trình mà người soạn không được ghi.
-                        warehouseIds: [
-                          ...draft.warehouseIds.filter(
-                            (id) => !warehouseRows.some((w) => w.id === id),
-                          ),
-                          ...(allWarehouses
-                            ? []
-                            : warehouseRows.map((w) => w.id)),
-                        ],
-                      })
-                    }
-                  />
-                </th>
-                <th>{copy("Mã kho", "Warehouse code")}</th>
-                <th>{copy("Tên kho", "Warehouse name")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {warehouseRows.map((warehouse) => {
-                const checked = draft.warehouseIds.includes(warehouse.id);
-                const inputId = `promo-warehouse-${warehouse.id}`;
-                return (
-                  <tr key={warehouse.id} className={checked ? "on" : undefined}>
-                    <td>
-                      <input
-                        id={inputId}
-                        type="checkbox"
-                        aria-label={`${warehouse.code} ${warehouse.name}`}
-                        checked={checked}
-                        onChange={() =>
-                          patch({
-                            warehouseIds: checked
-                              ? draft.warehouseIds.filter(
-                                  (id) => id !== warehouse.id,
-                                )
-                              : [...draft.warehouseIds, warehouse.id],
-                          })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <label htmlFor={inputId}>
-                        <b>{warehouse.code}</b>
-                      </label>
-                    </td>
-                    <td>
-                      <label htmlFor={inputId}>{warehouse.name}</label>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="promo-frame">
+            <table className="promo-grid promo-warehouses">
+              <thead>
+                <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      aria-label={copy(
+                        "Chọn tất cả kho",
+                        "Select all warehouses",
+                      )}
+                      ref={(node) => {
+                        if (node)
+                          node.indeterminate =
+                            selectedWarehouses > 0 && !allWarehouses;
+                      }}
+                      checked={allWarehouses}
+                      disabled={warehouseRows.length === 0}
+                      onChange={() =>
+                        patch({
+                          // Giữ kho của chương trình mà người soạn không được ghi.
+                          warehouseIds: [
+                            ...draft.warehouseIds.filter(
+                              (id) => !warehouseRows.some((w) => w.id === id),
+                            ),
+                            ...(allWarehouses
+                              ? []
+                              : warehouseRows.map((w) => w.id)),
+                          ],
+                        })
+                      }
+                    />
+                  </th>
+                  <th>{copy("Mã kho", "Warehouse code")}</th>
+                  <th>{copy("Tên kho", "Warehouse name")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {warehouseRows.map((warehouse) => {
+                  const checked = draft.warehouseIds.includes(warehouse.id);
+                  const inputId = `promo-warehouse-${warehouse.id}`;
+                  return (
+                    <tr
+                      key={warehouse.id}
+                      className={checked ? "on" : undefined}
+                    >
+                      <td>
+                        <input
+                          id={inputId}
+                          type="checkbox"
+                          aria-label={`${warehouse.code} ${warehouse.name}`}
+                          checked={checked}
+                          onChange={() =>
+                            patch({
+                              warehouseIds: checked
+                                ? draft.warehouseIds.filter(
+                                    (id) => id !== warehouse.id,
+                                  )
+                                : [...draft.warehouseIds, warehouse.id],
+                            })
+                          }
+                        />
+                      </td>
+                      <td>
+                        <label htmlFor={inputId}>
+                          <b>{warehouse.code}</b>
+                        </label>
+                      </td>
+                      <td>
+                        <label htmlFor={inputId}>{warehouse.name}</label>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <div className="promo-row">
             <span className="promo-lb">
               {copy("Giới hạn số suất:", "Quota:")}

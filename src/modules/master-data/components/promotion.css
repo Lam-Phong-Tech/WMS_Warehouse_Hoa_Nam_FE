@@ -140,35 +140,139 @@
   color: var(--ops-muted);
   font-size: 13px;
 }
+/* Từ ngày và Đến ngày chung một hàng, nhãn nằm trên ô. */
+.promo-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.promo-dates .promo-lb {
+  display: block;
+  margin-bottom: 6px;
+}
 .promo-lb b {
   color: var(--ops-heading);
 }
 .promo-check--block + .promo-lb {
   margin-top: 12px;
 }
-.promo-warehouses {
-  width: 100%;
+/* Viền bảng như bảng Hàng tiền của Phiếu nhập kho (inbound-lines-editor.css): khung liền,
+   dải xanh 2px dưới đầu bảng, chia cột đầu bảng nét liền, chia cột thân bảng nét đứt. */
+.promo-frame {
   margin: 8px 0 12px;
   border: 1px solid var(--ops-line);
-  border-collapse: collapse;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.promo-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
   color: var(--ops-text);
   font-size: 13.5px;
 }
-.promo-warehouses :is(th, td) {
-  padding: 0;
-  border-bottom: 1px solid var(--ops-line);
+.promo-grid th {
+  padding: 10px;
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  border-bottom: 2px solid var(--ops-link);
+  font-weight: 700;
+  text-align: left;
+}
+.promo-grid td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--ops-line);
   text-align: left;
   overflow-wrap: anywhere;
 }
-.promo-warehouses th {
-  padding: 8px 10px;
-  background: var(--ops-table-header);
-  color: var(--ops-heading);
-  font-weight: 700;
+.promo-grid tbody tr:first-child td {
+  border-top: 0;
+}
+.promo-grid th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.promo-grid td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.promo-rewards {
+  table-layout: fixed;
+}
+.promo-rewards th:nth-child(1) {
+  width: 40px;
+}
+.promo-rewards th:nth-child(2) {
+  width: 200px;
+}
+.promo-rewards th:nth-child(4) {
+  width: 100px;
+}
+.promo-rewards th:nth-child(5) {
+  width: 61px;
+}
+.promo-rewards td {
+  vertical-align: top;
+}
+/* Số thứ tự và dấu "—" thẳng hàng với chữ trong ô nhập cùng dòng. */
+.promo-rewards td:first-child,
+.promo-rewards td.is-empty {
+  padding-top: 16px;
+  color: var(--ops-muted);
+  text-align: center;
+}
+.promo-rewards td.promo-rewards__empty {
+  padding: 16px;
+}
+.promo-rewards td:nth-child(4) .promo-num {
+  width: 100%;
+}
+.promo-rewards .promo-row {
+  row-gap: 14px;
+}
+.promo-rewards .promo-row:last-child {
+  margin-bottom: 0;
+}
+.promo-gifts > .promo-lb {
+  display: block;
+  margin-bottom: 6px;
+}
+.promo-gifts .promo-tag {
+  max-width: 100%;
+  border-radius: 6px;
+}
+.promo-gifts .promo-tag > b {
+  flex: none;
+  max-width: 60%;
+}
+.promo-gifts .promo-tag > span {
+  margin-left: 6px;
+  color: var(--ops-text);
+}
+.promo-gifts .promo-tags__picker {
+  flex-basis: 100%;
+}
+/* Nút xóa: ô vuông cao bằng ô nhập, thùng rác nằm giữa. */
+.promo-del.promo-del {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--ops-line);
+  border-radius: 6px;
+  background: var(--ops-surface);
+  color: var(--ops-danger);
+}
+.promo-del.promo-del:is(:hover, :focus-visible) {
+  border-color: var(--ops-danger);
+  background: var(--ops-danger-soft);
 }
 .promo-warehouses :is(th, td):first-child {
   width: 40px;
   padding: 0 12px;
+}
+.promo-warehouses td {
+  padding: 0;
 }
 .promo-warehouses th:nth-child(2) {
   width: 32%;
@@ -273,19 +377,6 @@
   display: flex;
   margin-top: 10px;
 }
-.promo-card {
-  position: relative;
-  border: 1px solid var(--ops-line);
-  border-radius: 8px;
-  padding: 12px 44px 4px 12px;
-  margin-bottom: 10px;
-  background: var(--ops-canvas);
-}
-.promo-card__remove {
-  position: absolute !important;
-  right: 4px;
-  top: 6px;
-}
 .promo-tags {
   display: flex;
   flex-wrap: wrap;
@@ -333,12 +424,55 @@
   font-size: 13px;
 }
 @media (max-width: 600px) {
+  /* Màn hẹp: mỗi ưu đãi xếp dọc thành khối thay vì ép 5 cột. */
+  .promo-rewards thead {
+    display: none;
+  }
+  .promo-rewards,
+  .promo-rewards tbody {
+    display: block;
+  }
+  .promo-rewards tr {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 40px;
+    gap: 8px;
+    padding: 12px;
+  }
+  .promo-rewards tr + tr {
+    border-top: 1px solid var(--ops-line);
+  }
+  .promo-rewards td,
+  .promo-rewards td + td {
+    padding: 0;
+    border: 0;
+  }
+  .promo-rewards td:first-child {
+    padding-top: 8px;
+  }
+  .promo-rewards td:nth-child(3),
+  .promo-rewards td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  .promo-rewards td:nth-child(5) {
+    grid-area: 1 / 3;
+  }
+  .promo-rewards td:nth-child(4)::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 6px;
+    color: var(--ops-muted);
+  }
+  .promo-rewards td.is-empty {
+    display: none;
+  }
+  .promo-rewards td.promo-rewards__empty {
+    grid-column: 1 / -1;
+  }
   /* Mã kho dài như KHO-TONG-HN vẫn nằm trên một dòng. */
   .promo-warehouses th:nth-child(2) {
     width: 46%;
   }
-  .promo-num,
-  .promo-money {
-    width: 100%;
+  .promo-dates {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
