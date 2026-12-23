@@ -2463,7 +2463,9 @@ export const MESSAGES_EN: MessageTree = {
       createButton: "Add warehouse",
       createTitle: "Add a new warehouse",
       createBody:
-        "The new warehouse starts as Operating. After creating it, go to User administration → Warehouse access to assign staff to it.",
+        "After creating the warehouse, go to User administration → Warehouse access to assign staff to it.",
+      createStatusLocked:
+        "New warehouses start as Operating. Only a Super Admin can choose otherwise.",
       createSubmit: "Create warehouse",
       createNamePlaceholder: "Ho Chi Minh City warehouse",
       listTitle: "Warehouse configuration",

@@ -52,11 +52,7 @@ export const WAREHOUSE_FORM_FIELDS = {
 export const DOC_PREFIX_PATTERN = /^[A-Z][A-Z0-9]{0,9}$/;
 export const WAREHOUSE_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,49}$/;
 
-export interface NewWarehouseValues {
-  code: string;
-  name: string;
-  doc_prefix: string;
-}
+export type NewWarehouseValues = Omit<WarehouseRecord, "id">;
 
 export const statusOptions = (
   t: TranslateFn,

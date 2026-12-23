@@ -2439,7 +2439,9 @@ export const MESSAGES_VI = {
       createButton: "Thêm kho",
       createTitle: "Thêm kho mới",
       createBody:
-        "Kho mới được tạo ở trạng thái Đang hoạt động. Sau khi tạo, vào Quản trị người dùng → Phân quyền kho để gán nhân viên vào kho.",
+        "Sau khi tạo, vào Quản trị người dùng → Phân quyền kho để gán nhân viên vào kho.",
+      createStatusLocked:
+        "Kho mới luôn ở trạng thái Đang hoạt động. Chỉ Super Admin được chọn khác.",
       createSubmit: "Tạo kho",
       createNamePlaceholder: "Kho TP. Hồ Chí Minh",
       listTitle: "Cấu hình kho",

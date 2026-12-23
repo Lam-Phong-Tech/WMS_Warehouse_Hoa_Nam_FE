@@ -453,21 +453,24 @@ describe("WarehouseConfigScreen — danh sách kho", () => {
     expect(document.querySelector("#warehouse-name")).toBeInTheDocument();
   });
 
-  it("thêm kho gửi đúng mã, tên, tiền tố rồi đóng form", async () => {
+  const createField = (name: string) =>
+    document.querySelector<HTMLInputElement>(`#warehouse-create-${name}`)!;
+
+  it("form Thêm kho đủ ô như form Sửa và gửi đủ thông tin", async () => {
     setup({ isSuperAdmin: true });
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Thêm kho" }));
-    await user.type(
-      document.querySelector("#warehouse-create-code")!,
-      "kho-dn",
-    );
-    await user.type(
-      document.querySelector("#warehouse-create-name")!,
-      "Kho Đà Nẵng",
-    );
-    await user.type(
-      document.querySelector("#warehouse-create-doc-prefix")!,
-      "dn",
+    await user.type(createField("code"), "kho-dn");
+    await user.type(createField("name"), "Kho Đà Nẵng");
+    await user.type(createField("doc-prefix"), "dn");
+    await user.type(createField("contact-person"), "Trần Thị B");
+    await user.type(createField("phone"), "0912345678");
+    expect(
+      screen.getByRole("combobox", { name: /Tỉnh \/ Thành phố/ }),
+    ).toBeInTheDocument();
+    await user.click(createField("status"));
+    await user.click(
+      await screen.findByRole("option", { name: "Ngừng hoạt động" }),
     );
     await user.click(screen.getByRole("button", { name: "Tạo kho" }));
     await waitFor(() =>
@@ -475,10 +478,29 @@ describe("WarehouseConfigScreen — danh sách kho", () => {
         code: "KHO-DN",
         name: "Kho Đà Nẵng",
         doc_prefix: "DN",
+        address: null,
+        contact_person: "Trần Thị B",
+        phone: "0912345678",
+        status: "INACTIVE",
       }),
     );
-    await waitFor(() =>
-      expect(document.querySelector("#warehouse-create-code")).toBeNull(),
-    );
+    await waitFor(() => expect(createField("code")).toBeNull());
+  });
+
+  it("Thêm kho: thiếu hoặc sai thông tin thì báo dưới ô, không gửi", async () => {
+    setup({ isSuperAdmin: false });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Thêm kho" }));
+    // Không phải Super Admin: trạng thái khóa ở Đang hoạt động.
+    expect(createField("status")).toHaveAttribute("aria-disabled", "true");
+    await user.type(createField("phone"), "123");
+    await user.click(screen.getByRole("button", { name: "Tạo kho" }));
+    for (const name of ["code", "name", "doc-prefix", "phone"]) {
+      expect(createField(name)).toHaveAttribute("aria-invalid", "true");
+    }
+    expect(createWarehouse).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(await screen.findByText("Bỏ thay đổi chưa lưu?")).toBeVisible();
   });
 });

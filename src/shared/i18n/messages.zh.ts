@@ -2910,7 +2910,9 @@ const MESSAGES_ZH_BASE: MessageTree = {
       createButton: "新增仓库",
       createTitle: "新增仓库",
       createBody:
-        "新仓库创建后即为运行状态。创建后请到 用户管理 → 仓库权限 为员工分配仓库。",
+        "创建后请到 用户管理 → 仓库权限 为员工分配仓库。",
+      createStatusLocked:
+        "新仓库默认为运行状态，仅超级管理员可更改。",
       createSubmit: "创建仓库",
       createNamePlaceholder: "胡志明市仓库",
       listTitle: "仓库配置",

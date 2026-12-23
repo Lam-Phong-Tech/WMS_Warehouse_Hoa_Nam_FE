@@ -5,7 +5,6 @@ import {
   fetchWarehouse,
   updateWarehouse,
 } from "@/modules/master-data/services/warehouse.service";
-import type { MasterStatus } from "@/modules/master-data/types/mvp-master.types";
 import { getApiErrorMessage, resolveFormErrors } from "@/shared/api/api-error";
 import { invalidateMasterDerived } from "@/shared/cache/invalidation";
 import { ActionButton } from "@/shared/components/actions";
@@ -15,18 +14,14 @@ import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions"
 import { useT } from "@/shared/i18n/useT";
 import { useAuthStore } from "@/shared/store/auth.store";
 import {
-  Grid,
-  MenuItem,
   Stack,
-  UiAddressField,
   UiAlert,
   UiDescriptions,
   UiDialog,
   UiText,
-  UiTextField,
   useUiConfirm,
 } from "@/shared/ui";
-import { WarehouseDocPrefixHint } from "./WarehouseDocPrefixHint";
+import { WarehouseFormFields } from "./WarehouseFormFields";
 import {
   WAREHOUSE_FORM_FIELDS,
   saveErrorMessage,
@@ -374,138 +369,15 @@ function WarehouseEditForm({
       >
         <Stack spacing={2} sx={{ pt: 1 }}>
           {saveError ? <UiAlert tone="error">{saveError}</UiAlert> : null}
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <UiTextField
-                id="warehouse-code"
-                label={t("masterData.warehouse.fieldCode")}
-                fullWidth
-                value={warehouse.code}
-                disabled
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <UiTextField
-                id="warehouse-name"
-                slotProps={{ htmlInput: { maxLength: 200 } }}
-                label={t("masterData.warehouse.fieldName")}
-                required
-                fullWidth
-                placeholder={t("masterData.warehouse.namePlaceholder")}
-                value={values.name}
-                onChange={(event) => change("name", event.target.value)}
-                disabled={disabled}
-                error={Boolean(fieldErrors.name)}
-                helperText={fieldErrors.name}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <UiTextField
-                id="warehouse-doc-prefix"
-                label={t("masterData.warehouse.fieldDocPrefix")}
-                fullWidth
-                value={values.doc_prefix ?? ""}
-                onChange={(event) =>
-                  change(
-                    "doc_prefix",
-                    event.target.value
-                      .toUpperCase()
-                      .replace(/[^A-Z0-9]/g, "")
-                      .slice(0, 10),
-                  )
-                }
-                disabled={disabled}
-                error={Boolean(fieldErrors.doc_prefix)}
-                helperText={
-                  fieldErrors.doc_prefix || (
-                    <WarehouseDocPrefixHint prefix={values.doc_prefix ?? ""} />
-                  )
-                }
-                slotProps={{ htmlInput: { maxLength: 10 } }}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <UiTextField
-                id="warehouse-status"
-                select
-                slotProps={{
-                  select: {
-                    MenuProps: {
-                      slotProps: { paper: { className: "hn-settings-menu" } },
-                    },
-                  },
-                }}
-                label={t("masterData.status.label")}
-                required
-                fullWidth
-                disabled={disabled || !canChangeStatus}
-                helperText={
-                  fieldErrors.status ||
-                  (canChangeStatus
-                    ? undefined
-                    : t("masterData.warehouse.statusSuperAdminOnly"))
-                }
-                value={values.status}
-                onChange={(event) =>
-                  change("status", event.target.value as MasterStatus)
-                }
-                error={Boolean(fieldErrors.status)}
-              >
-                {statusOptions(t).map((option) => (
-                  <MenuItem key={option.value} value={option.value}>
-                    {option.label}
-                  </MenuItem>
-                ))}
-              </UiTextField>
-            </Grid>
-            <Grid size={12}>
-              <UiAddressField
-                id="warehouse-address"
-                data-testid="warehouse-address"
-                label={t("masterData.warehouse.fieldAddress")}
-                value={values.address ?? ""}
-                onChange={(value) => change("address", value)}
-                disabled={disabled}
-                error={Boolean(fieldErrors.address)}
-                helperText={fieldErrors.address}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <UiTextField
-                id="warehouse-contact-person"
-                label={t("masterData.warehouse.fieldContact")}
-                fullWidth
-                value={values.contact_person ?? ""}
-                onChange={(event) =>
-                  change("contact_person", event.target.value)
-                }
-                disabled={disabled}
-                error={Boolean(fieldErrors.contact_person)}
-                helperText={fieldErrors.contact_person}
-                slotProps={{ htmlInput: { maxLength: 200 } }}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <UiTextField
-                id="warehouse-phone"
-                label={t("masterData.warehouse.fieldPhone")}
-                fullWidth
-                value={values.phone ?? ""}
-                onChange={(event) =>
-                  change(
-                    "phone",
-                    event.target.value.replace(/\D/g, "").slice(0, 10),
-                  )
-                }
-                disabled={disabled}
-                error={Boolean(fieldErrors.phone)}
-                helperText={fieldErrors.phone}
-                slotProps={{
-                  htmlInput: { inputMode: "numeric", maxLength: 10 },
-                }}
-              />
-            </Grid>
-          </Grid>
+          <WarehouseFormFields
+            idPrefix="warehouse"
+            code={warehouse.code}
+            values={values}
+            errors={fieldErrors}
+            canChangeStatus={canChangeStatus}
+            disabled={disabled}
+            onChange={change}
+          />
         </Stack>
       </UiDialog>
       <UiDialog
