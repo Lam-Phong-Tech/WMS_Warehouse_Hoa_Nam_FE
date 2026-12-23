@@ -396,12 +396,31 @@ export function InboundLinesEditor({
   const updateShade = () => {
     const el = scrollRef.current;
     if (!el) return;
-    setShade({
-      left: el.scrollLeft > 1,
-      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-    });
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    // Giữ nguyên state khi bóng không đổi: chạy mỗi lần cuộn, vẽ lại cả bảng sẽ giật.
+    setShade((current) =>
+      current.left === left && current.right === right
+        ? current
+        : { left, right },
+    );
     setBarWidth(el.scrollWidth > el.clientWidth + 1 ? el.scrollWidth : 0);
-    if (barRef.current) barRef.current.scrollLeft = el.scrollLeft;
+  };
+  /** Bên sắp phát sự kiện cuộn do code đặt vị trí (không phải người dùng kéo). */
+  const echoRef = useRef<HTMLDivElement | null>(null);
+  /** Kéo bên này thì bên kia chạy theo, không ghi ngược vị trí cũ vào bên đang kéo. */
+  const syncScroll = (
+    from: HTMLDivElement | null,
+    to: HTMLDivElement | null,
+  ) => {
+    if (echoRef.current === from) {
+      echoRef.current = null;
+      return;
+    }
+    if (!from || !to || to.scrollLeft === from.scrollLeft) return;
+    const before = to.scrollLeft;
+    to.scrollLeft = from.scrollLeft;
+    if (to.scrollLeft !== before) echoRef.current = to;
   };
   useLayoutEffect(updateShade, [lines.length, priceVisible, accounts]);
   useEffect(() => {
@@ -503,7 +522,10 @@ export function InboundLinesEditor({
         <div
           ref={scrollRef}
           className={`hn-inbound-lines__scroll${shade.left ? " sl" : ""}${shade.right ? " sr" : ""}`}
-          onScroll={updateShade}
+          onScroll={() => {
+            updateShade();
+            syncScroll(scrollRef.current, barRef.current);
+          }}
         >
           <table className="hn-inbound-lines__table">
             <thead>
@@ -999,10 +1021,7 @@ export function InboundLinesEditor({
               ref={barRef}
               className="hn-inbound-lines__hbar"
               aria-hidden="true"
-              onScroll={(event) => {
-                if (scrollRef.current)
-                  scrollRef.current.scrollLeft = event.currentTarget.scrollLeft;
-              }}
+              onScroll={() => syncScroll(barRef.current, scrollRef.current)}
             >
               <div style={{ width: barWidth }} />
             </div>,

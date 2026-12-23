@@ -1352,6 +1352,42 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     expect(style.paddingRight).toBe("16px");
   });
 
+  it("thanh kéo ngang và bảng chạy theo nhau, không ghi ngược vào bên đang kéo", async () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+      .mockReturnValue(1500);
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    await screen.findByRole("button", { name: "Lưu & quét hàng" });
+    const bar = await waitFor(() => {
+      const node = document.querySelector<HTMLElement>(
+        ".hn-inbound-lines__hbar",
+      );
+      expect(node).not.toBeNull();
+      return node!;
+    });
+    const table = document.querySelector<HTMLElement>(
+      ".hn-inbound-lines__frame > .hn-inbound-lines__scroll",
+    )!;
+    bar.scrollLeft = 100;
+    fireEvent.scroll(bar);
+    expect(table.scrollLeft).toBe(100);
+    // Người dùng đã kéo tiếp trước khi bảng báo cuộn xong.
+    bar.scrollLeft = 140;
+    fireEvent.scroll(table);
+    expect(bar.scrollLeft).toBe(140);
+    // Cuộn thẳng trên bảng thì thanh chạy theo.
+    table.scrollLeft = 60;
+    fireEvent.scroll(table);
+    expect(bar.scrollLeft).toBe(60);
+    width.mockRestore();
+  });
+
   it("tab Mở rộng / Thu nhỏ bám mép trái đổi bề rộng drawer", async () => {
     renderWithProviders(
       <InboundDraftModal
