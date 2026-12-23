@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { AppPageHeader } from "@/app/layouts/AppPageHeader";
 import "@/shared/ui/sku-aligned-settings.css";
 import "@/modules/inbound/pages/inbound-list.css";
+import "./directory-list.css";
 import "./warehouse-list.css";
 import { InboundMisaSettingsPanel } from "@/modules/inbound/components/InboundMisaSettingsPanel";
 import { WarehouseCreateDialog } from "@/modules/master-data/components/WarehouseCreateDialog";
@@ -276,7 +277,7 @@ function WarehouseList({
   return (
     <div
       ref={pageRef}
-      className="hn-mvp-source-screen hn-inbound-list hn-warehouse-list"
+      className="hn-mvp-source-screen hn-inbound-list hn-directory-list hn-warehouse-list"
       data-screen="WH-01"
     >
       <header className="hn-inbound-header">

@@ -68,7 +68,7 @@ describe("supplier list", () => {
       version: 5,
     });
   });
-  it("renders SKU-style columns and creates using an automatic code", async () => {
+  it("renders the inbound-style list and creates using an automatic code", async () => {
     setup();
     expect(await screen.findByText("Honda")).toBeInTheDocument();
     expect(
@@ -90,6 +90,31 @@ describe("supplier list", () => {
         description: null,
       }),
     );
+  });
+  it("dùng khung danh sách phiếu nhập: cột ghim, menu cột, phân trang", async () => {
+    setup();
+    await screen.findByText("Honda");
+    expect(
+      screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+    ).toEqual([
+      "#",
+      "Mã NCC",
+      "Tên nhà cung cấp",
+      "Mô tả",
+      "Trạng thái",
+      "Cập nhật cuối",
+      "Chức năng",
+    ]);
+    expect(
+      screen.getByText("Hiển thị 1 – 1 / 1 nhà cung cấp"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tên nhà cung cấp" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Giảm dần" }),
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Tên nhà cung cấp" }),
+    ).toHaveAttribute("aria-sort", "descending");
   });
   it("opens the edit dialog from anywhere on an editable supplier row", async () => {
     setup();
@@ -336,9 +361,7 @@ describe("supplier list", () => {
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Trạng thái" }));
     const options = await screen.findAllByRole("option");
     expect(options).toHaveLength(2);
-    fireEvent.click(
-      screen.getByRole("option", { name: "Trạng thái: Ngừng hoạt động" }),
-    );
+    fireEvent.click(screen.getByRole("option", { name: "Ngừng hoạt động" }));
     await waitFor(() =>
       expect(listSuppliers).toHaveBeenLastCalledWith(
         expect.objectContaining({ status: "INACTIVE", page: 1 }),

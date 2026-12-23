@@ -1,18 +1,40 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ActionButton } from "@/shared/components/actions";
-import { SearchOutlined } from "@/shared/components/icons";
+import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
+import { rowActivationProps } from "@/shared/components/data-display/row-activation";
+import { useClientSort } from "@/shared/components/data-display/useClientSort";
+import {
+  pinnedCellProps,
+  usePinnedColumns,
+  usePinnedOffsets,
+} from "@/shared/components/data-display/usePinnedColumns";
+import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
 import {
   UiDialog,
+  UiIcon,
   UiPagination,
   UiSelect,
   UiTextField,
   useUiConfirm,
 } from "@/shared/ui";
 import { usePageVisible } from "@/shared/ui/page-visibility";
-import { getApiErrorMessage, resolveFormErrors } from "@/shared/api/api-error";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
+import { resolveFormErrors } from "@/shared/api/api-error";
 import { TABLE_PAGE_SIZE_OPTIONS } from "@/shared/constants/table-pagination";
+import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
 import { useAuthStore } from "@/shared/store/auth.store";
 import {
   hasAnyWmsPermission,
@@ -29,9 +51,30 @@ import {
 } from "../services/supplier.service";
 import { useSupplierCopy } from "./supplier-copy";
 import { useT } from "@/shared/i18n/useT";
+import "@/modules/inbound/pages/inbound-list.css";
+import "./directory-list.css";
 import "./supplier-list.css";
 
 const supplierKeys = ["mvp-master", "suppliers"] as const;
+const COLUMN_KEYS = [
+  "index",
+  "code",
+  "name",
+  "description",
+  "status",
+  "updated",
+] as const;
+const NO_ROWS: Supplier[] = [];
+const DEFAULT_PINNED = ["index", "code"] as const;
+/** Sắp xếp các dòng của trang đang xem, như danh sách phiếu nhập. */
+const SORT_ACCESSORS = {
+  code: (row: Supplier) => row.code,
+  name: (row: Supplier) => row.name,
+  description: (row: Supplier) => row.description,
+  status: (row: Supplier) => row.status,
+  updated: (row: Supplier) => Date.parse(row.updated_at) || null,
+};
+
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => {
@@ -45,20 +88,21 @@ function useOnline() {
   }, []);
   return online;
 }
+/** Ngày ở trên, giờ ở dưới như cột Ngày hạch toán của danh sách phiếu nhập. */
 function UpdatedAt({ value, locale }: { value: string; locale: string }) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? (
-    <span>—</span>
-  ) : (
-    <time dateTime={value}>
-      {new Intl.DateTimeFormat(locale, {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(date)}
-    </time>
+  if (Number.isNaN(date.getTime())) return <span>—</span>;
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, options).format(date);
+  return (
+    <>
+      <time dateTime={value}>
+        {part({ day: "2-digit", month: "2-digit", year: "numeric" })}
+      </time>
+      <span className="hn-inbound-posting-by">
+        {part({ hour: "2-digit", minute: "2-digit" })}
+      </span>
+    </>
   );
 }
 
@@ -88,7 +132,7 @@ export default function SupplierListPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<SupplierStatus>("ACTIVE");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(20);
+  const [perPage, setPerPage] = useState(10);
   const [form, setForm] = useState<{ supplier?: Supplier } | null>(null);
   const client = useQueryClient();
   useEffect(() => {
@@ -101,6 +145,8 @@ export default function SupplierListPage() {
     queryFn: ({ signal }) => listSuppliers(params, signal),
     enabled: visible && canRead && online,
     staleTime: 0,
+    // Giữ dòng cũ khi đổi trang/lọc để bảng không chớp trống.
+    placeholderData: keepPreviousData,
   });
   const result = query.data;
   useEffect(() => {
@@ -109,7 +155,19 @@ export default function SupplierListPage() {
       setPage(result.lastPage);
     }
   }, [result, page]);
-  const rows = result?.rows ?? [];
+  const { sortedRows, sortState, setSort } = useClientSort(
+    result?.rows ?? NO_ROWS,
+    SORT_ACCESSORS,
+  );
+  const pageRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  useFitPageToViewport(pageRef, canRead);
+  const pins = usePinnedColumns(
+    "hn.supplier.list.pinnedColumns",
+    COLUMN_KEYS,
+    DEFAULT_PINNED,
+  );
+  usePinnedOffsets(tableRef, pins.pinned);
   const busy = query.isFetching || keyword.trim() !== search;
   const canOpenEditor = canUpdate && online;
   const hasFilters = keyword !== "" || status !== "ACTIVE";
@@ -147,271 +205,327 @@ export default function SupplierListPage() {
       </div>
     );
 
+  const offset = result ? (result.page - 1) * result.perPage : 0;
+  const total = result?.total ?? 0;
+  const loading = online && query.isPending;
+  const columns: Array<{
+    key: (typeof COLUMN_KEYS)[number];
+    label: string;
+    thClass: string;
+    tdClass?: string;
+    cell: (row: Supplier, index: number) => ReactNode;
+  }> = [
+    {
+      key: "index",
+      label: "#",
+      thClass: "hn-inbound-col-index",
+      tdClass: "hn-inbound-index",
+      cell: (_row, index) => offset + index + 1,
+    },
+    {
+      key: "code",
+      label: copy.code,
+      thClass: "hn-ncc-col-code",
+      tdClass: "hn-inbound-code",
+      cell: (row) => {
+        const code = row.code ?? copy.unknownCode;
+        return canUpdate ? (
+          <button
+            type="button"
+            title={code}
+            disabled={!canOpenEditor}
+            onClick={() => setForm({ supplier: row })}
+          >
+            {code}
+          </button>
+        ) : (
+          <strong>{code}</strong>
+        );
+      },
+    },
+    {
+      key: "name",
+      label: copy.name,
+      thClass: "hn-ncc-col-name",
+      tdClass: "hn-ncc-name",
+      cell: (row) => row.name,
+    },
+    {
+      key: "description",
+      label: copy.description,
+      thClass: "hn-ncc-col-description",
+      cell: (row) => (
+        <span
+          className={row.description ? "hn-ncc-description" : "hn-ncc-muted"}
+          title={row.description ?? undefined}
+        >
+          {row.description ?? copy.noDescription}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      label: copy.status,
+      thClass: "hn-ncc-col-status",
+      cell: (row) => (
+        <span
+          className={`hn-inbound-status${row.status === "ACTIVE" ? " hn-inbound-status--posted" : ""}`}
+        >
+          <i />
+          {row.status === "ACTIVE" ? copy.active : copy.inactive}
+        </span>
+      ),
+    },
+    {
+      key: "updated",
+      label: copy.updated,
+      thClass: "hn-ncc-col-updated",
+      tdClass: "hn-inbound-posting-cell hn-ncc-updated",
+      cell: (row) => <UpdatedAt value={row.updated_at} locale={locale} />,
+    },
+  ];
+  const orderedColumns = pins.order
+    .map((key) => columns.find((column) => column.key === key))
+    .filter((column): column is (typeof columns)[number] => Boolean(column));
+
   return (
-    <div className="hn-ncc-screen">
-      <header className="hn-ncc-header">
-        <h1>{copy.title}</h1>
-        <div className="hn-ncc-actions">
-          {canCreate ? (
+    <div
+      ref={pageRef}
+      className="hn-mvp-source-screen hn-inbound-list hn-directory-list hn-supplier-list"
+      data-screen="NCC-01"
+    >
+      <header className="hn-inbound-header">
+        <div>
+          <h1>{copy.title}</h1>
+        </div>
+        {canCreate ? (
+          <div className="hn-inbound-header-actions">
             <ActionButton
               kind="create"
-              className="hn-ncc-primary"
+              icon={<UiIcon name="plus" />}
+              className="hn-inbound-create"
               onClick={() => setForm({})}
               disabled={!online}
             >
               {copy.create}
             </ActionButton>
-          ) : !canUpdate ? (
-            <span className="hn-ncc-muted">{copy.readonly}</span>
-          ) : null}
-        </div>
+          </div>
+        ) : !canUpdate ? (
+          <span className="hn-ncc-muted">{copy.readonly}</span>
+        ) : null}
       </header>
       {!online && (
         <div role="status" className="hn-ncc-notice">
           {copy.offline}
         </div>
       )}
-      <section className="hn-ncc-filters" aria-label={copy.filters}>
-        <UiTextField
-          fullWidth
-          value={keyword}
-          onChange={(event) => {
-            setKeyword(event.target.value);
-            setPage(1);
-          }}
-          placeholder={copy.searchPlaceholder}
-          slotProps={{
-            htmlInput: { "aria-label": copy.search, maxLength: 200 },
-            input: {
-              startAdornment: <SearchOutlined className="hn-ncc-search-icon" />,
-            },
-          }}
-        />
-        <UiSelect
-          fullWidth
-          aria-label={copy.status}
-          value={status}
-          onChange={(value) => {
-            setStatus(value as SupplierStatus);
-            setPage(1);
-          }}
-          options={[
-            { value: "ACTIVE", label: `${copy.status}: ${copy.active}` },
-            { value: "INACTIVE", label: `${copy.status}: ${copy.inactive}` },
-          ]}
-        />
-        {hasFilters && (
-          <ActionButton kind="reset" appearance="tonal" onClick={clearFilters}>
-            {copy.reset}
-          </ActionButton>
-        )}
-      </section>
-      {query.isError ? (
-        <div role="alert" className="hn-ncc-notice hn-ncc-error">
-          <strong>{copy.error}</strong>
-          <p>{getApiErrorMessage(query.error)}</p>
-          <ActionButton kind="refresh" onClick={refresh} disabled={!online}>
-            {copy.retry}
-          </ActionButton>
-        </div>
-      ) : (
-        <section className="hn-ncc-list" aria-label={copy.title}>
-          <div
-            className="hn-ncc-scroll"
-            role="region"
-            aria-label={copy.title}
-            tabIndex={0}
-            aria-busy={busy}
-          >
-            <table className="hn-ncc-table">
-              <colgroup>
-                <col className="hn-ncc-col-number" />
-                <col className="hn-ncc-col-code" />
-                <col className="hn-ncc-col-name" />
-                <col className="hn-ncc-col-description" />
-                <col className="hn-ncc-col-status" />
-                <col className="hn-ncc-col-updated" />
-                <col className="hn-ncc-col-action" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">{copy.code}</th>
-                  <th scope="col">{copy.name}</th>
-                  <th scope="col">{copy.description}</th>
-                  <th scope="col">{copy.status}</th>
-                  <th scope="col">{copy.updated}</th>
-                  <th scope="col">
-                    <span className="hn-ncc-sr-only">{copy.actions}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {query.isPending ? (
-                  <tr>
-                    <td colSpan={7}>
-                      <div role="status" className="hn-ncc-empty">
-                        {copy.loading}
-                      </div>
-                    </td>
-                  </tr>
-                ) : rows.length ? (
-                  rows.map((supplier, index) => (
-                    <tr
-                      key={supplier.id}
-                      data-clickable={canOpenEditor ? "true" : undefined}
-                      tabIndex={canOpenEditor ? 0 : undefined}
-                      onClick={(event) => {
-                        if (
-                          !canOpenEditor ||
-                          (event.target instanceof Element &&
-                            event.target.closest(
-                              "a, button, input, select, textarea, [role='button']",
-                            ))
-                        ) {
-                          return;
-                        }
-                        setForm({ supplier });
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          !canOpenEditor ||
-                          event.target !== event.currentTarget
-                        ) {
-                          return;
-                        }
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          setForm({ supplier });
-                        }
-                      }}
-                    >
-                      <td>
-                        {((result?.page ?? page) - 1) *
-                          (result?.perPage ?? perPage) +
-                          index +
-                          1}
-                      </td>
-                      <td>
-                        <strong
-                          className="hn-ncc-code"
-                          title={supplier.code ?? undefined}
-                        >
-                          {supplier.code ?? copy.unknownCode}
-                        </strong>
-                      </td>
-                      <td>
-                        <span className="hn-ncc-name" title={supplier.name}>
-                          {supplier.name}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className={
-                            supplier.description
-                              ? "hn-ncc-description"
-                              : "hn-ncc-muted"
-                          }
-                          title={supplier.description ?? undefined}
-                        >
-                          {supplier.description ?? copy.noDescription}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className={`hn-ncc-status${supplier.status === "ACTIVE" ? " is-active" : ""}`}
-                        >
-                          <span aria-hidden="true" />
-                          {supplier.status === "ACTIVE"
-                            ? copy.active
-                            : copy.inactive}
-                        </span>
-                      </td>
-                      <td className="hn-ncc-updated">
-                        <UpdatedAt
-                          value={supplier.updated_at}
-                          locale={locale}
-                        />
-                      </td>
-                      <td>
-                        {canUpdate && (
-                          <ActionButton
-                            kind="edit"
-                            appearance="flat"
-                            aria-label={`${copy.editAction} ${supplier.code ?? supplier.name}`}
-                            onClick={() => setForm({ supplier })}
-                            disabled={!online || busy}
-                          >
-                            {copy.editAction}
-                          </ActionButton>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={7}>
-                      <div className="hn-ncc-empty">
-                        <strong>
-                          {hasFilters ? copy.noResults : copy.empty}
-                        </strong>
-                        <p>
-                          {hasFilters ? copy.noResultsHelp : copy.emptyHelp}
-                        </p>
-                        {hasFilters && (
-                          <ActionButton kind="reset" onClick={clearFilters}>
-                            {copy.reset}
-                          </ActionButton>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <footer className="hn-ncc-pagination">
-            <div className="hn-ncc-page-info">
-              <span>
-                {result ? (
-                  <>
-                    {copy.showing}{" "}
-                    {result.total ? (result.page - 1) * result.perPage + 1 : 0}–
-                    {Math.min(result.page * result.perPage, result.total)} /{" "}
-                    {result.total.toLocaleString(locale)}{" "}
-                    {t("inbound.list.colSupplier")}
-                  </>
-                ) : online ? (
-                  copy.loading
-                ) : (
-                  copy.offline
-                )}
-              </span>
-              <UiSelect
-                kind="page-size"
-                aria-label={copy.size}
-                value={perPage}
-                onChange={(value) => {
-                  setPerPage(Number(value));
+      <section className="hn-inbound-search-panel" aria-label={copy.filters}>
+        <div className="hn-inbound-filters">
+          <div className="hn-inbound-filter hn-inbound-search">
+            <div className="hn-inbound-search-field">
+              <UiIcon name="search" />
+              <UiTextField
+                fullWidth
+                value={keyword}
+                placeholder={copy.searchPlaceholder}
+                slotProps={{
+                  htmlInput: { "aria-label": copy.search, maxLength: 200 },
+                }}
+                onChange={(event) => {
+                  setKeyword(event.target.value);
                   setPage(1);
                 }}
-                options={TABLE_PAGE_SIZE_OPTIONS.map((size) => ({
-                  value: size,
-                  label: t("shared.table.perPage", { size }),
-                }))}
               />
+              {keyword ? (
+                <button
+                  type="button"
+                  className="hn-inbound-search-clear"
+                  aria-label={t("shared.table.clearSearch")}
+                  onClick={() => {
+                    setKeyword("");
+                    setPage(1);
+                  }}
+                >
+                  <UiIcon name="cross-small" size="sm" />
+                </button>
+              ) : null}
             </div>
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              aria-label={copy.status}
+              filterLabel={copy.status}
+              menuClassName="hn-inbound-menu"
+              value={status}
+              onChange={(value) => {
+                setStatus(value as SupplierStatus);
+                setPage(1);
+              }}
+              options={[
+                { value: "ACTIVE", label: copy.active },
+                { value: "INACTIVE", label: copy.inactive },
+              ]}
+            />
+          </div>
+          {hasFilters ? (
+            <button
+              type="button"
+              className="hn-inbound-clear-filters"
+              onClick={clearFilters}
+            >
+              {copy.reset}
+            </button>
+          ) : null}
+        </div>
+      </section>
+      <section className="hn-inbound-list-card" aria-label={copy.title}>
+        {query.error ? (
+          <div className="hn-inbound-error">
+            <ApiErrorAlert
+              error={query.error}
+              title={copy.error}
+              onRetry={refresh}
+            />
+          </div>
+        ) : null}
+        <div
+          className={`hn-inbound-table-region${loading ? " is-loading" : ""}`}
+          aria-busy={busy}
+        >
+          {loading ? (
+            <div
+              className="hn-inbound-loading"
+              role="status"
+              {...uiStateProps(UI_STATE.LOADING, "ui-state-loading-table")}
+            >
+              {copy.loading}
+            </div>
+          ) : null}
+          <table className="hn-inbound-table" ref={tableRef}>
+            <thead>
+              <tr>
+                {orderedColumns.map((column) => (
+                  <ColumnMenuTh
+                    key={column.key}
+                    colKey={column.key}
+                    label={column.label}
+                    className={column.thClass}
+                    sortable={column.key !== "index"}
+                    sortState={sortState}
+                    onSort={setSort}
+                    pinned={pins.isPinned(column.key)}
+                    pinEdge={pins.lastPinned === column.key}
+                    onPin={pins.pin}
+                    onUnpin={pins.unpin}
+                  />
+                ))}
+                {canUpdate ? (
+                  <th className="hn-inbound-col-actions hn-col-pinned-right">
+                    {t("shared.table.actionsColumn")}
+                  </th>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {sortedRows.map((row, index) => (
+                <tr
+                  key={row.id}
+                  {...rowActivationProps(
+                    () => setForm({ supplier: row }),
+                    canOpenEditor,
+                  )}
+                >
+                  {orderedColumns.map((column) => {
+                    const pin = pinnedCellProps(
+                      column.key,
+                      pins.isPinned(column.key),
+                      pins.lastPinned === column.key,
+                    );
+                    return (
+                      <td
+                        key={column.key}
+                        data-col={pin["data-col"]}
+                        data-label={
+                          column.key === "index" || column.key === "code"
+                            ? undefined
+                            : column.label
+                        }
+                        style={pin.style}
+                        className={
+                          [column.tdClass, pin.className]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
+                      >
+                        {column.cell(row, index)}
+                      </td>
+                    );
+                  })}
+                  {canUpdate ? (
+                    <td className="hn-inbound-actions-cell hn-col-pinned-right">
+                      <div className="hn-inbound-row-view">
+                        <button
+                          type="button"
+                          aria-label={`${copy.editAction} ${row.code ?? row.name}`}
+                          disabled={!canOpenEditor || busy}
+                          onClick={() => setForm({ supplier: row })}
+                        >
+                          {copy.editAction}
+                        </button>
+                      </div>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {result && !sortedRows.length && !query.error ? (
+            <div
+              className="hn-inbound-empty"
+              role="status"
+              {...uiStateProps(UI_STATE.EMPTY, "ui-state-empty-table")}
+            >
+              <UiIcon name="document" size="lg" />
+              <strong>{hasFilters ? copy.noResults : copy.empty}</strong>
+              <span>{hasFilters ? copy.noResultsHelp : copy.emptyHelp}</span>
+            </div>
+          ) : null}
+        </div>
+        <footer className="hn-inbound-pagination">
+          <div className="hn-inbound-page-info">
+            <span aria-live="polite">
+              {copy.showing} {total ? offset + 1 : 0} –{" "}
+              {offset + sortedRows.length} / {total.toLocaleString(locale)}{" "}
+              {copy.unit}
+            </span>
+            <UiSelect
+              kind="page-size"
+              aria-label={copy.size}
+              menuClassName="hn-inbound-menu"
+              value={perPage}
+              onChange={(value) => {
+                setPerPage(Number(value));
+                setPage(1);
+              }}
+              options={TABLE_PAGE_SIZE_OPTIONS.map((size) => ({
+                value: size,
+                label: t("shared.table.perPage", { size }),
+              }))}
+            />
+          </div>
+          <div className="hn-inbound-pagination-controls">
             <UiPagination
-              page={result?.page ?? page}
+              page={page}
               pageSize={perPage}
-              total={result?.total ?? 0}
+              total={total}
               onPageChange={setPage}
               showTotal={false}
               disabled={busy || !online}
             />
-          </footer>
-        </section>
-      )}
+          </div>
+        </footer>
+      </section>
       {form && (form.supplier ? canUpdate : canCreate) && (
         <SupplierForm
           key={form.supplier?.id ?? "new"}

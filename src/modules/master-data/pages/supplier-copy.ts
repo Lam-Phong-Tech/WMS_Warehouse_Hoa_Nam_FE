@@ -51,6 +51,7 @@ const vi = {
   denied: "Bạn không có quyền xem danh sách nhà cung cấp.",
   unknownCode: "Chưa cấp mã",
   showing: "Hiển thị",
+  unit: "nhà cung cấp",
   page: "trang",
   size: "Số NCC mỗi trang",
   offline:
@@ -109,6 +110,7 @@ const en: typeof vi = {
   denied: "You do not have permission to view suppliers.",
   unknownCode: "Not assigned",
   showing: "Showing",
+  unit: "suppliers",
   page: "page",
   size: "Suppliers per page",
   offline: "You are offline. Reconnect to load suppliers or save changes.",
@@ -164,6 +166,7 @@ const zh: typeof vi = {
   denied: "您没有查看供应商的权限。",
   unknownCode: "未分配",
   showing: "显示",
+  unit: "供应商",
   page: "页",
   size: "每页供应商数量",
   offline: "当前离线，请连接网络后重试。",

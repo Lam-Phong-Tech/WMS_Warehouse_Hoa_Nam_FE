@@ -167,7 +167,7 @@ test("supplier directory: shell, responsive list, create and versioned update", 
   await expect(page.getByText("Honda Việt Nam", { exact: true })).toBeVisible();
   expect(
     await page
-      .locator(".hn-ncc-filters .MuiOutlinedInput-root")
+      .locator(".hn-inbound-filters .MuiOutlinedInput-root")
       .first()
       .evaluate((element) => element.getBoundingClientRect().height),
   ).toBeGreaterThanOrEqual(48);
@@ -192,7 +192,7 @@ test("supplier directory: shell, responsive list, create and versioned update", 
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,
       ),
     ).toBe(true);
-    const table = page.locator(".hn-ncc-scroll");
+    const table = page.locator(".hn-inbound-table-region");
     expect(
       await table.evaluate(
         (element) => element.scrollWidth >= element.clientWidth,

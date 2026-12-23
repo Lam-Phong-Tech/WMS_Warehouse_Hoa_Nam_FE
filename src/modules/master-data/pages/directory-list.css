@@ -1,0 +1,60 @@
+/* Danh mục (Cấu hình kho, Nhà cung cấp) dùng nguyên khung IN-01 (inbound-list.css) với hàng
+   lọc hai ô. Bề rộng cột nằm ở file riêng của từng trang. */
+.hn-inbound-list.hn-directory-list .hn-inbound-filters {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.hn-inbound-list.hn-directory-list
+  .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) max-content;
+}
+/* IN-01 dời ô lọc xuống hàng hai ở tablet vì có bốn ô; ở đây hai ô vừa một hàng. */
+.hn-inbound-list.hn-directory-list
+  .hn-inbound-filters
+  > .hn-inbound-filter:nth-child(n) {
+  grid-column: auto;
+  grid-row: auto;
+}
+.hn-inbound-list.hn-directory-list .hn-inbound-status {
+  white-space: nowrap;
+}
+
+@container hn-inbound (max-width: 560px) {
+  .hn-inbound-list.hn-directory-list .hn-inbound-filters,
+  .hn-inbound-list.hn-directory-list
+    .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hn-inbound-list.hn-directory-list .hn-inbound-table tbody tr {
+    padding: 14px;
+  }
+  .hn-inbound-list.hn-directory-list .hn-inbound-table tbody tr > td {
+    grid-column: 1 / -1;
+    padding: 0;
+    border-left: 0;
+    text-align: left;
+  }
+  .hn-inbound-list.hn-directory-list
+    .hn-inbound-table
+    tbody
+    tr
+    > td.hn-inbound-code {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hn-inbound-list.hn-directory-list
+    .hn-inbound-table
+    tbody
+    tr
+    > td.hn-inbound-actions-cell {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    box-shadow: none;
+  }
+  /* Thẻ trên điện thoại không có đầu bảng nên mỗi giá trị kèm tên cột. */
+  .hn-inbound-list.hn-directory-list .hn-inbound-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--ops-muted);
+    font-weight: 400;
+  }
+}
