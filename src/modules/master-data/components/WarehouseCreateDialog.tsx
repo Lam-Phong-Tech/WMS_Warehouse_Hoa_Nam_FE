@@ -94,6 +94,11 @@ export function WarehouseCreateDialog({ onClose }: { onClose: () => void }) {
       open
       onClose={close}
       title={t("masterData.warehouse.createTitle")}
+      closeButton={{
+        label: t("masterData.warehouse.close"),
+        onClick: close,
+        disabled: mutation.isPending,
+      }}
       actions={
         <>
           <ActionButton

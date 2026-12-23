@@ -362,6 +362,23 @@ describe("WarehouseConfigScreen — danh sách kho", () => {
     expect(screen.getByText(/Khóa khi đã có phiếu/)).toBeInTheDocument();
   });
 
+  it("nút X đóng form; đang sửa dở thì hỏi trước", async () => {
+    setup({ isSuperAdmin: true });
+    const user = userEvent.setup();
+    await openEdit();
+    expect(
+      screen.getByRole("dialog", { name: "Sửa thông tin kho" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Đóng" }));
+    await waitFor(() => expect(statusSelect()).toBeNull());
+
+    await openEdit();
+    await user.type(document.querySelector("#warehouse-name")!, " mới");
+    await user.click(screen.getByRole("button", { name: "Đóng" }));
+    expect(await screen.findByText("Bỏ thay đổi chưa lưu?")).toBeVisible();
+    expect(statusSelect()).toBeInTheDocument();
+  });
+
   it("lỗi khi lưu giữ form mở và hiện ngay trong form", async () => {
     setup({ isSuperAdmin: true });
     updateWarehouse.mockRejectedValueOnce(new Error("boom"));

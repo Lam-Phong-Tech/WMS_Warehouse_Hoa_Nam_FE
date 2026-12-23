@@ -10,13 +10,23 @@ import type { DrawerProps } from "@mui/material/Drawer";
 import { useId, type ReactNode } from "react";
 import { usePageVisible } from "@/shared/ui/page-visibility";
 import { CoordinatedLoadingBoundary } from "@/shared/ui/loading/CoordinatedLoadingBoundary";
+import { UiIconButton } from "./UiButton";
+import { UiIcon } from "./UiIcon";
 import { UiText } from "./UiText";
 export interface UiDialogProps extends Omit<DialogProps, "title"> {
   title?: ReactNode;
   actions?: ReactNode;
+  /** Nút X ở góc phải tiêu đề; nằm ngoài title để không lẫn vào tên của dialog. */
+  closeButton?: { label: string; onClick: () => void; disabled?: boolean };
   children: ReactNode;
 }
-export function UiDialog({ title, actions, children, ...rest }: UiDialogProps) {
+export function UiDialog({
+  title,
+  actions,
+  closeButton,
+  children,
+  ...rest
+}: UiDialogProps) {
   const titleId = useId();
   const pageVisible = usePageVisible();
   if (!pageVisible) return null;
@@ -27,7 +37,24 @@ export function UiDialog({ title, actions, children, ...rest }: UiDialogProps) {
       aria-labelledby={title ? titleId : undefined}
       {...rest}
     >
-      {title ? <DialogTitle id={titleId}>{title}</DialogTitle> : null}
+      {/* Đặt TRƯỚC DialogTitle: theme chừa đệm nhãn nổi theo selector
+          `.MuiDialogTitle-root + .MuiDialogContent-root`. */}
+      {closeButton ? (
+        <UiIconButton
+          aria-label={closeButton.label}
+          title={closeButton.label}
+          onClick={closeButton.onClick}
+          disabled={closeButton.disabled}
+          sx={{ position: "absolute", top: 12, right: 12, zIndex: 1 }}
+        >
+          <UiIcon name="cross-small" />
+        </UiIconButton>
+      ) : null}
+      {title ? (
+        <DialogTitle id={titleId} sx={closeButton ? { pr: 8 } : undefined}>
+          {title}
+        </DialogTitle>
+      ) : null}
       <DialogContent>
         <CoordinatedLoadingBoundary mode="dialog" active={rest.open}>
           {children}

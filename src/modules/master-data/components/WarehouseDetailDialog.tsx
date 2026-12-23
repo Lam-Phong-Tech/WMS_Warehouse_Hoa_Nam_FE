@@ -84,6 +84,7 @@ export function WarehouseDetailDialog({
       className="hn-settings-dialog hn-warehouse-settings"
       open
       onClose={onClose}
+      closeButton={{ label: t("masterData.warehouse.close"), onClick: onClose }}
       maxWidth="md"
       title={t(
         mode === "edit"
@@ -328,6 +329,11 @@ function WarehouseEditForm({
         onClose={() => void requestClose()}
         maxWidth="md"
         title={t("masterData.warehouse.editTitle")}
+        closeButton={{
+          label: t("masterData.warehouse.close"),
+          onClick: () => void requestClose(),
+          disabled,
+        }}
         actions={
           <>
             <ActionButton
