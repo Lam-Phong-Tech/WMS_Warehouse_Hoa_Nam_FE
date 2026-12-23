@@ -684,10 +684,16 @@ body .MuiButton-root.hn-scan-danger[data-action-kind] {
 }
 
 .hn-scan-table-wrap,
-.hn-inbound-scan-table > div:has(> table) {
+.hn-inbound-scan-frame:has(table) {
   overflow-x: auto;
   border: 1px solid var(--ops-line);
   border-radius: 8px;
+  background: var(--ops-surface);
+}
+/* Khung ngoài đã có viền: bỏ viền riêng của bảng dùng chung. */
+.hn-inbound-scan-frame > div:has(> table) {
+  border: 0;
+  border-radius: 0;
 }
 .hn-scan-table,
 .hn-inbound-scan-table table {
@@ -817,6 +823,39 @@ td.hn-scan-sub {
   justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
+}
+.hn-inbound-scan-frame:has(table) > .hn-scan-pager {
+  margin-top: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--ops-line);
+  font-size: 14px;
+}
+/* Cùng kiểu bảng Hàng tiền của phiếu nhập (inbound-lines-editor.css): đầu bảng nền
+   nhạt, dải xanh 2px, chia cột đầu bảng nét liền, thân bảng nét đứt. */
+.hn-inbound-scan-drawer .hn-inbound-scan-table table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.hn-inbound-scan-drawer .hn-inbound-scan-table thead th {
+  background: #eef5f9;
+  border-bottom: 2px solid var(--ops-link);
+}
+:root[data-theme="dark"]
+  .hn-inbound-scan-drawer
+  .hn-inbound-scan-table
+  thead
+  th {
+  background: var(--ops-pale);
+}
+.hn-inbound-scan-drawer .hn-inbound-scan-table thead th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-inbound-scan-drawer .hn-inbound-scan-table tbody td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.hn-inbound-scan-drawer .hn-inbound-scan-table tbody tr:first-child td {
+  border-top: 0;
 }
 .hn-scan-import-banner {
   display: flex;

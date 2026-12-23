@@ -1314,7 +1314,11 @@ export function InboundScanModal({
         // per_page nên KHÔNG chứa hết mọi SKU — không được coi là nguồn chính.
         const skuCode = line.sku || skuById.get(line.productId)?.sku_code;
         return skuCode ? (
-          <SkuLink id={line.productId} code={skuCode} />
+          <SkuLink
+            id={line.productId}
+            code={skuCode}
+            sx={{ whiteSpace: "nowrap" }}
+          />
         ) : (
           <CopyableId value={line.productId} />
         );
@@ -1331,7 +1335,7 @@ export function InboundScanModal({
     {
       key: "type",
       header: t("inbound.detail.colType"),
-      width: 90,
+      width: 124,
       truncate: 0,
       render: (line) => {
         const productType =
@@ -1349,7 +1353,8 @@ export function InboundScanModal({
     {
       key: "unit",
       header: t("inbound.detail.colUnit"),
-      width: 48,
+      width: 72,
+      truncate: 0,
       render: (line) => line.productUnit || EMPTY_TEXT,
     },
     {
@@ -1448,9 +1453,9 @@ export function InboundScanModal({
     {
       key: "quantity",
       header: t("inbound.detail.colScannedQty"),
-      width: 40,
-      align: "center",
-      render: (entry) => entry.quantity,
+      width: 48,
+      align: "right",
+      render: (entry) => <strong>{entry.quantity}</strong>,
     },
     {
       key: "result",
@@ -2074,19 +2079,30 @@ export function InboundScanModal({
                         }
                       />
                     ) : (
-                      <ResponsiveDataTable<InboundLine>
-                        columns={lineColumns}
-                        rows={detail.lines}
-                        rowKey={(line) => line.id}
-                        loading={detailQuery.isFetching}
-                        emptyText={t(
-                          detail.document.status === "CANCELLED"
-                            ? "inbound.detail.cancelledGoodsEmpty"
-                            : "inbound.detail.receivedEmpty",
-                        )}
-                        mobileBreakpoint="lg"
-                        headerCellStyle={{ whiteSpace: "normal" }}
-                      />
+                      <div className="hn-inbound-scan-frame">
+                        <ResponsiveDataTable<InboundLine>
+                          columns={lineColumns}
+                          rows={detail.lines}
+                          rowKey={(line) => line.id}
+                          loading={detailQuery.isFetching}
+                          emptyText={t(
+                            detail.document.status === "CANCELLED"
+                              ? "inbound.detail.cancelledGoodsEmpty"
+                              : "inbound.detail.receivedEmpty",
+                          )}
+                          mobileBreakpoint="lg"
+                          headerCellStyle={{ whiteSpace: "normal" }}
+                        />
+                        {detail.lines.length > 0 ? (
+                          <div className="hn-scan-pager">
+                            <span>
+                              {t("inbound.receiptView.lineTotal", {
+                                count: detail.lines.length,
+                              })}
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
                     )}
                   </section>
 
@@ -2114,7 +2130,7 @@ export function InboundScanModal({
                         </Box>
                       </UiAlert>
                     ) : (
-                      <>
+                      <div className="hn-inbound-scan-frame">
                         <ResponsiveDataTable<InboundScanEntry>
                           columns={scanEntryColumns}
                           rows={pagedScanEntries}
@@ -2130,7 +2146,7 @@ export function InboundScanModal({
                         />
                         {scanEntries.length > 0 ? (
                           <div className="hn-scan-pager">
-                            <span className="hn-scan-sub">
+                            <span>
                               {t("inbound.receive.entriesPage", {
                                 shown: pagedScanEntries.length,
                                 total: scanEntries.length,
@@ -2149,7 +2165,7 @@ export function InboundScanModal({
                             ) : null}
                           </div>
                         ) : null}
-                      </>
+                      </div>
                     )}
                   </section>
                 </section>
