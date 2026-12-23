@@ -43,6 +43,12 @@
   font-weight: 600;
 }
 
+.hn-warehouse-prefix-preview {
+  color: var(--ops-heading);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 @container hn-inbound (max-width: 560px) {
   .hn-warehouse-list .hn-inbound-filters,
   .hn-warehouse-list .hn-inbound-filters:has(> .hn-inbound-clear-filters) {

@@ -350,6 +350,18 @@ describe("WarehouseConfigScreen — danh sách kho", () => {
     expect(updateWarehouse).not.toHaveBeenCalled();
   });
 
+  it("chú thích tiền tố xem trước số phiếu xuất theo chữ đang gõ", async () => {
+    setup({ isSuperAdmin: true });
+    await openEdit();
+    expect(screen.getByText("PX-…")).toBeInTheDocument();
+    await userEvent.type(
+      document.querySelector("#warehouse-doc-prefix")!,
+      "hn2",
+    );
+    expect(screen.getByText("PX-HN2-…")).toBeInTheDocument();
+    expect(screen.getByText(/Khóa khi đã có phiếu/)).toBeInTheDocument();
+  });
+
   it("lỗi khi lưu giữ form mở và hiện ngay trong form", async () => {
     setup({ isSuperAdmin: true });
     updateWarehouse.mockRejectedValueOnce(new Error("boom"));

@@ -2901,8 +2901,8 @@ const MESSAGES_ZH_BASE: MessageTree = {
       confirmResumeOk: "重新开放仓库",
       confirmResumeBody: "保存后仓库将立即恢复接受写入操作。",
       fieldDocPrefix: "单据编号前缀",
-      docPrefixHelp:
-        "大写字母/数字，最多10个字符（如 HN、HCM）。出库单编号形如 PX-HCM-…；入库单使用该仓库独立的 NK00001 序列。仓库已有单据后不可更改。",
+      docPrefixPreview: "出库单：",
+      docPrefixLock: "已有单据后锁定",
       errDocPrefix: "前缀由大写字母或数字组成，以字母开头，最多10个字符。",
       errPrefixLocked: "该仓库已有单据，无法更改单据编号前缀。",
       errCode: "仓库代码由大写字母、数字和连字符组成，最多50个字符。",

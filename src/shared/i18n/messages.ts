@@ -2428,8 +2428,8 @@ export const MESSAGES_VI = {
       confirmResumeOk: "Mở lại kho",
       confirmResumeBody: "Kho sẽ nhận lại thao tác ghi ngay sau khi lưu.",
       fieldDocPrefix: "Tiền tố số phiếu",
-      docPrefixHelp:
-        "Chữ in hoa/số, tối đa 10 ký tự (vd HN, HCM). Số phiếu xuất có dạng PX-HCM-…; phiếu nhập dùng dãy NK00001 riêng của kho. Không đổi được khi kho đã có phiếu.",
+      docPrefixPreview: "Phiếu xuất:",
+      docPrefixLock: "Khóa khi đã có phiếu",
       errDocPrefix:
         "Tiền tố gồm chữ in hoa hoặc số, bắt đầu bằng chữ, tối đa 10 ký tự.",
       errPrefixLocked:

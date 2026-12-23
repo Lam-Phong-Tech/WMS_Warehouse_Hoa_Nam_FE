@@ -2451,8 +2451,8 @@ export const MESSAGES_EN: MessageTree = {
       confirmResumeBody:
         "The warehouse starts accepting writes again as soon as you save.",
       fieldDocPrefix: "Document number prefix",
-      docPrefixHelp:
-        "Uppercase letters/digits, up to 10 characters (e.g. HN, HCM). Issue numbers look like PX-HCM-…; receipts use the warehouse's own NK00001 series. It cannot change once the warehouse has documents.",
+      docPrefixPreview: "Issue number:",
+      docPrefixLock: "Locked once documents exist",
       errDocPrefix:
         "The prefix uses uppercase letters or digits, starts with a letter, up to 10 characters.",
       errPrefixLocked:

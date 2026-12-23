@@ -27,6 +27,7 @@ import {
   UiTextField,
   useUiConfirm,
 } from "@/shared/ui";
+import { WarehouseDocPrefixHint } from "./WarehouseDocPrefixHint";
 import {
   WAREHOUSE_FORM_FIELDS,
   saveErrorMessage,
@@ -395,8 +396,9 @@ function WarehouseEditForm({
                 disabled={disabled}
                 error={Boolean(fieldErrors.doc_prefix)}
                 helperText={
-                  fieldErrors.doc_prefix ||
-                  t("masterData.warehouse.docPrefixHelp")
+                  fieldErrors.doc_prefix || (
+                    <WarehouseDocPrefixHint prefix={values.doc_prefix ?? ""} />
+                  )
                 }
                 slotProps={{ htmlInput: { maxLength: 10 } }}
               />

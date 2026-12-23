@@ -7,6 +7,7 @@ import { invalidateMasterDerived } from "@/shared/cache/invalidation";
 import { ActionButton } from "@/shared/components/actions";
 import { useT } from "@/shared/i18n/useT";
 import { Stack, UiAlert, UiDialog, UiText, UiTextField } from "@/shared/ui";
+import { WarehouseDocPrefixHint } from "./WarehouseDocPrefixHint";
 import {
   DOC_PREFIX_PATTERN,
   WAREHOUSE_CODE_PATTERN,
@@ -165,7 +166,9 @@ export function WarehouseCreateDialog({ onClose }: { onClose: () => void }) {
           }
           error={Boolean(errors.doc_prefix)}
           helperText={
-            errors.doc_prefix || t("masterData.warehouse.docPrefixHelp")
+            errors.doc_prefix || (
+              <WarehouseDocPrefixHint prefix={values.doc_prefix} />
+            )
           }
         />
       </Stack>
