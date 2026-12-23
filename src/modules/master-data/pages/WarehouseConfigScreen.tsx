@@ -12,6 +12,7 @@ import {
 import {
   statusOptions,
   toWarehouse,
+  warehouseAddressText,
   type WarehouseRecord,
 } from "@/modules/master-data/components/warehouse-form";
 import { ActionButton } from "@/shared/components/actions";
@@ -31,6 +32,7 @@ import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
 import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions";
 import { useWarehouseDirectory } from "@/shared/data/reference-queries";
 import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
+import { normalizeVietnamese } from "@/shared/lib/vn-address/vn-address.format";
 import { useT } from "@/shared/i18n/useT";
 import {
   Menu,
@@ -57,19 +59,10 @@ const SORT_ACCESSORS = {
   code: (row: WarehouseRecord) => row.code,
   name: (row: WarehouseRecord) => row.name,
   prefix: (row: WarehouseRecord) => row.doc_prefix,
-  address: (row: WarehouseRecord) => row.address,
+  address: (row: WarehouseRecord) => warehouseAddressText(row.address),
   contact: (row: WarehouseRecord) => row.contact_person,
   phone: (row: WarehouseRecord) => row.phone,
 };
-
-/** Bỏ dấu để gõ "ho chi minh" vẫn ra "Hồ Chí Minh". */
-function searchable(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase();
-}
 
 export function WarehouseConfigScreen() {
   const t = useT();
@@ -142,7 +135,7 @@ function WarehouseList({
     [query.data],
   );
   const filtered = useMemo(() => {
-    const keyword = searchable(search.trim());
+    const keyword = normalizeVietnamese(search.trim());
     return warehouses.filter(
       (row) =>
         (!status || row.status === status) &&
@@ -151,10 +144,10 @@ function WarehouseList({
             row.code,
             row.name,
             row.doc_prefix,
-            row.address,
+            warehouseAddressText(row.address),
             row.contact_person,
             row.phone,
-          ].some((value) => searchable(value).includes(keyword))),
+          ].some((value) => normalizeVietnamese(value).includes(keyword))),
     );
   }, [warehouses, search, status]);
   const { sortedRows, sortState, setSort } = useClientSort(
@@ -244,7 +237,7 @@ function WarehouseList({
       key: "address",
       label: t("masterData.warehouse.fieldAddress"),
       thClass: "hn-warehouse-col-address",
-      cell: (row) => row.address || EMPTY_TEXT,
+      cell: (row) => warehouseAddressText(row.address) || EMPTY_TEXT,
     },
     {
       key: "contact",

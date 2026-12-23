@@ -379,6 +379,37 @@ describe("WarehouseConfigScreen — danh sách kho", () => {
     expect(statusSelect()).toBeInTheDocument();
   });
 
+  it("địa chỉ hiện dạng chữ, không lộ JSON và không lặp phường/thành phố", async () => {
+    const json = (detail: string) =>
+      JSON.stringify({
+        detail,
+        ward_code: 256,
+        ward: "Phường Hai Bà Trưng",
+        province_code: 1,
+        province: "Thành phố Hà Nội",
+      });
+    const full =
+      "Số 59 Phố Quang Trung, Phường Hai Bà Trưng, Thành Phố Hà Nội.";
+    setup({
+      isSuperAdmin: true,
+      others: [
+        { ...HCM, address: json(full) },
+        { ...HCM, id: "wh-3", address: json("Số 1 Tràng Tiền") },
+      ],
+    });
+    expect(screen.getByText(full.slice(0, -1))).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Số 1 Tràng Tiền, Phường Hai Bà Trưng, Thành phố Hà Nội",
+      ),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/ward_code|\{"/);
+
+    const search = screen.getByRole("textbox", { name: "Tìm kho" });
+    await userEvent.type(search, "province");
+    expect(screen.getByText("Không tìm thấy kho phù hợp")).toBeInTheDocument();
+  });
+
   it("lỗi khi lưu giữ form mở và hiện ngay trong form", async () => {
     setup({ isSuperAdmin: true });
     updateWarehouse.mockRejectedValueOnce(new Error("boom"));

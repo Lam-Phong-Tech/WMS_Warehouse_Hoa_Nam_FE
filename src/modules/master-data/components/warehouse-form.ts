@@ -5,6 +5,11 @@ import {
   normalizeError,
 } from "@/shared/api/api-error";
 import type { TranslateFn } from "@/shared/i18n/useT";
+import {
+  formatAddress,
+  normalizeVietnamese,
+  parseAddress,
+} from "@/shared/lib/vn-address/vn-address.format";
 import { validatePhone } from "@/shared/constants/validation.constants";
 
 export interface WarehouseRecord {
@@ -123,4 +128,18 @@ export function validateForm(
     }
   }
   return errors;
+}
+
+/**
+ * Địa chỉ kho để hiển thị, tìm và sắp xếp (cột `address` lưu JSON). Ô "Địa chỉ cụ
+ * thể" có thể đã gõ sẵn cả phường/xã, tỉnh/thành: khi đó không ghép lại lần nữa.
+ */
+export function warehouseAddressText(raw: string): string {
+  const parsed = parseAddress(raw);
+  if (parsed && parsed.ward && parsed.province) {
+    const detail = parsed.detail.trim().replace(/[\s.,;]+$/, "");
+    const area = normalizeVietnamese(`${parsed.ward}, ${parsed.province}`);
+    if (normalizeVietnamese(detail).endsWith(area)) return detail;
+  }
+  return formatAddress(raw);
 }

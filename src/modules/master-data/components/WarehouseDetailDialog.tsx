@@ -34,6 +34,7 @@ import {
   statusOptions,
   toWarehouse,
   validateForm,
+  warehouseAddressText,
   type WarehouseFormValues,
   type WarehouseRecord,
 } from "./warehouse-form";
@@ -137,7 +138,7 @@ export function WarehouseDetailDialog({
               },
               {
                 label: t("masterData.warehouse.fieldAddress"),
-                value: shown(warehouse.address),
+                value: shown(warehouseAddressText(warehouse.address)),
                 span: 2,
               },
               {
