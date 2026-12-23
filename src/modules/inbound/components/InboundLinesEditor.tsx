@@ -308,6 +308,8 @@ export interface InboundWarehouseChoice {
   value: string;
   /** Mã kho ngắn hiển thị trong ô (vd KHO-TONG-HN). */
   code: string;
+  /** Tên kho hiện ở cột thứ hai của danh sách chọn. */
+  name: string;
 }
 
 export interface InboundLinesEditorProps {
@@ -674,6 +676,10 @@ export function InboundLinesEditor({
                             searchable={false}
                             displayEmpty
                             aria-label={`Kho dòng ${goodsNo}`}
+                            columns={[
+                              t("masterData.warehouse.fieldCode"),
+                              t("masterData.warehouse.fieldName"),
+                            ]}
                             value={lockedWarehouseId || line.warehouseId}
                             disabled={
                               disabled || Boolean(lockedWarehouseId) || locked
@@ -688,6 +694,7 @@ export function InboundLinesEditor({
                               ...warehouses.map((item) => ({
                                 value: item.value,
                                 label: item.code,
+                                description: item.name,
                               })),
                             ]}
                           />

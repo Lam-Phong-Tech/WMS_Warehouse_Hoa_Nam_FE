@@ -501,7 +501,12 @@ export function InboundDraftModal({
       const label = [text(warehouse.code), text(warehouse.name)]
         .filter(Boolean)
         .join(" · ");
-      return { value: id, label: label || id };
+      return {
+        value: id,
+        label: label || id,
+        code: text(warehouse.code) || text(warehouse.name) || id,
+        name: text(warehouse.name),
+      };
     },
   );
   // Giá trị kho đang chọn có thể chưa nằm trong danh sách (danh sách đang tải
@@ -1461,7 +1466,8 @@ export function InboundDraftModal({
                   lockedWarehouseId={lineWarehouse}
                   warehouses={warehouseOptions.map((option) => ({
                     value: option.value,
-                    code: option.label.split(" · ")[0] || option.label,
+                    code: option.code,
+                    name: option.name,
                   }))}
                   showAccounts={showAccounts}
                   priceVisible={priceVisible}

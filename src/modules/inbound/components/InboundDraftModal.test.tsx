@@ -925,7 +925,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     );
     const docNo = await screen.findByRole("textbox", { name: "Số chứng từ" });
     await waitFor(() => expect(docNo).toHaveValue("NK00007"));
-    await pick("Kho dòng 1", "HCM");
+    await pick("Kho dòng 1", "HCM Kho Hồ Chí Minh");
     await waitFor(() => expect(docNo).toHaveValue("NK00001"));
     fireEvent.click(screen.getByRole("button", { name: "Thêm dòng" }));
     await waitFor(() =>
@@ -979,7 +979,7 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     fireEvent.focus(second);
     fireEvent.change(second, { target: { value: "HN" } });
     fireEvent.click(await screen.findByRole("option", { name: /HN-001/ }));
-    await pick("Kho dòng 2", "HCM");
+    await pick("Kho dòng 2", "HCM Kho Hồ Chí Minh");
     expect(
       screen.getByText("Phiếu nhận vào 2 kho: HN, HCM"),
     ).toBeInTheDocument();

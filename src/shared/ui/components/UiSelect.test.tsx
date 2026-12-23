@@ -4,7 +4,7 @@
  * tự đổi (Autocomplete lọc theo chuỗi).
  */
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
@@ -315,5 +315,35 @@ describe("UiSelect — opt-in menu motion", () => {
     );
     expect(control).toHaveFocus();
     expect(screen.getByTestId("value")).toHaveTextContent("b");
+  });
+});
+
+describe("UiSelect — menu hai cột", () => {
+  it("hiện tiêu đề và hai cột trong menu, ô đã chọn chỉ hiện mã", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <UiSelect
+        aria-label="Kho"
+        value="a"
+        onChange={onChange}
+        columns={["Mã kho", "Tên kho"]}
+        options={[
+          { value: "a", label: "KHO-HN", description: "Kho Hà Nội" },
+          { value: "b", label: "KHO-HCM", description: "Kho Hồ Chí Minh" },
+        ]}
+      />,
+    );
+    const control = screen.getByRole("combobox", { name: "Kho" });
+    expect(control).toHaveTextContent(/^KHO-HN$/);
+    await user.click(control);
+    expect(screen.getByText("Mã kho")).toBeInTheDocument();
+    expect(screen.getByText("Tên kho")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["KHO-HN Kho Hà Nội", "KHO-HCM Kho Hồ Chí Minh"]);
+    // Phím mũi tên bỏ qua dòng tiêu đề.
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onChange).toHaveBeenCalledWith("b");
   });
 });

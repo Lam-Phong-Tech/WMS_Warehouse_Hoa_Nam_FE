@@ -9,6 +9,7 @@
  * trang) giữ nguyên dropdown thường. Ép tay bằng prop `searchable`.
  */
 import FormControl from "@mui/material/FormControl";
+import ListSubheader from "@mui/material/ListSubheader";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
@@ -28,8 +29,17 @@ import { OPTION_LIST_MAX_HEIGHT } from "../forms/option-window";
 export interface UiSelectChoice {
   value: string | number;
   label: ReactNode;
+  /** Cột thứ hai của menu khi khai `columns`; ô đã chọn chỉ hiện `label`. */
+  description?: ReactNode;
   disabled?: boolean;
 }
+
+/** Hai cột thẳng hàng giữa tiêu đề và mọi dòng của menu có `columns`. */
+const COLUMN_GRID = {
+  display: "grid",
+  gridTemplateColumns: "140px minmax(0, 1fr)",
+  columnGap: "16px",
+} as const;
 
 export interface UiSelectProps {
   /** Pagination options always stay on one line; ordinary filters may wrap. */
@@ -88,6 +98,11 @@ export interface UiSelectProps {
    * Chỉ dùng cho dropdown thường (enum ngắn), không cho nhánh gõ-để-tìm.
    */
   filterLabel?: string;
+  /**
+   * Tiêu đề hai cột (vd ["Mã kho", "Tên kho"]): menu mở ra thành bảng `label` |
+   * `description` và được rộng hơn ô chọn. Chỉ dùng cho dropdown thường.
+   */
+  columns?: readonly [string, string];
 }
 
 /** Màu chữ ô lọc theo mockup nhập kho (19/12/2026). */
@@ -122,6 +137,7 @@ export function UiSelect({
   helperText,
   "data-testid": dataTestId,
   filterLabel,
+  columns,
 }: UiSelectProps) {
   const labelId = useId();
   const helperId = `${labelId}-helper`;
@@ -146,7 +162,10 @@ export function UiSelect({
   }, []);
   const pageSizeMode = kind === "page-size";
   const searchableMode =
-    !pageSizeMode && !filterLabel && resolveSearchable(options, searchable);
+    !pageSizeMode &&
+    !filterLabel &&
+    !columns &&
+    resolveSearchable(options, searchable);
   /**
    * Bề rộng tối thiểu đi theo NHÃN chứ không theo con số từng màn đoán tay.
    * Dropdown thường tự nở theo chữ, nhưng ô gõ-để-tìm thì không — và ô này
@@ -272,6 +291,13 @@ export function UiSelect({
          * này chỉ chạm tới các enum cỡ 6–8 dòng — cuộn một nhịp là hết.
          */
         MenuProps={{
+          // Menu hai cột rộng hơn ô: thẳng mép trái với ô thay vì căn giữa.
+          ...(columns
+            ? {
+                anchorOrigin: { vertical: "bottom", horizontal: "left" },
+                transformOrigin: { vertical: "top", horizontal: "left" },
+              }
+            : {}),
           slotProps: {
             paper: {
               className:
@@ -284,11 +310,41 @@ export function UiSelect({
                * class của sx nên từng ghi đè mất trần này và menu lại nở theo
                * nội dung. Inline style thắng mọi class.
                */
-              style: { maxWidth: anchorWidth ?? 520 },
+              style: columns
+                ? { width: 400, maxWidth: "calc(100vw - 16px)" }
+                : { maxWidth: anchorWidth ?? 520 },
               sx: {
-                maxHeight: OPTION_LIST_MAX_HEIGHT + 16,
+                maxHeight: OPTION_LIST_MAX_HEIGHT + (columns ? 56 : 16),
               },
             },
+            ...(columns
+              ? {
+                  list: {
+                    sx: { pt: 0 },
+                    // Không phải một lựa chọn: phím mũi tên và bấm chuột bỏ qua.
+                    subheader: (
+                      <ListSubheader
+                        role="presentation"
+                        sx={{
+                          ...COLUMN_GRID,
+                          px: 2,
+                          py: 1,
+                          color: "var(--ops-heading, #12344b)",
+                          // Xám, để không lẫn với dòng đang chọn (nền --ops-pale).
+                          backgroundColor:
+                            "color-mix(in srgb, var(--ops-muted, #627c8e) 16%, var(--ops-surface, #fff))",
+                          fontSize: 14,
+                          fontWeight: 600,
+                          lineHeight: "20px",
+                        }}
+                      >
+                        <span>{columns[0]}</span>
+                        <span>{columns[1]}</span>
+                      </ListSubheader>
+                    ),
+                  },
+                }
+              : {}),
           },
         }}
         labelId={label ? labelId : undefined}
@@ -321,16 +377,16 @@ export function UiSelect({
                   </>
                 );
               }
-            : placeholder
+            : placeholder || columns
               ? (selected) => {
-                  if (selected === "" || selected === undefined) {
+                  const match = options.find((o) => o.value === selected);
+                  if (!match && (selected === "" || selected === undefined)) {
                     return (
                       <span style={{ color: S.textDisabled }}>
                         {placeholder}
                       </span>
                     );
                   }
-                  const match = options.find((o) => o.value === selected);
                   return <>{match?.label ?? String(selected)}</>;
                 }
               : undefined
@@ -354,7 +410,11 @@ export function UiSelect({
             disabled={option.disabled}
             // Menu không nở rộng hơn ô nữa nên nhãn dài ("Thu hồi phạm vi
             // vai trò") phải XUỐNG DÒNG trong lòng menu thay vì tràn/clip.
-            sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}
+            sx={{
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              ...(columns ? COLUMN_GRID : {}),
+            }}
             // Page-specific menu classes must not reintroduce wrapping.
             style={
               pageSizeMode
@@ -362,7 +422,13 @@ export function UiSelect({
                 : undefined
             }
           >
-            {option.label}
+            {columns ? (
+              <>
+                <span>{option.label}</span> <span>{option.description}</span>
+              </>
+            ) : (
+              option.label
+            )}
           </MenuItem>
         ))}
       </Select>
