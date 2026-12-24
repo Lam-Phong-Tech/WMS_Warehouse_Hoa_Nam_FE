@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { Loading } from "@/shared/components/feedback/Loading";
+import { AuthRouteLoading } from "@/modules/auth/components/AuthBackdrop";
 import { ROUTES } from "@/shared/constants/routes";
 import { useAuthStore } from "@/shared/store/auth.store";
 
@@ -8,7 +8,7 @@ export function LoginRoute() {
   const isBootstrapped = useAuthStore((state) => state.isBootstrapped);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  if (!isBootstrapped) return <Loading />;
+  if (!isBootstrapped) return <AuthRouteLoading />;
   // Authenticated users must pass through AccountLandingPage so the saved
   // default homepage is resolved once /me permissions are available. A fixed
   // dashboard redirect here runs on the login -> authenticated transition and

@@ -5,7 +5,7 @@ import { LANGUAGES, useLanguageStore } from "@/shared/i18n/language.store";
 import { useT } from "@/shared/i18n/useT";
 import { BrandMark } from "@/shared/ui/BrandMark";
 import { useThemeStore } from "@/shared/ui/theme/theme.store";
-import warehouseBackground from "../assets/auth-warehouse-background.jpg";
+import { AuthBackdrop } from "./AuthBackdrop";
 import { AUTH_SHELL_SIZES } from "./auth-shell-sizes";
 
 interface HoaNamAuthShellProps {
@@ -179,20 +179,7 @@ export function HoaNamAuthShell({
         },
       }}
     >
-      <Box
-        aria-hidden="true"
-        sx={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: `${
-            isDark
-              ? "linear-gradient(rgba(3,18,38,.5), rgba(3,18,38,.75))"
-              : "linear-gradient(rgba(3,30,58,.08), rgba(3,30,58,.42))"
-          }, url(${warehouseBackground})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      />
+      <AuthBackdrop />
 
       <Box
         sx={{
