@@ -244,6 +244,39 @@ describe("MST-01 · hồ sơ kế toán MISA", { timeout: 60_000 }, () => {
     expect(payload.accounting).not.toHaveProperty("version");
   });
 
+  it("ô giá hiện dấu chấm hàng nghìn khi gõ và sau khi rời ô, ô % thì không", async () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: /Thêm SKU/ }));
+    const dialog = screen.getByRole("dialog", { name: "Thêm SKU" });
+    fireEvent.click(within(dialog).getByText("Thông tin ngầm định"));
+    for (const id of [
+      "fixed_unit_price",
+      "purchase_last_unit_price",
+      "sale_price1",
+    ]) {
+      const input = field(dialog, id);
+      // Từng phím một, trên chữ đang hiện trong ô (đã có dấu chấm).
+      for (const [key, shown] of [
+        ["1", "1"],
+        ["0", "10"],
+        ["0", "100"],
+        ["0", "1.000"],
+        ["0", "10.000"],
+        ["0", "100.000"],
+        ["0", "1.000.000"],
+      ]) {
+        fireEvent.change(input, { target: { value: input.value + key } });
+        expect(input).toHaveValue(shown);
+      }
+      fireEvent.blur(input);
+      expect(input).toHaveValue("1.000.000");
+    }
+    fireEvent.change(field(dialog, "purchase_discount_rate"), {
+      target: { value: "2.5" },
+    });
+    expect(field(dialog, "purchase_discount_rate")).toHaveValue("2.5");
+  });
+
   it("chặn lưu khi tỷ lệ vượt 100%", async () => {
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: /Thêm SKU/ }));
@@ -272,7 +305,7 @@ describe("MST-01 · hồ sơ kế toán MISA", { timeout: 60_000 }, () => {
     );
     expect(mocks.getProfile).toHaveBeenCalledWith("sku-1");
     expect(within(dialog).getByText("CU · Nhóm cũ")).toBeInTheDocument();
-    expect(field(dialog, "sale_price1")).toHaveValue("1250000");
+    expect(field(dialog, "sale_price1")).toHaveValue("1.250.000");
 
     fireEvent.change(field(dialog, "sale_price1"), {
       target: { value: "1300000" },
@@ -311,7 +344,7 @@ describe("MST-01 · hồ sơ kế toán MISA", { timeout: 60_000 }, () => {
     fireEvent.click(within(row).getByRole("button", { name: "Sửa SKU" }));
     const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
     await waitFor(() =>
-      expect(field(dialog, "sale_price1")).toHaveValue("1250000"),
+      expect(field(dialog, "sale_price1")).toHaveValue("1.250.000"),
     );
 
     fireEvent.click(within(dialog).getByText("Chiết khấu bán hàng"));
@@ -411,7 +444,7 @@ describe("MST-01 · hồ sơ kế toán MISA", { timeout: 60_000 }, () => {
     fireEvent.click(within(row).getByRole("button", { name: "Sửa SKU" }));
     const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
     await waitFor(() =>
-      expect(field(dialog, "sale_price1")).toHaveValue("1250000"),
+      expect(field(dialog, "sale_price1")).toHaveValue("1.250.000"),
     );
     await submit(dialog);
 
@@ -445,7 +478,7 @@ describe("MST-01 · hồ sơ kế toán MISA", { timeout: 60_000 }, () => {
     fireEvent.click(within(row).getByRole("button", { name: "Sửa SKU" }));
     const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
     await waitFor(() =>
-      expect(field(dialog, "sale_price1")).toHaveValue("1250000"),
+      expect(field(dialog, "sale_price1")).toHaveValue("1.250.000"),
     );
     await within(dialog).findByText("Đã liên kết MISA");
     fireEvent.change(field(dialog, "sale_price1"), {

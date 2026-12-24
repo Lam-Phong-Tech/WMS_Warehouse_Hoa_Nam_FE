@@ -15,6 +15,7 @@ export {
   type UiFormFieldProps,
 } from "./UiTextField";
 export { UiNumberField, type UiNumberFieldProps } from "./UiNumberField";
+export { UiPriceField } from "./UiPriceField";
 export { UiCard, type UiCardProps } from "./UiCard";
 export {
   UiStatusBadge,
