@@ -313,4 +313,51 @@ describe("MST-01 · tạo SKU trên MISA", { timeout: 60_000 }, () => {
     );
     expect(mocks.updateSku).not.toHaveBeenCalled();
   });
+
+  const pendingSince = (minutes: number) => ({
+    connection: "HN",
+    state: "PENDING",
+    amis_id: "sku-1",
+    amis_code: null,
+    amis_inactive: false,
+    diff: null,
+    pushed_at: new Date(Date.now() - minutes * 60_000).toISOString(),
+  });
+
+  it("đang chờ MISA tạo thì tự đọc lại và đổi sang Đã liên kết", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.links.mockResolvedValue({ "sku-1": [pendingSince(1)] });
+      renderScreen();
+      expect(await screen.findByText("HN · Chờ MISA tạo")).toBeVisible();
+      const statusCalls = mocks.status.mock.calls.length;
+      mocks.links.mockResolvedValue({
+        "sku-1": [{ ...pendingSince(1), state: "LINKED", amis_code: "SKU-1" }],
+      });
+      await act(() => vi.advanceTimersByTimeAsync(21_000));
+      expect(await screen.findByText("HN · Đã liên kết")).toBeVisible();
+      // Giờ "Đồng bộ gần nhất" cũng được đọc lại, và không hỏi máy chủ thêm nữa.
+      expect(mocks.status.mock.calls.length).toBeGreaterThan(statusCalls);
+      const linkCalls = mocks.links.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(mocks.links.mock.calls.length).toBe(linkCalls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("chờ quá 30 phút thì cảnh báo và cho gửi lại", async () => {
+    mocks.links.mockResolvedValue({ "sku-1": [pendingSince(45)] });
+    renderScreen();
+    const row = screen.getByText("SKU-1").closest("tr") as HTMLElement;
+    expect(await within(row).findByText("HN · Chờ quá lâu")).toBeVisible();
+    fireEvent.click(within(row).getByRole("button", { name: "Sửa SKU" }));
+    const dialog = screen.getByRole("dialog", { name: "Sửa SKU" });
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Gửi lại HN" }),
+    );
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith("sku-1", ["HN"]),
+    );
+  });
 });

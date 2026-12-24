@@ -2958,6 +2958,9 @@ const MESSAGES_ZH_BASE: MessageTree = {
       misaColumn: "MISA",
       misaLinked: "已关联",
       misaPending: "等待 MISA 创建",
+      misaOverdue: "等待过久",
+      misaOverdueHint:
+        "超过 30 分钟 MISA 仍未创建。请在 MISA 检查，或点击发送按钮重新发送。",
       misaMissing: "MISA 已删除",
       misaNone: "仅在 WMS",
       misaSync: "同步 MISA",

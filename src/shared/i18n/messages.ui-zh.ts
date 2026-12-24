@@ -787,4 +787,8 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "MISA is not connected for this company yet.": "此公司数据尚未连接 MISA。",
   "No branches yet: use “Check connection” in the receipt section above.":
     "尚无分支机构：请点击上方入库部分的“检查连接”。",
+  "Waiting too long": "等待过久",
+  "MISA has not created it after 30 minutes. Check on MISA, or open the SKU to send it again.":
+    "超过 30 分钟 MISA 仍未创建。请在 MISA 检查，或打开 SKU 重新发送。",
+  "MISA has not created it after 30 minutes.": "超过 30 分钟 MISA 仍未创建。",
 };

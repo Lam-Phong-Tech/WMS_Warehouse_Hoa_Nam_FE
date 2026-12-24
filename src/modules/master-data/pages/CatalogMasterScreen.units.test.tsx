@@ -93,6 +93,23 @@ describe("CatalogMasterScreen · Đơn vị tính", () => {
     ).toHaveLength(1);
   });
 
+  it("chờ MISA quá 30 phút thì cảnh báo và cho gửi lại", async () => {
+    const pushedAt = new Date(Date.now() - 45 * 60_000).toISOString();
+    vi.mocked(http.getPage).mockResolvedValue({
+      data: [
+        unit({
+          misa: [{ connection: "HN", state: "PENDING", pushed_at: pushedAt }],
+        }),
+      ],
+      meta: { current_page: 1, per_page: 10, total: 1 },
+    } as never);
+    await openUnits();
+    expect(screen.getByText(/HN · Chờ quá lâu/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Tạo Cái trên MISA HN" }),
+    ).toBeEnabled();
+  });
+
   it("ẩn nút tạo trên MISA khi máy chủ chưa bật quyền ghi", async () => {
     writeEnabled = false;
     await openUnits();

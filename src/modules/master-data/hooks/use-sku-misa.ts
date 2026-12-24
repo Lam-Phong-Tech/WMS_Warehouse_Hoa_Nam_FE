@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SkuMisaFilter } from "@/modules/master-data/types/mvp-master.types";
 import {
@@ -9,6 +9,7 @@ import {
   getSkuMisaStatus,
   pushSkuToMisa,
 } from "@/modules/master-data/services/sku-misa.service";
+import { misaPendingRefetch } from "@/modules/master-data/services/misa-pending";
 
 /** Query MISA AMIS của màn Danh sách SKU — xem components/SkuMisa.tsx. */
 export const skuMisaKeys = {
@@ -101,14 +102,29 @@ export function useSkuMisaStatus(enabled = true) {
 
 /** Liên kết của các SKU trên trang hiện tại: một request cho cả trang. */
 export function useSkuMisaLinks(skuIds: string[]) {
+  const queryClient = useQueryClient();
   const ids = useMemo(() => [...new Set(skuIds)].sort(), [skuIds]);
-  return useQuery({
+  const query = useQuery({
     queryKey: skuMisaKeys.links(ids),
     queryFn: () => getSkuMisaLinks(ids),
     enabled: ids.length > 0,
     staleTime: 30_000,
     retry: false,
+    refetchInterval: ({ state }) =>
+      misaPendingRefetch(Object.values(state.data ?? {}).flat()),
   });
+  // Vừa hết mục chờ: giờ đồng bộ và danh sách đang lọc theo trạng thái MISA cũng đã cũ.
+  const waiting = Object.values(query.data ?? {})
+    .flat()
+    .some((link) => link.state === "PENDING");
+  useEffect(() => {
+    if (!waiting) return;
+    return () => {
+      void queryClient.invalidateQueries({ queryKey: skuMisaKeys.status() });
+      void queryClient.invalidateQueries({ queryKey: ["mvp-master"] });
+    };
+  }, [waiting, queryClient]);
+  return query;
 }
 
 type Copy = (vi: string, en: string) => string;

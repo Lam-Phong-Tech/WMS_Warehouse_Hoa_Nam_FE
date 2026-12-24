@@ -122,6 +122,7 @@ import {
   type SkuAccountingForm,
 } from "@/modules/master-data/components/sku-accounting-form";
 import type { MisaPrefill } from "@/modules/master-data/services/sku-misa.service";
+import { isMisaPendingOverdue } from "@/modules/master-data/services/misa-pending";
 import {
   getMutationErrorMessage,
   extractFieldErrorsRaw,
@@ -695,7 +696,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     editingMisaLinks.some(
       (link) => link.state === "LINKED" || link.state === "PENDING",
     );
-  // Kết nối còn tạo được VTHH cho SKU này: đang bật ghi, chưa liên kết/chờ tạo,
+  // Kết nối còn tạo được VTHH cho SKU này: đang bật ghi, chưa liên kết/chờ tạo (chờ quá lâu thì gửi lại được),
   // không phải kết nối vừa "Lấy từ MISA" (đã liên kết khi lưu).
   const misaPushOptions = misaStatusQuery.data?.write_enabled
     ? misaStatusQuery.data.connections.filter(
@@ -704,7 +705,8 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
           !editingMisaLinks.some(
             (link) =>
               link.connection === connection.key &&
-              (link.state === "LINKED" || link.state === "PENDING"),
+              (link.state === "LINKED" ||
+                (link.state === "PENDING" && !isMisaPendingOverdue(link))),
           ),
       )
     : [];
@@ -2291,14 +2293,22 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
               {editing ? (
                 <>
                   {editingMisaLinks
-                    .filter((link) => link.state === "FAILED")
+                    .filter(
+                      (link) =>
+                        link.state === "FAILED" || isMisaPendingOverdue(link),
+                    )
                     .map((link) => (
                       <span
                         key={link.connection}
                         className="hn-sku-misa-strip-failed"
                       >
                         <span className="hn-sku-misa-strip-error">
-                          {link.last_error}
+                          {link.state === "FAILED"
+                            ? link.last_error
+                            : copy(
+                                "Đã quá 30 phút MISA chưa tạo.",
+                                "MISA has not created it after 30 minutes.",
+                              )}
                         </span>
                         {canPushTo(link.connection) ? (
                           <button

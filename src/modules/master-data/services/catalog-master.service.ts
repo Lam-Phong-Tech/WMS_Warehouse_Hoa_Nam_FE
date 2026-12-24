@@ -29,6 +29,8 @@ export type MisaLinkState = "LINKED" | "PENDING" | "MISSING";
 export interface MisaLink {
   connection: string;
   state: MisaLinkState;
+  /** Lúc gửi sang MISA, chỉ có khi đang chờ. */
+  pushed_at?: string | null;
 }
 
 export interface CatalogMasterRecord {
@@ -172,6 +174,7 @@ function toMisaLinks(value: unknown): MisaLink[] {
       "PENDING",
       "MISSING",
     ] as const),
+    ...(link.pushed_at ? { pushed_at: text(link.pushed_at) } : {}),
   }));
 }
 

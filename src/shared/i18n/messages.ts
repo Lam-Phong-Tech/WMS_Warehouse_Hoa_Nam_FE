@@ -2593,6 +2593,9 @@ export const MESSAGES_VI = {
       misaColumn: "MISA",
       misaLinked: "Đã liên kết",
       misaPending: "Chờ MISA tạo",
+      misaOverdue: "Chờ quá lâu",
+      misaOverdueHint:
+        "Đã quá 30 phút MISA chưa tạo. Kiểm tra trên MISA, hoặc bấm nút gửi để gửi lại.",
       misaMissing: "MISA đã xóa",
       misaNone: "Chỉ có ở WMS",
       misaSync: "Đồng bộ MISA",
