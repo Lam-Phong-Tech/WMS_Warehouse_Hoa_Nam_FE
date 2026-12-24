@@ -392,14 +392,6 @@
   white-space: nowrap;
 }
 
-/* "Số lượng tồn theo kho" khi sửa SKU (trước ở drawer Chi tiết SKU). */
-.hn-sku-form-stock {
-  padding: 4px 24px 18px;
-}
-.hn-sku-form-stock:empty {
-  display: none;
-}
-
 /* Nút "Mở rộng / Thu nhỏ" ở mép trái drawer. */
 .hn-sku-form-expand {
   position: absolute;

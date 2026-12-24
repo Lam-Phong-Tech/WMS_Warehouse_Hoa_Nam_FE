@@ -27,7 +27,7 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [selectedSku, setSelectedSku] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [previousRows, setPreviousRows] = useState(rows);
   const trigger = useRef<HTMLElement | null>(null);
   const detailHeading = useRef<HTMLHeadingElement | null>(null);
@@ -37,7 +37,9 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
       (filter === "all" ||
         (filter === "alerts" ? row.state !== "ok" : row.state === filter)) &&
       (!query ||
-        `${row.sku} ${row.name}`.toLocaleLowerCase("vi-VN").includes(query)),
+        `${row.sku} ${row.name} ${row.warehouse}`
+          .toLocaleLowerCase("vi-VN")
+          .includes(query)),
   );
   const current = Math.min(
     page,
@@ -47,27 +49,27 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
   const visible = filtered
     .slice(start, start + pageSize)
     .map((row, i) => ({ ...row, order: start + i + 1 }));
-  const selected = visible.find((row) => row.sku === selectedSku);
+  const selected = visible.find((row) => row.key === selectedKey);
   // Persist bounds after refresh so restored data cannot reopen a hidden selection.
   if (previousRows !== rows) {
     setPreviousRows(rows);
     if (page !== current) setPage(current);
-    if (selectedSku !== null && !selected) setSelectedSku(null);
+    if (selectedKey !== null && !selected) setSelectedKey(null);
   }
   useEffect(() => {
     detailHeading.current?.focus();
-  }, [selected?.sku]);
+  }, [selected?.key]);
 
   const resetPage = () => {
     setPage(1);
-    setSelectedSku(null);
+    setSelectedKey(null);
   };
-  const open = (sku: string, element: HTMLElement | null) => {
+  const open = (key: string, element: HTMLElement | null) => {
     trigger.current = element;
-    setSelectedSku(sku);
+    setSelectedKey(key);
   };
   const close = () => {
-    setSelectedSku(null);
+    setSelectedKey(null);
     trigger.current?.focus();
   };
   return (
@@ -120,8 +122,8 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
         <div className="threshold-table">
           <ResponsiveDataTable
             rows={visible}
-            rowKey={(row) => row.sku}
-            onRowClick={(row) => open(row.sku, null)}
+            rowKey={(row) => row.key}
+            onRowClick={(row) => open(row.key, null)}
             mobileBreakpoint="lg"
             emptyText={t("dashboardAudit.noSkus")}
             headerCellStyle={{
@@ -139,21 +141,21 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
               {
                 key: "order",
                 header: "#",
-                width: "9%",
+                width: "6%",
                 truncate: 0,
                 render: (row) => row.order,
               },
               {
                 key: "sku",
                 header: "SKU",
-                width: "18%",
+                width: "15%",
                 truncate: 0,
                 render: (row) => (
                   <button
                     type="button"
                     className="threshold-sku"
-                    aria-pressed={row.sku === selectedSku}
-                    onClick={(event) => open(row.sku, event.currentTarget)}
+                    aria-pressed={row.key === selectedKey}
+                    onClick={(event) => open(row.key, event.currentTarget)}
                   >
                     {row.sku}
                   </button>
@@ -162,14 +164,21 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
               {
                 key: "name",
                 header: t("dashboardAudit.name"),
-                width: "20%",
+                width: "17%",
                 truncate: 0,
                 render: (row) => row.name || "—",
               },
               {
+                key: "warehouse",
+                header: t("dashboardAudit.warehouse"),
+                width: "14%",
+                truncate: 0,
+                render: (row) => row.warehouse || "—",
+              },
+              {
                 key: "available",
                 header: t("dashboardAudit.available"),
-                width: "12%",
+                width: "10%",
                 align: "right",
                 truncate: 0,
                 render: (row) => fmt(row.available),
@@ -193,7 +202,7 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
               {
                 key: "state",
                 header: t("dashboardAudit.status"),
-                width: "15%",
+                width: "13%",
                 truncate: 0,
                 render: (row) => (
                   <span className="threshold-status" data-state={row.state}>
@@ -210,7 +219,7 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
                   <RowActionButton
                     kind="view"
                     label={t("dashboardAudit.viewThreshold", { sku: row.sku })}
-                    onClick={(event) => open(row.sku, event.currentTarget)}
+                    onClick={(event) => open(row.key, event.currentTarget)}
                   />
                 ),
               },
@@ -221,7 +230,7 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
               <span aria-live="polite">
                 {t("dashboardAudit.showing")} {filtered.length ? start + 1 : 0}–
                 {Math.min(start + pageSize, filtered.length)} /{" "}
-                {fmt(filtered.length)} SKU
+                {fmt(filtered.length)} {t("dashboardAudit.rowUnit")}
               </span>
               <UiSelect
                 kind="page-size"
@@ -245,7 +254,7 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
               showTotal={false}
               onPageChange={(value) => {
                 setPage(value);
-                setSelectedSku(null);
+                setSelectedKey(null);
               }}
             />
           </div>
@@ -280,6 +289,10 @@ export function ThresholdSkuList({ rows, onNavigate }: Props) {
                     ? t("dashboardAudit.component")
                     : "—"}
               </dd>
+            </div>
+            <div>
+              <dt>{t("dashboardAudit.warehouse")}</dt>
+              <dd>{selected.warehouse || "—"}</dd>
             </div>
             <div>
               <dt>{t("dashboardAudit.availableStock")}</dt>

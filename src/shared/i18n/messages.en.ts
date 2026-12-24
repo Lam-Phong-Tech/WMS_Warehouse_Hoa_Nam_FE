@@ -548,7 +548,7 @@ export const MESSAGES_EN: MessageTree = {
       warrantyTitle: "{count} overdue warranty cases",
       warrantyCopy: "The oldest case is {days} days old.",
       warrantyAction: "Open warranty cases",
-      belowMinTitle: "{count} SKUs below threshold",
+      belowMinTitle: "{count} SKUs below threshold at a warehouse",
       belowMinCopy: "Excludes SKUs with no threshold configured.",
       belowMinAction: "Open inventory",
     },
@@ -2722,8 +2722,6 @@ export const MESSAGES_EN: MessageTree = {
       colType: "Type",
       colBrand: "Brand",
       colCategory: "Category",
-      colMinStock: "Minimum threshold",
-      colMaxStock: "Maximum threshold",
       colImage: "Photo",
       colPvApp: "Zoning app",
       publishedBadge: "Visible",
@@ -2754,13 +2752,6 @@ export const MESSAGES_EN: MessageTree = {
       sectionCatalog: "Reference catalogues",
       sectionCatalogHint:
         "Choose in-use catalogue entries for brand, category, model and power source.",
-      fieldMinStock: "Minimum stock threshold",
-      fieldMaxStock: "Maximum stock threshold",
-      thresholdPlaceholder: "Leave blank = no threshold set",
-      minStockHelper:
-        "Enter 0 to warn only when out of stock; leave blank to set no threshold yet.",
-      maxStockHelper:
-        "Must be ≥ 1 and greater than the minimum threshold; leave blank to set no threshold yet.",
       serialSwitchLabel:
         "Track each unit individually by serial number / physical code",
       serialLockedHint:

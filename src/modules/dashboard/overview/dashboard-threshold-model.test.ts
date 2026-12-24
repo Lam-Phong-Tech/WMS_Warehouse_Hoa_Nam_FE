@@ -1,50 +1,44 @@
 import { describe, expect, it } from "vitest";
 import { buildDashboardThresholds } from "./dashboard-threshold-model";
 
-describe("dashboard threshold aggregation", () => {
-  it("cộng khả dụng của cùng SKU qua kho, phân biệt min = 0 với chưa đặt", () => {
-    const result = buildDashboardThresholds(
-      [
+describe("dashboard threshold rows", () => {
+  it("giữ mỗi kho một dòng, cảnh báo lên trước, phân biệt 0 với chưa đặt", () => {
+    const base = { sku_name: "A", sku_type: "PRODUCT", max_stock: null };
+    const result = buildDashboardThresholds({
+      configured_sku_count: 1,
+      unconfigured_sku_count: 4,
+      rows: [
         {
+          ...base,
           sku_code: "SP-A",
-          sku_name: "Sản phẩm A",
-          item_kind: "PRODUCT",
-          available_qty: 3,
+          warehouse_id: "hcm",
+          warehouse_name: "Kho HCM",
+          available_qty: 100,
+          min_stock: 0,
+          state: "OK",
         },
         {
+          ...base,
           sku_code: "SP-A",
-          sku_name: "Sản phẩm A",
-          item_kind: "PRODUCT",
-          available_qty: 4,
-        },
-        {
-          sku_code: "LK-B",
-          sku_name: "Linh kiện B",
-          item_kind: "COMPONENT",
-          available_qty: 1,
+          warehouse_id: "hn",
+          warehouse_name: "Kho Hà Nội",
+          available_qty: 2,
+          min_stock: 5,
+          state: "LOW",
         },
       ],
-      new Map([
-        ["SP-A", { min_qty: 10, max_qty: 20 }],
-        ["LK-B", { min_qty: 0, max_qty: 0 }],
-        ["SP-C", { min_qty: null, max_qty: null }],
-      ]),
-    );
-
+    });
     expect(result).toMatchObject({
-      configured: 2,
-      unconfigured: 1,
+      configured: 1,
+      unconfigured: 4,
       below: 1,
-      above: 1,
+      above: 0,
     });
-    expect(result.rows.find((row) => row.sku === "SP-A")).toMatchObject({
-      available: 7,
-      state: "low",
-    });
-    expect(result.rows.find((row) => row.sku === "LK-B")).toMatchObject({
-      available: 1,
-      state: "high",
-    });
-    expect(result.rows.some((row) => row.sku === "SP-C")).toBe(false);
+    expect(
+      result.rows.map((row) => [row.key, row.state, row.min, row.max]),
+    ).toEqual([
+      ["SP-A|hn", "low", 5, null],
+      ["SP-A|hcm", "ok", 0, null],
+    ]);
   });
 });

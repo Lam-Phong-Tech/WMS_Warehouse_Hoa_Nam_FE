@@ -8,8 +8,9 @@ import {
 } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { QueryMemoryRouter } from "@/test/QueryMemoryRouter";
 import { SkuMasterScreen } from "@/modules/master-data/pages/MvpMasterScreens";
+import { http } from "@/shared/api/http";
 import { useAuthStore } from "@/shared/store/auth.store";
 
 /**
@@ -22,7 +23,7 @@ const { updateSku, createSku } = vi.hoisted(() => ({
   createSku: vi.fn().mockResolvedValue({}),
 }));
 
-// MISA AMIS có test riêng (SkuMisa.test.tsx); ở đây màn SKU chạy không có QueryClient.
+// MISA AMIS có test riêng (SkuMisa.test.tsx).
 // Khuyến mại có test riêng (SkuPromotions.test.tsx).
 vi.mock("@/modules/master-data/hooks/use-promotions", () => ({
   usePromotionCounts: () => ({ data: {}, isLoading: false }),
@@ -117,6 +118,19 @@ vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
   }),
 }));
 
+const LEVELS = [
+  { id: "hn", name: "Kho Hà Nội", can_write: true },
+  { id: "hcm", name: "Kho Hồ Chí Minh", can_write: false },
+].map(({ id, name, can_write }) => ({
+  warehouse_id: id,
+  warehouse_code: id,
+  warehouse_name: name,
+  warehouse_status: "ACTIVE",
+  can_write,
+  min_stock: null,
+  max_stock: null,
+}));
+
 function openEditDialog(skuCode: string) {
   const row = screen.getByText(skuCode).closest("tr");
   expect(row).not.toBeNull();
@@ -129,10 +143,10 @@ function openEditDialog(skuCode: string) {
 }
 
 function setThresholds(dialog: HTMLElement, min: string, max: string) {
-  fireEvent.change(within(dialog).getByLabelText(/Định mức tồn tối thiểu/), {
+  fireEvent.change(within(dialog).getByLabelText("Tồn tối thiểu – Mức chung"), {
     target: { value: min },
   });
-  fireEvent.change(within(dialog).getByLabelText(/Định mức tồn tối đa/), {
+  fireEvent.change(within(dialog).getByLabelText("Tồn tối đa – Mức chung"), {
     target: { value: max },
   });
 }
@@ -151,10 +165,11 @@ describe("MST-01 · định mức tồn theo SKU", () => {
     useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
     updateSku.mockClear();
     createSku.mockClear();
+    vi.spyOn(http, "get").mockResolvedValue({ levels: LEVELS });
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
   });
 
@@ -264,11 +279,11 @@ describe("MST-01 · định mức tồn theo SKU", () => {
     ["SKU-CHUA-DAT", "", ""],
   ])("giữ đúng định mức khi sửa %s", (skuCode, min, max) => {
     const dialog = openEditDialog(skuCode);
-    expect(within(dialog).getByLabelText(/Định mức tồn tối thiểu/)).toHaveValue(
-      min,
-    );
+    expect(
+      within(dialog).getByLabelText("Tồn tối thiểu – Mức chung"),
+    ).toHaveValue(min);
     const maxInput = within(dialog).getByLabelText(
-      /Định mức tồn tối đa/,
+      "Tồn tối đa – Mức chung",
     ) as HTMLInputElement;
     expect(maxInput.value.replace(/\D/g, "")).toBe(max);
   });
@@ -315,7 +330,8 @@ describe("MST-01 · định mức tồn theo SKU", () => {
 
     // Sắp xếp mã SKU A → Z: "SKU-CHUA-DAT" lên trước, nhưng số thứ tự của mỗi
     // dòng phải đi theo dòng đó chứ không phải luôn là 1, 2 từ trên xuống.
-    fireEvent.click(screen.getByRole("button", { name: /sắp xếp theo SKU/ }));
+    fireEvent.click(screen.getByRole("button", { name: "SKU" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Tăng dần" }));
 
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent("SKU-CHUA-DAT");
@@ -354,9 +370,9 @@ describe("MST-01 · định mức tồn theo SKU", () => {
 
     // UiNumberField lọc "-" theo luật stockMin (min 0) nên ô không bao giờ
     // chứa số âm — không cần chờ tới lúc submit mới báo.
-    expect(within(dialog).getByLabelText(/Định mức tồn tối thiểu/)).toHaveValue(
-      "1",
-    );
+    expect(
+      within(dialog).getByLabelText("Tồn tối thiểu – Mức chung"),
+    ).toHaveValue("1");
     expect(updateSku).not.toHaveBeenCalled();
   });
 
@@ -410,5 +426,25 @@ describe("MST-01 · định mức tồn theo SKU", () => {
       min_stock: null,
       max_stock: null,
     });
+  });
+
+  it("lưu mức riêng của kho cùng nút Lưu SKU, chỉ gửi kho đã sửa", async () => {
+    const dialog = openEditDialog("SKU-CO-DINH-MUC");
+    const min = await within(dialog).findByLabelText(
+      "Tồn tối thiểu – Kho Hà Nội",
+    );
+    expect(
+      within(dialog).queryByLabelText("Tồn tối thiểu – Kho Hồ Chí Minh"),
+    ).toBeNull();
+    // Mức chung tối đa 1200: tối thiểu riêng 1500 là mâu thuẫn.
+    fireEvent.change(min, { target: { value: "1500" } });
+    await submitForm(dialog);
+    expect(min).toBeInvalid();
+    expect(updateSku).not.toHaveBeenCalled();
+    fireEvent.change(min, { target: { value: "50" } });
+    await submitForm(dialog);
+    expect(updateSku.mock.calls[0][0].payload.stock_levels).toEqual([
+      { warehouse_id: "hn", min_stock: 50, max_stock: null },
+    ]);
   });
 });

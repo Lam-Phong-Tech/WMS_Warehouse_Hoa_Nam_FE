@@ -104,6 +104,12 @@ export interface SkuPayload {
   published_to_app?: boolean;
   min_stock?: number | null;
   max_stock?: number | null;
+  /** Định mức riêng của các kho vừa sửa; cả hai null = theo mức chung. */
+  stock_levels?: {
+    warehouse_id: string;
+    min_stock: number | null;
+    max_stock: number | null;
+  }[];
   /** Tạo từ VTHH MISA ("Lấy từ MISA"): BE liên kết LINKED ngay khi tạo. */
   misa?: { connection: string; amis_id: string } | null;
   /** Hồ sơ kế toán MISA (GĐ3), lưu cùng transaction với SKU. */

@@ -41,7 +41,7 @@ export const DASHBOARD_AUDIT_VI = {
   open: "Mở",
   thresholdTitle: "Cảnh báo định mức tồn",
   thresholdDescription:
-    "Chỉ SKU đã đặt min hoặc max mới được đánh giá; chưa cấu hình khác với min = 0.",
+    "So tồn của từng kho với định mức của kho đó. Chỉ SKU đã đặt min hoặc max mới được đánh giá; chưa cấu hình khác với min = 0.",
   configured: "Đã cấu hình",
   unconfigured: "Chưa cấu hình",
   belowMin: "Dưới mức tối thiểu",
@@ -64,6 +64,7 @@ export const DASHBOARD_AUDIT_VI = {
   actions: "Thao tác",
   viewThreshold: "Xem định mức {sku}",
   showing: "Hiển thị",
+  rowUnit: "dòng",
   pageSize: "Số dòng mỗi trang",
   perPage: "{size} / trang",
   thresholdDetails: "Chi tiết định mức",
@@ -157,7 +158,7 @@ export const DASHBOARD_AUDIT_EN = {
   open: "Open",
   thresholdTitle: "Stock threshold alerts",
   thresholdDescription:
-    "Only SKUs with a minimum or maximum are evaluated; an unset threshold differs from a minimum of 0.",
+    "Compares each warehouse's stock with its own threshold. Only SKUs with a minimum or maximum are evaluated; an unset threshold differs from a minimum of 0.",
   configured: "Configured",
   unconfigured: "Unconfigured",
   belowMin: "Below minimum",
@@ -180,6 +181,7 @@ export const DASHBOARD_AUDIT_EN = {
   actions: "Actions",
   viewThreshold: "View thresholds for {sku}",
   showing: "Showing",
+  rowUnit: "rows",
   pageSize: "Rows per page",
   perPage: "{size} / page",
   thresholdDetails: "Stock threshold details",

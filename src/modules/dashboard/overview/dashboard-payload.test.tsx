@@ -4,8 +4,6 @@ import type { PropsWithChildren } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http } from "@/shared/api/http";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
-import { useStockReconcileSnapshot } from "@/modules/reports/stock-reconcile/stock-reconcile-api";
-import { buildDashboardThresholds } from "./dashboard-threshold-model";
 import {
   buildEquation,
   buildTopSkus,
@@ -30,146 +28,75 @@ function wrapper() {
   );
 }
 
-const catalog = [
-  {
-    sku_id: "a",
-    sku_code: "A",
-    sku_name: "A",
-    sku_type: "PRODUCT",
-    min_stock: 10,
-    max_stock: 20,
-  },
-  {
-    sku_id: "b",
-    sku_code: "B",
-    sku_name: "B",
-    sku_type: "COMPONENT",
-    min_stock: 0,
-    max_stock: 0,
-  },
-  {
-    sku_id: "c",
-    sku_code: "C",
-    sku_name: "C",
-    sku_type: "PRODUCT",
-    min_stock: null,
-    max_stock: null,
-  },
-  {
-    sku_id: "d",
-    sku_code: "D",
-    sku_name: "D",
-    sku_type: "PRODUCT",
-    min_stock: 2,
-    max_stock: null,
-  },
-];
-const rows = [
-  {
-    product_code: "A",
-    product_name: "A",
-    sku_type: "PRODUCT",
-    available_qty: 3.25,
-    warehouse_id: "one",
-    on_hand_qty: 8,
-    reconciliation_overall: "MISMATCH",
-  },
-  {
-    product_code: "A",
-    product_name: "A",
-    sku_type: "PRODUCT",
-    available_qty: 4.5,
-    warehouse_id: "two",
-    on_hand_qty: 10,
-  },
-  {
-    product_code: "B",
-    product_name: "B",
-    sku_type: "COMPONENT",
-    available_qty: 1,
-    warehouse_id: "one",
-    on_hand_qty: 1,
-  },
-];
+const rows = [{ product_code: "A", product_name: "A", available_qty: 8 }];
+const threshold = {
+  sku_type: "PRODUCT",
+  warehouse_name: "Kho",
+  min_stock: 5,
+  max_stock: 20,
+};
+const thresholds = {
+  configured_sku_count: 2,
+  unconfigured_sku_count: 1,
+  rows: [
+    {
+      ...threshold,
+      sku_code: "A",
+      warehouse_id: "hn",
+      available_qty: 30,
+      state: "HIGH",
+    },
+    {
+      ...threshold,
+      sku_code: "A",
+      warehouse_id: "hcm",
+      available_qty: 1,
+      state: "LOW",
+    },
+    {
+      ...threshold,
+      sku_code: "B",
+      warehouse_id: "hn",
+      available_qty: 7,
+      state: "OK",
+    },
+  ],
+};
 
 describe("dashboard compact data", () => {
-  it("preserves threshold counts and detail cache across multiple warehouses, zero/null and no-stock SKUs", async () => {
-    get.mockImplementation(async (url, config) => {
-      if (url === API_ENDPOINTS.SKU_LOOKUP) return catalog as never;
-      if (url === API_ENDPOINTS.INVENTORY_RECONCILIATION) {
-        const compact = config?.params?.view === "dashboard-thresholds";
-        return {
-          rows: compact
-            ? rows.map(
-                ({ product_code, product_name, sku_type, available_qty }) => ({
-                  product_code,
-                  product_name,
-                  sku_type,
-                  available_qty,
-                }),
-              )
-            : rows,
-        } as never;
-      }
-      throw new Error(`Unexpected ${url}`);
-    });
-    const { result } = renderHook(
-      () => ({
-        compact: useDashboardThresholdSource(),
-        full: useStockReconcileSnapshot({ asOf: "" }),
-      }),
-      { wrapper: wrapper() },
-    );
-    await waitFor(() =>
-      expect(
-        result.current.compact.loading || result.current.full.loading,
-      ).toBe(false),
-    );
-    const full = buildDashboardThresholds(
-      result.current.full.snapshot.rows,
-      result.current.full.thresholds,
-    );
-    expect(result.current.compact.summary).toEqual(full);
-    expect(full).toMatchObject({
-      configured: 3,
-      unconfigured: 1,
-      below: 2,
-      above: 1,
-    });
-    expect(result.current.full.snapshot.rows[0].balance_qty).toBe(8);
-    expect(get).toHaveBeenCalledWith(API_ENDPOINTS.INVENTORY_RECONCILIATION, {
-      params: { view: "dashboard-thresholds" },
-    });
-    expect(get).toHaveBeenCalledWith(API_ENDPOINTS.INVENTORY_RECONCILIATION, {
-      params: {},
-    });
-
-    get.mockRejectedValue(new Error("network unavailable"));
-    await act(async () => {
-      await result.current.compact.refetch();
-    });
-    await waitFor(() => expect(result.current.compact.error).toBeTruthy());
-    expect(result.current.compact.hasSnapshot).toBe(true);
-    expect(result.current.compact.summary).toEqual(full);
-  });
-
-  it("accepts an old backend's full response and empty inventory", async () => {
-    get.mockImplementation(
-      async (url) =>
-        (url === API_ENDPOINTS.SKU_LOOKUP
-          ? catalog
-          : { rows: [], mismatches: [], summary: {} }) as never,
-    );
+  it("đọc định mức theo từng kho và giữ số cũ khi tải lại lỗi", async () => {
+    get.mockResolvedValue({ rows, thresholds } as never);
     const { result } = renderHook(() => useDashboardThresholdSource(), {
       wrapper: wrapper(),
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.summary).toMatchObject({
-      configured: 3,
-      unconfigured: 1,
-      below: 2,
-      above: 0,
+    expect(get).toHaveBeenCalledWith(API_ENDPOINTS.INVENTORY_RECONCILIATION, {
+      params: { view: "dashboard-thresholds" },
     });
+    const { summary } = result.current;
+    expect(summary).toMatchObject({
+      configured: 2,
+      unconfigured: 1,
+      below: 1,
+      above: 1,
+    });
+    get.mockRejectedValue(new Error("network unavailable"));
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.hasSnapshot).toBe(true);
+    expect(result.current.summary).toEqual(summary);
+  });
+
+  it("thiếu khối thresholds thì báo lỗi, không hiện 0 cảnh báo", async () => {
+    get.mockResolvedValue({ rows: [] } as never);
+    const { result } = renderHook(() => useDashboardThresholdSource(), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.hasSnapshot).toBe(false);
   });
 
   it("requests compact XNT and retains equation, stock counts and top-SKU results", async () => {

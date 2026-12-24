@@ -173,7 +173,7 @@ export const ZH_AUDIT = {
   "dashboardAudit.open": "打开",
   "dashboardAudit.thresholdTitle": "库存阈值预警",
   "dashboardAudit.thresholdDescription":
-    "仅评估已设置最小值或最大值的 SKU；未配置与最小值为 0 不同。",
+    "将每个仓库的库存与该仓库的阈值进行比较。仅评估已设置最小值或最大值的 SKU；未配置与最小值为 0 不同。",
   "dashboardAudit.configured": "已配置",
   "dashboardAudit.unconfigured": "未配置",
   "dashboardAudit.belowMin": "低于最小值",
@@ -195,6 +195,7 @@ export const ZH_AUDIT = {
   "dashboardAudit.status": "状态",
   "dashboardAudit.actions": "操作",
   "dashboardAudit.viewThreshold": "查看 {sku} 库存阈值",
+  "dashboardAudit.rowUnit": "行",
   "dashboardAudit.showing": "显示",
   "dashboardAudit.pageSize": "每页行数",
   "dashboardAudit.perPage": "每页 {size} 条",

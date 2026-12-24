@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { QueryMemoryRouter } from "@/test/QueryMemoryRouter";
 import { SkuMasterScreen } from "@/modules/master-data/pages/MvpMasterScreens";
 import { useAuthStore } from "@/shared/store/auth.store";
 
@@ -100,9 +100,9 @@ vi.mock("@/modules/master-data/components/SkuWarehouseStockLevels", () => ({
 
 function renderScreen() {
   render(
-    <MemoryRouter>
+    <QueryMemoryRouter>
       <SkuMasterScreen />
-    </MemoryRouter>,
+    </QueryMemoryRouter>,
   );
 }
 

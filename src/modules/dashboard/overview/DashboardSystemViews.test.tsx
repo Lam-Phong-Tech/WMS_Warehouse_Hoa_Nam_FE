@@ -17,14 +17,39 @@ import { useLanguageStore } from "@/shared/i18n/language.store";
 vi.mock("@/modules/reports/stock-reconcile/stock-reconcile-api", () => ({
   useStockReconcileSnapshot: vi.fn(),
 }));
+// Dựng khối `thresholds` mà máy chủ trả về từ fixture tồn + ngưỡng bên dưới.
 vi.mock("./use-dashboard-threshold-source", () => ({
   useDashboardThresholdSource: () => {
     const current = useStockReconcileSnapshot({ asOf: "" });
+    const rows = [...current.thresholds].flatMap(([sku, limit]) => {
+      if (limit.min_qty === null && limit.max_qty === null) return [];
+      const stock = current.snapshot.rows.find((row) => row.sku_code === sku);
+      const available = stock?.available_qty ?? 0;
+      return [
+        {
+          sku_code: sku,
+          sku_name: stock?.sku_name,
+          sku_type: stock?.item_kind,
+          warehouse_id: "hn",
+          warehouse_name: "Kho Hà Nội",
+          available_qty: available,
+          min_stock: limit.min_qty,
+          max_stock: limit.max_qty,
+          state:
+            limit.min_qty !== null && available < limit.min_qty
+              ? "LOW"
+              : limit.max_qty !== null && available > limit.max_qty
+                ? "HIGH"
+                : "OK",
+        },
+      ];
+    });
     return {
-      summary: buildDashboardThresholds(
-        current.snapshot.rows,
-        current.thresholds,
-      ),
+      summary: buildDashboardThresholds({
+        configured_sku_count: rows.length,
+        unconfigured_sku_count: current.thresholds.size - rows.length,
+        rows,
+      }),
       loading: current.loading,
       error: current.error,
       hasSnapshot:
@@ -214,16 +239,16 @@ describe("DashboardSystemViews — định mức tồn", () => {
       within(table).getByRole("columnheader", { name: "#" }),
     ).toBeInTheDocument();
     expect(within(table).getAllByRole("row")).toHaveLength(11);
-    expect(screen.getByText("Hiển thị 1–10 / 25 SKU")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1–10 / 25 dòng")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /page 2|trang 2/i }));
-    expect(screen.getByText("Hiển thị 11–20 / 25 SKU")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 11–20 / 25 dòng")).toBeInTheDocument();
     expect(
       within(within(table).getAllByRole("row")[1]).getAllByRole("cell")[0],
     ).toHaveTextContent("11");
     expect(within(table).queryByText("SKU-01")).not.toBeInTheDocument();
     fireEvent.mouseDown(screen.getByLabelText("Số dòng mỗi trang"));
     fireEvent.click(screen.getByRole("option", { name: "20 / trang" }));
-    expect(screen.getByText("Hiển thị 1–20 / 25 SKU")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1–20 / 25 dòng")).toBeInTheDocument();
     expect(within(table).getAllByRole("row")).toHaveLength(21);
   });
 
@@ -234,12 +259,12 @@ describe("DashboardSystemViews — định mức tồn", () => {
       screen.getByRole("textbox", { name: "Tìm mã hoặc tên SKU" }),
       { target: { value: "không có SKU" } },
     );
-    expect(screen.getByText("Hiển thị 0–0 / 0 SKU")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 0–0 / 0 dòng")).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Chi tiết định mức" }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
-    expect(screen.getByText("Hiển thị 1–2 / 2 SKU")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1–2 / 2 dòng")).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Chi tiết định mức" }),
     ).not.toBeInTheDocument();
@@ -300,13 +325,13 @@ describe("DashboardSystemViews — định mức tồn", () => {
     fireEvent.click(screen.getByRole("button", { name: "SKU-21" }));
     mockedSource.mockReturnValue(makeSource(15) as never);
     rerender(<DashboardSystemViews view="thresholds" onNavigate={vi.fn()} />);
-    expect(screen.getByText("Hiển thị 11–15 / 15 SKU")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 11–15 / 15 dòng")).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Chi tiết định mức" }),
     ).not.toBeInTheDocument();
     mockedSource.mockReturnValue(makeSource(25) as never);
     rerender(<DashboardSystemViews view="thresholds" onNavigate={vi.fn()} />);
-    expect(screen.getByText("Hiển thị 11–20 / 25 SKU")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 11–20 / 25 dòng")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /page 3|trang 3/i }));
     expect(
       screen.queryByRole("region", { name: "Chi tiết định mức" }),

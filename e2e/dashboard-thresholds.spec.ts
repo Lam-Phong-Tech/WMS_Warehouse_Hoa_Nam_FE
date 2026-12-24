@@ -10,7 +10,7 @@ for (const theme of ["light", "dark"]) {
     );
     await page.goto("/e2e/fixtures/dashboard-thresholds.html");
     await expect(
-      page.getByText("Hiển thị 1–10 / 120 SKU", { exact: true }),
+      page.getByText("Hiển thị 1–10 / 120 dòng", { exact: true }),
     ).toBeVisible();
     const detail = page.getByRole("region", { name: "Chi tiết định mức" });
     const overflow = () =>
@@ -88,7 +88,7 @@ for (const theme of ["light", "dark"]) {
     }
     await page.getByRole("button", { name: /page 2|trang 2/i }).click();
     await expect(
-      page.getByText("Hiển thị 11–20 / 120 SKU", { exact: true }),
+      page.getByText("Hiển thị 11–20 / 120 dòng", { exact: true }),
     ).toBeVisible();
     await expect(
       page.locator(".system-view-metrics strong").first(),
@@ -97,20 +97,18 @@ for (const theme of ["light", "dark"]) {
       .getByRole("textbox", { name: "Tìm mã hoặc tên SKU" })
       .fill("SKU-125");
     await expect(
-      page.getByText("Hiển thị 0–0 / 0 SKU", { exact: true }),
+      page.getByText("Hiển thị 0–0 / 0 dòng", { exact: true }),
     ).toBeVisible();
     await page.getByLabel("Lọc trạng thái định mức").selectOption("all");
     await expect(
-      page.getByText("Hiển thị 1–1 / 1 SKU", { exact: true }),
+      page.getByText("Hiển thị 1–1 / 1 dòng", { exact: true }),
     ).toBeVisible();
     await expect(detail).toHaveCount(0);
     await page.getByRole("button", { name: "Xóa lọc", exact: true }).click();
-    await page
-      .getByRole("combobox", { name: "Số dòng mỗi trang" })
-      .click();
+    await page.getByRole("combobox", { name: "Số dòng mỗi trang" }).click();
     await page.getByRole("option", { name: "50 / trang" }).click();
     await expect(
-      page.getByText("Hiển thị 1–50 / 120 SKU", { exact: true }),
+      page.getByText("Hiển thị 1–50 / 120 dòng", { exact: true }),
     ).toBeVisible();
     expect(await overflow()).toEqual([]);
   });
@@ -121,7 +119,7 @@ test("threshold empty and failed sources do not fabricate a detail selection", a
 }) => {
   await page.goto("/e2e/fixtures/dashboard-thresholds.html?state=empty");
   await expect(
-    page.getByText("Hiển thị 0–0 / 0 SKU", { exact: true }),
+    page.getByText("Hiển thị 0–0 / 0 dòng", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Chi tiết định mức" }),

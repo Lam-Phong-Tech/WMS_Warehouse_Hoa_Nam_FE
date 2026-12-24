@@ -35,12 +35,18 @@ http.get = (async (url: string) => {
     if (scenario === "error") throw new Error("Không tải được số liệu");
     return {
       data_as_of: "2026-11-05T15:00:00+07:00",
-      rows: skus.map((sku, i) => ({
-        product_code: sku.sku_code,
-        product_name: sku.sku_name,
-        sku_type: sku.sku_type,
-        available_qty: i < 100 ? 3 : i < 120 ? 12 : 7,
-      })),
+      rows: [],
+      thresholds: {
+        configured_sku_count: skus.length,
+        unconfigured_sku_count: 0,
+        rows: skus.map((sku, i) => ({
+          ...sku,
+          warehouse_id: "hn",
+          warehouse_name: "Kho Hoa Nam HN",
+          available_qty: i < 100 ? 3 : i < 120 ? 12 : 7,
+          state: i < 100 ? "LOW" : i < 120 ? "HIGH" : "OK",
+        })),
+      },
     };
   }
   return { rows: skus, data: skus };

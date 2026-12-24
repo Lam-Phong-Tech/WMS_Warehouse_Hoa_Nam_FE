@@ -7,7 +7,8 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
+import { QueryMemoryRouter } from "@/test/QueryMemoryRouter";
 import {
   AgencyMasterScreen,
   DefectMasterScreen,
@@ -355,9 +356,9 @@ describe("API-backed MVP master screens", () => {
 
   it("opens the agency editor from anywhere on an editable row", async () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <AgencyMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     fireEvent.click(await screen.findByText("Đại lý Minh Anh"));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
@@ -365,9 +366,9 @@ describe("API-backed MVP master screens", () => {
 
   it("giữ tìm kiếm SKU khi mở bộ lọc nâng cao và thống kê", () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
 
     const overviewToggle = screen.getByRole("button", { name: "Thống kê SKU" });
@@ -405,11 +406,11 @@ describe("API-backed MVP master screens", () => {
 
   it("moves the MISA filter into extra filters when pinned and preserves its value", () => {
     const content = (pinned: boolean) => (
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <PinnedSidebarContext.Provider value={pinned}>
           <SkuMasterScreen />
         </PinnedSidebarContext.Provider>
-      </MemoryRouter>
+      </QueryMemoryRouter>
     );
     const name = "Lọc theo liên kết MISA";
     const { rerender } = render(content(false));
@@ -449,9 +450,9 @@ describe("API-backed MVP master screens", () => {
 
   it("combines usage and MISA filters and clears both", () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     const usage = screen.getByRole("combobox", { name: "Lọc theo trạng thái" });
     const misa = screen.getByRole("combobox", {
@@ -485,9 +486,9 @@ describe("API-backed MVP master screens", () => {
 
   it("không còn hiển thị nhãn Chờ hoàn thiện ở danh sách SKU", () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     const row = screen.getByText("DCH-DRILL-DJZ10A-220V-V1").closest("tr")!;
     expect(within(row).getByText("Đang sử dụng")).toBeVisible();
@@ -497,9 +498,9 @@ describe("API-backed MVP master screens", () => {
 
   it("opens SKU create and edit forms in a right-side drawer", async () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     expect(screen.getByText("DCH-DRILL-DJZ10A-220V-V1")).toBeInTheDocument();
 
@@ -533,9 +534,9 @@ describe("API-backed MVP master screens", () => {
 
   it("người sửa được bấm dòng SKU mở thẳng Sửa SKU, không qua Chi tiết SKU", () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     const row = screen.getByText("DCH-DRILL-DJZ10A-220V-V1").closest("tr");
     fireEvent.click(row as HTMLTableRowElement);
@@ -548,9 +549,9 @@ describe("API-backed MVP master screens", () => {
   it("shows a compact SKU table and opens operational fields in a side drawer", async () => {
     asPublishOnlyViewer();
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
 
     const table = screen.getByRole("table");
@@ -589,11 +590,8 @@ describe("API-backed MVP master screens", () => {
     const drawer = screen.getByRole("dialog", { name: "Chi tiết SKU" });
     expect(drawer.closest(".MuiDrawer-root")).not.toBeNull();
     expect(
-      within(drawer).getByText("Định mức tối thiểu").parentElement,
-    ).toHaveTextContent("2");
-    expect(
-      within(drawer).getByText("Định mức tối đa").parentElement,
-    ).toHaveTextContent("10");
+      within(drawer).getByRole("row", { name: /Mức chung/ }),
+    ).toHaveTextContent("2 – 10");
     expect(
       within(drawer).getByText("Ứng dụng phân vùng").parentElement,
     ).toHaveTextContent("Chưa hiển thị");
@@ -608,9 +606,9 @@ describe("API-backed MVP master screens", () => {
   it("updates the publication state shown in an open SKU drawer", async () => {
     asPublishOnlyViewer();
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     const row = screen.getByText("DCH-DRILL-DJZ10A-220V-V1").closest("tr");
     fireEvent.click(
@@ -670,9 +668,9 @@ describe("API-backed MVP master screens", () => {
         },
       } as never);
       render(
-        <MemoryRouter>
+        <QueryMemoryRouter>
           <SkuMasterScreen />
-        </MemoryRouter>,
+        </QueryMemoryRouter>,
       );
       fireEvent.click(screen.getByRole("button", { name: "Xem chi tiết" }));
       const drawer = screen.getByRole("dialog", { name: "Chi tiết SKU" });
@@ -729,9 +727,9 @@ describe("API-backed MVP master screens", () => {
       } as never);
 
       render(
-        <MemoryRouter>
+        <QueryMemoryRouter>
           <SkuMasterScreen />
-        </MemoryRouter>,
+        </QueryMemoryRouter>,
       );
 
       const tableRow = screen.getByText(row.sku_code).closest("tr");
@@ -770,9 +768,9 @@ describe("API-backed MVP master screens", () => {
 
   it("loads agency data and opens add/edit modal", () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <AgencyMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     expect(screen.getByText("Đại lý Minh Anh")).toBeInTheDocument();
     // REQ-001: màn master đổi nhãn "Đại lý" → "Nơi nhận".
@@ -782,9 +780,9 @@ describe("API-backed MVP master screens", () => {
 
   it("chặn mã nơi nhận trùng ngay trên form trước khi gọi API", async () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <AgencyMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     fireEvent.click(
       await screen.findByRole("button", { name: /Thêm nơi nhận/ }),
@@ -826,9 +824,9 @@ describe("API-backed MVP master screens", () => {
     } as never);
 
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <AgencyMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     fireEvent.click(await screen.findByText("Đại lý Minh Anh"));
     await screen.findByRole("dialog");
@@ -844,9 +842,9 @@ describe("API-backed MVP master screens", () => {
 
   it("thu gọn riêng thống kê và bộ lọc bệnh/lỗi, giữ từ khóa khi mở lại", () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <DefectMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
 
     const overviewToggle = screen.getByRole("button", {
@@ -895,9 +893,9 @@ describe("API-backed MVP master screens", () => {
     } as never);
 
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <DefectMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     fireEvent.click(await screen.findByText("Không chạy motor"));
     await screen.findByRole("dialog");
@@ -918,9 +916,9 @@ describe("API-backed MVP master screens", () => {
 
   it("loads defect data and supports legacy add deep link", () => {
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <DefectMasterScreen openCreateOnMount />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     expect(screen.getByText("DF-MOTOR-01")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();

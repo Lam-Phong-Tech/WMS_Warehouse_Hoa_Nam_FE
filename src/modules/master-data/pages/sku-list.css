@@ -1012,27 +1012,6 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.hn-sku-stock-note {
-  margin: 0 0 16px;
-  color: var(--sku-muted);
-  font-size: 12px;
-  line-height: 20px;
-}
-.hn-sku-stock-warehouse {
-  margin-bottom: 20px;
-}
-.hn-sku-stock-warehouse > strong {
-  display: block;
-  color: var(--sku-ink);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.hn-sku-stock-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
 .hn-sku-detail-publish {
   margin-right: auto !important;
 }

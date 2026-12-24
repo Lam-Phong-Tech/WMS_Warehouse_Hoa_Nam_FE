@@ -535,7 +535,7 @@ export const MESSAGES_VI = {
       warrantyTitle: "{count} hồ sơ bảo hành quá hạn",
       warrantyCopy: "Tuổi hồ sơ cao nhất là {days} ngày.",
       warrantyAction: "Mở hồ sơ bảo hành",
-      belowMinTitle: "{count} SKU dưới ngưỡng",
+      belowMinTitle: "{count} SKU dưới ngưỡng tại kho",
       belowMinCopy: "Không bao gồm SKU chưa cấu hình định mức.",
       belowMinAction: "Mở tồn kho",
     },
@@ -2702,8 +2702,6 @@ export const MESSAGES_VI = {
       colType: "Loại",
       colBrand: "Hãng",
       colCategory: "Nhóm hàng",
-      colMinStock: "Định mức tối thiểu",
-      colMaxStock: "Định mức tối đa",
       colImage: "Ảnh",
       colPvApp: "Ứng dụng phân vùng",
       publishedBadge: "Đang hiển thị",
@@ -2735,13 +2733,6 @@ export const MESSAGES_VI = {
       sectionCatalog: "Danh mục tham chiếu",
       sectionCatalogHint:
         "Chọn các danh mục đang sử dụng cho Hãng, Nhóm hàng, Dòng sản phẩm và Nguồn điện.",
-      fieldMinStock: "Số lượng tồn tối thiểu",
-      fieldMaxStock: "Số lượng tồn tối đa",
-      thresholdPlaceholder: "Để trống = chưa đặt định mức",
-      minStockHelper:
-        "Nhập 0 nếu muốn chỉ cảnh báo khi hết hàng; để trống nếu chưa muốn đặt định mức.",
-      maxStockHelper:
-        "Phải ≥ 1 và lớn hơn định mức tối thiểu; để trống nếu chưa muốn đặt định mức.",
       serialSwitchLabel:
         "Quản lý riêng từng sản phẩm bằng số sê-ri / mã vật lý",
       serialLockedHint:

@@ -1,0 +1,82 @@
+/* Bảng Định mức tồn kho — viền theo bảng Hàng tiền của Phiếu nhập kho. */
+.hn-sku-stock-frame {
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+.hn-sku-stock-table {
+  width: 100%;
+  min-width: 560px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--ops-text);
+  font-size: 13.5px;
+}
+/* Chỉ xem: không có ô nhập nên vừa ngăn chi tiết, khỏi cuộn ngang. */
+.hn-sku-stock-table.is-readonly {
+  min-width: 400px;
+}
+.hn-sku-stock-table :is(th, td) {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.hn-sku-stock-table th {
+  padding-block: 10px;
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  border-bottom: 2px solid var(--ops-link);
+  font-weight: 700;
+}
+.hn-sku-stock-table th:nth-child(1) {
+  width: 32%;
+}
+.hn-sku-stock-table th:nth-child(4) {
+  width: 24%;
+}
+.hn-sku-stock-table tbody tr + tr td {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-sku-stock-table th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-sku-stock-table td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.hn-sku-stock-general td {
+  background: var(--ops-pale);
+}
+.hn-sku-stock-table b {
+  color: var(--ops-heading);
+}
+.hn-sku-stock-table td > small {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+.hn-sku-stock-table td > small.hn-sku-stock-error {
+  color: var(--ops-danger-text);
+}
+.hn-sku-stock-empty {
+  color: var(--ops-muted);
+}
+.hn-sku-stock-applied {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hn-sku-stock-table .MuiInputBase-root {
+  background: var(--ops-surface);
+}
+.hn-sku-stock-table .MuiFormHelperText-root {
+  margin-inline: 0;
+}
+.hn-sku-stock-note {
+  margin: 10px 0 0;
+  color: var(--ops-muted);
+  font-size: 12.5px;
+  line-height: 18px;
+}

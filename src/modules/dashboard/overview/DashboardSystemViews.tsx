@@ -5,7 +5,7 @@ import { DashIcon } from "../components/DashIcon";
 import { fmt } from "./overview-data";
 import { useStockReconcileSnapshot } from "@/modules/reports/stock-reconcile/stock-reconcile-api";
 import type { DashboardOverview } from "../types";
-import { buildDashboardThresholds } from "./dashboard-threshold-model";
+import { useDashboardThresholdSource } from "./use-dashboard-threshold-source";
 import { ThresholdSkuList } from "./ThresholdSkuList";
 import { WARRANTY_OVERDUE_ROUTE } from "@/shared/constants/routes";
 import "./dashboard-system-views.css";
@@ -332,13 +332,7 @@ function WorkView({
 
 function ThresholdView({ onNavigate }: Omit<Props, "view">) {
   const t = useT();
-  const source = useStockReconcileSnapshot({ asOf: "" });
-  const hasSnapshot =
-    Boolean(source.snapshot.as_of) && source.thresholds.size > 0;
-  const summary = buildDashboardThresholds(
-    source.snapshot.rows,
-    source.thresholds,
-  );
+  const { summary, hasSnapshot, ...source } = useDashboardThresholdSource();
   const { configured, unconfigured } = summary;
   return (
     <Frame

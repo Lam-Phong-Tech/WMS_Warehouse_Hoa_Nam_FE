@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { QueryMemoryRouter } from "@/test/QueryMemoryRouter";
 import { SkuMasterScreen } from "./ApiMasterScreens";
 import { SideNav } from "@/app/layouts/SideNav";
 import { useAuthStore } from "@/shared/store/auth.store";
@@ -154,9 +154,9 @@ describe.each([
       permissionCodes: ["pv.publish"],
     });
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SkuMasterScreen />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     expect(
       screen.getByRole("heading", { name: labels.title }),
@@ -215,9 +215,9 @@ describe.each([
     useLanguageStore.setState({ language: labels.language });
     useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
     render(
-      <MemoryRouter>
+      <QueryMemoryRouter>
         <SideNav />
-      </MemoryRouter>,
+      </QueryMemoryRouter>,
     );
     expect(
       screen.getByRole("heading", { name: labels.heading }),

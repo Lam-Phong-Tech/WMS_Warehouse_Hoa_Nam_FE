@@ -39,6 +39,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
 import {
   pinnedCellProps,
@@ -48,7 +49,17 @@ import {
 import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
 import { SkuImportModal } from "@/modules/master-data/components/SkuImportModal";
 import { SkuDetailDeepLink } from "@/modules/master-data/components/SkuDetailDeepLink";
-import { SkuWarehouseStockLevels } from "@/modules/master-data/components/SkuWarehouseStockLevels";
+import {
+  SkuStockLevelSummary,
+  SkuStockLevelTable,
+} from "@/modules/master-data/components/SkuStockLevelTable";
+import {
+  changedStockLevels,
+  stockPairOf,
+  useSkuStockLevels,
+  warehouseStockErrors,
+  type StockEdits,
+} from "@/modules/master-data/components/sku-stock-levels";
 import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
 import {
   useCreateMvpAgency,
@@ -162,7 +173,6 @@ import {
   UiTabs,
   UiDialog,
   Drawer,
-  UiNumberField,
   UiPagination,
   UiSelect,
   UiStatusBadge,
@@ -259,16 +269,6 @@ function masterStatusLabel(status: MasterStatus | string, t: TranslateFn) {
 
 function skuTypeLabel(type: SkuType | string, t: TranslateFn) {
   return businessLabel(SKU_TYPE_LABELS, type, t("masterData.common.typeOther"));
-}
-
-/**
- * Định mức tồn chưa đặt (null) hiển thị "—"; 0 phải hiện là "0" vì đó là một
- * định mức THẬT (cảnh báo khi hết hàng), không phải "chưa cấu hình".
- */
-function stockThresholdLabel(value?: number | string | null): string {
-  if (value === null || value === undefined || value === "") return EMPTY_TEXT;
-  const num = Number(value);
-  return Number.isFinite(num) ? num.toLocaleString("vi-VN") : String(value);
 }
 
 function toRefIndex(rows: CatalogRefRecord[] | undefined) {
@@ -615,6 +615,14 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const publishMutation = useSetMvpSkuPublished();
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const editingId = editing?.sku_id ?? editing?.id ?? "";
+  const queryClient = useQueryClient();
+  const [stockEdits, setStockEdits] = useState<StockEdits>({});
+  const stockLevels = useSkuStockLevels(editingId, modalOpen);
+  const generalStock = { min: form.minStock, max: form.maxStock };
+  const ownStockCount = stockLevels.levels.filter((level) => {
+    const own = stockPairOf(level, stockEdits);
+    return Boolean(own.min.trim() || own.max.trim());
+  }).length;
   const stockLockQuery = useMvpSkuHasStock(
     editingId,
     modalOpen && Boolean(editing),
@@ -777,14 +785,36 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       `Phiên bản ${form.versionCode.trim() || "V1"}`,
       `Version ${form.versionCode.trim() || "V1"}`,
     ),
-    form.minStock.trim()
-      ? copy(
-          `Tồn tối thiểu ${form.minStock.trim()}`,
-          `Min stock ${form.minStock.trim()}`,
-        )
-      : copy("Chưa đặt tồn tối thiểu", "No min stock"),
     masterStatusLabel(form.status, t),
   ].join(" · ");
+  const stockSummary = [
+    form.minStock.trim() || form.maxStock.trim()
+      ? `${copy("Mức chung", "Shared level")} ${form.minStock.trim() || "—"} – ${form.maxStock.trim() || "—"}`
+      : copy("Chưa đặt mức chung", "No shared level"),
+    ownStockCount
+      ? copy(
+          `${ownStockCount} kho đặt riêng`,
+          `${ownStockCount} warehouses with their own level`,
+        )
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const isStockError = (key: string) =>
+    key === "minStock" || key === "maxStock" || key.startsWith("stock.");
+  const hasStockError = Object.entries(fieldErrors).some(
+    ([key, message]) => Boolean(message) && isStockError(key),
+  );
+  // Lỗi "tối đa ≤ tối thiểu" có thể nằm ở kho khác với ô vừa sửa (mức chung đổi
+  // thì mức đang áp dụng của kho đổi theo) nên xoá cả nhóm, bấm lưu kiểm tra lại.
+  const clearStockErrors = () =>
+    setFieldErrors((current) =>
+      Object.keys(current).some(isStockError)
+        ? Object.fromEntries(
+            Object.entries(current).filter(([key]) => !isStockError(key)),
+          )
+        : current,
+    );
   const brands = catalogs.brands;
   const brandIndex = useMemo(
     () => toRefIndex(catalogs.brands),
@@ -916,6 +946,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     setForm({ ...getEMPTY_SKU_FORM() });
     setMisaSource(null);
     setMisaPushTargets([]);
+    setStockEdits({});
     setAccounting(emptyAccountingForm());
     setAccountingLoadedFor("");
     setFormError("");
@@ -953,6 +984,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     setAccounting(emptyAccountingForm());
     setAccountingLoadedFor("");
     setAccountingOpenedAt(formOpenedAt());
+    setStockEdits({});
     setForm({
       code: record.sku_code ?? record.code ?? "",
       name: record.sku_name ?? record.name ?? "",
@@ -1054,6 +1086,15 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       errors.publishedToApp = t("masterData.sku.errPublishInactive");
     }
     Object.assign(errors, parseStockThresholds().errors);
+    Object.assign(
+      errors,
+      warehouseStockErrors(
+        generalStock,
+        stockLevels.levels,
+        stockEdits,
+        t("masterData.sku.errMaxLessMin"),
+      ),
+    );
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -1125,6 +1166,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     const name = form.name.trim();
     // Đã qua validate nên chỉ còn lấy giá trị parse sẵn cho payload.
     const { minStock, maxStock } = parseStockThresholds();
+    const stockChanges = changedStockLevels(stockLevels.levels, stockEdits);
     if (form.status === "INACTIVE" && editing?.status === "ACTIVE") {
       const confirmed = await confirmAction({
         title: t("masterData.sku.deactivateTitle"),
@@ -1185,6 +1227,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
       version_code: form.versionCode.trim(),
       min_stock: minStock,
       max_stock: maxStock,
+      ...(stockChanges.length ? { stock_levels: stockChanges } : {}),
       ...(accountingReady ? { accounting: accountingCheck.input } : {}),
       ...(!editing && misaSource
         ? {
@@ -1212,6 +1255,8 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
         savedId = created?.sku_id ?? "";
         toast.success(t("masterData.sku.created"));
       }
+      // Cảnh báo định mức trên Dashboard đọc các số vừa lưu.
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setModalOpen(false);
       setEditing(null);
       if (!editing && misaSource) {
@@ -1818,7 +1863,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     </td>
                   </tr>
                 ) : rows.length > 0 ? (
-                  skuSort.sortedRows.map((record, rowIndex) => {
+                  skuSort.sortedRows.map((record) => {
                     const recordId = record.sku_id ?? record.id ?? "";
                     return (
                       <tr
@@ -1868,7 +1913,10 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                                   .join(" ") || undefined
                               }
                             >
-                              {column.cell(record, rowIndex)}
+                              {column.cell(
+                                record,
+                                skuSort.originalIndexOf(record),
+                              )}
                             </td>
                           );
                         })}
@@ -2064,14 +2112,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     <dl className="hn-sku-detail-grid">
                       {[
                         [
-                          t("masterData.sku.colMinStock"),
-                          stockThresholdLabel(viewing.min_stock),
-                        ],
-                        [
-                          t("masterData.sku.colMaxStock"),
-                          stockThresholdLabel(viewing.max_stock),
-                        ],
-                        [
                           t("masterData.sku.fieldSerialTracked"),
                           viewing.is_serial_tracked
                             ? t("masterData.sku.yes")
@@ -2091,9 +2131,12 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                       ))}
                     </dl>
                   </section>
-                  <SkuWarehouseStockLevels
+                  <SkuStockLevelSummary
                     skuId={viewing.sku_id}
-                    canManage={canManage}
+                    general={{
+                      min: String(viewing.min_stock ?? ""),
+                      max: String(viewing.max_stock ?? ""),
+                    }}
                     copy={copy}
                   />
                 </div>
@@ -2543,8 +2586,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                   forceOpen={[
                     "packageVariantId",
                     "versionCode",
-                    "minStock",
-                    "maxStock",
                     "publishedToApp",
                   ].some((key) => Boolean(fieldErrors[key]))}
                 >
@@ -2592,58 +2633,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                       disabled={isSaving}
                       error={Boolean(fieldErrors.versionCode)}
                       helperText={fieldErrors.versionCode}
-                    />
-                    <UiNumberField
-                      id="sku-min-stock"
-                      label={t("masterData.sku.fieldMinStock")}
-                      fullWidth
-                      value={form.minStock}
-                      rule={NUMBER_RULES.stockMin}
-                      placeholder={t("masterData.sku.thresholdPlaceholder")}
-                      helperText={
-                        fieldErrors.minStock ||
-                        t("masterData.sku.minStockHelper")
-                      }
-                      error={Boolean(fieldErrors.minStock)}
-                      onChange={(next) => {
-                        setForm((current) => ({
-                          ...current,
-                          minStock: next,
-                        }));
-                        // Lỗi "max ≤ min" gắn ở ô max nhưng sửa min cũng làm
-                        // nó hết đúng → xoá cả hai.
-                        setFieldErrors((current) =>
-                          current.minStock || current.maxStock
-                            ? { ...current, minStock: "", maxStock: "" }
-                            : current,
-                        );
-                      }}
-                      disabled={isSaving}
-                    />
-                    <UiNumberField
-                      id="sku-max-stock"
-                      label={t("masterData.sku.fieldMaxStock")}
-                      fullWidth
-                      value={form.maxStock}
-                      rule={NUMBER_RULES.stockMax}
-                      placeholder={t("masterData.sku.thresholdPlaceholder")}
-                      helperText={
-                        fieldErrors.maxStock ||
-                        t("masterData.sku.maxStockHelper")
-                      }
-                      error={Boolean(fieldErrors.maxStock)}
-                      onChange={(next) => {
-                        setForm((current) => ({
-                          ...current,
-                          maxStock: next,
-                        }));
-                        setFieldErrors((current) =>
-                          current.maxStock
-                            ? { ...current, maxStock: "" }
-                            : current,
-                        );
-                      }}
-                      disabled={isSaving}
                     />
                     <UiTextField
                       id="sku-status"
@@ -2727,6 +2716,39 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     </div>
                   </div>
                 </SkuFormSection>
+                <SkuFormSection
+                  title={copy("Định mức tồn kho", "Stock levels")}
+                  summary={stockSummary}
+                  defaultOpen
+                  forceOpen={hasStockError}
+                >
+                  <SkuStockLevelTable
+                    general={generalStock}
+                    levels={stockLevels.levels}
+                    edits={stockEdits}
+                    errors={fieldErrors}
+                    loading={stockLevels.loading}
+                    failed={stockLevels.failed}
+                    onRetry={stockLevels.refetch}
+                    disabled={isSaving}
+                    copy={copy}
+                    onGeneralChange={(next) => {
+                      setForm((current) => ({
+                        ...current,
+                        minStock: next.min,
+                        maxStock: next.max,
+                      }));
+                      clearStockErrors();
+                    }}
+                    onWarehouseChange={(warehouseId, next) => {
+                      setStockEdits((current) => ({
+                        ...current,
+                        [warehouseId]: next,
+                      }));
+                      clearStockErrors();
+                    }}
+                  />
+                </SkuFormSection>
                 {editing && accountingQuery.isError ? (
                   <Box sx={{ mt: 2 }}>
                     <UiAlert tone="warning">
@@ -2784,16 +2806,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                   knownUnits={accountingProfile?.unit_conversions}
                 />
               </form>
-              {editing && editingId ? (
-                // Ngoài <form>: khối này có nút lưu riêng, không gửi cùng SKU.
-                <div className="hn-sku-form-stock">
-                  <SkuWarehouseStockLevels
-                    skuId={editingId}
-                    canManage={canManage}
-                    copy={copy}
-                  />
-                </div>
-              ) : null}
               {/* Ngoài <form>: hộp soạn khuyến mại lưu riêng, không gửi cùng SKU. */}
               <SkuFormSection
                 title={
