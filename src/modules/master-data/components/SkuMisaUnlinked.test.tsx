@@ -161,6 +161,33 @@ describe("MST-01 · Có trên MISA, chưa có SKU", { timeout: 60_000 }, () => {
     ).toBeNull();
   });
 
+  it("cùng khung bảng Phiếu nhập kho: cột #, Chức năng và sắp xếp từ tiêu đề", async () => {
+    const table = await openMisaTab();
+    await within(table).findByText("PIN-A");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      "",
+      "#",
+      "Mã MISA",
+      "Tên VTHH",
+      "ĐVT",
+      "Nhóm VTHH",
+      "Có trên",
+      "Giá bán 1",
+      "Chức năng",
+    ]);
+    fireEvent.click(within(table).getByRole("button", { name: "Mã MISA" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Giảm dần" }),
+    );
+    await waitFor(() =>
+      expect(within(table).getAllByRole("row")[1]).toHaveTextContent("PIN-A"),
+    );
+  });
+
   it("tạo SKU nháp từ các dòng đã chọn và báo dòng lỗi", async () => {
     mocks.bulk.mockResolvedValue({
       created: 1,
@@ -239,7 +266,7 @@ describe("MST-01 · Có trên MISA, chưa có SKU", { timeout: 60_000 }, () => {
     const pin = (await within(table).findByText("PIN-A")).closest(
       "tr",
     ) as HTMLElement;
-    fireEvent.click(within(pin).getByRole("button", { name: "＋ Tạo SKU" }));
+    fireEvent.click(within(pin).getByRole("button", { name: "Tạo SKU" }));
     await waitFor(() =>
       expect(mocks.prefill).toHaveBeenCalledWith("HN", "hn-a"),
     );

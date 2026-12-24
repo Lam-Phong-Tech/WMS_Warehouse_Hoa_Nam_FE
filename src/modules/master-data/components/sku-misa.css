@@ -540,40 +540,46 @@
   margin: 0;
   padding-left: 18px;
 }
-.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(1) {
-  width: 5%;
+/* Khung bảng dùng chung với Danh sách SKU (.hn-sku-list-table trong sku-list.css);
+   ở đây chỉ khai bề rộng cột riêng. */
+.hn-sku-screen .hn-misa-unlinked-table .select-col {
+  width: 56px;
+  min-width: 56px;
+  padding-inline: 8px;
+  text-align: center;
 }
-.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(2) {
-  width: 16%;
+.hn-sku-screen .hn-misa-unlinked-table .code-col {
+  min-width: 170px;
 }
-.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(3) {
-  width: 27%;
+.hn-sku-screen .hn-misa-unlinked-table .group-col {
+  min-width: 180px;
 }
-.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(4) {
-  width: 8%;
+.hn-sku-screen .hn-misa-unlinked-table .price-col {
+  min-width: 150px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(5) {
-  width: 14%;
+/* Vừa một màn hình như Danh sách SKU: chỉ thân bảng cuộn. */
+.hn-sku-screen.is-fit-viewport > .hn-sku-misa-unlinked {
+  flex: 1 1 auto;
+  min-height: 0;
 }
-.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(6) {
-  width: 10%;
+.hn-sku-screen.is-fit-viewport > .hn-sku-misa-unlinked > .hn-sku-list-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
-.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(7) {
-  width: 10%;
-}
-.hn-sku-screen table.sku-table.hn-misa-unlinked-table th:nth-child(8) {
-  width: 10%;
+.hn-sku-screen.is-fit-viewport .hn-sku-misa-unlinked-result {
+  max-height: 120px;
+  overflow: auto;
 }
 .hn-sku-misa-unlinked-code {
   color: var(--ops-heading);
   font-size: 15px;
   font-weight: 600;
 }
-.hn-sku-misa-unlinked-number {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.hn-sku-misa-unlinked-empty {
+.hn-sku-screen .hn-misa-unlinked-table .hn-sku-misa-unlinked-empty {
   padding: 32px 18px;
   text-align: center;
   color: var(--ops-muted);

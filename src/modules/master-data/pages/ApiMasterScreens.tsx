@@ -1539,10 +1539,10 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const skuPageRef = useRef<HTMLDivElement>(null);
   const skuTableRef = useRef<HTMLTableElement>(null);
   usePinnedOffsets(skuTableRef, skuPins.pinned);
-  // Mở khung thống kê hoặc tab MISA thì trang cuộn tự nhiên, không ép vừa màn hình.
+  // Mở khung thống kê thì trang cuộn tự nhiên, không ép vừa màn hình.
   useFitPageToViewport(
     skuPageRef,
-    !overviewOpen && !showMisaTab && !listUnavailable,
+    !overviewOpen && (showMisaTab || !listUnavailable),
   );
 
   return (

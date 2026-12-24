@@ -1075,7 +1075,7 @@ body:has(.hn-sku-form-drawer)
 }
 
 /* ── Bảng danh sách SKU theo khung phiếu nhập kho (IN-01) ─────────────────────
-   Quy tắc: docs/ui/sku-list-filter-table-style.md. Chỉ bảng danh sách, không gồm
+   Quy tắc: docs/ui/sku-list-filter-table-style.md. Dùng cho bảng danh sách và
    bảng "Có trên MISA, chưa có SKU". */
 .hn-sku-screen
   table.sku-table.hn-sku-list-table:not(
@@ -1177,6 +1177,10 @@ body:has(.hn-sku-form-drawer)
 }
 .hn-sku-screen.is-fit-viewport .hn-sku-pagination {
   flex-shrink: 0;
+}
+/* Ít dòng thì dưới bảng còn trống: dòng cuối vẫn có đường kẻ như phiếu nhập kho. */
+.hn-sku-screen.is-fit-viewport table.hn-sku-list-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--ops-line);
 }
 .hn-sku-screen.is-fit-viewport .hn-sku-list-table thead th {
   position: sticky;

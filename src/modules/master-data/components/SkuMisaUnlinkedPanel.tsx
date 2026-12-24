@@ -1,11 +1,18 @@
 /**
  * Tab "Có trên MISA, chưa có SKU" của Danh sách SKU (GĐ5 kế hoạch MISA ở BE).
- * Mỗi dòng là một mã VTHH gộp qua HN/HCM. "＋ Tạo SKU" mở drawer Thêm SKU đã điền
+ * Mỗi dòng là một mã VTHH gộp qua HN/HCM. "Tạo SKU" mở drawer Thêm SKU đã điền
  * sẵn; chọn nhiều dòng thì tạo SKU nháp, người dùng bổ sung Hãng/Dòng SP sau.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ActionButton } from "@/shared/components/actions";
+import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
+import { useClientSort } from "@/shared/components/data-display/useClientSort";
+import {
+  pinnedCellProps,
+  usePinnedColumns,
+  usePinnedOffsets,
+} from "@/shared/components/data-display/usePinnedColumns";
 import {
   Checkbox,
   UiAlert,
@@ -33,6 +40,19 @@ type Copy = (vi: string, en: string) => string;
 /** BE nhận tối đa 50 VTHH mỗi lần tạo. */
 const BULK_LIMIT = 50;
 const PAGE_SIZES = [20, 50, 100];
+/** Ô chọn luôn ghim đầu bảng nên không nằm trong danh sách cột ghim được. */
+const SELECT_KEY = "select";
+const COLUMN_KEYS = [
+  "index",
+  "code",
+  "name",
+  "unit",
+  "group",
+  "sources",
+  "price",
+] as const;
+type ColumnKey = (typeof COLUMN_KEYS)[number];
+const DEFAULT_PINNED: ColumnKey[] = ["index", "code"];
 
 function useCopy(): Copy {
   const language = useLanguageStore((state) => state.language);
@@ -49,6 +69,8 @@ function useDebounced<T>(value: T, delay = 300): T {
 }
 
 const rowKey = (item: MisaUnlinkedItem) => item.code.toUpperCase();
+const sourceNames = (item: MisaUnlinkedItem) =>
+  item.sources.map((source) => source.connection).join(", ");
 
 export function SkuMisaUnlinkedPanel({
   offline,
@@ -177,6 +199,89 @@ export function SkuMisaUnlinkedPanel({
     }
   };
 
+  const columns: Record<
+    ColumnKey,
+    {
+      label: string;
+      className?: string;
+      sortable: boolean;
+      cell: (item: MisaUnlinkedItem, rowIndex: number) => ReactNode;
+    }
+  > = {
+    index: {
+      label: "#",
+      className: "stt-col",
+      sortable: false,
+      cell: (_item, rowIndex) => (page - 1) * perPage + rowIndex + 1,
+    },
+    code: {
+      label: copy("Mã MISA", "MISA code"),
+      className: "code-col",
+      sortable: true,
+      cell: (item) => (
+        <span className="hn-sku-misa-unlinked-code">{item.code}</span>
+      ),
+    },
+    name: {
+      label: copy("Tên VTHH", "Item name"),
+      className: "name-col",
+      sortable: true,
+      cell: (item) => (
+        <>
+          {item.name}
+          {item.inactive ? (
+            <span className="hn-sku-misa-muted">
+              {" "}
+              · {copy("ngừng theo dõi", "inactive")}
+            </span>
+          ) : null}
+        </>
+      ),
+    },
+    unit: {
+      label: copy("ĐVT", "Unit"),
+      sortable: true,
+      cell: (item) => item.unit_name ?? "—",
+    },
+    group: {
+      label: copy("Nhóm VTHH", "Item group"),
+      className: "group-col",
+      sortable: true,
+      cell: (item) => item.category_names ?? "—",
+    },
+    sources: {
+      label: copy("Có trên", "On"),
+      sortable: true,
+      cell: (item) => sourceNames(item),
+    },
+    price: {
+      label: copy("Giá bán 1", "Sale price 1"),
+      className: "price-col",
+      sortable: true,
+      cell: (item) =>
+        item.sale_price1 === null ? "—" : money.format(item.sale_price1),
+    },
+  };
+  // Sắp xếp các dòng của trang đang xem, như Danh sách SKU.
+  const sort = useClientSort(rows, {
+    code: (item) => item.code,
+    name: (item) => item.name,
+    unit: (item) => item.unit_name,
+    group: (item) => item.category_names,
+    sources: sourceNames,
+    price: (item) => item.sale_price1,
+  });
+  const pins = usePinnedColumns(
+    "hn.sku.misaUnlinked.pinnedColumns",
+    COLUMN_KEYS,
+    DEFAULT_PINNED,
+  );
+  const order = pins.order as ColumnKey[];
+  const tableRef = useRef<HTMLTableElement>(null);
+  usePinnedOffsets(tableRef, [SELECT_KEY, ...pins.pinned]);
+  const selectCell = pinnedCellProps(SELECT_KEY, true, !pins.pinned.length);
+  const selectClass = `select-col ${selectCell.className}`;
+
   const failures = lastResult?.results.filter((item) => item.error) ?? [];
   const warnings = lastResult?.results.filter((item) => item.warning) ?? [];
 
@@ -250,10 +355,13 @@ export function SkuMisaUnlinkedPanel({
           tabIndex={0}
           aria-busy={query.isLoading}
         >
-          <table className="sku-table hn-misa-unlinked-table">
+          <table
+            ref={tableRef}
+            className="sku-table hn-sku-list-table hn-misa-unlinked-table"
+          >
             <thead>
               <tr>
-                <th>
+                <th {...selectCell} className={selectClass}>
                   <Checkbox
                     size="small"
                     checked={allOnPage}
@@ -273,19 +381,30 @@ export function SkuMisaUnlinkedPanel({
                     }}
                   />
                 </th>
-                <th>{copy("Mã MISA", "MISA code")}</th>
-                <th>{copy("Tên VTHH", "Item name")}</th>
-                <th>{copy("ĐVT", "Unit")}</th>
-                <th>{copy("Nhóm VTHH", "Item group")}</th>
-                <th>{copy("Có trên", "On")}</th>
-                <th>{copy("Giá bán 1", "Sale price 1")}</th>
-                <th aria-label={copy("Tạo SKU", "Create SKU")} />
+                {order.map((key) => (
+                  <ColumnMenuTh
+                    key={key}
+                    colKey={key}
+                    label={columns[key].label}
+                    className={columns[key].className}
+                    sortable={columns[key].sortable}
+                    sortState={sort.sortState}
+                    onSort={sort.setSort}
+                    pinned={pins.isPinned(key)}
+                    pinEdge={pins.lastPinned === key}
+                    onPin={pins.pin}
+                    onUnpin={pins.unpin}
+                  />
+                ))}
+                <th className="actions-col hn-col-pinned-right">
+                  {t("shared.table.actionsColumn")}
+                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((item) => (
+              {sort.sortedRows.map((item) => (
                 <tr key={rowKey(item)}>
-                  <td>
+                  <td {...selectCell} className={selectClass}>
                     <Checkbox
                       size="small"
                       checked={selected.has(rowKey(item))}
@@ -300,41 +419,45 @@ export function SkuMisaUnlinkedPanel({
                       }}
                     />
                   </td>
-                  <td className="hn-sku-misa-unlinked-code">{item.code}</td>
-                  <td>
-                    {item.name}
-                    {item.inactive ? (
-                      <span className="hn-sku-misa-muted">
-                        {" "}
-                        · {copy("ngừng theo dõi", "inactive")}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>{item.unit_name ?? "—"}</td>
-                  <td>{item.category_names ?? "—"}</td>
-                  <td>
-                    {item.sources.map((source) => source.connection).join(", ")}
-                  </td>
-                  <td className="hn-sku-misa-unlinked-number">
-                    {item.sale_price1 === null
-                      ? "—"
-                      : money.format(item.sale_price1)}
-                  </td>
-                  <td>
+                  {order.map((key) => {
+                    const pin = pinnedCellProps(
+                      key,
+                      pins.isPinned(key),
+                      pins.lastPinned === key,
+                    );
+                    return (
+                      <td
+                        key={key}
+                        data-col={pin["data-col"]}
+                        style={pin.style}
+                        className={
+                          [columns[key].className, pin.className]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
+                      >
+                        {columns[key].cell(item, sort.originalIndexOf(item))}
+                      </td>
+                    );
+                  })}
+                  <td className="actions-col hn-col-pinned-right">
                     <button
                       type="button"
-                      className="hn-sku-misa-strip-action"
+                      className="hn-sku-row-action"
                       disabled={offline || bulk.isPending}
                       onClick={() => onCreateFrom(item.sources[0])}
                     >
-                      {copy("＋ Tạo SKU", "＋ Create SKU")}
+                      {copy("Tạo SKU", "Create SKU")}
                     </button>
                   </td>
                 </tr>
               ))}
               {!rows.length ? (
                 <tr>
-                  <td colSpan={8} className="hn-sku-misa-unlinked-empty">
+                  <td
+                    colSpan={COLUMN_KEYS.length + 2}
+                    className="hn-sku-misa-unlinked-empty"
+                  >
                     {query.isLoading
                       ? copy("Đang tải…", "Loading…")
                       : q
