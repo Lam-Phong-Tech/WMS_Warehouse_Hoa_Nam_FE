@@ -123,53 +123,51 @@ export function SkuPromotionsSection({
           )}
         </div>
       ) : (
-        <table className="promo-section__table">
-          <colgroup>
-            <col style={{ width: "26%" }} />
-            <col style={{ width: "38%" }} />
-            <col style={{ width: "18%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "8%" }} />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>{copy("Chương trình", "Program")}</th>
-              <th>{copy("Điều kiện → Ưu đãi", "Condition → Reward")}</th>
-              <th>{copy("Thời gian", "Period")}</th>
-              <th>{copy("Trạng thái", "Status")}</th>
-              <th aria-label={copy("Thao tác", "Actions")} />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <b>{p.name}</b>
-                  <span className="promo-section__code">{p.code}</span>
-                </td>
-                <td>{p.summary}</td>
-                <td>{period(p)}</td>
-                <td>
-                  <UiStatusBadge
-                    size="small"
-                    tone={PHASE_TONE[p.phase]}
-                    label={phaseLabel(p.phase)}
-                  />
-                </td>
-                <td>
-                  {canManage ? (
-                    <ActionButton
-                      kind="edit"
-                      iconOnly
-                      aria-label={copy(`Sửa ${p.code}`, `Edit ${p.code}`)}
-                      onClick={() => setEditing(p)}
-                    />
-                  ) : null}
-                </td>
+        <div className="promo-frame promo-section__frame">
+          <table className="promo-grid promo-section__table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{copy("Chương trình", "Program")}</th>
+                <th>{copy("Điều kiện → Ưu đãi", "Condition → Reward")}</th>
+                <th>{copy("Thời gian", "Period")}</th>
+                <th>{copy("Trạng thái", "Status")}</th>
+                {canManage ? <th>{copy("Chức năng", "Actions")}</th> : null}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((p, index) => (
+                <tr key={p.id}>
+                  <td>{index + 1}</td>
+                  <td>
+                    <b>{p.name}</b>
+                    <span className="promo-section__code">{p.code}</span>
+                  </td>
+                  <td>{p.summary}</td>
+                  <td>{period(p)}</td>
+                  <td>
+                    <UiStatusBadge
+                      size="small"
+                      tone={PHASE_TONE[p.phase]}
+                      label={phaseLabel(p.phase)}
+                    />
+                  </td>
+                  {canManage ? (
+                    <td>
+                      <ActionButton
+                        kind="edit"
+                        iconOnly
+                        className="promo-edit"
+                        aria-label={copy(`Sửa ${p.code}`, `Edit ${p.code}`)}
+                        onClick={() => setEditing(p)}
+                      />
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {canManage ? (
         <div className="promo-section__actions">

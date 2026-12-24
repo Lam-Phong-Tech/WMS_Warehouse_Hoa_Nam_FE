@@ -34,25 +34,50 @@
 .promo-section__info {
   margin: 0 0 8px;
 }
+/* Viền lấy từ .promo-frame / .promo-grid (kiểu bảng Hàng tiền của Phiếu nhập kho).
+   Màn hẹp thì cuộn ngang trong khung, không ép chữ. */
+.promo-section__frame {
+  container-type: inline-size;
+  overflow-x: auto;
+}
 .promo-section__table {
-  width: 100%;
-  border-collapse: collapse;
+  min-width: 900px;
   table-layout: fixed;
-  font-size: 13.5px;
 }
 .promo-section__table th {
-  background: var(--ops-table-header);
-  color: var(--ops-heading);
-  font-weight: 700;
-  text-align: left;
-  padding: 8px 10px;
+  white-space: nowrap;
 }
 .promo-section__table td {
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--ops-line);
-  color: var(--ops-text);
-  vertical-align: top;
-  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.promo-section__table th:nth-child(1) {
+  width: 44px;
+}
+.promo-section__table th:nth-child(2) {
+  width: 24%;
+}
+.promo-section__table th:nth-child(4) {
+  width: 190px;
+}
+.promo-section__table th:nth-child(5) {
+  width: 116px;
+}
+.promo-section__table th:nth-child(6) {
+  width: 100px;
+}
+.promo-section__table :is(th, td):is(:nth-child(1), :nth-child(6)) {
+  text-align: center;
+}
+/* Bảng rộng hơn khung: ghim cột Chức năng bên phải để luôn bấm được nút Sửa. */
+@container (max-width: 899px) {
+  .promo-section__table :is(th, td):nth-child(6) {
+    position: sticky;
+    right: 0;
+    box-shadow: -6px 0 8px -6px rgba(var(--ops-ink-rgb), 0.28);
+  }
+  .promo-section__table td:nth-child(6) {
+    background: var(--ops-surface);
+  }
 }
 .promo-section__table td b {
   color: var(--ops-heading);
@@ -251,8 +276,9 @@
 .promo-gifts .promo-tags__picker {
   flex-basis: 100%;
 }
-/* Nút xóa: ô vuông cao bằng ô nhập, thùng rác nằm giữa. */
-.promo-del.promo-del {
+/* Nút xóa / sửa: ô vuông cao bằng ô nhập, biểu tượng nằm giữa. */
+.promo-del.promo-del,
+.promo-edit.promo-edit {
   width: 40px;
   min-width: 40px;
   height: 40px;
@@ -261,7 +287,16 @@
   border: 1px solid var(--ops-line);
   border-radius: 6px;
   background: var(--ops-surface);
+}
+.promo-del.promo-del {
   color: var(--ops-danger);
+}
+.promo-edit.promo-edit {
+  color: var(--ops-link);
+}
+.promo-edit.promo-edit:is(:hover, :focus-visible) {
+  border-color: var(--ops-link);
+  background: var(--ops-pale);
 }
 .promo-del.promo-del:is(:hover, :focus-visible) {
   border-color: var(--ops-danger);
