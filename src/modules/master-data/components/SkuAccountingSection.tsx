@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   UiAutocomplete,
   UiNumberField,
+  UiPriceField,
   UiSelect,
   UiTextField,
 } from "@/shared/ui";
@@ -216,19 +217,23 @@ export function SkuAccountingSection({
       | "import_tax_rate"
       | "export_tax_rate",
     label: string,
-  ) => (
-    <UiNumberField
-      id={`sku-accounting-${field}`}
-      label={label}
-      fullWidth
-      rule={field.endsWith("_rate") ? RATE_RULE : PRICE_RULE}
-      value={form[field]}
-      onChange={(next) => onChange({ [field]: next })}
-      disabled={disabled}
-      error={Boolean(error(field))}
-      helperText={error(field)}
-    />
-  );
+  ) => {
+    const isRate = field.endsWith("_rate");
+    const Field = isRate ? UiNumberField : UiPriceField;
+    return (
+      <Field
+        id={`sku-accounting-${field}`}
+        label={label}
+        fullWidth
+        rule={isRate ? RATE_RULE : PRICE_RULE}
+        value={form[field]}
+        onChange={(next) => onChange({ [field]: next })}
+        disabled={disabled}
+        error={Boolean(error(field))}
+        helperText={error(field)}
+      />
+    );
+  };
 
   const account = (
     field:
@@ -363,8 +368,13 @@ export function SkuAccountingSection({
       qtyTo: copy("Số lượng đến", "Quantity to"),
       value: copy(discountType.columnVi, discountType.columnEn),
     };
+    // Giá trị bậc là tiền, trừ khi đang chiết khấu theo %.
+    const Field =
+      field === "value" && form.discountType !== "1"
+        ? UiPriceField
+        : UiNumberField;
     return (
-      <UiNumberField
+      <Field
         id={`sku-accounting-discount_tiers-${index}-${apiField}`}
         slotProps={{
           htmlInput: {
@@ -898,7 +908,7 @@ export function SkuAccountingSection({
                     ) || "—"}
                   </td>
                   <td>
-                    <UiNumberField
+                    <UiPriceField
                       id={`sku-accounting-unit_conversions-${i}-price`}
                       slotProps={{
                         htmlInput: {
