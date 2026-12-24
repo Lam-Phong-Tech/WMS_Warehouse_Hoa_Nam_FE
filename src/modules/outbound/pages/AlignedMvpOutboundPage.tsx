@@ -35,7 +35,6 @@ import { useClientSort } from "@/shared/components/data-display/useClientSort";
 import { AlignedOutboundDetailModal } from "@/modules/outbound/components/AlignedOutboundDetailModal";
 import { OutboundIntakeModal } from "@/modules/outbound/components/OutboundIntakeModal";
 import { OutboundOverview } from "@/modules/outbound/components/OutboundOverview";
-import { OutboundNfcProducts } from "@/modules/outbound/components/OutboundNfcProducts";
 import { ReportDateRangePicker } from "@/modules/reports/components/ReportDateRangePicker";
 import {
   fetchOutboundDocuments,
@@ -86,8 +85,6 @@ export default function AlignedMvpOutboundPage() {
   const can = useHasPermission();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab =
-    searchParams.get("tab") === "products" ? "products" : "documents";
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<OutboundStatus | "">("");
@@ -145,7 +142,6 @@ export default function AlignedMvpOutboundPage() {
             signal,
           )
         : fetchOutboundDocuments(listParams),
-    enabled: activeTab === "documents",
   });
   // Load all authorized pages only on demand; never offer an incomplete list
   // of recipients or filter only the currently visible page.
@@ -294,32 +290,30 @@ export default function AlignedMvpOutboundPage() {
           <p>{tUi("updatedUi.text_a7149a55bd87")}</p>
         </div>
         <div className="hn-outbound-header-actions">
-          {activeTab === "documents" ? (
-            <button
-              type="button"
-              className="hn-outbound-overview-toggle"
-              aria-label={
-                overviewExpanded ? tUi("common.collapse") : tUi("common.expand")
+          <button
+            type="button"
+            className="hn-outbound-overview-toggle"
+            aria-label={
+              overviewExpanded ? tUi("common.collapse") : tUi("common.expand")
+            }
+            aria-expanded={overviewExpanded}
+            title={tUi("updatedUi.text_b11b59304497")}
+            aria-controls="hn-outbound-overview"
+            onClick={() => {
+              const expanded = !overviewExpanded;
+              setOverviewExpanded(expanded);
+              try {
+                window.localStorage.setItem(
+                  OVERVIEW_STORAGE_KEY,
+                  String(expanded),
+                );
+              } catch {
+                // Keep the toggle usable when browser storage is unavailable.
               }
-              aria-expanded={overviewExpanded}
-              title={tUi("updatedUi.text_b11b59304497")}
-              aria-controls="hn-outbound-overview"
-              onClick={() => {
-                const expanded = !overviewExpanded;
-                setOverviewExpanded(expanded);
-                try {
-                  window.localStorage.setItem(
-                    OVERVIEW_STORAGE_KEY,
-                    String(expanded),
-                  );
-                } catch {
-                  // Keep the toggle usable when browser storage is unavailable.
-                }
-              }}
-            >
-              <BarChartOutlined aria-hidden="true" />
-            </button>
-          ) : null}
+            }}
+          >
+            <BarChartOutlined aria-hidden="true" />
+          </button>
           {canImport ? (
             <ActionButton
               kind="create"
@@ -331,409 +325,373 @@ export default function AlignedMvpOutboundPage() {
           ) : null}
         </div>
       </header>
-      <div
-        className="hn-outbound-content-tabs"
-        role="tablist"
-        aria-label={t("iam.permissionModule.outbound")}
+      <OutboundOverview
+        expanded={overviewExpanded}
+        onRefresh={() => {
+          void listQuery.refetch();
+        }}
+      />
+      <section
+        className="hn-outbound-list-card"
+        aria-label={tUi("updatedUi.text_b6f8caf7b7cc")}
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "documents"}
-          onClick={() => {
-            const next = new URLSearchParams(searchParams);
-            next.delete("tab");
-            setSearchParams(next);
+        <form
+          className="hn-outbound-filters"
+          onSubmit={(event) => {
+            event.preventDefault();
           }}
         >
-          {t("nfc.outboundDocumentsTab")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "products"}
-          onClick={() => {
-            const next = new URLSearchParams(searchParams);
-            next.set("tab", "products");
-            setSearchParams(next);
-          }}
-        >
-          {t("nfc.outboundProductsTab")}
-        </button>
-      </div>
-      {activeTab === "documents" ? (
-        <>
-          <OutboundOverview
-            expanded={overviewExpanded}
-            onRefresh={() => {
-              void listQuery.refetch();
-            }}
-          />
-          <section
-            className="hn-outbound-list-card"
-            aria-label={tUi("updatedUi.text_b6f8caf7b7cc")}
-          >
-            <form
-              className="hn-outbound-filters"
-              onSubmit={(event) => {
-                event.preventDefault();
+          <div className="hn-outbound-filter hn-outbound-search">
+            <label htmlFor="hn-outbound-search">
+              {tUi("reports.packingLabel.searchLabel")}
+            </label>
+            <div className="hn-outbound-search-field">
+              <UiIcon name="search" />
+              <UiTextField
+                id="hn-outbound-search"
+                value={searchInput}
+                placeholder={tUi("updatedUi.text_b87f26abcd90")}
+                fullWidth
+                slotProps={{
+                  htmlInput: {
+                    "aria-label": t("outbound.list.searchAria"),
+                  },
+                }}
+                onChange={(event) => setSearchInput(event.target.value)}
+              />
+              {searchInput ? (
+                <button
+                  type="button"
+                  className="hn-outbound-search-clear"
+                  aria-label={tUi("updatedUi.text_431466c48cf0")}
+                  onClick={() => setSearchInput("")}
+                >
+                  <UiIcon name="cross-small" size="sm" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="hn-outbound-filter">
+            <label htmlFor="hn-outbound-status">
+              {tUi("dashboard.composition.colStatus")}
+            </label>
+            <UiSelect
+              id="hn-outbound-status"
+              value={status}
+              fullWidth
+              displayEmpty
+              searchable={false}
+              aria-label={t("outbound.list.statusFilterAria")}
+              menuClassName="hn-outbound-menu"
+              options={[
+                {
+                  value: "",
+                  label: `${tUi("dashboard.composition.colStatus")}: ${tUi("dashboard.operations.filterAll")}`,
+                },
+                ...getSTATUS_OPTIONS().map((option) => ({
+                  ...option,
+                  label: `${tUi("dashboard.composition.colStatus")}: ${option.label}`,
+                })),
+              ]}
+              onChange={(value) => {
+                setStatus(value as OutboundStatus | "");
+                setPage(1);
               }}
-            >
-              <div className="hn-outbound-filter hn-outbound-search">
-                <label htmlFor="hn-outbound-search">
-                  {tUi("reports.packingLabel.searchLabel")}
-                </label>
-                <div className="hn-outbound-search-field">
-                  <UiIcon name="search" />
-                  <UiTextField
-                    id="hn-outbound-search"
-                    value={searchInput}
-                    placeholder={tUi("updatedUi.text_b87f26abcd90")}
-                    fullWidth
-                    slotProps={{
-                      htmlInput: {
-                        "aria-label": t("outbound.list.searchAria"),
-                      },
-                    }}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                  />
-                  {searchInput ? (
-                    <button
-                      type="button"
-                      className="hn-outbound-search-clear"
-                      aria-label={tUi("updatedUi.text_431466c48cf0")}
-                      onClick={() => setSearchInput("")}
-                    >
-                      <UiIcon name="cross-small" size="sm" />
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-              <div className="hn-outbound-filter">
-                <label htmlFor="hn-outbound-status">
-                  {tUi("dashboard.composition.colStatus")}
-                </label>
-                <UiSelect
-                  id="hn-outbound-status"
-                  value={status}
-                  fullWidth
-                  displayEmpty
-                  searchable={false}
-                  aria-label={t("outbound.list.statusFilterAria")}
-                  menuClassName="hn-outbound-menu"
-                  options={[
-                    {
-                      value: "",
-                      label: `${tUi("dashboard.composition.colStatus")}: ${tUi("dashboard.operations.filterAll")}`,
-                    },
-                    ...getSTATUS_OPTIONS().map((option) => ({
-                      ...option,
-                      label: `${tUi("dashboard.composition.colStatus")}: ${option.label}`,
-                    })),
-                  ]}
-                  onChange={(value) => {
-                    setStatus(value as OutboundStatus | "");
-                    setPage(1);
-                  }}
-                />
-              </div>
-              <div
-                className="hn-outbound-filter hn-outbound-recipient"
-                onFocusCapture={() => setRecipientOptionsOpen(true)}
-                onPointerDown={() => setRecipientOptionsOpen(true)}
+            />
+          </div>
+          <div
+            className="hn-outbound-filter hn-outbound-recipient"
+            onFocusCapture={() => setRecipientOptionsOpen(true)}
+            onPointerDown={() => setRecipientOptionsOpen(true)}
+          >
+            <label id="hn-outbound-recipient-label">
+              {tUi("outbound.list.colRecipient")}
+            </label>
+            <UiAutocomplete
+              aria-label={tUi("reports.recipientAgency.recipientAria")}
+              value={recipient || null}
+              placeholder={`${tUi("outbound.list.colRecipient")}: ${tUi("dashboard.operations.filterAll")}`}
+              options={recipientOptions.map((option) => ({
+                ...option,
+                label: `${tUi("outbound.list.colRecipient")}: ${option.label}`,
+              }))}
+              loading={recipientQuery.isFetching}
+              noOptionsText={
+                recipientQuery.isError
+                  ? tUi("updatedUi.text_db79a7eae981")
+                  : tUi("updatedUi.text_c8299787a419")
+              }
+              onChange={(value) => {
+                setRecipient(value == null ? "" : String(value));
+                setPage(1);
+              }}
+            />
+            {recipientQuery.isError ? (
+              <button
+                type="button"
+                className="hn-outbound-recipient-retry"
+                onClick={() => {
+                  void recipientQuery.refetch();
+                }}
               >
-                <label id="hn-outbound-recipient-label">
-                  {tUi("outbound.list.colRecipient")}
-                </label>
-                <UiAutocomplete
-                  aria-label={tUi("reports.recipientAgency.recipientAria")}
-                  value={recipient || null}
-                  placeholder={`${tUi("outbound.list.colRecipient")}: ${tUi("dashboard.operations.filterAll")}`}
-                  options={recipientOptions.map((option) => ({
-                    ...option,
-                    label: `${tUi("outbound.list.colRecipient")}: ${option.label}`,
-                  }))}
-                  loading={recipientQuery.isFetching}
-                  noOptionsText={
-                    recipientQuery.isError
-                      ? tUi("updatedUi.text_db79a7eae981")
-                      : tUi("updatedUi.text_c8299787a419")
-                  }
-                  onChange={(value) => {
-                    setRecipient(value == null ? "" : String(value));
-                    setPage(1);
-                  }}
-                />
-                {recipientQuery.isError ? (
-                  <button
-                    type="button"
-                    className="hn-outbound-recipient-retry"
-                    onClick={() => {
-                      void recipientQuery.refetch();
-                    }}
-                  >
-                    {tUi("updatedUi.text_aaf4e361fb1b")}
-                  </button>
-                ) : null}
-              </div>
-              <div className="hn-outbound-sort">
-                <UiSelect
-                  value={sortOrder}
-                  fullWidth
-                  aria-label={t("outbound.list.sortAria")}
-                  menuClassName="hn-outbound-menu"
-                  options={[
-                    {
-                      value: "desc",
-                      label: `${t("outbound.list.sortLabel")}: ${tUi("updatedUi.text_83ddf4187c12")}`,
-                    },
-                    {
-                      value: "asc",
-                      label: `${t("outbound.list.sortLabel")}: ${t("outbound.list.sortOldest")}`,
-                    },
-                  ]}
-                  onChange={(value) => {
-                    setSortOrder(value === "asc" ? "asc" : "desc");
-                    setPage(1);
-                  }}
-                />
-                <button
-                  type="button"
-                  className="hn-outbound-more-filters"
-                  aria-expanded={filtersOpen}
-                  aria-controls="hn-outbound-extra-filters"
-                  onClick={() => setFiltersOpen((current) => !current)}
-                >
-                  <FilterOutlined aria-hidden="true" />
-                  {t("outbound.list.filterButton")}
-                </button>
-              </div>
-            </form>
-            <div
-              id="hn-outbound-extra-filters"
-              className="hn-outbound-extra-filters"
-              hidden={!filtersOpen}
-            >
-              <div className="hn-outbound-date-filter">
-                <span className="hn-outbound-date-label">
-                  {t("outbound.list.dateFilterLabel")}
-                </span>
-                <ReportDateRangePicker
-                  value={createdRange}
-                  aria-label={t("outbound.list.dateFilterAria")}
-                  showFieldPrefixes={false}
-                  onChange={(value) => {
-                    setCreatedRange(value);
-                    setPage(1);
-                  }}
-                />
-              </div>
-              {hasFilters ? (
-                <button
-                  type="button"
-                  className="hn-outbound-clear-filters"
-                  onClick={resetFilters}
-                >
-                  {t("outbound.list.clearFilters")}
-                </button>
-              ) : null}
-            </div>
-            {listQuery.isError ? (
-              <div className="hn-outbound-error">
-                <ApiErrorAlert
-                  error={listQuery.error}
-                  title={t("outbound.list.loadError")}
-                  hideDetails
-                  onRetry={() => listQuery.refetch()}
-                />
-              </div>
+                {tUi("updatedUi.text_aaf4e361fb1b")}
+              </button>
             ) : null}
-            <div
-              className={`hn-outbound-table-region${loading ? " is-loading" : ""}`}
-              aria-busy={listQuery.isFetching}
+          </div>
+          <div className="hn-outbound-sort">
+            <UiSelect
+              value={sortOrder}
+              fullWidth
+              aria-label={t("outbound.list.sortAria")}
+              menuClassName="hn-outbound-menu"
+              options={[
+                {
+                  value: "desc",
+                  label: `${t("outbound.list.sortLabel")}: ${tUi("updatedUi.text_83ddf4187c12")}`,
+                },
+                {
+                  value: "asc",
+                  label: `${t("outbound.list.sortLabel")}: ${t("outbound.list.sortOldest")}`,
+                },
+              ]}
+              onChange={(value) => {
+                setSortOrder(value === "asc" ? "asc" : "desc");
+                setPage(1);
+              }}
+            />
+            <button
+              type="button"
+              className="hn-outbound-more-filters"
+              aria-expanded={filtersOpen}
+              aria-controls="hn-outbound-extra-filters"
+              onClick={() => setFiltersOpen((current) => !current)}
             >
-              {loading ? (
-                <div
-                  className="hn-outbound-loading"
-                  role="status"
-                  {...uiStateProps(UI_STATE.LOADING, "ui-state-loading-table")}
-                >
-                  {rows.length
-                    ? tUi("updatedUi.text_10db055811ab")
-                    : tUi("updatedUi.text_811584ce5c49")}
-                </div>
-              ) : null}
-              <table className="hn-outbound-table">
-                <thead>
-                  <tr>
-                    <th className="hn-outbound-col-index" scope="col">
-                      {t("shared.table.rowNumber")}
-                    </th>
-                    {sortHeader(
-                      t("outbound.list.colDocument"),
-                      "code",
-                      "hn-outbound-col-code",
-                    )}
-                    {sortHeader(
-                      t("outbound.list.colRecipient"),
-                      "recipientName",
-                      "hn-outbound-col-recipient",
-                    )}
-                    <th scope="col" className="hn-outbound-col-datetime">
-                      {dateColLabel}
-                    </th>
-                    {sortHeader(
-                      t("outbound.list.colReconcile"),
-                      "match",
-                      "hn-outbound-col-match",
-                    )}
-                    {sortHeader(
-                      t("outbound.list.colStatus"),
-                      "status",
-                      "hn-outbound-col-status",
-                    )}
-                    <th
-                      className="hn-outbound-col-actions"
-                      scope="col"
-                      aria-label={tUi("outbound.detail.colAction")}
-                    />
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortedRows.map((row, index) => (
-                    <tr
-                      key={row.id}
-                      {...rowActivationProps(() => setDetailId(row.id))}
-                    >
-                      <td className="hn-outbound-index">{first + index}</td>
-                      <td className="hn-outbound-code">
-                        <strong>{row.code || EMPTY_TEXT}</strong>
-                      </td>
-                      <td className="hn-outbound-recipient-cell">
-                        <TruncatedText lines={2} maxWidth="100%">
-                          {row.recipientName || EMPTY_TEXT}
-                        </TruncatedText>
-                      </td>
-                      <td className="hn-outbound-datetime-cell">
-                        <div className="hn-outbound-datetime-line">
-                          {row.createdAt
-                            ? formatDateTime(row.createdAt)
-                            : EMPTY_DATE_PLACEHOLDER}
-                        </div>
-                        <div className="hn-outbound-datetime-line is-posted">
-                          {row.postedAt
-                            ? formatDateTime(row.postedAt)
-                            : EMPTY_DATE_PLACEHOLDER}
-                        </div>
-                      </td>
-                      <td className="hn-outbound-match">{progress(row)}</td>
-                      <td className="hn-outbound-status-cell">
-                        <span
-                          className="hn-outbound-status"
-                          data-status={row.status}
-                        >
-                          {businessLabel(
-                            OUTBOUND_STATUS_LABELS,
-                            row.status,
-                            t("outbound.list.statusUnknown"),
-                          )}
-                        </span>
-                      </td>
-                      <td className="hn-outbound-actions-cell">
-                        {rowActions(row)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!rows.length && !loading ? (
-                <div
-                  className="hn-outbound-empty"
-                  role="status"
-                  {...(listQuery.isError
-                    ? {}
-                    : uiStateProps(UI_STATE.EMPTY, "ui-state-empty-table"))}
-                >
-                  <UiIcon
-                    name={listQuery.isError ? "exclamation" : "document"}
-                    size="lg"
-                  />
-                  <strong>
-                    {listQuery.isError
-                      ? tUi("updatedUi.text_1761f054f161")
-                      : hasFilters
-                        ? tUi("updatedUi.text_d0a12f6ddeb3")
-                        : t("outbound.list.empty")}
-                  </strong>
-                  <span>
-                    {listQuery.isError
-                      ? tUi("updatedUi.text_a8c4ecd17312")
-                      : hasFilters
-                        ? tUi("updatedUi.text_369f96fc8284")
-                        : tUi("updatedUi.text_d543bd203651")}
-                  </span>
-                </div>
-              ) : null}
-              {!rows.length && loading ? (
-                <div className="hn-outbound-skeleton" aria-hidden="true">
-                  {Array.from({ length: 7 }, (_, index) => (
-                    <div key={index}>
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                  ))}
-                </div>
-              ) : null}
+              <FilterOutlined aria-hidden="true" />
+              {t("outbound.list.filterButton")}
+            </button>
+          </div>
+        </form>
+        <div
+          id="hn-outbound-extra-filters"
+          className="hn-outbound-extra-filters"
+          hidden={!filtersOpen}
+        >
+          <div className="hn-outbound-date-filter">
+            <span className="hn-outbound-date-label">
+              {t("outbound.list.dateFilterLabel")}
+            </span>
+            <ReportDateRangePicker
+              value={createdRange}
+              aria-label={t("outbound.list.dateFilterAria")}
+              showFieldPrefixes={false}
+              onChange={(value) => {
+                setCreatedRange(value);
+                setPage(1);
+              }}
+            />
+          </div>
+          {hasFilters ? (
+            <button
+              type="button"
+              className="hn-outbound-clear-filters"
+              onClick={resetFilters}
+            >
+              {t("outbound.list.clearFilters")}
+            </button>
+          ) : null}
+        </div>
+        {listQuery.isError ? (
+          <div className="hn-outbound-error">
+            <ApiErrorAlert
+              error={listQuery.error}
+              title={t("outbound.list.loadError")}
+              hideDetails
+              onRetry={() => listQuery.refetch()}
+            />
+          </div>
+        ) : null}
+        <div
+          className={`hn-outbound-table-region${loading ? " is-loading" : ""}`}
+          aria-busy={listQuery.isFetching}
+        >
+          {loading ? (
+            <div
+              className="hn-outbound-loading"
+              role="status"
+              {...uiStateProps(UI_STATE.LOADING, "ui-state-loading-table")}
+            >
+              {rows.length
+                ? tUi("updatedUi.text_10db055811ab")
+                : tUi("updatedUi.text_811584ce5c49")}
             </div>
-            <footer className="hn-outbound-pagination">
-              <div className="hn-outbound-page-info">
-                <span aria-live="polite">
-                  {listQuery.data
-                    ? tUi("updatedUi.text_ed9314f2e7c6", {
-                        value0: String(first),
-                        value1: String(last),
-                        value2: String(formatQuantity(pagination.total)),
-                      })
-                    : loading
-                      ? tUi("updatedUi.text_5412ced1c478")
-                      : tUi("updatedUi.text_324e2c9b114d")}
-                </span>
-                <UiSelect
-                  kind="page-size"
-                  value={perPage}
-                  aria-label={t("outbound.list.pageSizeAria")}
-                  menuClassName="hn-outbound-menu"
-                  minWidth={FILTER_WIDTH.pageSize}
-                  options={MVP_PAGE_SIZE_OPTIONS.map((size) => ({
-                    value: size,
-                    label: t("shared.table.perPage", { size }),
-                  }))}
-                  onChange={(value) => {
-                    setPerPage(Number(value));
-                    setPage(1);
-                  }}
+          ) : null}
+          <table className="hn-outbound-table">
+            <thead>
+              <tr>
+                <th className="hn-outbound-col-index" scope="col">
+                  {t("shared.table.rowNumber")}
+                </th>
+                {sortHeader(
+                  t("outbound.list.colDocument"),
+                  "code",
+                  "hn-outbound-col-code",
+                )}
+                {sortHeader(
+                  t("outbound.list.colRecipient"),
+                  "recipientName",
+                  "hn-outbound-col-recipient",
+                )}
+                <th scope="col" className="hn-outbound-col-datetime">
+                  {dateColLabel}
+                </th>
+                {sortHeader(
+                  t("outbound.list.colReconcile"),
+                  "match",
+                  "hn-outbound-col-match",
+                )}
+                {sortHeader(
+                  t("outbound.list.colStatus"),
+                  "status",
+                  "hn-outbound-col-status",
+                )}
+                <th
+                  className="hn-outbound-col-actions"
+                  scope="col"
+                  aria-label={tUi("outbound.detail.colAction")}
                 />
-              </div>
-              <div className="hn-outbound-pagination-controls">
-                <UiPagination
-                  total={pagination.total}
-                  page={pagination.current}
-                  pageSize={pagination.pageSize}
-                  showTotal={false}
-                  disabled={loading}
-                  onPageChange={setPage}
-                />
-              </div>
-            </footer>
-          </section>
-        </>
-      ) : (
-        <OutboundNfcProducts onOpenDocument={setDetailId} />
-      )}
+              </tr>
+            </thead>
+            <tbody>
+              {sortedRows.map((row, index) => (
+                <tr
+                  key={row.id}
+                  {...rowActivationProps(() => setDetailId(row.id))}
+                >
+                  <td className="hn-outbound-index">{first + index}</td>
+                  <td className="hn-outbound-code">
+                    <strong>{row.code || EMPTY_TEXT}</strong>
+                  </td>
+                  <td className="hn-outbound-recipient-cell">
+                    <TruncatedText lines={2} maxWidth="100%">
+                      {row.recipientName || EMPTY_TEXT}
+                    </TruncatedText>
+                  </td>
+                  <td className="hn-outbound-datetime-cell">
+                    <div className="hn-outbound-datetime-line">
+                      {row.createdAt
+                        ? formatDateTime(row.createdAt)
+                        : EMPTY_DATE_PLACEHOLDER}
+                    </div>
+                    <div className="hn-outbound-datetime-line is-posted">
+                      {row.postedAt
+                        ? formatDateTime(row.postedAt)
+                        : EMPTY_DATE_PLACEHOLDER}
+                    </div>
+                  </td>
+                  <td className="hn-outbound-match">{progress(row)}</td>
+                  <td className="hn-outbound-status-cell">
+                    <span
+                      className="hn-outbound-status"
+                      data-status={row.status}
+                    >
+                      {businessLabel(
+                        OUTBOUND_STATUS_LABELS,
+                        row.status,
+                        t("outbound.list.statusUnknown"),
+                      )}
+                    </span>
+                  </td>
+                  <td className="hn-outbound-actions-cell">
+                    {rowActions(row)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!rows.length && !loading ? (
+            <div
+              className="hn-outbound-empty"
+              role="status"
+              {...(listQuery.isError
+                ? {}
+                : uiStateProps(UI_STATE.EMPTY, "ui-state-empty-table"))}
+            >
+              <UiIcon
+                name={listQuery.isError ? "exclamation" : "document"}
+                size="lg"
+              />
+              <strong>
+                {listQuery.isError
+                  ? tUi("updatedUi.text_1761f054f161")
+                  : hasFilters
+                    ? tUi("updatedUi.text_d0a12f6ddeb3")
+                    : t("outbound.list.empty")}
+              </strong>
+              <span>
+                {listQuery.isError
+                  ? tUi("updatedUi.text_a8c4ecd17312")
+                  : hasFilters
+                    ? tUi("updatedUi.text_369f96fc8284")
+                    : tUi("updatedUi.text_d543bd203651")}
+              </span>
+            </div>
+          ) : null}
+          {!rows.length && loading ? (
+            <div className="hn-outbound-skeleton" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, index) => (
+                <div key={index}>
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <footer className="hn-outbound-pagination">
+          <div className="hn-outbound-page-info">
+            <span aria-live="polite">
+              {listQuery.data
+                ? tUi("updatedUi.text_ed9314f2e7c6", {
+                    value0: String(first),
+                    value1: String(last),
+                    value2: String(formatQuantity(pagination.total)),
+                  })
+                : loading
+                  ? tUi("updatedUi.text_5412ced1c478")
+                  : tUi("updatedUi.text_324e2c9b114d")}
+            </span>
+            <UiSelect
+              kind="page-size"
+              value={perPage}
+              aria-label={t("outbound.list.pageSizeAria")}
+              menuClassName="hn-outbound-menu"
+              minWidth={FILTER_WIDTH.pageSize}
+              options={MVP_PAGE_SIZE_OPTIONS.map((size) => ({
+                value: size,
+                label: t("shared.table.perPage", { size }),
+              }))}
+              onChange={(value) => {
+                setPerPage(Number(value));
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className="hn-outbound-pagination-controls">
+            <UiPagination
+              total={pagination.total}
+              page={pagination.current}
+              pageSize={pagination.pageSize}
+              showTotal={false}
+              disabled={loading}
+              onPageChange={setPage}
+            />
+          </div>
+        </footer>
+      </section>
       {intakeOpen ? (
         <OutboundIntakeModal
           open

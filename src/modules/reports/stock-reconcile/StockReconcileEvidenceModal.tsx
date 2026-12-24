@@ -55,7 +55,7 @@ export function StockReconcileEvidenceModal({
           className="rpt02-button rpt02-button--ghost"
           onClick={onClose}
         >
-          {tUi("nfc.close")}{" "}
+          {tUi("common.close")}{" "}
         </button>
       }
     >

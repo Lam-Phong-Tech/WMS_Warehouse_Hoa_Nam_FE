@@ -3,7 +3,6 @@ import { REPORT_EXPORT_VI } from "./messages.report-export";
 import { PERSONAL_VI } from "./messages.personal";
 import { RBAC_VI } from "./messages.rbac";
 import { MESSAGES_UPDATED_VI } from "./messages.updated.vi";
-import { MESSAGES_NFC_VI } from "./messages.nfc.vi";
 import { DASHBOARD_SNAPSHOT_VI } from "./messages.dashboard-snapshot";
 import { PACKING_LABEL_REPORT_VI } from "./messages.packing-label-report";
 import { UI_AUDIT_VI } from "./messages.ui-audit";
@@ -32,13 +31,14 @@ export const MESSAGES_VI = {
   dashboardSnapshot: DASHBOARD_SNAPSHOT_VI,
   packingLabelReport: PACKING_LABEL_REPORT_VI,
   reportExport: REPORT_EXPORT_VI,
-  nfc: MESSAGES_NFC_VI,
   updatedUi: MESSAGES_UPDATED_VI,
   common: {
     pieces: "cái",
     loadingData: "Đang tải số liệu…",
     retry: "Thử lại",
     close: "Đóng",
+    understood: "Đã hiểu",
+    serialNumber: "Số máy / Serial",
     collapse: "Thu gọn",
     expand: "Mở rộng",
     viewDetail: "Xem chi tiết",
@@ -2279,8 +2279,6 @@ export const MESSAGES_VI = {
       colStatus: "Trạng thái",
       colCondition: "Tình trạng",
       colPhysicalCode: "Mã vật lý",
-      colNfcCode: "Mã NFC",
-      nfcUnassigned: "Chưa dán chip",
       colLocation: "Vị trí",
       colReceivedAt: "Thời điểm nhận",
       colContainerCode: "Mã vật chứa",

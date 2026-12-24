@@ -20,7 +20,7 @@ const SIGNATURE_D: Partial<Record<VuexyNavIconName, string>> = {
 
 describe("VuexyNavIcon — hình học khớp demo", () => {
   it("đủ icon nhóm (kể cả Zalo mini app PV) + chevron + nút thu gọn", () => {
-    expect(Object.keys(VUEXY_NAV_ICONS)).toHaveLength(13);
+    expect(Object.keys(VUEXY_NAV_ICONS)).toHaveLength(12);
   });
 
   it("giữ nguyên path 'd' đặc trưng của lucide bản demo", () => {

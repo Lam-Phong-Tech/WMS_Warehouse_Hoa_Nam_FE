@@ -4,7 +4,6 @@ const longSerial =
   "SERIAL-20261104-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const longPhysicalCode =
   "QR-PHYSICAL-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const longNfc = "NFC-04A2B3C4D5E6F701-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789";
 
 async function expectNoHorizontalOverflow(dialog: Locator) {
   expect(
@@ -66,9 +65,6 @@ for (const { mode, width } of cases) {
     ).toBeVisible();
     await expect(
       firstProduct.getByText(longPhysicalCode, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      firstProduct.getByText(longNfc, { exact: true }),
     ).toBeVisible();
     await expectNoHorizontalOverflow(dialog);
     await page.screenshot({

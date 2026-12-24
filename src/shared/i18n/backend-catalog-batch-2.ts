@@ -58,11 +58,6 @@ export const BACKEND_CATALOG_BATCH_2: ReadonlyArray<
     "请保留原始 UUID 格式的 Idempotency-Key 和 X-Request-ID。",
   ],
   [
-    "Key cũ đã gắn với nội dung khác; không ghi lại chip.",
-    "The previous key is already associated with different content; do not write the chip again.",
-    "原键值已关联其他内容；请勿再次写入芯片。",
-  ],
-  [
     "Key không khớp parent, kho hoặc tệp cần đối chiếu.",
     "The key does not match the parent record, warehouse or file being reconciled.",
     "该键与待核对的父记录、仓库或文件不匹配。",
@@ -289,11 +284,6 @@ export const BACKEND_CATALOG_BATCH_2: ReadonlyArray<
     "Không chuẩn hóa được nội dung tìm kiếm.",
     "The search text could not be normalized.",
     "无法规范化搜索内容。",
-  ],
-  [
-    "Không còn giữ chỗ; chưa được ghi chip.",
-    "The reservation is no longer held; the chip must not be written yet.",
-    "预留已失效；暂不可写入芯片。",
   ],
   [
     "Không có biên nhận từ chối xác định; không tự chuyển Không nhận diện được thành thất bại.",
@@ -681,11 +671,6 @@ export const BACKEND_CATALOG_BATCH_2: ReadonlyArray<
     "请勿混用标准命令与草稿／RECORD 协议。",
   ],
   [
-    "Không tái dùng chip của lượt đã bị từ chối.",
-    "Do not reuse the chip from a rejected attempt.",
-    "请勿复用已被拒绝操作中的芯片。",
-  ],
-  [
     "Không tìm thấy BOX được gửi trong container_id.",
     "The BOX specified in container_id was not found.",
     "未找到 container_id 指定的 BOX 箱。",
@@ -823,16 +808,6 @@ export const BACKEND_CATALOG_BATCH_2: ReadonlyArray<
     "Không tìm thấy checkpoint P19 trong actor, phiên, kho và hồ sơ hiện tại.",
     "The P19 checkpoint was not found for the current actor, session, warehouse and record.",
     "未找到当前操作人、会话、仓库及记录对应的 P19 检查点。",
-  ],
-  [
-    "Không tìm thấy chip NFC.",
-    "The NFC chip was not found.",
-    "未找到 NFC 芯片。",
-  ],
-  [
-    "Không tìm thấy chip trong phạm vi kho.",
-    "The chip was not found within the warehouse scope.",
-    "在仓库范围内未找到芯片。",
   ],
   [
     "Không tìm thấy chứng từ hoàn trả/điều chỉnh.",
@@ -1716,11 +1691,6 @@ export const BACKEND_CATALOG_BATCH_2: ReadonlyArray<
     "旧式产品编码已停用；新货物必须使用包含 SKU 和唯一实物标识的组合二维码。",
   ],
   [
-    "Mã chip sau chuẩn hóa phải có từ 1 đến 100 ký tự.",
-    "The normalized chip code must contain between 1 and 100 characters.",
-    "规范化后的芯片编码必须为 1 至 100 个字符。",
-  ],
-  [
     "Mã dán trên từng linh kiện chỉ nhận số lượng = 1.",
     "A code attached to an individual component only accepts a quantity of 1.",
     "单个配件上的编码仅允许数量为 1。",
@@ -2084,11 +2054,6 @@ export const BACKEND_CATALOG_BATCH_2: ReadonlyArray<
     "Một item/hộp xuất hiện nhiều hơn một lần trong batch local.",
     "An item or box appears more than once in the local batch.",
     "同一实物或箱在本地批次中出现多次。",
-  ],
-  [
-    "Một thao tác NFC đang xử lý; đối chiếu kết quả trước khi thử lại.",
-    "An NFC operation is in progress; reconcile its result before trying again.",
-    "有 NFC 操作正在处理；请先核对结果再重试。",
   ],
   [
     "Một toa chỉ được có một người nhận.",

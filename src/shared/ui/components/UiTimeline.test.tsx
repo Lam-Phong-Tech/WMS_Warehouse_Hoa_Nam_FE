@@ -53,10 +53,10 @@ describe("UiTimeline", () => {
     expect(li?.firstElementChild?.childElementCount).toBe(1);
   });
 
-  it("có thể kéo dài đường dọc dưới item cuối cho lịch sử NFC", () => {
+  it("có thể kéo dài đường dọc dưới item cuối khi được yêu cầu", () => {
     const { container } = renderUi(
       <UiTimeline
-        items={[{ title: "Gán chip thành công" }]}
+        items={[{ title: "Nhập kho thành công" }]}
         extendLastLine
         lineColor="var(--ops-primary)"
       />,

@@ -38,12 +38,9 @@ const COPY_CALLS = new Set([
 // Model, Breadcrumb and unaccented Vietnamese must still be translated.
 const TECHNICAL_NAMES = new Set([
   "SKU",
-  "NFC",
   "RFID",
   "QR",
   "QR / Barcode",
-  "QR / NFC",
-  "NFC / QR",
   "Barcode",
   "UUID",
   "ID",

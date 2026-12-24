@@ -90,10 +90,6 @@ export const VUEXY_NAV_ICONS = {
     ["path", { d: "M6 13h12" }],
     ["path", { d: "M6 17h12" }],
   ],
-  nfc: [
-    ["rect", { x: "3", y: "3", width: "18", height: "18", rx: "3" }],
-    ["path", { d: "M7 15V9l10 6V9M10 8v8M14 8v8" }],
-  ],
   /** Zalo mini app PV */
   smartphone: [
     ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2" }],

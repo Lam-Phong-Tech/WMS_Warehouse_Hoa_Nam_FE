@@ -180,7 +180,7 @@
   gap: 8px;
   padding-bottom: 2px;
 }
-/* Nhóm "Chứng từ đính kèm / Sản phẩm & NFC" nằm trong header (cùng hàng với
+/* Nút "Chứng từ đính kèm" nằm trong header (cùng hàng với
    tiêu đề) nên canh giữa theo chiều dọc, không hạ thấp như khi đứng cạnh
    stepper. */
 .hn-step-utility--header {

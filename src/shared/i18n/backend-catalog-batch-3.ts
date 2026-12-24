@@ -283,11 +283,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "回读内容与预备载荷不匹配。",
   ],
   [
-    "Nội dung đọc lại từ chip không trỏ về đúng hiện vật đang gán.",
-    "The chip's read-back content does not identify the item being assigned.",
-    "芯片回读内容未指向正在绑定的实物。",
-  ],
-  [
     "Outbound phải liên kết toa/request nguồn.",
     "The outbound document must link to its source request.",
     "出库单必须关联源申请单。",
@@ -388,11 +383,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "P06 GET 仅接受查询参数，不接受请求体。",
   ],
   [
-    "P07 không cho phép thay thế chip đang liên kết.",
-    "P07 does not allow replacement of a linked chip.",
-    "P07 不允许替换已关联的芯片。",
-  ],
-  [
     "P19 record chỉ nhận JSON body, không nhận query.",
     "P19 record only accepts a JSON body, not query parameters.",
     "P19 record 仅接受 JSON 请求体，不接受查询参数。",
@@ -466,11 +456,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "Pending return chỉ được Post khi physical_return_confirmed=true.",
     "A pending return can only be posted when physical_return_confirmed=true.",
     "仅当 physical_return_confirmed=true 时，待退回记录才能过账。",
-  ],
-  [
-    "Permit đã có lượt xác nhận; không tạo key/chip thay thế khi chưa rõ kết quả.",
-    "The permit already has a confirmation attempt; do not create a replacement key or chip while the result is unknown.",
-    "许可已有确认尝试；结果未明时不得创建替代密钥或芯片。",
   ],
   [
     "Phiên chỉ dùng access token cần thời hạn xác thực hữu hạn.",
@@ -1148,16 +1133,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "COMPONENT 类型 SKU 不能包含子配件。",
   ],
   [
-    "SKU phải Đang hoạt động trước khi giữ chỗ ghi chip.",
-    "The SKU must be ACTIVE before reserving a chip write.",
-    "预留芯片写入前，SKU 必须为 ACTIVE。",
-  ],
-  [
-    "SKU phải ACTIVE trước khi giữ chỗ ghi chip.",
-    "The SKU must be ACTIVE before reserving a chip write.",
-    "预留芯片写入前，SKU 必须为 ACTIVE。",
-  ],
-  [
     "SKU số lượng-mode không được gán item_id tùy ý khi điều chỉnh tồn kho.",
     "A quantity-mode SKU cannot be assigned an arbitrary item_id during a reversal.",
     "数量模式 SKU 在冲销时不得任意指定 item_id。",
@@ -1469,11 +1444,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "事件不属于此历史记录。",
   ],
   [
-    "Sự kiện không thuộc đúng chip và phạm vi lịch sử.",
-    "The event does not belong to this chip and history scope.",
-    "事件不属于此芯片及历史范围。",
-  ],
-  [
     "TEMP_ONLY bắt buộc missing_code_reason và manual_product_description.",
     "TEMP_ONLY requires missing_code_reason and manual_product_description.",
     "TEMP_ONLY 需要 missing_code_reason 和 manual_product_description。",
@@ -1512,11 +1482,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "Tham số ngoài contract P22.",
     "The parameter is outside the P22 contract.",
     "参数不符合 P22 契约。",
-  ],
-  [
-    "Thay chip cũ bắt buộc khai lý do để truy vết.",
-    "Replacing an old chip requires a reason for traceability.",
-    "更换旧芯片必须填写原因以便追溯。",
   ],
   [
     "This family adopted native receipts; do not downgrade to a legacy command.",
@@ -1605,11 +1570,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "此 token 已关联其他设备注册。",
   ],
   [
-    "Tra event_id trực tiếp chỉ nhận kho và nguồn NFC.",
-    "Direct event_id lookup only accepts the warehouse and NFC source.",
-    "直接查询 event_id 仅接受仓库和 NFC 来源。",
-  ],
-  [
     "Truy vấn có trường hoặc body không được hỗ trợ.",
     "The query contains unsupported fields or a body.",
     "查询含不支持的字段或请求体。",
@@ -1634,16 +1594,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "Trạng thái hiện tại không cho phép thực hiện lệnh mới.",
     "The current status does not allow a new command.",
     "当前状态不允许执行新命令。",
-  ],
-  [
-    "Trạng thái hiện vật không cho phép gán chip NFC.",
-    "The item's status does not allow NFC chip assignment.",
-    "实物状态不允许绑定 NFC 芯片。",
-  ],
-  [
-    "Trạng thái hiện vật không cho phép gán chip.",
-    "The item's status does not allow chip assignment.",
-    "实物状态不允许绑定芯片。",
   ],
   [
     "Trạng thái không thuộc nguồn đã chọn.",
@@ -1679,11 +1629,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "Tài khoản không còn khả dụng.",
     "The account is no longer available.",
     "账户已不可用。",
-  ],
-  [
-    "Tài khoản không có quyền gán NFC.",
-    "The account does not have permission to assign NFC.",
-    "账户无权绑定 NFC。",
   ],
   [
     "Tài khoản không có quyền đọc chứng từ.",
@@ -1774,26 +1719,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "Tồn kho vừa bị thay đổi bởi thao tác khác. Vui lòng tải lại dữ liệu mới nhất rồi thử lại.",
     "Another operation just changed inventory. Reload the latest data and try again.",
     "其他操作刚刚更改了库存，请重新加载最新数据后重试。",
-  ],
-  [
-    "UID chip chưa được xác nhận với nội dung này; không suy ra liên kết từ payload.",
-    "The chip UID has not been confirmed with this content; a link cannot be inferred from the payload.",
-    "芯片 UID 尚未与此内容确认，无法从载荷推断关联。",
-  ],
-  [
-    "UID hoặc mã chip vừa được đăng ký bởi yêu cầu khác; đọc lại và đối chiếu trước khi tiếp tục.",
-    "Another request just registered the UID or chip code; read and reconcile before continuing.",
-    "其他请求刚注册了该 UID 或芯片编码，请重新读取并核对后继续。",
-  ],
-  [
-    "UID không thuộc chip NFC.",
-    "The UID does not belong to an NFC chip.",
-    "UID 不属于 NFC 芯片。",
-  ],
-  [
-    "UID và nội dung đọc từ chip không khớp cùng hiện vật.",
-    "The UID and chip content do not match the same item.",
-    "UID 与芯片内容未对应同一实物。",
   ],
   [
     "UID đã được đăng ký cho loại mã vật lý khác.",
@@ -2015,11 +1940,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "code hoặc sku_code là bắt buộc.",
     "code or sku_code is required.",
     "必须提供 code 或 sku_code。",
-  ],
-  [
-    "code_value của chip đã tồn tại trong hệ thống.",
-    "The chip's code_value already exists in the system.",
-    "芯片的 code_value 已存在于系统中。",
   ],
   [
     "code_value và container_id không cùng target.",
@@ -2448,11 +2368,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "正在完成现有班次，暂未开放新班次。",
   ],
   [
-    "Đang xử lý NFC cho hiện vật; đối chiếu trước khi tiếp tục.",
-    "NFC processing is in progress for this item; reconcile before continuing.",
-    "正在为此实物处理 NFC，请核对后继续。",
-  ],
-  [
     "Điều chỉnh trực tiếp chứng từ is không thuộc quy trình MVP hiện hành: BR-REV-01 giữ chứng từ gốc ở Đã ghi nhận. Dùng POST /inbound-documents/{id}/reversals hoặc /outbound-documents/{id}/reversals.",
     "reverse_document is outside the current MVP workflow: BR-REV-01 keeps the original document POSTED. Use POST /inbound-documents/{id}/reversals or /outbound-documents/{id}/reversals.",
     "reverse_document 不属于当前 MVP 流程：BR-REV-01 保留原单据为 POSTED。请使用 POST /inbound-documents/{id}/reversals 或 /outbound-documents/{id}/reversals。",
@@ -2478,16 +2393,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "Đã ghi nhận quét linh kiện hợp lệ; tồn kho chưa thay đổi (stock_effect=NONE).",
     "A valid component scan was recorded; inventory is unchanged (stock_effect=NONE).",
     "已记录有效配件扫描，库存未变（stock_effect=NONE）。",
-  ],
-  [
-    "Đã giữ chỗ ghi chip; ghi nfc_payload vào chip rồi gọi PATCH .../nfc để xác nhận.",
-    "Chip write reserved; write nfc_payload to the chip, then call PATCH .../nfc to confirm.",
-    "已预留芯片写入，请将 nfc_payload 写入芯片，再调用 PATCH .../nfc 确认。",
-  ],
-  [
-    "Đã gán chip NFC cho hiện vật; tồn kho không đổi.",
-    "NFC chip assigned to the item; inventory is unchanged.",
-    "已为实物绑定 NFC 芯片，库存未变。",
   ],
   [
     "Đã gán mã vật lý vào đối tượng đích.",
@@ -2609,16 +2514,6 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "已记录有效配件出库扫描。",
   ],
   [
-    "Đã resolve hiện vật nhưng chưa đủ điều kiện gán chip NFC mới.",
-    "The item was resolved but is not yet eligible for a new NFC chip.",
-    "已解析实物，但尚不符合绑定新 NFC 芯片的条件。",
-  ],
-  [
-    "Đã resolve hiện vật; gọi prepare để giữ chỗ trước khi ghi chip.",
-    "The item was resolved; call prepare to reserve before writing the chip.",
-    "已解析实物，请先调用 prepare 预留，再写入芯片。",
-  ],
-  [
     "Đã resolve mã cho local staging; chưa ghi nhận vào WMS.",
     "The code was resolved for local staging; nothing was recorded in WMS.",
     "已解析编码供本地暂存，尚未写入 WMS。",
@@ -2639,19 +2534,9 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "已可按 Box 记录实际配件。",
   ],
   [
-    "Đã thu hồi chip NFC; hiện vật có thể gán chip mới.",
-    "NFC chip revoked; the item can be assigned a new chip.",
-    "已撤销 NFC 芯片，实物可绑定新芯片。",
-  ],
-  [
     "Đã tiếp nhận ca bảo hành; tồn kho chưa thay đổi (stock_effect=NONE).",
     "Warranty case received; inventory is unchanged (stock_effect=NONE).",
     "已接收保修单，库存未变（stock_effect=NONE）。",
-  ],
-  [
-    "Đã tra cứu hiện vật từ chip NFC.",
-    "Item looked up from the NFC chip.",
-    "已通过 NFC 芯片查询实物。",
   ],
   [
     "Đã tạo container; gán mã vật lý qua physical_codes.container_id; tồn kho chưa thay đổi (stock_effect=NONE).",

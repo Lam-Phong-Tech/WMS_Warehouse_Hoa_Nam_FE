@@ -272,12 +272,6 @@ export const router = createBrowserRouter([
             element: routeEl(ROUTES.SCAN, <PhysicalCodesPage />),
           },
           {
-            path: ROUTES.NFC,
-            element: (
-              <Navigate to={`${ROUTES.OUTBOUND}?tab=products`} replace />
-            ),
-          },
-          {
             path: ROUTES.INBOUND,
             element: routeEl(ROUTES.INBOUND, <InboundPage />),
           },

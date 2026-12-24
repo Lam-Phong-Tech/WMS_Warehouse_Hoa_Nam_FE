@@ -35,11 +35,8 @@ describe("Flow 06 Packing Label alignment", () => {
   });
 
   /**
-   * Gán mã vật lý cho từng hiện vật đã chuyển sang luồng NFC của Mini App
-   * (POST /mini-app/items/{itemId}/nfc/prepare + PATCH .../nfc), nên màn chi tiết
-   * phiếu xuất không còn thao tác gán RFID thủ công. Guard theo chiều PHỦ ĐỊNH để
-   * UI cũ không lặng lẽ quay lại: hai kênh cùng ghi physical_codes cho một hiện
-   * vật là đường dẫn tới mã trùng.
+   * Màn chi tiết phiếu xuất không còn thao tác gán RFID thủ công. Guard theo chiều
+   * PHỦ ĐỊNH để UI cũ không lặng lẽ quay lại.
    */
   it("no longer offers manual RFID assignment in the outbound detail modal", () => {
     const modal = read(
