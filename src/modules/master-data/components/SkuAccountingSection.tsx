@@ -721,52 +721,52 @@ export function SkuAccountingSection({
         </div>
         {form.discountType !== "0" ? (
           <>
-            <table
-              className="hn-sku-form-table"
-              aria-label={copy("Bậc chiết khấu", "Discount tiers")}
-            >
-              <thead>
-                <tr>
-                  <th scope="col">{copy("Số lượng từ", "Quantity from")}</th>
-                  <th scope="col">{copy("Số lượng đến", "Quantity to")}</th>
-                  <th scope="col">
-                    {copy(discountType.columnVi, discountType.columnEn)}
-                  </th>
-                  <th scope="col">
-                    <span className="hn-sku-form-sr-only">
-                      {copy("Xóa", "Remove")}
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {form.discountTiers.length === 0 ? (
+            <div className="hn-sku-form-table-frame">
+              <table
+                className="hn-sku-form-table hn-sku-form-table--tiers"
+                aria-label={copy("Bậc chiết khấu", "Discount tiers")}
+              >
+                <thead>
                   <tr>
-                    <td colSpan={4} className="hn-sku-form-table-empty">
-                      {copy("Chưa có bậc chiết khấu.", "No discount tiers.")}
-                    </td>
+                    <th scope="col">#</th>
+                    <th scope="col">{copy("Số lượng từ", "Quantity from")}</th>
+                    <th scope="col">{copy("Số lượng đến", "Quantity to")}</th>
+                    <th scope="col">
+                      {copy(discountType.columnVi, discountType.columnEn)}
+                    </th>
+                    <th scope="col">{copy("Chức năng", "Actions")}</th>
                   </tr>
-                ) : null}
-                {form.discountTiers.map((row, i) => (
-                  <tr key={row.key}>
-                    <td>{tierField(row, i, "qtyFrom", "qty_from")}</td>
-                    <td>{tierField(row, i, "qtyTo", "qty_to")}</td>
-                    <td>{tierField(row, i, "value", "value")}</td>
-                    <td>
-                      {removeButton(
-                        copy(`Xóa bậc ${i + 1}`, `Remove tier ${i + 1}`),
-                        () =>
-                          onChange({
-                            discountTiers: form.discountTiers.filter(
-                              (item) => item.key !== row.key,
-                            ),
-                          }),
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {form.discountTiers.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="hn-sku-form-table-empty">
+                        {copy("Chưa có bậc chiết khấu.", "No discount tiers.")}
+                      </td>
+                    </tr>
+                  ) : null}
+                  {form.discountTiers.map((row, i) => (
+                    <tr key={row.key}>
+                      <td className="hn-sku-form-table-index">{i + 1}</td>
+                      <td>{tierField(row, i, "qtyFrom", "qty_from")}</td>
+                      <td>{tierField(row, i, "qtyTo", "qty_to")}</td>
+                      <td>{tierField(row, i, "value", "value")}</td>
+                      <td>
+                        {removeButton(
+                          copy(`Xóa bậc ${i + 1}`, `Remove tier ${i + 1}`),
+                          () =>
+                            onChange({
+                              discountTiers: form.discountTiers.filter(
+                                (item) => item.key !== row.key,
+                              ),
+                            }),
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {rowActions(
               copy("Thêm bậc chiết khấu", "Add discount tier"),
               form.discountTiers.length,
@@ -801,150 +801,156 @@ export function SkuAccountingSection({
             "Other units used for receiving/issuing. E.g. 1 Box = 6 Pcs.",
           )}
         </p>
-        <table
-          className="hn-sku-form-table"
-          aria-label={copy("Đơn vị chuyển đổi", "Unit conversions")}
-        >
-          <thead>
-            <tr>
-              <th scope="col">
-                {copy("Đơn vị chuyển đổi", "Conversion unit")}
-              </th>
-              <th scope="col">{copy("Tỷ lệ", "Rate")}</th>
-              <th scope="col">{copy("Phép tính", "Operation")}</th>
-              <th scope="col">{copy("Mô tả", "Description")}</th>
-              <th scope="col">{copy("Đơn giá bán 1", "Sale price 1")}</th>
-              <th scope="col">
-                <span className="hn-sku-form-sr-only">
-                  {copy("Xóa", "Remove")}
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {form.unitConversions.length === 0 ? (
+        <div className="hn-sku-form-table-frame">
+          <table
+            className="hn-sku-form-table hn-sku-form-table--conversions"
+            aria-label={copy("Đơn vị chuyển đổi", "Unit conversions")}
+          >
+            <thead>
               <tr>
-                <td colSpan={6} className="hn-sku-form-table-empty">
-                  {copy("Chưa có đơn vị chuyển đổi.", "No unit conversions.")}
-                </td>
+                <th scope="col">#</th>
+                <th scope="col">
+                  {copy("Đơn vị chuyển đổi", "Conversion unit")}
+                </th>
+                <th scope="col">{copy("Tỷ lệ", "Rate")}</th>
+                <th scope="col">{copy("Phép tính", "Operation")}</th>
+                <th scope="col">{copy("Mô tả", "Description")}</th>
+                <th scope="col">{copy("Đơn giá bán 1", "Sale price 1")}</th>
+                <th scope="col">{copy("Chức năng", "Actions")}</th>
               </tr>
-            ) : null}
-            {form.unitConversions.map((row, i) => {
-              const rowError = (field: string) =>
-                error(`unit_conversions.${i}.${field}`);
-              return (
-                <tr key={row.key}>
-                  <td>
-                    <UiSelect
-                      id={`sku-accounting-unit_conversions-${i}-unit`}
-                      aria-label={copy(
-                        `Đơn vị chuyển đổi dòng ${i + 1}`,
-                        `Conversion unit row ${i + 1}`,
-                      )}
-                      value={row.unitId}
-                      onChange={(value) =>
-                        updateConversion(row.key, { unitId: value })
-                      }
-                      placeholder={copy("Chọn đơn vị", "Choose unit")}
-                      options={unitOptions}
-                      fullWidth
-                      disabled={disabled}
-                    />
-                    {rowError("unit_id") ? (
-                      <span className="hn-sku-form-section-error" role="alert">
-                        {rowError("unit_id")}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>
-                    <UiNumberField
-                      id={`sku-accounting-unit_conversions-${i}-rate`}
-                      slotProps={{
-                        htmlInput: {
-                          "aria-label": copy(
-                            `Tỷ lệ dòng ${i + 1}`,
-                            `Rate row ${i + 1}`,
-                          ),
-                        },
-                      }}
-                      fullWidth
-                      rule={CONVERSION_RATE_RULE}
-                      value={row.rate}
-                      onChange={(next) =>
-                        updateConversion(row.key, { rate: next })
-                      }
-                      disabled={disabled}
-                      error={Boolean(rowError("rate"))}
-                      helperText={rowError("rate")}
-                    />
-                  </td>
-                  <td>
-                    <UiSelect
-                      id={`sku-accounting-unit_conversions-${i}-operator`}
-                      aria-label={copy(
-                        `Phép tính dòng ${i + 1}`,
-                        `Operation row ${i + 1}`,
-                      )}
-                      value={row.operator}
-                      onChange={(value) =>
-                        updateConversion(row.key, {
-                          operator: value === "DIV" ? "DIV" : "MUL",
-                        })
-                      }
-                      options={[
-                        { value: "MUL", label: copy("Phép nhân", "Multiply") },
-                        { value: "DIV", label: copy("Phép chia", "Divide") },
-                      ]}
-                      fullWidth
-                      disabled={disabled}
-                    />
-                  </td>
-                  <td className="hn-sku-form-table-note">
-                    {conversionText(
-                      unitName(row.unitId),
-                      row.rate,
-                      row.operator,
-                      baseUnit,
-                    ) || "—"}
-                  </td>
-                  <td>
-                    <UiPriceField
-                      id={`sku-accounting-unit_conversions-${i}-price`}
-                      slotProps={{
-                        htmlInput: {
-                          "aria-label": copy(
-                            `Đơn giá bán 1 dòng ${i + 1}`,
-                            `Sale price 1 row ${i + 1}`,
-                          ),
-                        },
-                      }}
-                      fullWidth
-                      rule={PRICE_RULE}
-                      value={row.salePrice1}
-                      onChange={(next) =>
-                        updateConversion(row.key, { salePrice1: next })
-                      }
-                      disabled={disabled}
-                      error={Boolean(rowError("sale_price1"))}
-                      helperText={rowError("sale_price1")}
-                    />
-                  </td>
-                  <td>
-                    {removeButton(
-                      copy(`Xóa dòng ${i + 1}`, `Remove row ${i + 1}`),
-                      () =>
-                        onChange({
-                          unitConversions: form.unitConversions.filter(
-                            (item) => item.key !== row.key,
-                          ),
-                        }),
-                    )}
+            </thead>
+            <tbody>
+              {form.unitConversions.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="hn-sku-form-table-empty">
+                    {copy("Chưa có đơn vị chuyển đổi.", "No unit conversions.")}
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              ) : null}
+              {form.unitConversions.map((row, i) => {
+                const rowError = (field: string) =>
+                  error(`unit_conversions.${i}.${field}`);
+                return (
+                  <tr key={row.key}>
+                    <td className="hn-sku-form-table-index">{i + 1}</td>
+                    <td>
+                      <UiSelect
+                        id={`sku-accounting-unit_conversions-${i}-unit`}
+                        aria-label={copy(
+                          `Đơn vị chuyển đổi dòng ${i + 1}`,
+                          `Conversion unit row ${i + 1}`,
+                        )}
+                        value={row.unitId}
+                        onChange={(value) =>
+                          updateConversion(row.key, { unitId: value })
+                        }
+                        placeholder={copy("Chọn đơn vị", "Choose unit")}
+                        options={unitOptions}
+                        fullWidth
+                        disabled={disabled}
+                      />
+                      {rowError("unit_id") ? (
+                        <span
+                          className="hn-sku-form-section-error"
+                          role="alert"
+                        >
+                          {rowError("unit_id")}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <UiNumberField
+                        id={`sku-accounting-unit_conversions-${i}-rate`}
+                        slotProps={{
+                          htmlInput: {
+                            "aria-label": copy(
+                              `Tỷ lệ dòng ${i + 1}`,
+                              `Rate row ${i + 1}`,
+                            ),
+                          },
+                        }}
+                        fullWidth
+                        rule={CONVERSION_RATE_RULE}
+                        value={row.rate}
+                        onChange={(next) =>
+                          updateConversion(row.key, { rate: next })
+                        }
+                        disabled={disabled}
+                        error={Boolean(rowError("rate"))}
+                        helperText={rowError("rate")}
+                      />
+                    </td>
+                    <td>
+                      <UiSelect
+                        id={`sku-accounting-unit_conversions-${i}-operator`}
+                        aria-label={copy(
+                          `Phép tính dòng ${i + 1}`,
+                          `Operation row ${i + 1}`,
+                        )}
+                        value={row.operator}
+                        onChange={(value) =>
+                          updateConversion(row.key, {
+                            operator: value === "DIV" ? "DIV" : "MUL",
+                          })
+                        }
+                        options={[
+                          {
+                            value: "MUL",
+                            label: copy("Phép nhân", "Multiply"),
+                          },
+                          { value: "DIV", label: copy("Phép chia", "Divide") },
+                        ]}
+                        fullWidth
+                        disabled={disabled}
+                      />
+                    </td>
+                    <td className="hn-sku-form-table-note">
+                      {conversionText(
+                        unitName(row.unitId),
+                        row.rate,
+                        row.operator,
+                        baseUnit,
+                      ) || "—"}
+                    </td>
+                    <td>
+                      <UiPriceField
+                        id={`sku-accounting-unit_conversions-${i}-price`}
+                        slotProps={{
+                          htmlInput: {
+                            "aria-label": copy(
+                              `Đơn giá bán 1 dòng ${i + 1}`,
+                              `Sale price 1 row ${i + 1}`,
+                            ),
+                          },
+                        }}
+                        fullWidth
+                        rule={PRICE_RULE}
+                        value={row.salePrice1}
+                        onChange={(next) =>
+                          updateConversion(row.key, { salePrice1: next })
+                        }
+                        disabled={disabled}
+                        error={Boolean(rowError("sale_price1"))}
+                        helperText={rowError("sale_price1")}
+                      />
+                    </td>
+                    <td>
+                      {removeButton(
+                        copy(`Xóa dòng ${i + 1}`, `Remove row ${i + 1}`),
+                        () =>
+                          onChange({
+                            unitConversions: form.unitConversions.filter(
+                              (item) => item.key !== row.key,
+                            ),
+                          }),
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
         {rowActions(
           copy("Thêm đơn vị chuyển đổi", "Add unit conversion"),
           form.unitConversions.length,

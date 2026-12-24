@@ -349,6 +349,18 @@ describe("MST-01 · hồ sơ kế toán MISA", { timeout: 60_000 }, () => {
 
     fireEvent.click(within(dialog).getByText("Chiết khấu bán hàng"));
     const tiers = within(dialog).getByRole("table", { name: "Bậc chiết khấu" });
+    // Cùng kiểu bảng Phiếu nhập kho: có cột # và cột Chức năng.
+    expect(
+      within(tiers)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      "#",
+      "Số lượng từ",
+      "Số lượng đến",
+      "% chiết khấu",
+      "Chức năng",
+    ]);
     fireEvent.click(
       within(dialog).getByRole("button", { name: /Thêm bậc chiết khấu/ }),
     );
