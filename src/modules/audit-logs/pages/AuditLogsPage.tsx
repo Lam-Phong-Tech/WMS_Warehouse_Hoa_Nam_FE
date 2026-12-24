@@ -1,6 +1,5 @@
 import "@/modules/inbound/pages/inbound-list.css";
 import { toast } from "sonner";
-import { FilterOutlined } from "@/shared/components/icons";
 import { useT } from "@/shared/i18n/useT";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dayjs } from "dayjs";
@@ -8,7 +7,6 @@ import { pastDateBounds } from "@/shared/validation/date-rules";
 import {
   UiPagination,
   UiSelect,
-  UiAutocomplete,
   UiTextField,
   UiIcon,
   UiVuexyDateField,
@@ -27,9 +25,7 @@ import { formatQuantity } from "@/shared/utils/format-number";
 import { AuditLogsTable } from "@/modules/audit-logs/components/AuditLogsTable";
 import { AuditLogDetailDrawer } from "@/modules/audit-logs/components/AuditLogDetailDrawer";
 import { useAuditLogs } from "@/modules/audit-logs/hooks/use-audit-logs";
-import { useIamUsers } from "@/modules/iam/hooks/use-iam";
 import type {
-  AuditAction,
   AuditLog,
   AuditModule,
 } from "@/modules/audit-logs/types/audit-logs.types";
@@ -63,56 +59,16 @@ export function AuditLogsPage() {
   const [sortBy, setSortBy] = useState<string>();
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">();
 
-  // Bộ lọc tra cứu: mô tả (q), phân hệ, hành động — BE đã hỗ trợ sẵn 3 param
-  // này (xem AuditLogFilters/audit-logs.service.ts), chỉ còn thiếu UI (tiêu
-  // chí 3: bảng tra cứu/đối soát cần có filter).
+  // Bộ lọc tra cứu: từ khóa (người thực hiện, hành động), khoảng ngày, phân hệ.
   const [searchInput, setSearchInput] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [module, setModule] = useState<AuditModule | "">("");
-  const [action, setAction] = useState<AuditAction | "">("");
   // Hai lịch độc lập cho từng mốc; giới hạn chéo ngăn "đến" trước "từ".
   // Khoảng gửi lên BE vẫn bao trọn ngày theo múi giờ tài khoản.
   const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
-  const [userId, setUserId] = useState("");
-  const [actorSearch, setActorSearch] = useState("");
-  const [actorKeyword, setActorKeyword] = useState("");
-  const [selectedActor, setSelectedActor] = useState<{
-    value: string;
-    label: string;
-  } | null>(null);
   // Nhật ký là dữ liệu ĐÃ XẢY RA: chặn ngày tương lai ngay trên lịch (cùng
   // luật với bộ lọc kỳ của báo cáo).
   const maxSelectableDate = pastDateBounds().maxDate;
-
-  // Danh bạ người dùng để lọc "ai đã thao tác". Best-effort: nếu tài khoản
-  // không có quyền xem người dùng thì query lỗi và dropdown chỉ rỗng, phần
-  // còn lại của trang vẫn chạy bình thường.
-  useEffect(() => {
-    const timer = window.setTimeout(
-      () => setActorKeyword(actorSearch.trim()),
-      SEARCH_DEBOUNCE_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [actorSearch]);
-  const usersQuery = useIamUsers({
-    keyword: actorKeyword || undefined,
-    page: 1,
-    per_page: 20,
-  });
-  const actorResults = (usersQuery.data?.data ?? []).map((user) => ({
-    value: user.user_id,
-    label: user.email
-      ? `${user.display_name} (${user.email})`
-      : user.display_name,
-  }));
-  const userOptions =
-    selectedActor &&
-    !actorResults.some((option) => option.value === selectedActor.value)
-      ? [selectedActor, ...actorResults]
-      : actorResults;
-  const hasMoreActors =
-    Number(usersQuery.data?.meta?.total) > actorResults.length;
 
   // Calendar dates are in the account zone; never let the DB session infer it.
   const dateFromParam = range?.[0]
@@ -154,8 +110,6 @@ export function AuditLogsPage() {
     q: search || undefined,
     actions: matchedActionCodes,
     module: module || undefined,
-    action: action || undefined,
-    user_id: userId || undefined,
     date_from: dateFromParam,
     date_to: dateToParam,
   });
@@ -220,23 +174,11 @@ export function AuditLogsPage() {
     ? MVP_PAGE_SIZE_OPTIONS
     : [...MVP_PAGE_SIZE_OPTIONS, perPage].sort((a, b) => a - b);
 
-  const hasFilters = Boolean(
-    searchInput ||
-    module ||
-    action ||
-    userId ||
-    actorSearch ||
-    range?.[0] ||
-    range?.[1],
-  );
+  const hasFilters = Boolean(searchInput || module || range?.[0] || range?.[1]);
   const clearFilters = () => {
     setSearchInput("");
     setSearch("");
     setModule("");
-    setAction("");
-    setUserId("");
-    setSelectedActor(null);
-    setActorSearch("");
     setRange(null);
     setPage(1);
     selection.clear();
@@ -358,16 +300,6 @@ export function AuditLogsPage() {
               )}
             />
           </div>
-          <button
-            type="button"
-            className="hn-inbound-more-filters"
-            aria-expanded={filtersOpen}
-            aria-controls="hn-audit-extra-filters"
-            onClick={() => setFiltersOpen((current) => !current)}
-          >
-            <FilterOutlined aria-hidden="true" />
-            {t("inbound.list.filterButton")}
-          </button>
           {hasFilters ? (
             <button
               type="button"
@@ -377,59 +309,6 @@ export function AuditLogsPage() {
               {t("audit.filterReset")}
             </button>
           ) : null}
-        </div>
-        <div
-          id="hn-audit-extra-filters"
-          className="hn-inbound-extra-filters"
-          hidden={!filtersOpen}
-        >
-          <div className="hn-inbound-filter">
-            <UiSelect
-              id="audit-log-action"
-              fullWidth
-              menuClassName="hn-inbound-menu"
-              value={action}
-              aria-label={t("audit.actionFilterAria")}
-              placeholder={t("audit.actionFilterPlaceholder")}
-              onChange={(value) => {
-                setAction(value as AuditAction | "");
-                setPage(1);
-              }}
-              options={Object.entries(AUDIT_ACTION_LABELS).map(
-                ([value, label]) => ({ value, label }),
-              )}
-            />
-          </div>
-          <div className="hn-inbound-filter">
-            <UiAutocomplete
-              fullWidth
-              menuClassName="hn-inbound-menu"
-              value={userId || null}
-              aria-label={t("audit.actorFilterAria")}
-              placeholder={t("audit.actorFilterPlaceholder")}
-              filterMode="server"
-              onInputChange={setActorSearch}
-              loading={usersQuery.isFetching}
-              error={usersQuery.isError}
-              helperText={
-                usersQuery.isError
-                  ? t("iam.user.errLoadUsers")
-                  : hasMoreActors
-                    ? t("iam.effectiveUi.userSearchPartial")
-                    : undefined
-              }
-              onChange={(value) => {
-                const id = value == null ? "" : String(value);
-                setUserId(id);
-                if (!id) setActorSearch("");
-                setSelectedActor(
-                  userOptions.find((option) => option.value === id) ?? null,
-                );
-                setPage(1);
-              }}
-              options={userOptions}
-            />
-          </div>
         </div>
       </section>
       <section

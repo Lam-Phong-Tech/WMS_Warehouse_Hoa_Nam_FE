@@ -135,7 +135,11 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
       screen.getByLabelText("Tìm theo người thực hiện hoặc hành động"),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Lọc phân hệ")).toBeInTheDocument();
-    expect(screen.getByLabelText("Lọc hành động")).toBeInTheDocument();
+    // Đã bỏ nút "Bộ lọc" cùng ô Hành động/Người dùng: ô tìm kiếm lo cả hai.
+    expect(
+      screen.queryByRole("button", { name: "Bộ lọc" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Lọc hành động")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Số dòng mỗi trang")).toBeInTheDocument();
     expect(screen.getByText("Hiển thị 1–2 / 2 bản ghi")).toBeInTheDocument();
 
@@ -421,14 +425,17 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
         expect.objectContaining({
           q: undefined,
           module: undefined,
-          action: undefined,
-          user_id: undefined,
           date_from: undefined,
           date_to: undefined,
           page: 1,
         }),
       ),
     );
+    // Ô Hành động/Người dùng đã bỏ nên không gửi hai tham số này nữa.
+    const lastParams = vi.mocked(auditLogService.getAuditLogs).mock
+      .lastCall?.[0];
+    expect(lastParams).not.toHaveProperty("action");
+    expect(lastParams).not.toHaveProperty("user_id");
     expect(
       screen.queryByRole("button", { name: "Xóa lọc" }),
     ).not.toBeInTheDocument();

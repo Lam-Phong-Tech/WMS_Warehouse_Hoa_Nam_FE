@@ -31,10 +31,6 @@
 .hn-audit-filter-range .hn-vuexy-date-field > span {
   color: var(--ops-muted);
 }
-/* Ô "Người dùng" có thể kèm dòng ghi chú bên dưới; các ô vẫn thẳng hàng trên. */
-.hn-audit-settings .hn-inbound-extra-filters {
-  align-items: flex-start;
-}
 .hn-audit-settings .hn-inbound-table .hn-audit-col-select,
 .hn-audit-settings .hn-inbound-table .hn-audit-select-cell {
   width: 48px;
@@ -112,16 +108,30 @@
   color: var(--ops-link);
   font-weight: 600;
 }
-@container hn-inbound (min-width: 980px) {
+@container hn-inbound (min-width: 561px) {
   .hn-audit-settings .hn-inbound-filters {
-    grid-template-columns:
-      minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 1fr)
-      max-content;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 1fr);
   }
   .hn-audit-settings .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
     grid-template-columns:
       minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 1fr)
-      max-content max-content;
+      max-content;
+  }
+}
+/* Tablet: ô tìm kiếm một hàng, khoảng ngày và phân hệ hàng dưới. */
+@container hn-inbound (min-width: 561px) and (max-width: 979.98px) {
+  .hn-audit-settings .hn-inbound-filters {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .hn-audit-settings .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) max-content;
+  }
+  .hn-audit-settings .hn-inbound-filters > .hn-inbound-filter:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .hn-audit-settings .hn-inbound-filters > .hn-inbound-search:nth-child(n) {
+    grid-column: 1 / -1;
   }
 }
 /* Điện thoại: mỗi nhật ký thành một thẻ, giá trị kèm tên cột. */
