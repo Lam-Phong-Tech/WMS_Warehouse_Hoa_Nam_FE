@@ -11,6 +11,7 @@ import { VuexyNavIcon } from "./vuexy-nav-icons";
 /** Path 'd' đặc trưng của từng icon, chép từ lucide bản demo nạp. */
 const SIGNATURE_D: Partial<Record<VuexyNavIconName, string>> = {
   "package-search": "M12 22V12",
+  package: "m7.5 4.27 9 5.15",
   warehouse: "M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11",
   "chart-column-big": "M3 3v16a2 2 0 0 0 2 2h16",
   "settings-2": "M14 17H5",
@@ -20,7 +21,7 @@ const SIGNATURE_D: Partial<Record<VuexyNavIconName, string>> = {
 
 describe("VuexyNavIcon — hình học khớp demo", () => {
   it("đủ icon nhóm (kể cả Zalo mini app PV) + chevron + nút thu gọn", () => {
-    expect(Object.keys(VUEXY_NAV_ICONS)).toHaveLength(12);
+    expect(Object.keys(VUEXY_NAV_ICONS)).toHaveLength(11);
   });
 
   it("giữ nguyên path 'd' đặc trưng của lucide bản demo", () => {

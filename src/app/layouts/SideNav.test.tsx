@@ -28,9 +28,8 @@ function resetAuthStore() {
 /**
  * Tra mục RPT-01 theo `data-nav-path` chứ KHÔNG theo nhãn.
  *
- * Đợt tách menu Báo cáo 06/09 đổi nhãn RPT-01 thành "Nhập kho" — trùng đúng tên
- * NHÓM menu "Nhập kho", nên `getByText("Nhập kho")` khớp hai phần tử khác nhau và
- * assert theo nhãn vừa mơ hồ vừa vỡ mỗi lần đổi tên hiển thị.
+ * Nhãn của RPT-01 là "Nhập kho", dễ trùng với nhãn khác; assert theo nhãn vừa mơ
+ * hồ vừa vỡ mỗi lần đổi tên hiển thị.
  */
 function reportsInventoryFlowItem(): HTMLElement | null {
   return document.querySelector<HTMLElement>(
@@ -106,7 +105,7 @@ describe("SideNav RBAC filtering", () => {
     // Mọi nhóm mặc định đóng (yêu cầu người dùng 2026-08-28) — bấm mở nhóm sở
     // hữu route deep-link trước khi truy vấn item bên trong bằng role.
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Nhập kho" }));
+    await user.click(screen.getByRole("button", { name: "Kho" }));
 
     const inboundList = screen.getByRole("button", {
       name: "Danh sách phiếu nhập",
@@ -132,19 +131,37 @@ describe("SideNav RBAC filtering", () => {
 
     renderSideNav(ROUTES.DASHBOARD);
 
-    const inboundGroup = screen.getByRole("button", { name: "Nhập kho" });
-    expect(inboundGroup).toHaveAttribute("aria-expanded", "false");
+    const stockGroup = screen.getByRole("button", { name: "Kho" });
+    expect(stockGroup).toHaveAttribute("aria-expanded", "false");
     expect(
       screen.queryByRole("button", { name: "Danh sách phiếu nhập" }),
     ).not.toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(inboundGroup);
+    await user.click(stockGroup);
 
-    expect(inboundGroup).toHaveAttribute("aria-expanded", "true");
+    expect(stockGroup).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.getByRole("button", { name: "Danh sách phiếu nhập" }),
     ).toBeInTheDocument();
+  });
+
+  it("nhóm Kho gồm phiếu nhập, xếp khay, bán hàng và phiếu xuất", async () => {
+    withPermissions([], true);
+
+    renderSideNav(ROUTES.DASHBOARD);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Kho" }));
+    for (const name of [
+      "Danh sách phiếu nhập",
+      "Danh sách linh kiện chờ xếp khay",
+      "Bán hàng",
+      "Danh sách phiếu xuất",
+    ])
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    for (const name of ["Nhập kho", "Xuất kho", "Toa hàng"])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 
   it("accordion flush — sổ nhóm khác thì nhóm đang mở tự đóng lại", async () => {
@@ -152,16 +169,16 @@ describe("SideNav RBAC filtering", () => {
 
     renderSideNav(ROUTES.DASHBOARD);
 
-    const inboundGroup = screen.getByRole("button", { name: "Nhập kho" });
+    const stockGroup = screen.getByRole("button", { name: "Kho" });
     const user = userEvent.setup();
-    await user.click(inboundGroup);
-    expect(inboundGroup).toHaveAttribute("aria-expanded", "true");
+    await user.click(stockGroup);
+    expect(stockGroup).toHaveAttribute("aria-expanded", "true");
 
-    const outboundGroup = screen.getByRole("button", { name: "Xuất kho" });
-    await user.click(outboundGroup);
+    const reportGroup = screen.getByRole("button", { name: "Báo cáo" });
+    await user.click(reportGroup);
 
-    expect(outboundGroup).toHaveAttribute("aria-expanded", "true");
-    expect(inboundGroup).toHaveAttribute("aria-expanded", "false");
+    expect(reportGroup).toHaveAttribute("aria-expanded", "true");
+    expect(stockGroup).toHaveAttribute("aria-expanded", "false");
   });
 
   it("lets Super Admin see all list entry points even with no permission codes", () => {
@@ -207,14 +224,14 @@ describe("SideNav — hình dạng theo demo Vuexy", () => {
     renderSideNav(ROUTES.DASHBOARD);
 
     const user = userEvent.setup();
-    const inboundGroup = screen.getByRole("button", { name: "Nhập kho" });
-    await user.click(inboundGroup);
-    expect(inboundGroup).toHaveAttribute("aria-expanded", "true");
+    const stockGroup = screen.getByRole("button", { name: "Kho" });
+    await user.click(stockGroup);
+    expect(stockGroup).toHaveAttribute("aria-expanded", "true");
 
     await user.click(
       screen.getByRole("button", { name: "Tổng quan vận hành" }),
     );
-    expect(inboundGroup).toHaveAttribute("aria-expanded", "false");
+    expect(stockGroup).toHaveAttribute("aria-expanded", "false");
   });
 
   it("rail thu gọn: mất nhãn + mất nút thu gọn, logo thành nút bung lại", async () => {
@@ -227,10 +244,8 @@ describe("SideNav — hình dạng theo demo Vuexy", () => {
     );
 
     /*
-     * Nhãn nhóm không được render ở rail. Không dùng "Nhập kho" làm mồi:
-     * menu Báo cáo có MỤC CON trùng tên "Nhập kho" nằm trong submenu
-     * display:none — vẫn thuộc DOM nên not.toBeInTheDocument sai đề; các
-     * bản đó chỉ cần "không nhìn thấy".
+     * Nhãn nhóm không được render ở rail. MỤC CON "Nhập kho" của menu Báo cáo
+     * nằm trong submenu display:none, vẫn thuộc DOM nên chỉ cần "không nhìn thấy".
      */
     expect(screen.queryByText("Danh mục")).not.toBeInTheDocument();
     for (const label of screen.queryAllByText("Nhập kho")) {
@@ -291,7 +306,7 @@ describe("navigation metadata (nav-data — nguồn duy nhất, NAV-01)", () => 
     ]);
     expect(getBreadcrumbTrail(ROUTES.INBOUND).map((c) => c.label)).toEqual([
       "Trang chủ",
-      "Nhập kho",
+      "Kho",
       "Danh sách phiếu nhập",
     ]);
   });

@@ -25,8 +25,7 @@ export const NAV_LABELS_EN: Record<string, string> = {
   // Nhóm
   "layout-dashboard": "Overview",
   "package-search": "Master data",
-  "package-plus": "Inbound",
-  "package-minus": "Outbound",
+  package: "Warehouse",
   "briefcase-medical": "Warranty & components",
   warehouse: "Inventory & traceability",
   smartphone: "Zalo mini app PV",
@@ -48,7 +47,7 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "IN-01": "Inbound documents",
   "PTW-00": "Components awaiting putaway",
   "OUT-01": "Outbound documents",
-  "SAL-01": "Sales invoices",
+  "SAL-01": "Sales",
   "WAR-01": "Warranty cases",
   "WAR-04": "Component issue documents",
   "INV-01": "Stock lookup & reconciliation",

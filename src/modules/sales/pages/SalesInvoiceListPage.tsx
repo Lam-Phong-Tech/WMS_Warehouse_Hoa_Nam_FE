@@ -84,7 +84,7 @@ export function SalesInvoiceListPage() {
     <div className="si-screen">
       <header className="si-header">
         <div>
-          <h1>{copy("Toa hàng", "Sales invoices")}</h1>
+          <h1>{copy("Bán hàng", "Sales")}</h1>
           <p>
             {copy(
               "Lập toa có giá, khuyến mại, chiết khấu, cước và công nợ. Chốt toa sẽ trừ số suất khuyến mại.",

@@ -141,8 +141,9 @@ export const NAV_GROUPS: NavGroupData[] = [
     ],
   },
   {
-    name: "Nhập kho",
-    icon: "package-plus",
+    // Gộp Nhập kho, Xuất kho và Bán hàng vào một nhóm (yêu cầu 2026-12-24).
+    name: "Kho",
+    icon: "package",
     items: [
       {
         screen: "IN-01",
@@ -156,24 +157,18 @@ export const NAV_GROUPS: NavGroupData[] = [
         label: "Danh sách linh kiện chờ xếp khay",
         icon: "swap",
       },
-    ],
-  },
-  {
-    name: "Xuất kho",
-    icon: "package-minus",
-    items: [
+      {
+        // SAL-01: chứng từ bán hàng, trước đây tên là "Toa hàng".
+        screen: "SAL-01",
+        path: ROUTES.SALES_INVOICES,
+        label: "Bán hàng",
+        icon: "shopping-cart",
+      },
       {
         screen: "OUT-01",
         path: ROUTES.OUTBOUND,
         label: "Danh sách phiếu xuất",
         icon: "inbox-out",
-      },
-      {
-        // SAL-01: toa hàng (đơn bán có giá, KM, CK, cước, công nợ).
-        screen: "SAL-01",
-        path: ROUTES.SALES_INVOICES,
-        label: "Toa hàng",
-        icon: "shopping-cart",
       },
     ],
   },
