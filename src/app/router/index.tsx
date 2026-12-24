@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, useLocation } from "react-router-dom";
 import { ProtectedRoute } from "@/app/router/ProtectedRoute";
 import { LoginRoute } from "@/app/router/LoginRoute";
+import { AuthRouteBoundary } from "@/app/router/AuthRouteBoundary";
 import { RequirePermission } from "@/app/router/RequirePermission";
 import { resolveRouteEntryPermission } from "@/app/router/access";
 import { RouteLoadingSkeleton } from "@/app/router/RouteLoadingSkeleton";
@@ -89,6 +90,11 @@ function withPageLoader(node: ReactNode, coordinate = true) {
   );
 }
 
+/** Màn auth giữ nền kho trong lúc chờ, thay cho skeleton sáng dùng chung. */
+function withAuthLoader(node: ReactNode) {
+  return <AuthRouteBoundary>{node}</AuthRouteBoundary>;
+}
+
 function routeEl(path: string, node: ReactNode) {
   return (
     <RequirePermission permission={resolveRouteEntryPermission(path)}>
@@ -114,7 +120,7 @@ function DashboardCanonicalRoute() {
 export const router = createBrowserRouter([
   {
     element: <LoginRoute />,
-    children: [{ path: ROUTES.LOGIN, element: withPageLoader(<LoginPage />) }],
+    children: [{ path: ROUTES.LOGIN, element: withAuthLoader(<LoginPage />) }],
   },
   { path: ROUTES.PV_CATALOG, element: withPageLoader(<PvCatalogPage />) },
   // Chính sách bảo mật Hoa Nam Scanner — PUBLIC như PV_CATALOG: App Store
@@ -126,11 +132,11 @@ export const router = createBrowserRouter([
   },
   {
     path: ROUTES.CHANGE_PASSWORD,
-    element: withPageLoader(<ChangePasswordPage />),
+    element: withAuthLoader(<ChangePasswordPage />),
   },
   {
     path: ROUTES.FORGOT_PASSWORD,
-    element: withPageLoader(<ForgotPasswordPage />),
+    element: withAuthLoader(<ForgotPasswordPage />),
   },
   {
     element: <ProtectedRoute />,

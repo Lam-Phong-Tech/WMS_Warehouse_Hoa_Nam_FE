@@ -3,9 +3,10 @@ import { Link } from "react-router-dom";
 import { Box, UiSpinner } from "@/shared/ui";
 import { LANGUAGES, useLanguageStore } from "@/shared/i18n/language.store";
 import { useT } from "@/shared/i18n/useT";
+import { BrandMark } from "@/shared/ui/BrandMark";
 import { useThemeStore } from "@/shared/ui/theme/theme.store";
-import desktopReference from "../assets/hoanam-auth-reference-desktop.png";
-import tabletReference from "../assets/hoanam-auth-reference-tablet.png";
+import { AuthBackdrop } from "./AuthBackdrop";
+import { AUTH_SHELL_SIZES } from "./auth-shell-sizes";
 
 interface HoaNamAuthShellProps {
   screen?: "login" | "session";
@@ -15,7 +16,6 @@ interface HoaNamAuthShellProps {
   loadingText?: string | null;
   showHeading?: boolean;
   recoveryStep?: string;
-  extendIllustration?: boolean;
   hideRecoveryBack?: boolean;
   showRecoveryBack?: boolean;
   children: ReactNode;
@@ -32,7 +32,6 @@ export function HoaNamAuthShell({
   loadingText,
   showHeading = true,
   recoveryStep,
-  extendIllustration,
   hideRecoveryBack,
   showRecoveryBack,
   children,
@@ -75,7 +74,6 @@ export function HoaNamAuthShell({
         "--auth-field": isDark ? "#172f52" : "#f9fcff",
         "--auth-border": isDark ? "#45658e" : "#c9dfff",
         "--auth-note": isDark ? "#18385d" : "#ebf6ff",
-        "--auth-page": isDark ? "#081a32" : "#f1fbff",
         "--auth-line": isDark ? "#385678" : "#bcd0e6",
         "--auth-link": "var(--ops-link)",
         "--auth-error-bg": isDark ? "#492b3b" : "#fff1f3",
@@ -86,14 +84,12 @@ export function HoaNamAuthShell({
         "--auth-alert-warning-bg": isDark ? "#4a3727" : "#fff0d9",
         "--auth-alert-warning-border": isDark ? "#8f6942" : "#ffe0a9",
         "--auth-alert-warning-ink": isDark ? "#ffd9a7" : "#a55000",
-        minHeight: "100vh",
+        ...AUTH_SHELL_SIZES,
+        minHeight: "var(--auth-vh)",
+        position: "relative",
         display: "grid",
-        alignContent: "start",
-        gridTemplateColumns: {
-          xs: "minmax(0, 1fr)",
-          xl: "minmax(0, 1fr) minmax(0, 1fr)",
-        },
-        background: "var(--auth-page)",
+        gridTemplateColumns: "minmax(0, 1fr)",
+        backgroundColor: "#04203c",
         fontFamily: "var(--wms-font-family)",
         color: "var(--auth-ink)",
         overflowX: "hidden",
@@ -101,14 +97,10 @@ export function HoaNamAuthShell({
         "& label": {
           color: "var(--auth-ink)",
           fontWeight: 700,
-          fontSize: { xs: 15, sm: 22, xl: 17 },
+          fontSize: "var(--auth-label)",
         },
         "&& .MuiOutlinedInput-root": {
-          height: {
-            xs: "54px !important",
-            sm: "80px !important",
-            xl: "62px !important",
-          },
+          height: "var(--auth-field-h) !important",
           borderRadius: "9px",
           backgroundColor: "var(--auth-field)",
           color: "var(--auth-ink)",
@@ -128,7 +120,7 @@ export function HoaNamAuthShell({
         },
         "& .MuiInputBase-input": {
           color: "var(--auth-ink)",
-          fontSize: { xs: 16, sm: 22, xl: 18 },
+          fontSize: "var(--auth-input)",
         },
         "& .MuiInputBase-input::placeholder": {
           color: "var(--auth-muted)",
@@ -141,12 +133,12 @@ export function HoaNamAuthShell({
         "& .MuiFormHelperText-root": { marginLeft: 0, marginTop: "5px" },
         "& .MuiFormHelperText-root.Mui-error": { color: "#ed1426" },
         "& .MuiButton-contained": {
-          minHeight: { xs: 56, sm: 74, xl: 64 },
+          minHeight: "var(--auth-button-h)",
           borderRadius: "9px",
           backgroundColor: "var(--ops-primary)",
           color: "white",
           boxShadow: "none",
-          fontSize: { xs: 17, sm: 25, xl: 20 },
+          fontSize: "var(--auth-button)",
           fontWeight: 700,
           textTransform: "none",
           "&:hover": {
@@ -187,93 +179,28 @@ export function HoaNamAuthShell({
         },
       }}
     >
-      <Box
-        aria-hidden="true"
-        sx={{
-          position: "relative",
-          overflow: "hidden",
-          minWidth: 0,
-          height: {
-            xs: "clamp(240px, 57vw, 580px)",
-            xl: extendIllustration ? "100%" : "auto",
-          },
-          minHeight: { xl: "max(650px, 100vh)" },
-          backgroundColor: "#07395e",
-        }}
-      >
-        <Box
-          component="img"
-          src={desktopReference}
-          alt=""
-          sx={{
-            display: { xs: "block", sm: "none", xl: "block" },
-            position: "absolute",
-            inset: 0,
-            width: "200%",
-            maxWidth: "none",
-            height: "100%",
-            objectFit: "fill",
-            pointerEvents: "none",
-            userSelect: "none",
-          }}
-        />
-        <Box
-          component="img"
-          src={tabletReference}
-          alt=""
-          sx={{
-            display: { xs: "none", sm: "block", xl: "none" },
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            maxWidth: "none",
-            height: "auto",
-            pointerEvents: "none",
-            userSelect: "none",
-          }}
-        />
-      </Box>
+      <AuthBackdrop />
 
       <Box
         sx={{
           position: "relative",
           minWidth: 0,
-          minHeight: { xs: "auto", xl: "100vh" },
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          justifyContent: { xs: "flex-start", xl: "center" },
-          padding: {
-            xs: "0 22px 26px",
-            sm: "0 50px 34px",
-            xl: "96px 48px 80px",
-          },
-          background: isDark
-            ? "linear-gradient(135deg, #081a32, #0d2543)"
-            : "linear-gradient(135deg, #f6fdff, #effaff)",
+          padding: { xs: "64px 18px 16px", sm: "18px 28px 14px" },
         }}
       >
         <Box
           sx={{
             position: "absolute",
-            top: {
-              xs: "calc(24px - clamp(240px, 57vw, 580px))",
-              sm: "calc(44px - clamp(240px, 57vw, 580px))",
-              xl: 28,
-            },
-            right: { xs: 24, sm: 28, xl: 38 },
+            top: 20,
+            right: { xs: 22, sm: 32 },
             zIndex: 2,
             display: "flex",
             alignItems: "center",
             gap: "15px",
-            color: { xs: "white", xl: "var(--ops-link)" },
-            backgroundColor: { sm: "#052b4e", xl: "transparent" },
-            borderRadius: { sm: "14px", xl: 0 },
-            padding: { sm: "9px 14px", xl: 0 },
-            minWidth: { sm: 190, xl: 0 },
-            minHeight: { sm: 72, xl: 0 },
-            justifyContent: "space-between",
+            color: "white",
           }}
         >
           <Box ref={languageMenuRef} sx={{ position: "relative" }}>
@@ -413,24 +340,39 @@ export function HoaNamAuthShell({
         </Box>
 
         <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            marginTop: "auto",
+            marginBottom: "var(--auth-brand-gap)",
+            color: "white",
+            fontSize: "var(--auth-brand)",
+            lineHeight: "32px",
+            fontWeight: 700,
+          }}
+        >
+          <BrandMark size={32} aria-hidden="true" />
+          HOA NAM WMS
+        </Box>
+
+        <Box
           component="section"
           aria-labelledby={titleId}
           aria-busy={Boolean(loadingText) || undefined}
           sx={{
             position: "relative",
             width: "100%",
-            maxWidth: { xs: 620, sm: 824, xl: 620 },
-            marginTop: { xs: "-30px", sm: "-45px", xl: 0 },
-            padding: { xs: "30px 23px", sm: "46px 62px", xl: "40px" },
+            maxWidth: "var(--auth-card-w)",
+            marginBottom: "auto",
+            padding: "var(--auth-card-y) var(--auth-card-x)",
             borderRadius: "16px",
-            border: "1px solid var(--auth-border)",
+            border: isDark ? "1px solid var(--auth-border)" : 0,
             backgroundColor: "var(--auth-panel)",
-            boxShadow: isDark
-              ? "0 15px 38px rgba(0,0,0,.28)"
-              : "0 15px 38px rgba(28, 85, 132, .11)",
+            boxShadow: "0 24px 60px rgba(0,16,40,.45)",
             "& > form": recoveryStep ? { marginBottom: 0 } : undefined,
             "& form [data-busy]": recoveryStep
-              ? { gap: { xl: "34px" } }
+              ? { gap: "var(--auth-recovery-gap)" }
               : undefined,
           }}
         >
@@ -515,7 +457,7 @@ export function HoaNamAuthShell({
                 id={titleId}
                 sx={{
                   margin: 0,
-                  fontSize: { xs: 32, sm: 50, xl: 40 },
+                  fontSize: "var(--auth-title)",
                   lineHeight: 1.15,
                   fontWeight: 800,
                   color: "var(--auth-ink)",
@@ -526,14 +468,10 @@ export function HoaNamAuthShell({
               <Box
                 sx={{
                   mt: "6px",
-                  mb: {
-                    xs: "24px",
-                    sm: "46px",
-                    xl: "30px",
-                  },
+                  mb: "var(--auth-head-gap)",
                   color: "var(--auth-muted)",
-                  fontSize: { xs: 16, sm: 23, xl: 19 },
-                  lineHeight: 1.45,
+                  fontSize: "var(--auth-subtitle)",
+                  lineHeight: 1.35,
                 }}
               >
                 {subtitle}
@@ -561,20 +499,18 @@ export function HoaNamAuthShell({
         <Box
           aria-hidden="true"
           sx={{
-            width: { xs: "100%", xl: "calc(100% - 96px)" },
-            maxWidth: 750,
+            width: "100%",
+            maxWidth: "var(--auth-card-w)",
             display: "flex",
             alignItems: "center",
-            gap: 20,
-            mt: { xs: "60px", sm: "130px", xl: 0 },
-            position: { xl: "absolute" },
-            bottom: { xl: 42 },
-            color: "var(--auth-muted)",
+            gap: "20px",
+            pt: "14px",
+            color: "#cfe3f7",
             "&::before, &::after": {
               content: '""',
               height: "1px",
               flex: 1,
-              backgroundColor: "var(--auth-line)",
+              backgroundColor: "rgba(255,255,255,.3)",
             },
           }}
         >
@@ -586,33 +522,12 @@ export function HoaNamAuthShell({
             }}
           >
             Hoa Nam WMS
-            <Box
-              component="span"
-              sx={{
-                display: {
-                  xs: "inline",
-                  sm: screen === "session" ? "block" : "inline",
-                  xl: "inline",
-                },
-              }}
-            >
-              {screen === "session" ? (
-                <Box
-                  component="span"
-                  sx={{ display: { xs: "inline", sm: "none", xl: "inline" } }}
-                >
-                  {" "}
-                  ·{" "}
-                </Box>
-              ) : (
-                " · "
-              )}
-              {language === "vi"
-                ? "Hệ thống quản lý kho"
-                : language === "zh"
-                  ? "仓库管理系统"
-                  : "Warehouse management system"}
-            </Box>
+            {" · "}
+            {language === "vi"
+              ? "Hệ thống quản lý kho"
+              : language === "zh"
+                ? "仓库管理系统"
+                : "Warehouse management system"}
           </Box>
         </Box>
       </Box>

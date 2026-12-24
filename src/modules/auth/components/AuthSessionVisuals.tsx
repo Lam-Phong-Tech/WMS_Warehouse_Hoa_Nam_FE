@@ -1,15 +1,28 @@
+import { useState } from "react";
 import { Box } from "@/shared/ui";
 import type { User } from "@/shared/types/user";
 import type { AuthContext } from "@/modules/auth/types/auth.types";
 import { useT } from "@/shared/i18n/useT";
 import { useThemeStore } from "@/shared/ui/theme/theme.store";
 import { useAuthSessionCopy } from "@/modules/auth/utils/auth-session-copy";
+import { useProfileAvatarUrl } from "@/modules/auth/hooks/use-profile-avatar-url";
 
 export type SessionBadge = "granted" | "unchecked" | "unconfirmed" | "paused" | "retry";
 
 function initialsOf(name: string): string {
   return name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
     .map((part) => part[0]).join("").toUpperCase() || "HN";
+}
+
+/** Ảnh đại diện của chính người dùng; đang tải hoặc ảnh hỏng thì hiện chữ cái đầu. */
+function SessionPhoto({ user, initials }: { user: User; initials: string }) {
+  const url = useProfileAvatarUrl(String(user.user_id ?? user.id), user.avatar);
+  const [failedUrl, setFailedUrl] = useState("");
+  if (!url || url === failedUrl) return initials;
+  return (
+    <img src={url} alt="" onError={() => setFailedUrl(url)}
+      style={{ width: "var(--auth-avatar)", height: "var(--auth-avatar)", objectFit: "cover", display: "block" }} />
+  );
 }
 
 function WarehouseIcon({ skeleton = false }: { skeleton?: boolean }) {
@@ -22,11 +35,13 @@ function WarehouseIcon({ skeleton = false }: { skeleton?: boolean }) {
   );
 }
 
-export function AuthSessionProfile({ user, context, badge = "granted", skeleton = false }: {
+export function AuthSessionProfile({ user, context, badge = "granted", skeleton = false, showPhoto = false }: {
   user?: User | null;
   context?: AuthContext | null;
   badge?: SessionBadge;
   skeleton?: boolean;
+  /** Chỉ bật khi phiên đã được máy chủ xác nhận: ảnh tải bằng JWT hiện tại. */
+  showPhoto?: boolean;
 }) {
   const t = useT();
   const copy = useAuthSessionCopy();
@@ -48,12 +63,14 @@ export function AuthSessionProfile({ user, context, badge = "granted", skeleton 
       : { bg: dark ? "#293d5d" : "#edf2f8", ink: dark ? "#b8c9e6" : "#536a98" };
 
   return (
-    <Box data-auth-session-profile sx={{ marginTop: { xs: "8px", sm: "2px", xl: 0 } }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: { xs: "16px", sm: "24px" }, minHeight: 80 }}>
-        <Box aria-hidden sx={{ width: 80, height: 80, flex: "0 0 80px", borderRadius: "50%",
-          display: "grid", placeItems: "center", backgroundColor: dark ? "#25446d" : "#e2efff",
+    <Box data-auth-session-profile sx={{ marginTop: 0 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: "var(--auth-row-gap)", minHeight: "var(--auth-avatar)" }}>
+        <Box aria-hidden sx={{ width: "var(--auth-avatar)", height: "var(--auth-avatar)", flex: "0 0 var(--auth-avatar)", borderRadius: "50%",
+          overflow: "hidden", display: "grid", placeItems: "center", backgroundColor: dark ? "#25446d" : "#e2efff",
           color: dark ? "#b9d5ff" : "#0069f5", fontSize: 28, fontWeight: 700 }}>
-          {!skeleton && initialsOf(name)}
+          {!skeleton && (showPhoto && user?.avatar
+            ? <SessionPhoto user={user} initials={initialsOf(name)} />
+            : initialsOf(name))}
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           {skeleton ? <>
@@ -62,17 +79,17 @@ export function AuthSessionProfile({ user, context, badge = "granted", skeleton 
             <Box aria-hidden sx={{ width: "50%", maxWidth: 202, height: 22, borderRadius: 1,
               mt: 1.5, backgroundColor: dark ? "#385575" : "#d9e3f1" }} />
           </> : <>
-            <Box sx={{ color: "var(--auth-ink)", fontSize: { xs: 20, sm: 23 }, fontWeight: 700,
+            <Box sx={{ color: "var(--auth-ink)", fontSize: "var(--auth-name)", fontWeight: 700,
               overflowWrap: "anywhere" }}>{name}</Box>
-            <Box sx={{ color: "var(--auth-muted)", fontSize: { xs: 16, sm: 19 }, mt: 0.5 }}>
+            <Box sx={{ color: "var(--auth-muted)", fontSize: "var(--auth-meta)", mt: 0.25 }}>
               {context?.role_name || t("auth.session.role")}
             </Box>
           </>}
         </Box>
       </Box>
       <Box sx={{ height: "1px", backgroundColor: "var(--auth-line)",
-        my: { xs: "24px", sm: "40px", xl: "26px" } }} />
-      <Box sx={{ display: "flex", alignItems: "center", gap: { xs: "16px", sm: "24px" }, minHeight: 66 }}>
+        my: "var(--auth-line-gap)" }} />
+      <Box sx={{ display: "flex", alignItems: "center", gap: "var(--auth-row-gap)", minHeight: 52 }}>
         <WarehouseIcon skeleton={skeleton} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
           {skeleton ? <>
@@ -81,16 +98,16 @@ export function AuthSessionProfile({ user, context, badge = "granted", skeleton 
             <Box aria-hidden sx={{ width: 160, maxWidth: "70%", height: 22, borderRadius: 1,
               mt: 1, backgroundColor: dark ? "#385575" : "#d9e3f1" }} />
           </> : <>
-            <Box sx={{ color: "var(--auth-muted)", fontSize: { xs: 16, sm: 19 } }}>{copy.warehouse}</Box>
-            <Box sx={{ color: "var(--auth-ink)", fontSize: { xs: 19, sm: 22 }, fontWeight: 700,
+            <Box sx={{ color: "var(--auth-muted)", fontSize: "var(--auth-meta)" }}>{copy.warehouse}</Box>
+            <Box sx={{ color: "var(--auth-ink)", fontSize: "var(--auth-name)", fontWeight: 700,
               overflowWrap: "anywhere" }}>{scope}</Box>
           </>}
         </Box>
-        {skeleton ? <Box aria-hidden sx={{ display: { xl: "none" }, width: 140, height: 40, borderRadius: 20,
+        {skeleton ? <Box aria-hidden sx={{ width: 140, height: 40, borderRadius: 20,
           backgroundColor: dark ? "#385575" : "#d9e3f1" }} /> : (
-          <Box sx={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: "10px",
-            px: 2, py: 1, borderRadius: 10, backgroundColor: badgeColor.bg,
-            color: badgeColor.ink, fontSize: { xs: 13, sm: 15 }, fontWeight: 600 }}>
+          <Box sx={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: { xs: "6px", sm: "8px" },
+            px: { xs: 1, sm: 1.5 }, py: { xs: 0.75, sm: 1 }, whiteSpace: "nowrap", borderRadius: 10, backgroundColor: badgeColor.bg,
+            color: badgeColor.ink, fontSize: { xs: 12, sm: 15 }, fontWeight: 600 }}>
             <Box component="span" sx={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: "currentColor" }} />
             {badgeLabel}
           </Box>
@@ -103,7 +120,7 @@ export function AuthSessionProfile({ user, context, badge = "granted", skeleton 
 export function AuthSessionAccessNotice() {
   const t = useT();
   return (
-    <Box role="note" sx={{ display: "flex", alignItems: "center", gap: "18px", p: "18px 20px",
+    <Box role="note" sx={{ display: "flex", alignItems: "center", gap: "18px", p: "var(--auth-note-y) 20px",
       borderRadius: "10px", backgroundColor: "var(--auth-note)", color: "var(--auth-ink)" }}>
       <svg aria-hidden="true" width="34" height="36" viewBox="0 0 34 36" fill="none"
         style={{ flex: "0 0 34px", color: "#0069f5" }}>
@@ -112,9 +129,9 @@ export function AuthSessionAccessNotice() {
         <path d="m11 18 4 4 8-9" stroke="currentColor" strokeWidth="2.5"
           strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <Box sx={{ minWidth: 0, fontSize: { xs: 15, sm: 17 }, lineHeight: 1.45 }}>
+      <Box sx={{ minWidth: 0, fontSize: "var(--auth-note-text)", lineHeight: 1.4 }}>
         <Box sx={{ fontWeight: 700 }}>{t("auth.login.accessNoticeTitle")}</Box>
-        <Box sx={{ color: "var(--auth-muted)", display: { xs: "none", xl: "block" } }}>
+        <Box sx={{ color: "var(--auth-muted)", display: { xs: "none", sm: "block" } }}>
           {t("auth.login.accessNoticeBody")}
         </Box>
       </Box>

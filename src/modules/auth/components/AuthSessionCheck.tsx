@@ -36,7 +36,7 @@ function SessionAlert({ title, body, tone = "warning" }: {
   tone?: "warning" | "error";
 }) {
   return (
-    <Box role="alert" sx={{ display: "flex", alignItems: "center", gap: "18px", p: "20px 24px",
+    <Box role="alert" sx={{ display: "flex", alignItems: "center", gap: "18px", p: "var(--auth-note-y) 20px",
       borderRadius: "10px", backgroundColor: tone === "error"
         ? "var(--auth-alert-error-bg)" : "var(--auth-alert-warning-bg)",
       color: tone === "error" ? "var(--auth-alert-error-ink)" : "var(--auth-alert-warning-ink)" }}>
@@ -44,8 +44,8 @@ function SessionAlert({ title, body, tone = "warning" }: {
         border: "3px solid currentColor", borderRadius: "50%", fontSize: 28, fontWeight: 700,
         lineHeight: 1 }}>!</Box>
       <Box sx={{ minWidth: 0, lineHeight: 1.4 }}>
-        <Box sx={{ fontWeight: 700, fontSize: { xs: 17, sm: 22 } }}>{title}</Box>
-        <Box sx={{ mt: 0.5, fontSize: { xs: 15, sm: 18 } }}>{body}</Box>
+        <Box sx={{ fontWeight: 700, fontSize: { xs: 17, sm: "var(--auth-name)" } }}>{title}</Box>
+        <Box sx={{ mt: 0.25, fontSize: { xs: 15, sm: "var(--auth-meta)" } }}>{body}</Box>
       </Box>
     </Box>
   );
@@ -116,7 +116,7 @@ export function AuthSessionCheck({ mode = "checking", onRetry, user, contexts = 
     <AuthShell baselineScreen="session" titleId="session-check-title" title={copy.title}
       subtitle={subtitle} showBaselineHeading>
       <Box sx={{ display: "flex", flexDirection: "column",
-        gap: { xs: "22px", sm: "46px", xl: "26px" } }}>
+        gap: "var(--auth-session-gap)" }}>
         {isCentered ? (
           <Box sx={{ display: "grid", justifyItems: "center", textAlign: "center", gap: "20px", py: 2 }}>
             <StateIcon type={mode === "expired" ? "clock" : mode === "denied" ? "shield" : "lock"} />
@@ -129,11 +129,10 @@ export function AuthSessionCheck({ mode = "checking", onRetry, user, contexts = 
         ) : mode === "checking" ? <>
           <AuthSessionProfile skeleton />
           <Box role="status" aria-live="polite" sx={{ display: "flex", alignItems: "center",
-            justifyContent: { sm: "center", xl: "flex-start" },
-            flexDirection: { sm: "column", xl: "row" }, gap: "20px",
-            color: "var(--auth-ink)", fontSize: { xs: 17, sm: 20 }, fontWeight: 600 }}>
-            <Box role="progressbar" aria-label={copy.checking} sx={{ width: 48, height: 48,
-              flex: "0 0 48px", border: "4px solid #b6d7ff", borderTopColor: "#0069f5",
+            gap: "16px",
+            color: "var(--auth-ink)", fontSize: { xs: 17, sm: "var(--auth-name)" }, fontWeight: 600 }}>
+            <Box role="progressbar" aria-label={copy.checking} sx={{ width: 36, height: 36,
+              flex: "0 0 36px", border: "4px solid #b6d7ff", borderTopColor: "#0069f5",
               borderRadius: "50%", animation: "hn-spin 900ms linear infinite" }} />
             {copy.checking}
           </Box>
@@ -150,8 +149,8 @@ export function AuthSessionCheck({ mode = "checking", onRetry, user, contexts = 
         {secondary && mode !== "checking" && (
           <UiButton type="button" fullWidth appearance="text" loading={logout.isPending}
             disabled={logout.isPending} onClick={() => logout.mutate()}
-            sx={{ color: "var(--auth-link)", fontSize: { xs: 17, sm: 20 }, fontWeight: 600,
-              textTransform: "none", minHeight: mode === "offline" ? 62 : 34,
+            sx={{ color: "var(--auth-link)", fontSize: "var(--auth-button)", fontWeight: 600,
+              textTransform: "none", minHeight: mode === "offline" ? "var(--auth-field-h)" : 34,
               backgroundColor: mode === "offline" ? "var(--auth-note)" : "transparent",
               borderRadius: mode === "offline" ? "9px" : 0 }}>
             {secondary}
