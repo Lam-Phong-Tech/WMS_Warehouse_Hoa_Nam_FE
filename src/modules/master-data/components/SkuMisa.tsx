@@ -32,6 +32,7 @@ import {
   skuMisaKeys,
   useSkuMisaStatus,
 } from "@/modules/master-data/hooks/use-sku-misa";
+import { isMisaPendingOverdue } from "@/modules/master-data/services/misa-pending";
 import "./sku-misa.css";
 
 type Copy = (vi: string, en: string) => string;
@@ -86,10 +87,13 @@ export function SkuMisaBadges({
     <span className="hn-sku-misa-badges">
       {links.map((link) => {
         const state = skuMisaDisplayState(link);
+        const overdue = isMisaPendingOverdue(link);
         const label = {
           LINKED: copy("Đã liên kết", "Linked"),
           DIFF: copy("Lệch", "Differs"),
-          PENDING: copy("Chờ MISA tạo", "Waiting"),
+          PENDING: overdue
+            ? copy("Chờ quá lâu", "Waiting too long")
+            : copy("Chờ MISA tạo", "Waiting"),
           MISSING: copy("MISA đã xoá", "Deleted on MISA"),
           FAILED: copy("Gửi lỗi", "Push failed"),
         }[state];
@@ -107,6 +111,12 @@ export function SkuMisaBadges({
             ? copy("Ngừng theo dõi trên MISA", "Inactive on MISA")
             : "",
           link.state === "FAILED" ? (link.last_error ?? "") : "",
+          overdue
+            ? copy(
+                "Đã quá 30 phút MISA chưa tạo. Kiểm tra trên MISA, hoặc mở SKU để gửi lại.",
+                "MISA has not created it after 30 minutes. Check on MISA, or open the SKU to send it again.",
+              )
+            : "",
           diffText,
         ]
           .filter(Boolean)
@@ -117,7 +127,7 @@ export function SkuMisaBadges({
             className="hn-sku-misa-badge"
             data-state={state}
             title={title}
-            tone={MISA_TONE[state]}
+            tone={overdue ? "warning" : MISA_TONE[state]}
             label={`${link.connection} · ${label}`}
           />
         );

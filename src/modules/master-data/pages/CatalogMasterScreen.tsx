@@ -39,6 +39,10 @@ import {
   type CatalogMasterPayload,
   type CatalogMasterRecord,
 } from "@/modules/master-data/services/catalog-master.service";
+import {
+  isMisaPendingOverdue,
+  misaPendingRefetch,
+} from "@/modules/master-data/services/misa-pending";
 import type { MasterStatus } from "@/modules/master-data/types/mvp-master.types";
 import {
   getApiErrorMessage,
@@ -337,6 +341,10 @@ export function CatalogMasterScreen() {
     queryKey: ["catalog-master", activeKind, listParams],
     queryFn: () => getCatalogMasters(activeKind, listParams),
     enabled: !keyword.trim() || keyword.trim() === debouncedKeyword,
+    refetchInterval: ({ state }) =>
+      misaPendingRefetch(
+        state.data?.data.flatMap((row) => row.misa ?? []) ?? [],
+      ),
   });
 
   const brandQuery = useQuery({
@@ -357,6 +365,20 @@ export function CatalogMasterScreen() {
     enabled: hasMisa,
   });
   const misaConnections = misaQuery.data?.connections ?? [];
+  // Vừa hết mục chờ MISA tạo: đọc lại giờ đồng bộ gần nhất.
+  const misaWaiting = Boolean(
+    listQuery.data?.data.some((row) =>
+      row.misa?.some((link) => link.state === "PENDING"),
+    ),
+  );
+  useEffect(() => {
+    if (!misaWaiting) return;
+    return () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["catalog-master", "misa-status"],
+      });
+    };
+  }, [misaWaiting, queryClient]);
   const { confirm, confirmDialog } = useUiConfirm();
 
   const syncMutation = useMutation({
@@ -441,13 +463,16 @@ export function CatalogMasterScreen() {
     if (accepted) pushMutation.mutate({ id: record.id, connection });
   };
 
-  /** Các kết nối MISA chưa có bản ghi này và chưa có yêu cầu đang chờ. */
+  /** Các kết nối MISA chưa có bản ghi này và chưa có yêu cầu đang chờ (chờ quá lâu thì gửi lại được). */
   const pushTargets = (record: CatalogMasterRecord) =>
     misaQuery.data?.write_enabled && record.status === "ACTIVE"
       ? misaConnections.filter(
           ({ key }) =>
             !record.misa?.some(
-              (link) => link.connection === key && link.state !== "MISSING",
+              (link) =>
+                link.connection === key &&
+                link.state !== "MISSING" &&
+                !isMisaPendingOverdue(link),
             ),
         )
       : [];
@@ -757,9 +782,19 @@ export function CatalogMasterScreen() {
                       key={link.connection}
                       className="hn-catalog-status"
                       data-active={link.state === "LINKED"}
+                      title={
+                        isMisaPendingOverdue(link)
+                          ? t("masterData.catalog.misaOverdueHint")
+                          : undefined
+                      }
                     >
                       <span aria-hidden="true" />
-                      {link.connection} · {t(MISA_STATE_LABELS[link.state])}
+                      {link.connection} ·{" "}
+                      {t(
+                        isMisaPendingOverdue(link)
+                          ? "masterData.catalog.misaOverdue"
+                          : MISA_STATE_LABELS[link.state],
+                      )}
                     </span>
                   ))}
                 </span>

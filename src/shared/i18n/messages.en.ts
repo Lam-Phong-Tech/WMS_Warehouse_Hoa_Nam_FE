@@ -2614,6 +2614,9 @@ export const MESSAGES_EN: MessageTree = {
       misaColumn: "MISA",
       misaLinked: "Linked",
       misaPending: "Waiting for MISA",
+      misaOverdue: "Waiting too long",
+      misaOverdueHint:
+        "MISA has not created it after 30 minutes. Check on MISA, or use the send button to send it again.",
       misaMissing: "Deleted in MISA",
       misaNone: "WMS only",
       misaSync: "Sync MISA",
