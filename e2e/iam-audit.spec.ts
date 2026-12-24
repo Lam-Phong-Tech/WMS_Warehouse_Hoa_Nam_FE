@@ -384,32 +384,40 @@ for (const { width, theme } of [
       root.locator('[data-audit-result="UNKNOWN"]').first(),
     ).toHaveAttribute("data-settings-tone", "neutral");
     if (width >= 768) {
-      await expect(root.locator("thead th").last()).toHaveText("");
-      const layout = await root.locator("table").evaluate((table) => {
-        const width = table.getBoundingClientRect().width;
-        return {
-          mode: getComputedStyle(table).tableLayout,
-          shares: Array.from(table.querySelectorAll("thead th")).map(
-            (cell) => cell.getBoundingClientRect().width / width,
-          ),
-          modulesFit: Array.from(
-            table.querySelectorAll(".hn-audit-module"),
-          ).every((module) => module.scrollWidth <= module.clientWidth + 1),
-          resultsFit: Array.from(
-            table.querySelectorAll(".hn-audit-result .MuiChip-label"),
-          ).every((label) => label.scrollWidth <= label.clientWidth + 1),
-        };
-      });
-      expect(layout.mode).toBe("fixed");
-      // Select, #, time, actor, action, object, module, result, arrow.
-      expect(layout.shares).toHaveLength(9);
-      expect(layout.shares[3]).toBeGreaterThanOrEqual(0.17);
-      expect(layout.shares[5]).toBeLessThanOrEqual(0.25);
-      expect(layout.modulesFit).toBe(true);
+      await expect(root.locator("thead th")).toHaveText([
+        "",
+        "#",
+        "Thời gian",
+        "Hành động",
+        "Người thực hiện",
+        "Đối tượng",
+        "Phân hệ",
+        "Chức năng",
+      ]);
+      const layout = await root
+        .locator(".hn-inbound-table-region")
+        .evaluate((region) => {
+          const main = region.closest("main")!;
+          const last = region.querySelector("thead th:last-child")!;
+          return {
+            // The list fits one screen; only the table body scrolls.
+            pageFits: main.scrollHeight - main.clientHeight <= 24,
+            actionsPinned:
+              Math.abs(
+                last.getBoundingClientRect().right -
+                  region.getBoundingClientRect().right,
+              ) <= 20,
+            resultsFit: Array.from(
+              region.querySelectorAll(".hn-audit-row-result"),
+            ).every((label) => label.scrollWidth <= label.clientWidth + 1),
+          };
+        });
+      expect(layout.pageFits).toBe(true);
+      expect(layout.actionsPinned).toBe(true);
       expect(layout.resultsFit).toBe(true);
       const style = await root
         .locator("thead th")
-        .nth(1)
+        .nth(2)
         .evaluate((node) => ({
           fontSize: getComputedStyle(node).fontSize,
           lineHeight: getComputedStyle(node).lineHeight,
@@ -421,7 +429,7 @@ for (const { width, theme } of [
         weight: "800",
       });
     }
-    const footer = root.locator(".hn-audit-pagination");
+    const footer = root.locator(".hn-inbound-pagination");
     await expect(
       footer.getByRole("combobox", { name: "Số dòng mỗi trang" }),
     ).toBeVisible();

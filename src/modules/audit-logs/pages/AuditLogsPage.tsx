@@ -1,29 +1,29 @@
+import "@/modules/inbound/pages/inbound-list.css";
 import { toast } from "sonner";
-import { CloseCircleOutlined, FilterOutlined } from "@/shared/components/icons";
+import { FilterOutlined } from "@/shared/components/icons";
 import { useT } from "@/shared/i18n/useT";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dayjs } from "dayjs";
 import { pastDateBounds } from "@/shared/validation/date-rules";
 import {
-  Box,
   UiPagination,
   UiSelect,
   UiAutocomplete,
   UiTextField,
-  InputAdornment,
   UiIcon,
   UiVuexyDateField,
 } from "@/shared/ui";
 import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
-import { TableLoadingBanner } from "@/shared/components/feedback/BusinessState";
 import {
   MVP_PAGE_SIZE_OPTIONS,
   resolveApiPagination,
 } from "@/shared/components/mvp/mvp-pagination";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
 import { useRowSelection } from "@/shared/hooks/useRowSelection";
 import { exportXlsx } from "@/shared/utils/export-xlsx";
 import { dateFilterBoundary } from "@/shared/utils/date-time";
 import { formatDateTime } from "@/shared/utils/format-date";
+import { formatQuantity } from "@/shared/utils/format-number";
 import { AuditLogsTable } from "@/modules/audit-logs/components/AuditLogsTable";
 import { AuditLogDetailDrawer } from "@/modules/audit-logs/components/AuditLogDetailDrawer";
 import { useAuditLogs } from "@/modules/audit-logs/hooks/use-audit-logs";
@@ -45,20 +45,14 @@ import {
   describeAuditLog,
 } from "@/modules/audit-logs/constants/audit-log-labels";
 import { ActionButton } from "@/shared/components/actions";
-import "@/shared/ui/sku-aligned-settings.css";
 import "./audit-logs.css";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
-/** Chữ phụ trên toolbar — cùng cỡ 14px với chữ trên nút để một hàng đồng đều. */
-const TOOLBAR_TEXT_SX = {
-  fontSize: 14,
-  color: "var(--settings-muted)",
-  whiteSpace: "nowrap",
-} as const;
-
 export function AuditLogsPage() {
   const t = useT();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useFitPageToViewport(pageRef);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
@@ -249,66 +243,78 @@ export function AuditLogsPage() {
   };
 
   return (
-    <div className="audit-logs-page hn-mvp-source-screen hn-settings-screen hn-audit-settings">
-      <header className="hn-audit-page-header">
+    <div
+      ref={pageRef}
+      className="audit-logs-page hn-mvp-source-screen hn-inbound-list hn-audit-settings"
+    >
+      <header className="hn-inbound-header">
         <div>
-          <div className="hn-audit-title-line">
-            <h1>{t("audit.pageTitle")}</h1>
-          </div>
-          <p>{t("audit.pageDescription")}</p>
+          <h1>{t("audit.pageTitle")}</h1>
         </div>
-        <div className="hn-audit-export">
+        <div className="hn-inbound-header-actions hn-audit-export">
+          {selection.selectedCount > 0 ? (
+            <>
+              <span>
+                {t("audit.selected", { count: selection.selectedCount })}
+              </span>
+              <button
+                type="button"
+                className="hn-inbound-clear-filters"
+                onClick={selection.clear}
+              >
+                {t("audit.clearSelection")}
+              </button>
+            </>
+          ) : null}
           <ActionButton
             kind="exportExcel"
-            appearance="flat"
+            className="hn-inbound-create"
             disabled={!selection.selectedCount}
             title={t("audit.exportHint")}
             onClick={exportSelected}
           >
             {t("audit.exportExcel", { count: selection.selectedCount })}
           </ActionButton>
-          <span>{t("audit.exportHint")}</span>
         </div>
       </header>
-      <div
-        className="hn-audit-filters"
+      <section
+        className="hn-inbound-search-panel"
         role="search"
         aria-label={t("audit.pageTitle")}
       >
-        <div className="hn-audit-filter hn-audit-filter-search">
-          <UiTextField
-            id="audit-log-search"
-            fullWidth
-            value={searchInput}
-            placeholder={t("audit.searchPlaceholder")}
-            slotProps={{
-              htmlInput: {
-                "aria-label": t("audit.searchAria"),
-                title: t("audit.searchHint"),
-              },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <UiIcon name="search" size="sm" />
-                  </InputAdornment>
-                ),
-              },
-            }}
-            onChange={(event) => setSearchInput(event.target.value)}
-          />
-        </div>
-        <div className="hn-audit-filter hn-audit-filter-range">
-          <Box
+        <div className="hn-inbound-filters">
+          <div className="hn-inbound-filter hn-inbound-search">
+            <div className="hn-inbound-search-field">
+              <UiIcon name="search" />
+              <UiTextField
+                id="audit-log-search"
+                fullWidth
+                value={searchInput}
+                placeholder={t("audit.searchPlaceholder")}
+                slotProps={{
+                  htmlInput: {
+                    "aria-label": t("audit.searchAria"),
+                    title: t("audit.searchHint"),
+                  },
+                }}
+                onChange={(event) => setSearchInput(event.target.value)}
+              />
+              {searchInput ? (
+                <button
+                  type="button"
+                  className="hn-inbound-search-clear"
+                  aria-label={t("shared.table.clearSearch")}
+                  onClick={() => setSearchInput("")}
+                >
+                  <UiIcon name="cross-small" size="sm" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div
+            className="hn-inbound-filter hn-audit-filter-range"
             role="group"
             aria-label={t("audit.rangeAria")}
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                sm: "repeat(2, minmax(0, 1fr))",
-              },
-              gap: 1,
-            }}
           >
             <UiVuexyDateField
               field="from"
@@ -333,50 +339,55 @@ export function AuditLogsPage() {
                 setPage(1);
               }}
             />
-          </Box>
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              id="audit-log-module"
+              fullWidth
+              menuClassName="hn-inbound-menu"
+              value={module}
+              aria-label={t("audit.moduleFilterAria")}
+              filterLabel={t("audit.colModule")}
+              placeholder={t("shared.table.filterAll")}
+              onChange={(value) => {
+                setModule(value as AuditModule | "");
+                setPage(1);
+              }}
+              options={Object.entries(AUDIT_MODULE_LABELS).map(
+                ([value, label]) => ({ value, label }),
+              )}
+            />
+          </div>
+          <button
+            type="button"
+            className="hn-inbound-more-filters"
+            aria-expanded={filtersOpen}
+            aria-controls="hn-audit-extra-filters"
+            onClick={() => setFiltersOpen((current) => !current)}
+          >
+            <FilterOutlined aria-hidden="true" />
+            {t("inbound.list.filterButton")}
+          </button>
+          {hasFilters ? (
+            <button
+              type="button"
+              className="hn-inbound-clear-filters"
+              onClick={clearFilters}
+            >
+              {t("audit.filterReset")}
+            </button>
+          ) : null}
         </div>
-        <div className="hn-audit-filter">
-          <UiSelect
-            id="audit-log-module"
-            fullWidth
-            menuClassName="hn-settings-menu"
-            value={module}
-            aria-label={t("audit.moduleFilterAria")}
-            placeholder={t("audit.moduleFilterPlaceholder")}
-            onChange={(value) => {
-              setModule(value as AuditModule | "");
-              setPage(1);
-            }}
-            options={Object.entries(AUDIT_MODULE_LABELS).map(
-              ([value, label]) => ({ value, label }),
-            )}
-          />
-        </div>
-        <button
-          type="button"
-          className="hn-audit-more-filters"
-          aria-expanded={filtersOpen}
-          aria-controls="hn-audit-extra-filters"
-          onClick={() => setFiltersOpen((current) => !current)}
-        >
-          <FilterOutlined aria-hidden="true" />
-          {t("inbound.list.filterButton")}
-        </button>
-        {hasFilters ? (
-          <ActionButton kind="clear" appearance="flat" onClick={clearFilters}>
-            {t("audit.filterReset")}
-          </ActionButton>
-        ) : null}
         <div
           id="hn-audit-extra-filters"
-          className="hn-audit-extra-filters"
+          className="hn-inbound-extra-filters"
           hidden={!filtersOpen}
         >
-          <div className="hn-audit-filter">
+          <div className="hn-inbound-filter">
             <UiSelect
               id="audit-log-action"
               fullWidth
-              menuClassName="hn-settings-menu"
+              menuClassName="hn-inbound-menu"
               value={action}
               aria-label={t("audit.actionFilterAria")}
               placeholder={t("audit.actionFilterPlaceholder")}
@@ -389,10 +400,10 @@ export function AuditLogsPage() {
               )}
             />
           </div>
-          <div className="hn-audit-filter">
+          <div className="hn-inbound-filter">
             <UiAutocomplete
               fullWidth
-              menuClassName="hn-settings-menu"
+              menuClassName="hn-inbound-menu"
               value={userId || null}
               aria-label={t("audit.actorFilterAria")}
               placeholder={t("audit.actorFilterPlaceholder")}
@@ -420,73 +431,52 @@ export function AuditLogsPage() {
             />
           </div>
         </div>
-      </div>
-      <div className="hn-audit-list-card">
-        {selection.selectedCount > 0 ? (
-          <div className="hn-audit-list-tools">
-            <Box component="span" sx={TOOLBAR_TEXT_SX}>
-              {t("audit.selected", { count: selection.selectedCount })}
-            </Box>
-            <ActionButton
-              kind="clear"
-              appearance="flat"
-              icon={
-                <CloseCircleOutlined
-                  style={{ color: "var(--wms-error-text)" }}
-                />
-              }
-              sx={{
-                color: "var(--wms-error-text)",
-                "&:hover:not(.Mui-disabled)": {
-                  color: "var(--wms-error-text)",
-                },
-              }}
-              onClick={selection.clear}
-            >
-              {t("audit.clearSelection")}
-            </ActionButton>
+      </section>
+      <section
+        className="hn-inbound-list-card"
+        aria-label={t("audit.pageTitle")}
+      >
+        {isError ? (
+          <div className="hn-inbound-error">
+            <ApiErrorAlert
+              error={error}
+              title={t("audit.loadError")}
+              onRetry={refetch}
+            />
           </div>
         ) : null}
-        {isError ? (
-          <ApiErrorAlert
-            error={error}
-            title={t("audit.loadError")}
-            onRetry={refetch}
-          />
-        ) : null}
-        <TableLoadingBanner loading={isLoading} />
-        <div className="hn-audit-table">
-          <AuditLogsTable
-            data={auditLogs}
-            loading={isLoading}
-            error={isError ? error : null}
-            page={pagination.current}
-            perPage={perPage}
-            selection={selection}
-            onSortChange={(field, order) => {
-              setSortBy(field);
-              setSortOrder(order);
-              setPage(1);
-            }}
-            onView={(log) => {
-              setSelectedLog(log);
-              setDetailOpen(true);
-            }}
-          />
-        </div>
-        <div className="hn-audit-pagination">
-          <div className="hn-audit-page-size">
+        <AuditLogsTable
+          data={auditLogs}
+          loading={isLoading}
+          error={isError ? error : null}
+          page={pagination.current}
+          perPage={perPage}
+          selection={selection}
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSortChange={(field, order) => {
+            setSortBy(field);
+            setSortOrder(order);
+            setPage(1);
+          }}
+          onView={(log) => {
+            setSelectedLog(log);
+            setDetailOpen(true);
+          }}
+        />
+        <footer className="hn-inbound-pagination">
+          <div className="hn-inbound-page-info">
             <span aria-live="polite">
               {t("inventory.rangeLabel", {
                 from: firstRow,
                 to: lastRow,
-                total: pagination.total,
+                total: formatQuantity(pagination.total),
               })}
             </span>
             <UiSelect
               kind="page-size"
               id="audit-log-page-size"
-              menuClassName="hn-settings-menu"
+              menuClassName="hn-inbound-menu"
               value={perPage}
               aria-label={t("audit.pageSizeAria")}
               minWidth={110}
@@ -500,15 +490,17 @@ export function AuditLogsPage() {
               }))}
             />
           </div>
-          <UiPagination
-            page={pagination.current}
-            pageSize={perPage}
-            total={pagination.total}
-            onPageChange={setPage}
-            showTotal={false}
-          />
-        </div>
-      </div>
+          <div className="hn-inbound-pagination-controls">
+            <UiPagination
+              page={pagination.current}
+              pageSize={perPage}
+              total={pagination.total}
+              onPageChange={setPage}
+              showTotal={false}
+            />
+          </div>
+        </footer>
+      </section>
       <AuditLogDetailDrawer
         open={detailOpen}
         auditLog={selectedLog}

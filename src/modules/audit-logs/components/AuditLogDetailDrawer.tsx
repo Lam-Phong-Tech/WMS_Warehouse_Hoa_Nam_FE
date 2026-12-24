@@ -18,6 +18,7 @@ import {
   isAuditActionCompleted,
 } from "../constants/audit-log-labels";
 import { AuditActorAvatar } from "./AuditActorAvatar";
+import "@/shared/ui/sku-aligned-settings.css";
 import "../pages/audit-logs.css";
 
 function DetailField({ label, value }: { label: string; value: ReactNode }) {
