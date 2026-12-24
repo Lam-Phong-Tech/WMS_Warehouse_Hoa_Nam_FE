@@ -104,7 +104,7 @@ export function AuthLoginFeedback({ feedback, mfa = false }: { feedback: LoginFe
 export function AuthAccessNotice() {
   const t = useT();
   return (
-    <Box role="note" sx={{ display: "flex", alignItems: "center", gap: "16px", padding: { xs: "20px 22px", sm: "26px 28px", xl: "20px 22px" },
+    <Box role="note" sx={{ display: "flex", alignItems: "center", gap: "16px", padding: "var(--auth-note-y, 20px) 22px",
       borderRadius: "9px", backgroundColor: "var(--auth-note, #ebf6ff)", color: "var(--auth-ink, #071c57)" }}>
       <svg data-testid="auth-access-shield" aria-hidden="true" focusable="false" width="27" height="30"
         viewBox="0 0 28 32" style={{ flex: "0 0 27px" }}>
@@ -112,7 +112,7 @@ export function AuthAccessNotice() {
           fill="#9DDDF2" stroke="#078CCA" strokeWidth="1.7" strokeLinejoin="round" />
         <path d="m9.5 15.8 3.2 3.1 6-6.5" fill="none" stroke="#078CCA" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <Box sx={{ fontSize: { xs: 14, sm: 20, xl: 16 }, lineHeight: 1.4 }}>
+      <Box sx={{ fontSize: "var(--auth-note-text, 14px)", lineHeight: 1.4 }}>
         <Box sx={{ fontWeight: 700 }}>{t("auth.login.accessNoticeTitle")}</Box>
         <Box sx={{ color: `var(--auth-muted, ${AUTH_BASELINE.muted})` }}>{t("auth.login.accessNoticeBody")}</Box>
       </Box>

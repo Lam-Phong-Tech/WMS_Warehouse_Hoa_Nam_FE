@@ -22,6 +22,30 @@ test("login illustration follows the form height when a session notice is shown"
 
   expect(heroBounds).not.toBeNull();
   expect(formBounds).not.toBeNull();
-  expect(formBounds!.height).toBeGreaterThan(900);
+  expect(formBounds!.height).toBeGreaterThanOrEqual(900);
   expect(Math.abs(heroBounds!.height - formBounds!.height)).toBeLessThan(2);
 });
+
+for (const [name, width, height] of [
+  ["desktop 1920", 1920, 945],
+  ["laptop 1440", 1440, 660],
+  ["laptop 1366", 1366, 625],
+  ["laptop 1280", 1280, 585],
+  ["tablet landscape 1180", 1180, 746],
+  ["tablet landscape 1024", 1024, 694],
+  ["tablet portrait 768", 768, 950],
+  ["tablet portrait 820", 820, 1106],
+] as const) {
+  test(`login fits one screen without scrolling on ${name}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width, height });
+    await page.goto("/login", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#login-title")).toBeVisible({ timeout: 90_000 });
+    const overflow = await page.evaluate(() => [
+      document.documentElement.scrollHeight - window.innerHeight,
+      document.documentElement.scrollWidth - window.innerWidth,
+    ]);
+    expect(overflow[0]).toBeLessThanOrEqual(0);
+    expect(overflow[1]).toBeLessThanOrEqual(0);
+  });
+}

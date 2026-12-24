@@ -38,7 +38,7 @@ export function AuthSessionConfirmation({ user, contexts, onConfirm }: AuthSessi
     <AuthShell baselineScreen="session" titleId="auth-session-title" title={copy.title}
       subtitle={copy.readySubtitle} showBaselineHeading>
       <Box sx={{ display: "flex", flexDirection: "column",
-        gap: { xs: "22px", sm: "48px", xl: "28px" } }}>
+        gap: "var(--auth-session-gap)" }}>
         <AuthSessionProfile user={user} context={contexts[0]} showPhoto />
         {confirmationFailed && (
           <Box role="alert" sx={{ borderRadius: "10px", p: "16px 20px",
@@ -53,7 +53,7 @@ export function AuthSessionConfirmation({ user, contexts, onConfirm }: AuthSessi
         </UiButton>
         <UiButton type="button" appearance="text" fullWidth loading={logout.isPending}
           disabled={isStarting || logout.isPending} onClick={() => logout.mutate()}
-          sx={{ color: "var(--auth-link)", fontSize: { xs: 17, sm: 20 }, fontWeight: 600,
+          sx={{ color: "var(--auth-link)", fontSize: "var(--auth-button)", fontWeight: 600,
             textTransform: "none", minHeight: 34 }}>
           {copy.logout}
         </UiButton>
