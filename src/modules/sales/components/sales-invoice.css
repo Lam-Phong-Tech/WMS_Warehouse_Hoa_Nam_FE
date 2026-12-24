@@ -200,6 +200,9 @@
   color: inherit;
   opacity: 1;
 }
+.hn-inbound-lines__pick.gift + .hn-sales-gift {
+  margin-left: 0;
+}
 .hn-sales-gift {
   margin-left: 6px;
   display: inline-block;
