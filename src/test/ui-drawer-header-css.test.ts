@@ -5,7 +5,7 @@
  * Commit `2d47662f` đặt `.ui-drawer-header .MuiTypography-root { width: 100% }`
  * để ghim hành động bên trong title của reversal-create sang phải. Nhưng hàng
  * header dùng flex + `flexWrap: wrap`, nên width 100% chiếm trọn hàng 1 và
- * `headerEnd` (tab Chứng từ đính kèm / Sản phẩm & NFC + nút đóng) buộc xuống
+ * `headerEnd` (tab Chứng từ đính kèm + nút đóng) buộc xuống
  * hàng 2.
  *
  * Chuẩn sau khi sửa: title co giãn bằng `flex: 1 1 auto` (vẫn chia sẻ hàng với

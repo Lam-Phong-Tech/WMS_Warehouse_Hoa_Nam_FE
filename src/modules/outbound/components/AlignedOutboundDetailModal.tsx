@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "./outbound-dialog.css";
 import "./outbound-detail-drawer.css";
 import dayjs from "dayjs";
-import { OutboundNfcProducts } from "./OutboundNfcProducts";
 import { OutboundEditInfoModal } from "./OutboundEditInfoModal";
 import {
   Box,
@@ -122,7 +121,7 @@ interface Props {
   onChanged?: () => void;
 }
 
-type DetailPanel = "scan" | "post" | "label" | "attachments" | "nfc";
+type DetailPanel = "scan" | "post" | "label" | "attachments";
 
 function makeKey(prefix: string): string {
   const random =
@@ -768,7 +767,7 @@ export function AlignedOutboundDetailModal({
   ];
 
   // Header gom title (chữ thuần — giữ nguyên tên accessible của drawer) +
-  // headerEnd: nhóm chuyển tab phụ (Chứng từ đính kèm / Sản phẩm & NFC) —
+  // headerEnd: nút chuyển sang Chứng từ đính kèm —
   // theo yêu cầu người dùng, nút này nằm trên cùng một hàng với tiêu đề,
   // không nằm cạnh bước nghiệp vụ. Chỉ hiện khi phiếu đã sẵn sàng
   // (loading/lỗi không có panel nào để chuyển sang).
@@ -786,14 +785,6 @@ export function AlignedOutboundDetailModal({
         onClick={() => setSelectedPanel("attachments")}
       >
         {t("shared.attachments.title")}
-      </button>
-      <button
-        type="button"
-        className="hn-step-utility-btn"
-        aria-pressed={activePanel === "nfc"}
-        onClick={() => setSelectedPanel("nfc")}
-      >
-        {t("nfc.outboundNfcTab")}
       </button>
     </div>
   ) : null;
@@ -1006,12 +997,6 @@ export function AlignedOutboundDetailModal({
               })}
             </div>
           </div>
-
-          {activePanel === "nfc" ? (
-            <Box role="region" aria-label={t("nfc.outboundNfcTab")}>
-              <OutboundNfcProducts documentId={documentId} />
-            </Box>
-          ) : null}
 
           {activePanel === "attachments" ? (
             <Box

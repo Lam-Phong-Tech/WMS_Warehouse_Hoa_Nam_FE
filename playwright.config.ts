@@ -43,7 +43,6 @@ export default defineConfig({
         "**/dashboard-dark.spec.ts",
         "**/sku-import-errors.spec.ts",
         "**/warranty-table-layout.spec.ts",
-        "**/nfc.spec.ts",
         "**/auth-role-navigation-qa2.spec.ts",
         "**/wwhn-274-a11y-browser-matrix.spec.ts",
       ],

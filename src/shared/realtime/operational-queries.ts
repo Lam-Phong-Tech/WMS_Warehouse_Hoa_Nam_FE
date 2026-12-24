@@ -5,7 +5,6 @@ const READ_ROOTS = new Set([
   "inventory",
   "putaway",
   "reversal",
-  "outbound-nfc",
   "catalog-master",
   "dashboard",
   "report-document-detail",

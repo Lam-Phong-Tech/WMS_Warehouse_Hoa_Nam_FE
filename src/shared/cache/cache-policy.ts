@@ -223,7 +223,6 @@ export const QUERY_CACHE_REGISTRY: ReadonlyArray<
   // --- Nghiệp vụ: danh sách + chi tiết ---
   ["inbound", "list"],
   ["mvp-outbound", "list"],
-  ["outbound-nfc", "list"],
   ["warranty", "list"],
   ["reversal", "list"],
   ["putaway", "list"],

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "summary": {
-    "totalUnique": 1833,
-    "totalLocations": 2355,
+    "totalUnique": 1782,
+    "totalLocations": 2298,
     "limitations": [
       "PHP AST extraction of complete ApiError/respond/exception/validation/import/payload message arguments; attributes/docs excluded; runtime reachability not inferred.",
       "Concatenation/interpolation/sprintf become numbered placeholders. Variable-only expressions remain in unresolved for manual producer tracing.",
@@ -56,9 +56,9 @@
     ],
     "baselineCoverage": "Baseline legacy-catalog heuristic only; current runtime contract test is authoritative after batch integration.",
     "reviewedSourceCounts": {
-      "normalizedMessages": 1833,
-      "normalizedAndRawSourceForms": 2158,
-      "emissionLocations": 2355,
+      "normalizedMessages": 1782,
+      "normalizedAndRawSourceForms": 2105,
+      "emissionLocations": 2298,
       "targetLanguages": [
         "en",
         "zh"
@@ -1387,126 +1387,6 @@
       ]
     },
     {
-      "source": "Chip NFC này đã bị thu hồi (mất/hỏng); không tái sử dụng được.",
-      "rawSources": [
-        "Chip NFC này đã bị thu hồi (mất/hỏng); không tái sử dụng được."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 375,
-          "sink": "ApiError::abort",
-          "source": "Chip NFC này đã bị thu hồi (mất/hỏng); không tái sử dụng được."
-        }
-      ]
-    },
-    {
-      "source": "Chip NFC này đã gắn cho hiện vật khác; bóc chip cũ hoặc dùng chip mới.",
-      "rawSources": [
-        "Chip NFC này đã gắn cho hiện vật khác; bóc chip cũ hoặc dùng chip mới."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 370,
-          "sink": "ApiError::abort",
-          "source": "Chip NFC này đã gắn cho hiện vật khác; bóc chip cũ hoặc dùng chip mới."
-        }
-      ]
-    },
-    {
-      "source": "Chip NFC đã gán trước đó cho đúng hiện vật này.",
-      "rawSources": [
-        "Chip NFC đã gán trước đó cho đúng hiện vật này."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 452,
-          "sink": "payload message",
-          "source": "Chip NFC đã gán trước đó cho đúng hiện vật này."
-        }
-      ]
-    },
-    {
-      "source": "Chip NFC đã ở trạng thái thu hồi từ trước.",
-      "rawSources": [
-        "Chip NFC đã ở trạng thái thu hồi từ trước."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 615,
-          "sink": "ApiError::abort",
-          "source": "Chip NFC đã ở trạng thái thu hồi từ trước."
-        }
-      ]
-    },
-    {
-      "source": "Chip chưa gắn với hiện vật nào trong hệ thống.",
-      "rawSources": [
-        "Chip chưa gắn với hiện vật nào trong hệ thống."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 528,
-          "sink": "respondSuccess",
-          "source": "Chip chưa gắn với hiện vật nào trong hệ thống."
-        }
-      ]
-    },
-    {
-      "source": "Chip không hoạt động; dùng chi tiết chip để tra cứu lịch sử, không xác nhận quét thành công.",
-      "rawSources": [
-        "Chip không hoạt động; dùng chi tiết chip để tra cứu lịch sử, không xác nhận quét thành công."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcReadbackGuard.php",
-          "line": 53,
-          "sink": "ApiError::abort",
-          "source": "Chip không hoạt động; dùng chi tiết chip để tra cứu lịch sử, không xác nhận quét thành công."
-        }
-      ]
-    },
-    {
-      "source": "Chip thuộc lượt đã ghi nhưng bị từ chối; dùng thẻ trắng mới sau khi phục hồi.",
-      "rawSources": [
-        "Chip thuộc lượt đã ghi nhưng bị từ chối; dùng thẻ trắng mới sau khi phục hồi."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 188,
-          "sink": "ApiError::abort",
-          "source": "Chip thuộc lượt đã ghi nhưng bị từ chối; dùng thẻ trắng mới sau khi phục hồi."
-        }
-      ]
-    },
-    {
-      "source": "Chip đã được đăng ký cho đối tượng khác.",
-      "rawSources": [
-        "Chip đã được đăng ký cho đối tượng khác."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 386,
-          "sink": "ApiError::abort",
-          "source": "Chip đã được đăng ký cho đối tượng khác."
-        }
-      ]
-    },
-    {
       "source": "Chuyển ngữ cảnh thành công",
       "rawSources": [
         "Chuyển ngữ cảnh thành công"
@@ -1702,21 +1582,6 @@
       ]
     },
     {
-      "source": "Chưa hoàn tất migration P07; tạm dừng thao tác NFC.",
-      "rawSources": [
-        "Chưa hoàn tất migration P07; tạm dừng thao tác NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 53,
-          "sink": "ApiError::abort",
-          "source": "Chưa hoàn tất migration P07; tạm dừng thao tác NFC."
-        }
-      ]
-    },
-    {
       "source": "Chưa lưu được kết quả yêu cầu.",
       "rawSources": [
         "Chưa lưu được kết quả yêu cầu."
@@ -1773,21 +1638,6 @@
           "line": 59,
           "sink": "ApiError::abort",
           "source": "Chưa sẵn sàng nguồn tìm kiếm Unicode."
-        }
-      ]
-    },
-    {
-      "source": "Chưa triển khai schema biên nhận từ chối NFC.",
-      "rawSources": [
-        "Chưa triển khai schema biên nhận từ chối NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 44,
-          "sink": "ApiError::abort",
-          "source": "Chưa triển khai schema biên nhận từ chối NFC."
         }
       ]
     },
@@ -3937,21 +3787,6 @@
           "line": 65,
           "sink": "ApiError::abort",
           "source": "Contract này chỉ áp dụng CREATE, SCAN và POST; không dùng cho RECORD."
-        }
-      ]
-    },
-    {
-      "source": "Contract phục hồi NFC chưa được hỗ trợ.",
-      "rawSources": [
-        "Contract phục hồi NFC chưa được hỗ trợ."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 39,
-          "sink": "ApiError::abort",
-          "source": "Contract phục hồi NFC chưa được hỗ trợ."
         }
       ]
     },
@@ -6827,27 +6662,6 @@
       ]
     },
     {
-      "source": "Hiện vật chưa có serial/mã vật lý ổn định nên không dựng được payload để ghi vào chip.",
-      "rawSources": [
-        "Hiện vật chưa có serial/mã vật lý ổn định nên không dựng được payload để ghi vào chip."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 258,
-          "sink": "ApiError::abort",
-          "source": "Hiện vật chưa có serial/mã vật lý ổn định nên không dựng được payload để ghi vào chip."
-        },
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 327,
-          "sink": "ApiError::abort",
-          "source": "Hiện vật chưa có serial/mã vật lý ổn định nên không dựng được payload để ghi vào chip."
-        }
-      ]
-    },
-    {
       "source": "Hiện vật không thuộc SKU linh kiện; không tự phân loại lại.",
       "rawSources": [
         "Hiện vật không thuộc SKU linh kiện; không tự phân loại lại."
@@ -6863,36 +6677,6 @@
       ]
     },
     {
-      "source": "Hiện vật đang được một máy khác chuẩn bị ghi chip; thử lại sau khi hết hạn giữ chỗ.",
-      "rawSources": [
-        "Hiện vật đang được một máy khác chuẩn bị ghi chip; thử lại sau khi hết hạn giữ chỗ."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 750,
-          "sink": "ApiError::abort",
-          "source": "Hiện vật đang được một máy khác chuẩn bị ghi chip; thử lại sau khi hết hạn giữ chỗ."
-        }
-      ]
-    },
-    {
-      "source": "Hiện vật đang được một máy khác giữ chỗ ghi chip; không thể xác nhận từ phiên này.",
-      "rawSources": [
-        "Hiện vật đang được một máy khác giữ chỗ ghi chip; không thể xác nhận từ phiên này."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 773,
-          "sink": "ApiError::abort",
-          "source": "Hiện vật đang được một máy khác giữ chỗ ghi chip; không thể xác nhận từ phiên này."
-        }
-      ]
-    },
-    {
       "source": "Hiện vật đang được phiên khác giữ chỗ.",
       "rawSources": [
         "Hiện vật đang được phiên khác giữ chỗ."
@@ -6904,66 +6688,6 @@
           "line": 308,
           "sink": "ApiError::abort",
           "source": "Hiện vật đang được phiên khác giữ chỗ."
-        }
-      ]
-    },
-    {
-      "source": "Hiện vật đã có chip NFC đang hoạt động; gửi replace_existing=true kèm lý do nếu thay chip.",
-      "rawSources": [
-        "Hiện vật đã có chip NFC đang hoạt động; gửi replace_existing=true kèm reason nếu thay chip."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 391,
-          "sink": "ApiError::abort",
-          "source": "Hiện vật đã có chip NFC đang hoạt động; gửi replace_existing=true kèm reason nếu thay chip."
-        }
-      ]
-    },
-    {
-      "source": "Hiện vật đã có chip NFC đang hoạt động; thu hồi chip cũ hoặc confirm kèm replace_existing.",
-      "rawSources": [
-        "Hiện vật đã có chip NFC đang hoạt động; thu hồi chip cũ hoặc confirm kèm replace_existing."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 258,
-          "sink": "ApiError::abort",
-          "source": "Hiện vật đã có chip NFC đang hoạt động; thu hồi chip cũ hoặc confirm kèm replace_existing."
-        }
-      ]
-    },
-    {
-      "source": "Hiện vật đã có chip hoạt động; P07 không cho phép thay thế.",
-      "rawSources": [
-        "Hiện vật đã có chip hoạt động; P07 không cho phép thay thế."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 311,
-          "sink": "ApiError::abort",
-          "source": "Hiện vật đã có chip hoạt động; P07 không cho phép thay thế."
-        }
-      ]
-    },
-    {
-      "source": "Hiện vật đã có chip hoạt động; không được tự thay thế.",
-      "rawSources": [
-        "Hiện vật đã có chip hoạt động; không được tự thay thế."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 392,
-          "sink": "ApiError::abort",
-          "source": "Hiện vật đã có chip hoạt động; không được tự thay thế."
         }
       ]
     },
@@ -7375,21 +7099,6 @@
           "line": 342,
           "sink": "ApiError::abort",
           "source": "ID lịch sử không đúng định dạng nguồn:UUID."
-        }
-      ]
-    },
-    {
-      "source": "ID phải là NFC:UUID của đúng đối tượng.",
-      "rawSources": [
-        "ID phải là NFC:UUID của đúng đối tượng."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Support/P22NfcHistory.php",
-          "line": 327,
-          "sink": "ApiError::abort",
-          "source": "ID phải là NFC:UUID của đúng đối tượng."
         }
       ]
     },
@@ -8627,21 +8336,6 @@
       ]
     },
     {
-      "source": "Key cũ đã gắn với nội dung khác; không ghi lại chip.",
-      "rawSources": [
-        "Key cũ đã gắn với nội dung khác; không ghi lại chip."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 161,
-          "sink": "ApiError::abort",
-          "source": "Key cũ đã gắn với nội dung khác; không ghi lại chip."
-        }
-      ]
-    },
-    {
       "source": "Key không khớp parent, kho hoặc tệp cần đối chiếu.",
       "rawSources": [
         "Key không khớp parent, kho hoặc tệp cần đối chiếu."
@@ -9649,21 +9343,6 @@
           "line": 94,
           "sink": "ApiError::abort",
           "source": "Không còn file gốc để tải."
-        }
-      ]
-    },
-    {
-      "source": "Không còn giữ chỗ; chưa được ghi chip.",
-      "rawSources": [
-        "Không còn giữ chỗ; chưa được ghi chip."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 317,
-          "sink": "ApiError::abort",
-          "source": "Không còn giữ chỗ; chưa được ghi chip."
         }
       ]
     },
@@ -11647,21 +11326,6 @@
       ]
     },
     {
-      "source": "Không tái dùng chip của lượt đã bị từ chối.",
-      "rawSources": [
-        "Không tái dùng chip của lượt đã bị từ chối."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 276,
-          "sink": "ApiError::abort",
-          "source": "Không tái dùng chip của lượt đã bị từ chối."
-        }
-      ]
-    },
-    {
       "source": "Không tìm thấy BOX được gửi trong container_id.",
       "rawSources": [
         "Không tìm thấy BOX được gửi trong container_id."
@@ -12228,48 +11892,6 @@
           "line": 187,
           "sink": "ApiError::abort",
           "source": "Không tìm thấy checkpoint P19 trong actor, phiên, kho và hồ sơ hiện tại."
-        }
-      ]
-    },
-    {
-      "source": "Không tìm thấy chip NFC.",
-      "rawSources": [
-        "Không tìm thấy chip NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 612,
-          "sink": "ApiError::abort",
-          "source": "Không tìm thấy chip NFC."
-        },
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 667,
-          "sink": "ApiError::abort",
-          "source": "Không tìm thấy chip NFC."
-        },
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 671,
-          "sink": "ApiError::abort",
-          "source": "Không tìm thấy chip NFC."
-        }
-      ]
-    },
-    {
-      "source": "Không tìm thấy chip trong phạm vi kho.",
-      "rawSources": [
-        "Không tìm thấy chip trong phạm vi kho."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 213,
-          "sink": "ApiError::abort",
-          "source": "Không tìm thấy chip trong phạm vi kho."
         }
       ]
     },
@@ -16198,21 +15820,6 @@
       ]
     },
     {
-      "source": "Mã chip sau chuẩn hóa phải có từ 1 đến 100 ký tự.",
-      "rawSources": [
-        "Mã chip sau chuẩn hóa phải có từ 1 đến 100 ký tự."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcReadbackGuard.php",
-          "line": 25,
-          "sink": "ApiError::abort",
-          "source": "Mã chip sau chuẩn hóa phải có từ 1 đến 100 ký tự."
-        }
-      ]
-    },
-    {
       "source": "Mã dán trên từng linh kiện chỉ nhận số lượng = 1.",
       "rawSources": [
         "Mã dán trên từng linh kiện chỉ nhận số lượng = 1."
@@ -16609,9 +16216,9 @@
       ]
     },
     {
-      "source": "Mã vật lý loại ITEM bắt buộc dùng QR/BARCODE/RFID/NFC.",
+      "source": "Mã vật lý loại ITEM bắt buộc dùng QR/BARCODE/RFID.",
       "rawSources": [
-        "Mã vật lý loại ITEM bắt buộc dùng QR/BARCODE/RFID/NFC."
+        "Mã vật lý loại ITEM bắt buộc dùng QR/BARCODE/RFID."
       ],
       "kind": "static",
       "locations": [
@@ -16619,14 +16226,14 @@
           "path": "Modules/Warehouse/app/Http/Requests/StorePhysicalCodeRequest.php",
           "line": 41,
           "sink": "validator errors add",
-          "source": "Mã vật lý loại ITEM bắt buộc dùng QR/BARCODE/RFID/NFC."
+          "source": "Mã vật lý loại ITEM bắt buộc dùng QR/BARCODE/RFID."
         }
       ]
     },
     {
-      "source": "Mã vật lý loại ITEM bắt buộc dùng carrier chip (QR/BARCODE/RFID/NFC).",
+      "source": "Mã vật lý loại ITEM bắt buộc dùng carrier chip (QR/BARCODE/RFID).",
       "rawSources": [
-        "Mã vật lý loại ITEM bắt buộc dùng carrier chip (QR/BARCODE/RFID/NFC)."
+        "Mã vật lý loại ITEM bắt buộc dùng carrier chip (QR/BARCODE/RFID)."
       ],
       "kind": "static",
       "locations": [
@@ -16634,7 +16241,7 @@
           "path": "Modules/Warehouse/app/Http/Requests/UpdatePhysicalCodeRequest.php",
           "line": 47,
           "sink": "validator errors add",
-          "source": "Mã vật lý loại ITEM bắt buộc dùng carrier chip (QR/BARCODE/RFID/NFC)."
+          "source": "Mã vật lý loại ITEM bắt buộc dùng carrier chip (QR/BARCODE/RFID)."
         }
       ]
     },
@@ -17742,21 +17349,6 @@
           "line": 96,
           "sink": "message producer result",
           "source": "Một serial chỉ được có một container-item owner."
-        }
-      ]
-    },
-    {
-      "source": "Một thao tác NFC đang xử lý; đối chiếu kết quả trước khi thử lại.",
-      "rawSources": [
-        "Một thao tác NFC đang xử lý; đối chiếu kết quả trước khi thử lại."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 562,
-          "sink": "ApiError::abort",
-          "source": "Một thao tác NFC đang xử lý; đối chiếu kết quả trước khi thử lại."
         }
       ]
     },
@@ -18919,21 +18511,6 @@
       ]
     },
     {
-      "source": "Nội dung đọc lại từ chip không trỏ về đúng hiện vật đang gán.",
-      "rawSources": [
-        "Nội dung đọc lại từ chip không trỏ về đúng hiện vật đang gán."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 336,
-          "sink": "ApiError::abort",
-          "source": "Nội dung đọc lại từ chip không trỏ về đúng hiện vật đang gán."
-        }
-      ]
-    },
-    {
       "source": "Outbound import consumed.",
       "rawSources": [
         "Outbound import consumed."
@@ -19182,39 +18759,6 @@
           "line": 459,
           "sink": "ApiError::abort",
           "source": "P06 GET chỉ nhận query, không nhận body."
-        }
-      ]
-    },
-    {
-      "source": "P07 không cho phép thay thế chip đang liên kết.",
-      "rawSources": [
-        "P07 không cho phép thay thế chip đang liên kết."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 302,
-          "sink": "ApiError::abort",
-          "source": "P07 không cho phép thay thế chip đang liên kết."
-        },
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 342,
-          "sink": "ApiError::abort",
-          "source": "P07 không cho phép thay thế chip đang liên kết."
-        },
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 180,
-          "sink": "ApiError::abort",
-          "source": "P07 không cho phép thay thế chip đang liên kết."
-        },
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 270,
-          "sink": "ApiError::abort",
-          "source": "P07 không cho phép thay thế chip đang liên kết."
         }
       ]
     },
@@ -19521,36 +19065,6 @@
           "line": 299,
           "sink": "ApiError::abort",
           "source": "Pending return chỉ được Post khi physical_return_confirmed=true."
-        }
-      ]
-    },
-    {
-      "source": "Permit đã có lượt xác nhận; không tạo key/chip thay thế khi chưa rõ kết quả.",
-      "rawSources": [
-        "Permit đã có lượt xác nhận; không tạo key/chip thay thế khi chưa rõ kết quả."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 292,
-          "sink": "ApiError::abort",
-          "source": "Permit đã có lượt xác nhận; không tạo key/chip thay thế khi chưa rõ kết quả."
-        }
-      ]
-    },
-    {
-      "source": "Phiên bản contract lịch sử NFC chưa được hỗ trợ.",
-      "rawSources": [
-        "Phiên bản contract lịch sử NFC chưa được hỗ trợ."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P22NfcHistoryRead.php",
-          "line": 19,
-          "sink": "ApiError::abort",
-          "source": "Phiên bản contract lịch sử NFC chưa được hỗ trợ."
         }
       ]
     },
@@ -21877,21 +21391,6 @@
       ]
     },
     {
-      "source": "SKU phải Đang hoạt động trước khi giữ chỗ ghi chip.",
-      "rawSources": [
-        "SKU phải ACTIVE trước khi giữ chỗ ghi chip."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 101,
-          "sink": "ApiError::abort",
-          "source": "SKU phải ACTIVE trước khi giữ chỗ ghi chip."
-        }
-      ]
-    },
-    {
       "source": "SKU số lượng-mode không được gán item_id tùy ý khi điều chỉnh tồn kho.",
       "rawSources": [
         "SKU quantity-mode không được gán item_id tùy ý khi reversal."
@@ -23005,21 +22504,6 @@
       ]
     },
     {
-      "source": "Sự kiện không thuộc đúng chip và phạm vi lịch sử.",
-      "rawSources": [
-        "Sự kiện không thuộc đúng chip và phạm vi lịch sử."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Support/P22NfcHistory.php",
-          "line": 87,
-          "sink": "ApiError::abort",
-          "source": "Sự kiện không thuộc đúng chip và phạm vi lịch sử."
-        }
-      ]
-    },
-    {
       "source": "TEMP_ONLY bắt buộc missing_code_reason và manual_product_description.",
       "rawSources": [
         "TEMP_ONLY bắt buộc missing_code_reason và manual_product_description."
@@ -23208,21 +22692,6 @@
           "line": 215,
           "sink": "WarehouseException::invalidStatus",
           "source": "close_remainder is outside the latest MVP baseline."
-        }
-      ]
-    },
-    {
-      "source": "Thay chip cũ bắt buộc khai lý do để truy vết.",
-      "rawSources": [
-        "Thay chip cũ bắt buộc khai lý do để truy vết."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 350,
-          "sink": "ApiError::abort",
-          "source": "Thay chip cũ bắt buộc khai lý do để truy vết."
         }
       ]
     },
@@ -23488,21 +22957,6 @@
       ]
     },
     {
-      "source": "Thiếu quyền đọc nguồn NFC.",
-      "rawSources": [
-        "Thiếu quyền đọc nguồn NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Support/P22NfcHistory.php",
-          "line": 187,
-          "sink": "ApiError::abort",
-          "source": "Thiếu quyền đọc nguồn NFC."
-        }
-      ]
-    },
-    {
       "source": "Thiếu quyền đọc tệp bảo hành.",
       "rawSources": [
         "Thiếu quyền đọc tệp bảo hành."
@@ -23529,21 +22983,6 @@
           "line": 900,
           "sink": "ApiError::abort",
           "source": "Thiếu recipient_name/customer_name."
-        }
-      ]
-    },
-    {
-      "source": "Thiếu schema nguồn audit NFC.",
-      "rawSources": [
-        "Thiếu schema nguồn audit NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Support/P22NfcHistory.php",
-          "line": 222,
-          "sink": "ApiError::abort",
-          "source": "Thiếu schema nguồn audit NFC."
         }
       ]
     },
@@ -23971,21 +23410,6 @@
       ]
     },
     {
-      "source": "Tra event_id trực tiếp chỉ nhận kho và nguồn NFC.",
-      "rawSources": [
-        "Tra event_id trực tiếp chỉ nhận kho và nguồn NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Support/P22NfcHistory.php",
-          "line": 155,
-          "sink": "ApiError::abort",
-          "source": "Tra event_id trực tiếp chỉ nhận kho và nguồn NFC."
-        }
-      ]
-    },
-    {
       "source": "Truy vấn có trường hoặc body không được hỗ trợ.",
       "rawSources": [
         "Truy vấn có trường hoặc body không được hỗ trợ."
@@ -24129,36 +23553,6 @@
           "line": 163,
           "sink": "ApiError::abort",
           "source": "Trạng thái hiện tại không cho phép thực hiện lệnh mới."
-        }
-      ]
-    },
-    {
-      "source": "Trạng thái hiện vật không cho phép gán chip NFC.",
-      "rawSources": [
-        "Trạng thái hiện vật không cho phép gán chip NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 258,
-          "sink": "ApiError::abort",
-          "source": "Trạng thái hiện vật không cho phép gán chip NFC."
-        }
-      ]
-    },
-    {
-      "source": "Trạng thái hiện vật không cho phép gán chip.",
-      "rawSources": [
-        "Trạng thái hiện vật không cho phép gán chip."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 380,
-          "sink": "ApiError::abort",
-          "source": "Trạng thái hiện vật không cho phép gán chip."
         }
       ]
     },
@@ -24321,21 +23715,6 @@
           "line": 150,
           "sink": "ApiError::abort",
           "source": "Tài khoản không còn khả dụng."
-        }
-      ]
-    },
-    {
-      "source": "Tài khoản không có quyền gán NFC.",
-      "rawSources": [
-        "Tài khoản không có quyền gán NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 310,
-          "sink": "ApiError::abort",
-          "source": "Tài khoản không có quyền gán NFC."
         }
       ]
     },
@@ -25173,66 +24552,6 @@
           "line": 403,
           "sink": "ApiError::abort",
           "source": "Tổng số lượng rút từ hộp vượt quá tồn của hộp."
-        }
-      ]
-    },
-    {
-      "source": "UID chip chưa được xác nhận với nội dung này; không suy ra liên kết từ payload.",
-      "rawSources": [
-        "UID chip chưa được xác nhận với nội dung này; không suy ra liên kết từ payload."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcReadbackGuard.php",
-          "line": 47,
-          "sink": "ApiError::abort",
-          "source": "UID chip chưa được xác nhận với nội dung này; không suy ra liên kết từ payload."
-        }
-      ]
-    },
-    {
-      "source": "UID hoặc mã chip vừa được đăng ký bởi yêu cầu khác; đọc lại và đối chiếu trước khi tiếp tục.",
-      "rawSources": [
-        "UID hoặc mã chip vừa được đăng ký bởi yêu cầu khác; đọc lại và đối chiếu trước khi tiếp tục."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/P07NfcController.php",
-          "line": 427,
-          "sink": "ApiError::abort",
-          "source": "UID hoặc mã chip vừa được đăng ký bởi yêu cầu khác; đọc lại và đối chiếu trước khi tiếp tục."
-        }
-      ]
-    },
-    {
-      "source": "UID không thuộc chip NFC.",
-      "rawSources": [
-        "UID không thuộc chip NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcReadbackGuard.php",
-          "line": 50,
-          "sink": "ApiError::abort",
-          "source": "UID không thuộc chip NFC."
-        }
-      ]
-    },
-    {
-      "source": "UID và nội dung đọc từ chip không khớp cùng hiện vật.",
-      "rawSources": [
-        "UID và nội dung đọc từ chip không khớp cùng hiện vật."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcReadbackGuard.php",
-          "line": 59,
-          "sink": "ApiError::abort",
-          "source": "UID và nội dung đọc từ chip không khớp cùng hiện vật."
         }
       ]
     },
@@ -26487,21 +25806,6 @@
           "line": 408,
           "sink": "ApiError::abort",
           "source": "code hoặc sku_code là bắt buộc."
-        }
-      ]
-    },
-    {
-      "source": "code_value của chip đã tồn tại trong hệ thống.",
-      "rawSources": [
-        "code_value của chip đã tồn tại trong hệ thống."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 398,
-          "sink": "ApiError::abort",
-          "source": "code_value của chip đã tồn tại trong hệ thống."
         }
       ]
     },
@@ -28624,21 +27928,6 @@
       ]
     },
     {
-      "source": "Đang xử lý NFC cho hiện vật; đối chiếu trước khi tiếp tục.",
-      "rawSources": [
-        "Đang xử lý NFC cho hiện vật; đối chiếu trước khi tiếp tục."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Middleware/P07NfcRecoveryGuard.php",
-          "line": 93,
-          "sink": "ApiError::abort",
-          "source": "Đang xử lý NFC cho hiện vật; đối chiếu trước khi tiếp tục."
-        }
-      ]
-    },
-    {
       "source": "Điều chỉnh trực tiếp chứng từ is không thuộc quy trình MVP hiện hành: BR-REV-01 giữ chứng từ gốc ở Đã ghi nhận. Dùng POST /inbound-documents/{id}/reversals hoặc /outbound-documents/{id}/reversals.",
       "rawSources": [
         "reverse_document is outside the latest MVP baseline: BR-REV-01 giữ chứng từ gốc ở POSTED. Dùng POST /inbound-documents/{id}/reversals hoặc /outbound-documents/{id}/reversals."
@@ -28896,36 +28185,6 @@
           "line": 822,
           "sink": "message producer envelope",
           "source": "Đã ghi nhận xuất linh kiện."
-        }
-      ]
-    },
-    {
-      "source": "Đã giữ chỗ ghi chip; ghi nfc_payload vào chip rồi gọi PATCH .../nfc để xác nhận.",
-      "rawSources": [
-        "Đã giữ chỗ ghi chip; ghi nfc_payload vào chip rồi gọi PATCH .../nfc để xác nhận."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 297,
-          "sink": "respondSuccess",
-          "source": "Đã giữ chỗ ghi chip; ghi nfc_payload vào chip rồi gọi PATCH .../nfc để xác nhận."
-        }
-      ]
-    },
-    {
-      "source": "Đã gán chip NFC cho hiện vật; tồn kho không đổi.",
-      "rawSources": [
-        "Đã gán chip NFC cho hiện vật; tồn kho không đổi."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 452,
-          "sink": "payload message",
-          "source": "Đã gán chip NFC cho hiện vật; tồn kho không đổi."
         }
       ]
     },
@@ -29365,36 +28624,6 @@
       ]
     },
     {
-      "source": "Đã resolve hiện vật nhưng chưa đủ điều kiện gán chip NFC mới.",
-      "rawSources": [
-        "Đã resolve hiện vật nhưng chưa đủ điều kiện gán chip NFC mới."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 231,
-          "sink": "respondSuccess",
-          "source": "Đã resolve hiện vật nhưng chưa đủ điều kiện gán chip NFC mới."
-        }
-      ]
-    },
-    {
-      "source": "Đã resolve hiện vật; gọi prepare để giữ chỗ trước khi ghi chip.",
-      "rawSources": [
-        "Đã resolve hiện vật; gọi prepare để giữ chỗ trước khi ghi chip."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 231,
-          "sink": "respondSuccess",
-          "source": "Đã resolve hiện vật; gọi prepare để giữ chỗ trước khi ghi chip."
-        }
-      ]
-    },
-    {
       "source": "Đã resolve mã cho local staging; chưa ghi nhận vào WMS.",
       "rawSources": [
         "Đã resolve mã cho local staging; chưa ghi nhận vào WMS."
@@ -29451,21 +28680,6 @@
           "line": 113,
           "sink": "payload message",
           "source": "Đã sẵn sàng ghi nhận linh kiện thực tế theo Box."
-        }
-      ]
-    },
-    {
-      "source": "Đã thu hồi chip NFC; hiện vật có thể gán chip mới.",
-      "rawSources": [
-        "Đã thu hồi chip NFC; hiện vật có thể gán chip mới."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 650,
-          "sink": "respondSuccess",
-          "source": "Đã thu hồi chip NFC; hiện vật có thể gán chip mới."
         }
       ]
     },
@@ -29547,21 +28761,6 @@
           "line": 166,
           "sink": "message producer PublicApiEnvelope::success",
           "source": "Đã tiếp nhận yêu cầu tư vấn."
-        }
-      ]
-    },
-    {
-      "source": "Đã tra cứu hiện vật từ chip NFC.",
-      "rawSources": [
-        "Đã tra cứu hiện vật từ chip NFC."
-      ],
-      "kind": "static",
-      "locations": [
-        {
-          "path": "Modules/Warehouse/app/Http/Controllers/MiniAppNfcController.php",
-          "line": 545,
-          "sink": "respondSuccess",
-          "source": "Đã tra cứu hiện vật từ chip NFC."
         }
       ]
     },

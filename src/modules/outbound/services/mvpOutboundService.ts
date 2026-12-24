@@ -1091,9 +1091,7 @@ export async function fetchActiveRfidCodes(): Promise<PhysicalCodeRecord[]> {
 
 /**
  * Annex C assignItemRfid (PUT /outbound-documents/{id}/items/{item_id}/rfid) không
- * còn client FE: màn chi tiết phiếu xuất đã bỏ thao tác gán RFID thủ công, việc gắn
- * mã vật lý cho từng hiện vật chuyển sang luồng NFC của Mini App (prepare +
- * PATCH /mini-app/items/{itemId}/nfc).
+ * còn client FE: màn chi tiết phiếu xuất đã bỏ thao tác gán RFID thủ công.
  *
  * Endpoint backend vẫn còn và API_ENDPOINTS.OUTBOUND_ITEM_RFID vẫn được khai —
  * flow06-packing-label-alignment pin hằng số đó — nên nếu dựng lại UI thì viết lại

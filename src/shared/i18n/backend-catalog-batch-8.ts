@@ -502,11 +502,6 @@ export const BACKEND_CATALOG_BATCH_8: ReadonlyArray<
     "编码识别结果已更改，请勿根据旧结果确认。",
   ],
   [
-    "Phiên bản contract lịch sử NFC chưa được hỗ trợ.",
-    "The NFC history contract version is not supported yet.",
-    "尚不支持此 NFC 历史契约版本。",
-  ],
-  [
     "Phiên bản contract upload không được hỗ trợ.",
     "The upload contract version is not supported.",
     "不支持此上传契约版本。",
@@ -600,16 +595,6 @@ export const BACKEND_CATALOG_BATCH_8: ReadonlyArray<
     "Thiếu quyền đọc lịch sử.",
     "Missing permission to read history.",
     "缺少读取历史记录的权限。",
-  ],
-  [
-    "Thiếu quyền đọc nguồn NFC.",
-    "Missing permission to read the NFC source.",
-    "缺少读取 NFC 来源的权限。",
-  ],
-  [
-    "Thiếu schema nguồn audit NFC.",
-    "The NFC audit source schema is missing.",
-    "缺少 NFC 审计来源结构。",
   ],
   [
     "Lỗi in giả lập UIUX",

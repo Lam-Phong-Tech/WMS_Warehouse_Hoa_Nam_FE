@@ -380,7 +380,7 @@ export default function IoHistoryReport() {
               tone="warning"
               title={tUi("updatedUi.text_59cf4eaf5714")}
               message={tUi("updatedUi.text_b2fc9bf6624e")}
-              primaryLabel={tUi("nfc.understood")}
+              primaryLabel={tUi("common.understood")}
               onPrimary={() => setExportState("idle")}
             />
           ) : null}

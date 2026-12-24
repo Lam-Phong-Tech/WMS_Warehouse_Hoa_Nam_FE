@@ -328,46 +328,6 @@ export const BACKEND_CATALOG_BATCH_1: ReadonlyArray<
     "保修单已处于最终状态，不能更新。",
   ],
   [
-    "Chip NFC này đã bị thu hồi (mất/hỏng); không tái sử dụng được.",
-    "This NFC chip was revoked as lost or damaged and cannot be reused.",
-    "此 NFC 芯片已因丢失或损坏被撤销，不能重复使用。",
-  ],
-  [
-    "Chip NFC này đã gắn cho hiện vật khác; bóc chip cũ hoặc dùng chip mới.",
-    "This NFC chip is linked to another physical item. Remove the old chip or use a new one.",
-    "此 NFC 芯片已关联其他实物，请拆除旧芯片或使用新芯片。",
-  ],
-  [
-    "Chip NFC đã gán trước đó cho đúng hiện vật này.",
-    "This NFC chip was already assigned to this physical item.",
-    "此 NFC 芯片此前已分配给该实物。",
-  ],
-  [
-    "Chip NFC đã ở trạng thái thu hồi từ trước.",
-    "This NFC chip was already revoked.",
-    "此 NFC 芯片此前已被撤销。",
-  ],
-  [
-    "Chip chưa gắn với hiện vật nào trong hệ thống.",
-    "The chip is not linked to any physical item in the system.",
-    "芯片尚未关联系统中的任何实物。",
-  ],
-  [
-    "Chip không hoạt động; dùng chi tiết chip để tra cứu lịch sử, không xác nhận quét thành công.",
-    "The chip is inactive. Open its details to view history; do not confirm a successful scan.",
-    "芯片未启用，请打开芯片详情查询历史，不要确认扫描成功。",
-  ],
-  [
-    "Chip thuộc lượt đã ghi nhưng bị từ chối; dùng thẻ trắng mới sau khi phục hồi.",
-    "The chip belongs to a recorded but rejected operation. Use a new blank tag after recovery.",
-    "芯片属于已记录但被拒绝的操作，请在恢复后使用新的空白标签。",
-  ],
-  [
-    "Chip đã được đăng ký cho đối tượng khác.",
-    "The chip is already registered to another object.",
-    "芯片已登记给其他对象。",
-  ],
-  [
     "Chính sách phiên chưa sẵn sàng. Vui lòng thử lại sau.",
     "The session policy is not ready. Please try again later.",
     "会话策略尚未就绪，请稍后重试。",
@@ -409,11 +369,6 @@ export const BACKEND_CATALOG_BATCH_1: ReadonlyArray<
     "尚未记录测试通知。",
   ],
   [
-    "Chưa hoàn tất migration P07; tạm dừng thao tác NFC.",
-    "P07 migration is incomplete. NFC operations are temporarily suspended.",
-    "P07 数据迁移尚未完成，NFC 操作暂时停止。",
-  ],
-  [
     "Chưa lưu được kết quả yêu cầu.",
     "The request result has not been saved.",
     "尚未保存请求结果。",
@@ -432,11 +387,6 @@ export const BACKEND_CATALOG_BATCH_1: ReadonlyArray<
     "Chưa sẵn sàng nguồn tìm kiếm Unicode.",
     "The Unicode search source is not ready.",
     "Unicode 搜索数据源尚未就绪。",
-  ],
-  [
-    "Chưa triển khai schema biên nhận từ chối NFC.",
-    "The NFC rejection receipt schema has not been deployed.",
-    "尚未部署 NFC 拒绝回执数据结构。",
   ],
   [
     "Chưa triển khai schema receipt upload.",
@@ -1224,11 +1174,6 @@ export const BACKEND_CATALOG_BATCH_1: ReadonlyArray<
     "Contract này chỉ áp dụng CREATE, SCAN và POST; không dùng cho RECORD.",
     "This contract only supports CREATE, SCAN and POST, not RECORD.",
     "此接口约定仅支持 CREATE、SCAN 和 POST，不支持 RECORD。",
-  ],
-  [
-    "Contract phục hồi NFC chưa được hỗ trợ.",
-    "The NFC recovery contract is not supported.",
-    "不支持此 NFC 恢复接口约定。",
   ],
   [
     "Contract timeline chỉ hỗ trợ GET/HEAD chi tiết phiếu nhập hoặc xuất hiện hữu.",

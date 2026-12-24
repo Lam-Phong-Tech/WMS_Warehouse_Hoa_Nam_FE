@@ -6,7 +6,6 @@ import { REPORT_EXPORT_EN } from "./messages.report-export";
 import { PERSONAL_EN } from "./messages.personal";
 import { RBAC_EN } from "./messages.rbac";
 import { MESSAGES_UPDATED_EN } from "./messages.updated.en";
-import { MESSAGES_NFC_EN } from "./messages.nfc.en";
 import { DASHBOARD_SNAPSHOT_EN } from "./messages.dashboard-snapshot";
 import { PACKING_LABEL_REPORT_EN } from "./messages.packing-label-report";
 import type { MessageTree } from "./messages";
@@ -44,13 +43,14 @@ export const MESSAGES_EN: MessageTree = {
   dashboardSnapshot: DASHBOARD_SNAPSHOT_EN,
   packingLabelReport: PACKING_LABEL_REPORT_EN,
   reportExport: REPORT_EXPORT_EN,
-  nfc: MESSAGES_NFC_EN,
   updatedUi: MESSAGES_UPDATED_EN,
   common: {
     pieces: "pcs",
     loadingData: "Loading data…",
     retry: "Retry",
     close: "Close",
+    understood: "Understood",
+    serialNumber: "Serial number",
     collapse: "Collapse",
     expand: "Expand",
     viewDetail: "View detail",
@@ -2308,8 +2308,6 @@ export const MESSAGES_EN: MessageTree = {
       colStatus: "Status",
       colCondition: "Condition",
       colPhysicalCode: "Physical code",
-      colNfcCode: "NFC tag",
-      nfcUnassigned: "No chip yet",
       colLocation: "Location",
       colReceivedAt: "Received at",
       colContainerCode: "Container code",

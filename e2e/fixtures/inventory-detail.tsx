@@ -54,7 +54,6 @@ const longSerial =
   "SERIAL-20261104-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const longPhysicalCode =
   "QR-PHYSICAL-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const longNfc = "NFC-04A2B3C4D5E6F701-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789";
 
 // Exercise production hooks and normalizers with deterministic read-only API data.
 http.get = async (url) => {
@@ -72,8 +71,6 @@ http.get = async (url) => {
         physical_code: index === 0 ? longPhysicalCode : `QR-${index + 1}`,
         rfid_code:
           index === 0 ? "RFID-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789" : null,
-        nfc_code: index === 0 ? longNfc : null,
-        nfc_hardware_uid: index === 0 ? "04A2B3C4D5E6F701" : null,
         location_hint: "Kệ C3-01 — khu vực sản phẩm chờ xử lý và bàn giao",
         received_at: "2026-11-04T08:06:00+07:00",
       })),

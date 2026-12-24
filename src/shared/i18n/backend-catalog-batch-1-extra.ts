@@ -630,54 +630,14 @@ export const BACKEND_CATALOG_BATCH_1_EXTRA: ReadonlyArray<
     "X-WMS-Token-Transport 请求头仅接受“cookie”或“body”。",
   ],
   [
-    "Hiện vật chưa có serial/mã vật lý ổn định nên không dựng được payload để ghi vào chip.",
-    "The item has no stable serial or physical code, so a payload cannot be generated for writing to the chip.",
-    "此物品没有稳定的序列号或实物编码，无法生成写入芯片的数据。",
-  ],
-  [
     "Hiện vật không thuộc SKU linh kiện; không tự phân loại lại.",
     "The item is not a component SKU. Do not reclassify it automatically.",
     "此物品不属于配件 SKU。请勿自动重新分类。",
   ],
   [
-    "Hiện vật đang được một máy khác chuẩn bị ghi chip; thử lại sau khi hết hạn giữ chỗ.",
-    "Another device is preparing a chip write for this item. Retry after the reservation expires.",
-    "另一台设备正在为此物品准备写入芯片。请在预留到期后重试。",
-  ],
-  [
-    "Hiện vật đang được một máy khác giữ chỗ ghi chip; không thể xác nhận từ phiên này.",
-    "Another device has reserved this item for a chip write. This session cannot confirm it.",
-    "另一台设备已预留此物品以写入芯片。当前会话无法确认。",
-  ],
-  [
     "Hiện vật đang được phiên khác giữ chỗ.",
     "The item is reserved by another session.",
     "此物品已被其他会话预留。",
-  ],
-  [
-    "Hiện vật đã có chip NFC đang hoạt động; gửi replace_existing=true kèm lý do nếu thay chip.",
-    "The item already has an active NFC chip. To replace it, send replace_existing=true and a reason.",
-    "此物品已有已启用的 NFC 芯片。如需替换，请发送 replace_existing=true 并填写原因。",
-  ],
-  [
-    "Hiện vật đã có chip NFC đang hoạt động; gửi replace_existing=true kèm reason nếu thay chip.",
-    "The item already has an active NFC chip. To replace it, send replace_existing=true and a reason.",
-    "此物品已有已启用的 NFC 芯片。如需替换，请发送 replace_existing=true 并填写原因。",
-  ],
-  [
-    "Hiện vật đã có chip NFC đang hoạt động; thu hồi chip cũ hoặc confirm kèm replace_existing.",
-    "The item already has an active NFC chip. Revoke the old chip or confirm with replace_existing.",
-    "此物品已有已启用的 NFC 芯片。请撤销旧芯片，或确认时提供 replace_existing。",
-  ],
-  [
-    "Hiện vật đã có chip hoạt động; P07 không cho phép thay thế.",
-    "The item already has an active chip. P07 does not allow replacement.",
-    "此物品已有已启用的芯片。P07 不允许替换。",
-  ],
-  [
-    "Hiện vật đã có chip hoạt động; không được tự thay thế.",
-    "The item already has an active chip. Do not replace it automatically.",
-    "此物品已有已启用的芯片。请勿自动替换。",
   ],
   [
     "Hiện vật đã có hồ sơ bảo hành đang hoạt động.",
@@ -758,11 +718,6 @@ export const BACKEND_CATALOG_BATCH_1_EXTRA: ReadonlyArray<
     "ID lịch sử không đúng định dạng nguồn:UUID.",
     "The history ID must use the source:UUID format.",
     "历史记录 ID 必须使用 source:UUID 格式。",
-  ],
-  [
-    "ID phải là NFC:UUID của đúng đối tượng.",
-    "The ID must be NFC:UUID for the correct object.",
-    "ID 必须为对应对象的 NFC:UUID。",
   ],
   [
     "Idempotency lease không còn tồn tại trước khi chạy nghiệp vụ.",

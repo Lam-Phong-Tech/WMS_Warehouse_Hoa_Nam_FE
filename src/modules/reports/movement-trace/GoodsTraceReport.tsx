@@ -108,7 +108,7 @@ export default function GoodsTraceReport() {
     enumLabelOrText(sourceLabels, value) || "—";
   const codeTypes = [
     ["all", tUi("goodsTraceAudit.all")],
-    ["serial", tUi("nfc.serial")],
+    ["serial", tUi("common.serialNumber")],
     ["box", "BOX"],
     ["tray", "TRAY"],
     ["document", tUi("goodsTraceAudit.document")],

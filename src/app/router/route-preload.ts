@@ -50,7 +50,6 @@ const LOADERS: Record<string, Preloadable> = {
   [ROUTES.PV_QUOTE_REQUESTS]: R.PvQuoteRequestsPage as Preloadable,
   [ROUTES.PV_FULFILLMENT]: R.PvFulfillmentPage as Preloadable,
   [ROUTES.SCAN]: R.PhysicalCodesPage as Preloadable,
-  [ROUTES.NFC]: R.OutboundPage as Preloadable,
   [ROUTES.INBOUND]: R.InboundPage as Preloadable,
   [ROUTES.PUTAWAY]: R.PutawayPage as Preloadable,
   [ROUTES.PUTAWAY_TRAYS]: R.TrayOverviewPage as Preloadable,

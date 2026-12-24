@@ -4,10 +4,7 @@ import {
   QueryObserver,
   type QueryKey,
 } from "@tanstack/react-query";
-import {
-  QUERY_CACHE_REGISTRY,
-  classOfQueryKey,
-} from "@/shared/cache/cache-policy";
+import { QUERY_CACHE_REGISTRY } from "@/shared/cache/cache-policy";
 import { isOperationalReadQueryKey } from "./operational-queries";
 
 describe("operational read query selection", () => {
@@ -21,7 +18,6 @@ describe("operational read query selection", () => {
     ["mvp-outbound", "recipient-options"],
     ["mvp-outbound", "overview", "all"],
     ["mvp-outbound", "printers"],
-    ["outbound-nfc", { warehouse_id: "w-1" }, "history", "out-1", "item-1", 2],
     ["inventory", "balances", { page: 4, stock_status: "AVAILABLE" }],
     ["putaway", "trays", "overview"],
     ["reversal", "reversible", { search: "MV-1" }],
@@ -62,7 +58,6 @@ describe("operational read query selection", () => {
         ).toBe(true);
       }
     }
-    expect(classOfQueryKey(["outbound-nfc"])).toBe("list");
   });
 
   it.each<QueryKey>([
@@ -71,7 +66,6 @@ describe("operational read query selection", () => {
     ["notifications", "unread-count"],
     ["iam", "users", {}],
     ["security", "alerts"],
-    ["nfc", "assign", "item-1"],
     ["warehouse", "detail", "warehouse-1"],
     ["ref", "warehouses", "active"],
     ["ref", "warehouses", "directory"],

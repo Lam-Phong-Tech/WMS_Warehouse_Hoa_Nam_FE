@@ -63,14 +63,14 @@ export const BACKEND_CATALOG_BATCH_7: ReadonlyArray<
     "编码为必填项，且不能超过 80 个字符。",
   ],
   [
-    "Mã vật lý loại ITEM bắt buộc dùng QR/BARCODE/RFID/NFC.",
-    "ITEM physical codes must use QR/BARCODE/RFID/NFC.",
-    "ITEM 类型的实物编码必须使用 QR/BARCODE/RFID/NFC。",
+    "Mã vật lý loại ITEM bắt buộc dùng QR/BARCODE/RFID.",
+    "ITEM physical codes must use QR/BARCODE/RFID.",
+    "ITEM 类型的实物编码必须使用 QR/BARCODE/RFID。",
   ],
   [
-    "Mã vật lý loại ITEM bắt buộc dùng carrier chip (QR/BARCODE/RFID/NFC).",
-    "ITEM physical codes must use a chip carrier (QR/BARCODE/RFID/NFC).",
-    "ITEM 类型的实物编码必须使用芯片载体（QR/BARCODE/RFID/NFC）。",
+    "Mã vật lý loại ITEM bắt buộc dùng carrier chip (QR/BARCODE/RFID).",
+    "ITEM physical codes must use a chip carrier (QR/BARCODE/RFID).",
+    "ITEM 类型的实物编码必须使用芯片载体（QR/BARCODE/RFID）。",
   ],
   [
     "Mã vật lý phải ở trạng thái Đang hoạt động để gán cho container.",
