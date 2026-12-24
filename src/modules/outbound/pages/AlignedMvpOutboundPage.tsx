@@ -1,198 +1,176 @@
-import { localizedValue as localizedUiValue } from "@/shared/i18n/localized-value";
+/**
+ * OUT-01 · Phiếu xuất kho: danh sách việc quét của kho, cùng kiểu bảng với phiếu nhập kho.
+ * Màn này không có giá. Phiếu sinh từ chứng từ bán hàng hoặc từ toa nhập Excel.
+ */
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Dayjs } from "dayjs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { BarChartOutlined, FilterOutlined } from "@/shared/components/icons";
 import {
-  FILTER_WIDTH,
-  UiAutocomplete,
   UiIcon,
   UiPagination,
   UiSelect,
+  UiStatusBadge,
+  UiTabs,
   UiTextField,
 } from "@/shared/ui";
-import { invalidateStockDerived } from "@/shared/cache/invalidation";
-import { useT } from "@/shared/i18n/useT";
-import { useLanguageStore } from "@/shared/i18n/language.store";
+import { ActionButton } from "@/shared/components/actions";
 import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
+import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
 import {
-  MVP_PAGE_SIZE_OPTIONS,
-  resolveApiPagination,
-} from "@/shared/components/mvp/mvp-pagination";
-import { useHasPermission } from "@/shared/components/permission";
-import { WMS_ACTION_PERMISSIONS } from "@/shared/constants/wms-permissions";
-import {
-  OUTBOUND_STATUS_LABELS,
-  businessLabel,
-} from "@/shared/constants/business-labels";
-import { useOverlayBackDismiss } from "@/shared/hooks/useOverlayBackDismiss";
-import { SortableTh } from "@/shared/components/data-display/SortableTh";
-import { TruncatedText } from "@/shared/components/data-display/TruncatedText";
+  pinnedCellProps,
+  usePinnedColumns,
+  usePinnedOffsets,
+} from "@/shared/components/data-display/usePinnedColumns";
 import { rowActivationProps } from "@/shared/components/data-display/row-activation";
 import { useClientSort } from "@/shared/components/data-display/useClientSort";
+import { MVP_PAGE_SIZE_OPTIONS } from "@/shared/components/mvp/mvp-pagination";
+import { useHasPermission } from "@/shared/components/permission";
+import { WMS_ACTION_PERMISSIONS } from "@/shared/constants/wms-permissions";
+import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
+import { EMPTY_TEXT } from "@/shared/constants/display";
+import { invalidateStockDerived } from "@/shared/cache/invalidation";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
+import { useOverlayBackDismiss } from "@/shared/hooks/useOverlayBackDismiss";
+import { useT } from "@/shared/i18n/useT";
+import { formatDate } from "@/shared/utils/format-date";
+import { formatQuantity } from "@/shared/utils/format-number";
+import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
+import { ReportDateRangePicker } from "@/modules/reports/components/ReportDateRangePicker";
 import { AlignedOutboundDetailModal } from "@/modules/outbound/components/AlignedOutboundDetailModal";
 import { OutboundIntakeModal } from "@/modules/outbound/components/OutboundIntakeModal";
-import { OutboundOverview } from "@/modules/outbound/components/OutboundOverview";
-import { ReportDateRangePicker } from "@/modules/reports/components/ReportDateRangePicker";
+import {
+  useIssueStatus,
+  useIssueStatusLabels,
+} from "@/modules/outbound/components/outbound-status";
 import {
   fetchOutboundDocuments,
   type OutboundDocumentRecord,
   type OutboundStatus,
 } from "@/modules/outbound/services/alignedOutboundService";
-import { ActionButton, RowActionButton } from "@/shared/components/actions";
-import { EMPTY_TEXT } from "@/shared/constants/display";
-import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
-import { formatQuantity } from "@/shared/utils/format-number";
-import { formatDateTime } from "@/shared/utils/format-date";
-import {
-  fetchOutboundRecipientIndex,
-  fetchOutboundRowsForRecipient,
-} from "./outbound-list-data";
+import "@/modules/inbound/pages/inbound-list.css";
 import "./outbound-list.css";
-import { tStatic as tUi } from "@/shared/i18n/useT";
 
 const SEARCH_DEBOUNCE_MS = 250;
-const OVERVIEW_STORAGE_KEY = "hn-out01-overview-open";
-/** Nhãn cột ngày — inline vì messages.en/zh đang có thay đổi dở của người khác. */
-const getDateColumnLabel = (language: string) =>
-  language === "vi"
-    ? "Ngày tạo/xuất"
-    : language === "zh"
-      ? "创建 / 出库"
-      : "Created / Exported";
-const EMPTY_DATE_PLACEHOLDER = "____";
-const getSTATUS_OPTIONS = localizedUiValue(() =>
-  Object.entries(OUTBOUND_STATUS_LABELS).map(([value, label]) => ({
-    value,
-    label,
-  })),
-);
 const DETAIL_SCREENS = new Set(["OUT-03", "OUT-02", "LBL-01", "RFID-01"]);
+const TABS: Array<OutboundStatus | "ALL"> = [
+  "ALL",
+  "DRAFT",
+  "SCANNING",
+  "POSTED",
+  "CANCELLED",
+];
+const COLUMN_KEYS = [
+  "date",
+  "code",
+  "source",
+  "recipient",
+  "warehouse",
+  "quantity",
+  "progress",
+  "status",
+] as const;
+type ColumnKey = (typeof COLUMN_KEYS)[number];
+
 const SORT_ACCESSORS = {
-  code: (row: OutboundDocumentRecord) => row.code || "",
-  recipientName: (row: OutboundDocumentRecord) => row.recipientName,
-  match: (row: OutboundDocumentRecord) =>
+  date: (row: OutboundDocumentRecord) => row.date,
+  code: (row: OutboundDocumentRecord) => row.code,
+  recipient: (row: OutboundDocumentRecord) => row.recipientName,
+  quantity: (row: OutboundDocumentRecord) => row.expected,
+  progress: (row: OutboundDocumentRecord) =>
     row.expected > 0 ? row.scanned / row.expected : 0,
-  status: (row: OutboundDocumentRecord) => row.status,
 };
-/** OUT-01: presentation and filtering over the existing outbound contracts. */
+
 export default function AlignedMvpOutboundPage() {
   const t = useT();
-  const language = useLanguageStore((state) => state.language);
-  const dateColLabel = getDateColumnLabel(language);
+  const copy = usePromotionCopy();
+  const statusLabels = useIssueStatusLabels();
+  const statusOf = useIssueStatus();
   const can = useHasPermission();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<OutboundStatus | "">("");
-  const [recipient, setRecipient] = useState("");
-  const [recipientOptionsOpen, setRecipientOptionsOpen] = useState(false);
-  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [createdRange, setCreatedRange] = useState<
-    [Dayjs | null, Dayjs | null] | null
-  >(null);
+  const [status, setStatus] = useState<OutboundStatus | "ALL">("ALL");
+  const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
+  const [dateOrder, setDateOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [overviewExpanded, setOverviewExpanded] = useState(() => {
-    try {
-      return window.localStorage.getItem(OVERVIEW_STORAGE_KEY) === "true";
-    } catch {
-      return false;
-    }
-  });
+  const [perPage, setPerPage] = useState<number>(MVP_PAGE_SIZE_OPTIONS[0]);
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const canImport =
     WMS_ACTION_PERMISSIONS.OUTBOUND_REQUEST_IMPORT.some(can) ||
     WMS_ACTION_PERMISSIONS.OUTBOUND_REQUEST_MANUAL_CREATE.some(can);
-  const canAttach = can("outbound.scan") || can("outbound.post");
   const canScan = can("outbound.scan");
-  const createdFrom = createdRange?.[0]?.format("YYYY-MM-DD");
-  const createdTo = createdRange?.[1]?.format("YYYY-MM-DD");
-  const listParams = {
-    search: search || undefined,
-    status: status || undefined,
-    fromDate: createdFrom,
-    toDate: createdTo,
-    page,
-    per_page: perPage,
-    sortOrder,
-  };
+  const canAttach = canScan || can("outbound.post");
+  const fromDate = range?.[0]?.format("YYYY-MM-DD");
+  const toDate = range?.[1]?.format("YYYY-MM-DD");
+
   const listQuery = useQuery({
     queryKey: [
       "mvp-outbound",
       "list",
       search,
       status,
-      createdFrom,
-      createdTo,
+      fromDate,
+      toDate,
+      dateOrder,
       page,
       perPage,
-      sortOrder,
-      recipient,
     ],
-    queryFn: ({ signal }) =>
-      recipient
-        ? fetchOutboundRowsForRecipient(
-            { ...listParams, recipientName: recipient },
-            signal,
-          )
-        : fetchOutboundDocuments(listParams),
+    queryFn: () =>
+      fetchOutboundDocuments({
+        search: search || undefined,
+        status: status === "ALL" ? undefined : status,
+        fromDate,
+        toDate,
+        sortOrder: dateOrder,
+        page,
+        per_page: perPage,
+      }),
+    placeholderData: (previous) => previous,
   });
-  // Load all authorized pages only on demand; never offer an incomplete list
-  // of recipients or filter only the currently visible page.
-  const recipientQuery = useQuery({
-    queryKey: ["mvp-outbound", "recipient-options"],
-    queryFn: ({ signal }) => fetchOutboundRecipientIndex(signal),
-    enabled: recipientOptionsOpen,
-  });
-  const recipientOptions = Array.from(
-    new Set(
-      (recipientQuery.data ?? [])
-        .map((row) => row.recipientName)
-        .filter(Boolean),
-    ),
-  )
-    .sort((a, b) => a.localeCompare(b, "vi"))
-    .map((name) => ({ value: name, label: name }));
   const rows = listQuery.data?.data ?? [];
-  const pagination = resolveApiPagination(listQuery.data?.meta, {
-    page,
-    pageSize: perPage,
-    rowCount: rows.length,
-  });
-  const { sortedRows, sortState, requestSort } = useClientSort(
+  const total = Number(listQuery.data?.meta.total ?? 0);
+  const counts = listQuery.data?.statusCounts;
+  const allCount = Object.values(counts ?? {}).reduce(
+    (sum, value) => sum + value,
+    0,
+  );
+  const { sortedRows, sortState, setSort } = useClientSort(
     rows,
     SORT_ACCESSORS,
   );
-  const loading = listQuery.isLoading;
-  const hasFilters = Boolean(
-    searchInput || search || status || recipient || createdFrom || createdTo,
-  );
+  // Ngày sắp ở máy chủ trên cả danh sách, các cột khác sắp trong trang đang xem.
+  const sortBy: typeof setSort = (key, direction) => {
+    setSort(key, direction);
+    const next = key === "date" && direction === "asc" ? "asc" : "desc";
+    if (next === dateOrder) return;
+    setDateOrder(next);
+    setPage(1);
+  };
+  const pins = usePinnedColumns("hn.outbound.list.pinnedColumns", COLUMN_KEYS, [
+    "date",
+    "code",
+  ]);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useFitPageToViewport(pageRef);
+  usePinnedOffsets(tableRef, pins.pinned);
+  const hasFilters = Boolean(searchInput || fromDate || toDate);
   const resetFilters = () => {
     setSearchInput("");
     setSearch("");
-    setStatus("");
-    setRecipient("");
-    setCreatedRange(null);
+    setRange(null);
     setPage(1);
   };
-  const first = rows.length
-    ? (pagination.current - 1) * pagination.pageSize + 1
-    : 0;
-  const last = rows.length
-    ? Math.min(pagination.total, first + rows.length - 1)
-    : 0;
 
   useEffect(() => {
-    const nextSearch = searchInput.trim();
-    if (nextSearch === search) return;
+    const next = searchInput.trim();
+    if (next === search) return;
     const timer = window.setTimeout(() => {
-      setSearch(nextSearch);
+      setSearch(next);
       setPage(1);
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
@@ -222,102 +200,132 @@ export default function AlignedMvpOutboundPage() {
     void queryClient.invalidateQueries({ queryKey: ["mvp-outbound"] });
     void invalidateStockDerived(queryClient);
   };
+
   const progress = (row: OutboundDocumentRecord) => {
-    if (row.status === "CANCELLED")
-      return (
-        <span aria-label={tUi("updatedUi.text_0a1c02f926e9")}>
-          {EMPTY_TEXT}
-        </span>
-      );
     const percent =
       row.expected > 0
-        ? Math.max(
-            0,
-            Math.min(100, Math.round((row.scanned / row.expected) * 100)),
-          )
+        ? Math.min(100, Math.round((row.scanned * 100) / row.expected))
         : 0;
     return (
-      <div className="hn-outbound-progress" data-status={row.status}>
+      <div className="hn-outbound-progress">
         <span
-          className="hn-outbound-progress-track"
+          className={`hn-outbound-progress__track${percent >= 100 ? " is-full" : ""}`}
           role="progressbar"
-          aria-label={tUi("updatedUi.text_dc7b03b9635d", {
-            value0: String(row.code || t("outbound.list.colDocument")),
-          })}
+          aria-label={`${copy("Đã quét", "Scanned")} ${row.code}`}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
           aria-valuetext={`${row.scanned}/${row.expected}`}
         >
-          <span style={{ width: `${percent}%` }} />
+          <i style={{ width: `${percent}%` }} />
         </span>
-        <span>
-          {row.scanned}/{row.expected}
-        </span>
+        {row.scanned}/{row.expected}
       </div>
     );
   };
-  const rowActions = (row: OutboundDocumentRecord) => {
-    const mutable =
-      (row.status === "DRAFT" || row.status === "SCANNING") && canScan;
-    return (
-      <RowActionButton kind="view" onClick={() => setDetailId(row.id)}>
-        {mutable ? t("outbound.list.open") : t("outbound.list.view")}
-      </RowActionButton>
-    );
+  const actionText = (row: OutboundDocumentRecord) =>
+    canScan && row.status === "DRAFT"
+      ? copy("Quét hàng", "Scan goods")
+      : canScan && row.status === "SCANNING"
+        ? copy("Quét tiếp", "Keep scanning")
+        : copy("Xem", "View");
+
+  const columns: Record<
+    ColumnKey,
+    {
+      label: string;
+      thClass?: string;
+      tdClass?: string;
+      cell: (row: OutboundDocumentRecord) => ReactNode;
+    }
+  > = {
+    date: {
+      label: copy("Ngày", "Date"),
+      thClass: "hn-outbound-col-date",
+      cell: (row) => formatDate(row.date),
+    },
+    code: {
+      label: copy("Số phiếu xuất", "Issue slip no."),
+      thClass: "hn-inbound-col-purchase-type",
+      cell: (row) => <b>{row.code}</b>,
+    },
+    source: {
+      label: copy("Nguồn", "Source"),
+      thClass: "hn-inbound-col-supplier",
+      cell: (row) =>
+        row.salesInvoice
+          ? `${copy("Chứng từ bán hàng", "Sales voucher")} ${row.salesInvoice.invoiceNo}`
+          : copy("Toa, không gửi MISA", "Request, not sent to MISA"),
+    },
+    recipient: {
+      label: copy("Người nhận", "Recipient"),
+      thClass: "hn-inbound-col-supplier",
+      cell: (row) => row.recipientName || EMPTY_TEXT,
+    },
+    warehouse: {
+      label: copy("Kho", "Warehouse"),
+      thClass: "hn-inbound-col-supplier",
+      cell: (row) => row.warehouseLabel || EMPTY_TEXT,
+    },
+    quantity: {
+      label: copy("Số lượng", "Quantity"),
+      thClass: "hn-outbound-col-quantity",
+      tdClass: "hn-inbound-amount-cell",
+      cell: (row) => formatQuantity(row.expected),
+    },
+    progress: {
+      label: copy("Đã quét", "Scanned"),
+      thClass: "hn-outbound-col-progress",
+      cell: progress,
+    },
+    status: {
+      label: copy("Trạng thái", "Status"),
+      thClass: "hn-inbound-col-purchase-type",
+      cell: (row) => {
+        const { tone, label } = statusOf(row);
+        return <UiStatusBadge size="small" tone={tone} label={label} />;
+      },
+    },
   };
-  const sortHeader = (
-    label: string,
-    key: keyof typeof SORT_ACCESSORS,
-    className?: string,
-  ) => (
-    <SortableTh
-      label={label}
-      tooltipLabel={label}
-      sortKey={key}
-      className={className}
-      sortState={sortState}
-      onSort={requestSort}
-      sortType={key === "match" || key === "status" ? "value" : "text"}
-    />
-  );
+  const order = pins.order as ColumnKey[];
+  const cellProps = (key: ColumnKey) => {
+    const pin = pinnedCellProps(
+      key,
+      pins.isPinned(key),
+      pins.lastPinned === key,
+    );
+    return {
+      "data-col": pin["data-col"],
+      style: pin.style,
+      className:
+        [columns[key].tdClass, pin.className].filter(Boolean).join(" ") ||
+        undefined,
+    };
+  };
+  const first = rows.length ? (page - 1) * perPage + 1 : 0;
+  const last = first ? first + rows.length - 1 : 0;
 
   return (
-    <div className="outbound-page hn-mvp-source-screen hn-outbound-list">
-      <header className="hn-outbound-header">
+    <div
+      ref={pageRef}
+      className="outbound-page hn-mvp-source-screen hn-inbound-list hn-outbound-issues"
+      data-screen="OUT-01"
+    >
+      <header className="hn-inbound-header">
         <div>
-          <h1>{tUi("updatedUi.text_d3eb457df55e")}</h1>
-          <p>{tUi("updatedUi.text_a7149a55bd87")}</p>
+          <h1>{copy("Phiếu xuất kho", "Issue slips")}</h1>
+          <p>
+            {copy(
+              "Quét hàng theo phiếu rồi xác nhận xuất. Màn này không hiện giá.",
+              "Scan goods against the slip, then confirm the issue. No prices are shown here.",
+            )}
+          </p>
         </div>
-        <div className="hn-outbound-header-actions">
-          <button
-            type="button"
-            className="hn-outbound-overview-toggle"
-            aria-label={
-              overviewExpanded ? tUi("common.collapse") : tUi("common.expand")
-            }
-            aria-expanded={overviewExpanded}
-            title={tUi("updatedUi.text_b11b59304497")}
-            aria-controls="hn-outbound-overview"
-            onClick={() => {
-              const expanded = !overviewExpanded;
-              setOverviewExpanded(expanded);
-              try {
-                window.localStorage.setItem(
-                  OVERVIEW_STORAGE_KEY,
-                  String(expanded),
-                );
-              } catch {
-                // Keep the toggle usable when browser storage is unavailable.
-              }
-            }}
-          >
-            <BarChartOutlined aria-hidden="true" />
-          </button>
+        <div className="hn-inbound-header-actions">
           {canImport ? (
             <ActionButton
               kind="create"
-              className="hn-outbound-intake"
+              className="hn-inbound-create"
               onClick={() => setIntakeOpen(true)}
             >
               {t("outbound.list.intake")}
@@ -325,45 +333,34 @@ export default function AlignedMvpOutboundPage() {
           ) : null}
         </div>
       </header>
-      <OutboundOverview
-        expanded={overviewExpanded}
-        onRefresh={() => {
-          void listQuery.refetch();
-        }}
-      />
       <section
-        className="hn-outbound-list-card"
-        aria-label={tUi("updatedUi.text_b6f8caf7b7cc")}
+        className="hn-inbound-search-panel"
+        aria-label={copy("Lọc phiếu xuất", "Filter issue slips")}
       >
         <form
-          className="hn-outbound-filters"
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
+          className="hn-inbound-filters"
+          onSubmit={(event) => event.preventDefault()}
         >
-          <div className="hn-outbound-filter hn-outbound-search">
-            <label htmlFor="hn-outbound-search">
-              {tUi("reports.packingLabel.searchLabel")}
-            </label>
-            <div className="hn-outbound-search-field">
+          <div className="hn-inbound-filter hn-inbound-search">
+            <div className="hn-inbound-search-field">
               <UiIcon name="search" />
               <UiTextField
-                id="hn-outbound-search"
                 value={searchInput}
-                placeholder={tUi("updatedUi.text_b87f26abcd90")}
+                placeholder={copy(
+                  "Tìm số phiếu, số chứng từ bán hàng, người nhận",
+                  "Search slip no., sales voucher no. or recipient",
+                )}
                 fullWidth
                 slotProps={{
-                  htmlInput: {
-                    "aria-label": t("outbound.list.searchAria"),
-                  },
+                  htmlInput: { "aria-label": t("outbound.list.searchAria") },
                 }}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
               {searchInput ? (
                 <button
                   type="button"
-                  className="hn-outbound-search-clear"
-                  aria-label={tUi("updatedUi.text_431466c48cf0")}
+                  className="hn-inbound-search-clear"
+                  aria-label={copy("Xóa từ khóa", "Clear search")}
                   onClick={() => setSearchInput("")}
                 >
                   <UiIcon name="cross-small" size="sm" />
@@ -371,121 +368,13 @@ export default function AlignedMvpOutboundPage() {
               ) : null}
             </div>
           </div>
-          <div className="hn-outbound-filter">
-            <label htmlFor="hn-outbound-status">
-              {tUi("dashboard.composition.colStatus")}
-            </label>
-            <UiSelect
-              id="hn-outbound-status"
-              value={status}
-              fullWidth
-              displayEmpty
-              searchable={false}
-              aria-label={t("outbound.list.statusFilterAria")}
-              menuClassName="hn-outbound-menu"
-              options={[
-                {
-                  value: "",
-                  label: `${tUi("dashboard.composition.colStatus")}: ${tUi("dashboard.operations.filterAll")}`,
-                },
-                ...getSTATUS_OPTIONS().map((option) => ({
-                  ...option,
-                  label: `${tUi("dashboard.composition.colStatus")}: ${option.label}`,
-                })),
-              ]}
-              onChange={(value) => {
-                setStatus(value as OutboundStatus | "");
-                setPage(1);
-              }}
-            />
-          </div>
-          <div
-            className="hn-outbound-filter hn-outbound-recipient"
-            onFocusCapture={() => setRecipientOptionsOpen(true)}
-            onPointerDown={() => setRecipientOptionsOpen(true)}
-          >
-            <label id="hn-outbound-recipient-label">
-              {tUi("outbound.list.colRecipient")}
-            </label>
-            <UiAutocomplete
-              aria-label={tUi("reports.recipientAgency.recipientAria")}
-              value={recipient || null}
-              placeholder={`${tUi("outbound.list.colRecipient")}: ${tUi("dashboard.operations.filterAll")}`}
-              options={recipientOptions.map((option) => ({
-                ...option,
-                label: `${tUi("outbound.list.colRecipient")}: ${option.label}`,
-              }))}
-              loading={recipientQuery.isFetching}
-              noOptionsText={
-                recipientQuery.isError
-                  ? tUi("updatedUi.text_db79a7eae981")
-                  : tUi("updatedUi.text_c8299787a419")
-              }
-              onChange={(value) => {
-                setRecipient(value == null ? "" : String(value));
-                setPage(1);
-              }}
-            />
-            {recipientQuery.isError ? (
-              <button
-                type="button"
-                className="hn-outbound-recipient-retry"
-                onClick={() => {
-                  void recipientQuery.refetch();
-                }}
-              >
-                {tUi("updatedUi.text_aaf4e361fb1b")}
-              </button>
-            ) : null}
-          </div>
-          <div className="hn-outbound-sort">
-            <UiSelect
-              value={sortOrder}
-              fullWidth
-              aria-label={t("outbound.list.sortAria")}
-              menuClassName="hn-outbound-menu"
-              options={[
-                {
-                  value: "desc",
-                  label: `${t("outbound.list.sortLabel")}: ${tUi("updatedUi.text_83ddf4187c12")}`,
-                },
-                {
-                  value: "asc",
-                  label: `${t("outbound.list.sortLabel")}: ${t("outbound.list.sortOldest")}`,
-                },
-              ]}
-              onChange={(value) => {
-                setSortOrder(value === "asc" ? "asc" : "desc");
-                setPage(1);
-              }}
-            />
-            <button
-              type="button"
-              className="hn-outbound-more-filters"
-              aria-expanded={filtersOpen}
-              aria-controls="hn-outbound-extra-filters"
-              onClick={() => setFiltersOpen((current) => !current)}
-            >
-              <FilterOutlined aria-hidden="true" />
-              {t("outbound.list.filterButton")}
-            </button>
-          </div>
-        </form>
-        <div
-          id="hn-outbound-extra-filters"
-          className="hn-outbound-extra-filters"
-          hidden={!filtersOpen}
-        >
-          <div className="hn-outbound-date-filter">
-            <span className="hn-outbound-date-label">
-              {t("outbound.list.dateFilterLabel")}
-            </span>
+          <div className="hn-inbound-filter hn-outbound-dates">
             <ReportDateRangePicker
-              value={createdRange}
+              value={range}
               aria-label={t("outbound.list.dateFilterAria")}
               showFieldPrefixes={false}
               onChange={(value) => {
-                setCreatedRange(value);
+                setRange(value);
                 setPage(1);
               }}
             />
@@ -493,15 +382,38 @@ export default function AlignedMvpOutboundPage() {
           {hasFilters ? (
             <button
               type="button"
-              className="hn-outbound-clear-filters"
+              className="hn-inbound-clear-filters"
               onClick={resetFilters}
             >
               {t("outbound.list.clearFilters")}
             </button>
           ) : null}
+        </form>
+      </section>
+      <section
+        className="hn-inbound-list-card"
+        aria-label={copy("Danh sách phiếu xuất kho", "Issue slip list")}
+      >
+        <div className="hn-outbound-tabs">
+          <UiTabs
+            aria-label={copy("Trạng thái phiếu xuất", "Issue slip status")}
+            value={status}
+            onChange={(value) => {
+              setStatus(value as OutboundStatus | "ALL");
+              setPage(1);
+            }}
+            items={TABS.map((key) => ({
+              key,
+              label: `${key === "ALL" ? copy("Tất cả", "All") : statusLabels[key]}${
+                counts
+                  ? ` (${formatQuantity(key === "ALL" ? allCount : (counts[key] ?? 0))})`
+                  : ""
+              }`,
+            }))}
+          />
         </div>
         {listQuery.isError ? (
-          <div className="hn-outbound-error">
+          <div className="hn-inbound-error">
             <ApiErrorAlert
               error={listQuery.error}
               title={t("outbound.list.loadError")}
@@ -511,165 +423,99 @@ export default function AlignedMvpOutboundPage() {
           </div>
         ) : null}
         <div
-          className={`hn-outbound-table-region${loading ? " is-loading" : ""}`}
+          className="hn-inbound-table-region"
           aria-busy={listQuery.isFetching}
         >
-          {loading ? (
+          {listQuery.isLoading ? (
             <div
-              className="hn-outbound-loading"
+              className="hn-inbound-loading"
               role="status"
               {...uiStateProps(UI_STATE.LOADING, "ui-state-loading-table")}
             >
-              {rows.length
-                ? tUi("updatedUi.text_10db055811ab")
-                : tUi("updatedUi.text_811584ce5c49")}
+              {t("shared.states.loadingData")}
             </div>
           ) : null}
-          <table className="hn-outbound-table">
+          <table className="hn-inbound-table" ref={tableRef}>
             <thead>
               <tr>
-                <th className="hn-outbound-col-index" scope="col">
-                  {t("shared.table.rowNumber")}
+                {order.map((key) => (
+                  <ColumnMenuTh
+                    key={key}
+                    colKey={key}
+                    label={columns[key].label}
+                    className={columns[key].thClass}
+                    sortable={key in SORT_ACCESSORS}
+                    sortState={sortState}
+                    onSort={sortBy}
+                    pinned={pins.isPinned(key)}
+                    pinEdge={pins.lastPinned === key}
+                    onPin={pins.pin}
+                    onUnpin={pins.unpin}
+                  />
+                ))}
+                <th className="hn-inbound-col-actions hn-col-pinned-right">
+                  {t("shared.table.actionsColumn")}
                 </th>
-                {sortHeader(
-                  t("outbound.list.colDocument"),
-                  "code",
-                  "hn-outbound-col-code",
-                )}
-                {sortHeader(
-                  t("outbound.list.colRecipient"),
-                  "recipientName",
-                  "hn-outbound-col-recipient",
-                )}
-                <th scope="col" className="hn-outbound-col-datetime">
-                  {dateColLabel}
-                </th>
-                {sortHeader(
-                  t("outbound.list.colReconcile"),
-                  "match",
-                  "hn-outbound-col-match",
-                )}
-                {sortHeader(
-                  t("outbound.list.colStatus"),
-                  "status",
-                  "hn-outbound-col-status",
-                )}
-                <th
-                  className="hn-outbound-col-actions"
-                  scope="col"
-                  aria-label={tUi("outbound.detail.colAction")}
-                />
               </tr>
             </thead>
             <tbody>
-              {sortedRows.map((row, index) => (
+              {sortedRows.map((row) => (
                 <tr
                   key={row.id}
                   {...rowActivationProps(() => setDetailId(row.id))}
                 >
-                  <td className="hn-outbound-index">{first + index}</td>
-                  <td className="hn-outbound-code">
-                    <strong>{row.code || EMPTY_TEXT}</strong>
-                  </td>
-                  <td className="hn-outbound-recipient-cell">
-                    <TruncatedText lines={2} maxWidth="100%">
-                      {row.recipientName || EMPTY_TEXT}
-                    </TruncatedText>
-                  </td>
-                  <td className="hn-outbound-datetime-cell">
-                    <div className="hn-outbound-datetime-line">
-                      {row.createdAt
-                        ? formatDateTime(row.createdAt)
-                        : EMPTY_DATE_PLACEHOLDER}
+                  {order.map((key) => (
+                    <td key={key} {...cellProps(key)}>
+                      {columns[key].cell(row)}
+                    </td>
+                  ))}
+                  <td className="hn-inbound-actions-cell hn-col-pinned-right">
+                    <div className="hn-inbound-row-view">
+                      <button type="button" onClick={() => setDetailId(row.id)}>
+                        {actionText(row)}
+                      </button>
                     </div>
-                    <div className="hn-outbound-datetime-line is-posted">
-                      {row.postedAt
-                        ? formatDateTime(row.postedAt)
-                        : EMPTY_DATE_PLACEHOLDER}
-                    </div>
-                  </td>
-                  <td className="hn-outbound-match">{progress(row)}</td>
-                  <td className="hn-outbound-status-cell">
-                    <span
-                      className="hn-outbound-status"
-                      data-status={row.status}
-                    >
-                      {businessLabel(
-                        OUTBOUND_STATUS_LABELS,
-                        row.status,
-                        t("outbound.list.statusUnknown"),
-                      )}
-                    </span>
-                  </td>
-                  <td className="hn-outbound-actions-cell">
-                    {rowActions(row)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {!rows.length && !loading ? (
+          {!rows.length && !listQuery.isLoading && !listQuery.isError ? (
             <div
-              className="hn-outbound-empty"
+              className="hn-inbound-empty"
               role="status"
-              {...(listQuery.isError
-                ? {}
-                : uiStateProps(UI_STATE.EMPTY, "ui-state-empty-table"))}
+              {...uiStateProps(UI_STATE.EMPTY, "ui-state-empty-table")}
             >
-              <UiIcon
-                name={listQuery.isError ? "exclamation" : "document"}
-                size="lg"
-              />
+              <UiIcon name="document" size="lg" />
               <strong>
-                {listQuery.isError
-                  ? tUi("updatedUi.text_1761f054f161")
-                  : hasFilters
-                    ? tUi("updatedUi.text_d0a12f6ddeb3")
-                    : t("outbound.list.empty")}
+                {hasFilters || status !== "ALL"
+                  ? copy(
+                      "Không có phiếu xuất phù hợp",
+                      "No issue slips match the filters",
+                    )
+                  : t("outbound.list.empty")}
               </strong>
-              <span>
-                {listQuery.isError
-                  ? tUi("updatedUi.text_a8c4ecd17312")
-                  : hasFilters
-                    ? tUi("updatedUi.text_369f96fc8284")
-                    : tUi("updatedUi.text_d543bd203651")}
-              </span>
-            </div>
-          ) : null}
-          {!rows.length && loading ? (
-            <div className="hn-outbound-skeleton" aria-hidden="true">
-              {Array.from({ length: 7 }, (_, index) => (
-                <div key={index}>
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              ))}
+              {hasFilters ? (
+                <ActionButton kind="reset" onClick={resetFilters}>
+                  {t("outbound.list.clearFilters")}
+                </ActionButton>
+              ) : null}
             </div>
           ) : null}
         </div>
-        <footer className="hn-outbound-pagination">
-          <div className="hn-outbound-page-info">
+        <footer className="hn-inbound-pagination">
+          <div className="hn-inbound-page-info">
             <span aria-live="polite">
-              {listQuery.data
-                ? tUi("updatedUi.text_ed9314f2e7c6", {
-                    value0: String(first),
-                    value1: String(last),
-                    value2: String(formatQuantity(pagination.total)),
-                  })
-                : loading
-                  ? tUi("updatedUi.text_5412ced1c478")
-                  : tUi("updatedUi.text_324e2c9b114d")}
+              {copy(
+                `Hiển thị ${first}–${last} trong ${total}`,
+                `Showing ${first}–${last} of ${total}`,
+              )}
             </span>
             <UiSelect
               kind="page-size"
               value={perPage}
               aria-label={t("outbound.list.pageSizeAria")}
-              menuClassName="hn-outbound-menu"
-              minWidth={FILTER_WIDTH.pageSize}
+              menuClassName="hn-inbound-menu"
               options={MVP_PAGE_SIZE_OPTIONS.map((size) => ({
                 value: size,
                 label: t("shared.table.perPage", { size }),
@@ -680,13 +526,12 @@ export default function AlignedMvpOutboundPage() {
               }}
             />
           </div>
-          <div className="hn-outbound-pagination-controls">
+          <div className="hn-inbound-pagination-controls">
             <UiPagination
-              total={pagination.total}
-              page={pagination.current}
-              pageSize={pagination.pageSize}
+              page={page}
+              pageSize={perPage}
+              total={total}
               showTotal={false}
-              disabled={loading}
               onPageChange={setPage}
             />
           </div>
@@ -707,6 +552,7 @@ export default function AlignedMvpOutboundPage() {
       ) : null}
       {detailId ? (
         <AlignedOutboundDetailModal
+          key={detailId}
           documentId={detailId}
           onClose={() => setDetailId(null)}
           onChanged={refreshAll}

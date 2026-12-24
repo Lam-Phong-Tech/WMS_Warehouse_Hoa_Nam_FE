@@ -12,12 +12,12 @@ import {
 } from "../services/inboundService";
 import type { ScanImportItem } from "../components/inbound-scan-excel";
 
-export interface ScanImportRun {
+export interface ScanImportRun<T = ScanImportItem> {
   status: "running" | "done" | "stopped";
   total: number;
   /** Số dòng server đã trả lời (nhận hoặc từ chối). */
   processed: number;
-  rejected: { item: ScanImportItem; error: string }[];
+  rejected: { item: T; error: string }[];
   /** Lý do dừng khi không phải người dùng bấm Dừng. */
   stopReason?: string;
 }
@@ -43,16 +43,29 @@ function failureOf(error: unknown): "reload" | "retry" | "row" | "fatal" {
   return "fatal";
 }
 
+/** Gửi một dòng; trả về version mới của phiếu. `retried` = lần gửi trước có thể đã tới server. */
+type SendRow<T> = (
+  item: T,
+  context: { ifMatch: number; runId: string; retried: boolean },
+) => Promise<number>;
+
 /**
  * Ghi nhận các dòng hợp lệ của file Excel: từng dòng một, qua đúng API quét. State nằm ở
  * màn quét (không phải trong hộp Import) nên đóng hộp thì việc ghi nhận vẫn chạy tiếp.
  */
-export function useInboundScanImport(
-  documentId: string,
-  t: TranslateFn,
-  onRefresh: (final: boolean) => Promise<unknown>,
-) {
-  const [run, setRun] = useState<ScanImportRun | null>(null);
+export function useScanImportRun<T>({
+  send,
+  reload,
+  onRefresh,
+  fallbackError,
+}: {
+  send: SendRow<T>;
+  /** Lấy version hiện tại khi máy khác vừa quét cùng phiếu. */
+  reload: () => Promise<number>;
+  onRefresh: (final: boolean) => Promise<unknown>;
+  fallbackError: string;
+}) {
+  const [run, setRun] = useState<ScanImportRun<T> | null>(null);
   const stopRef = useRef(false);
   useEffect(() => {
     stopRef.current = false;
@@ -62,10 +75,10 @@ export function useInboundScanImport(
   }, []);
 
   const start = useCallback(
-    async (items: ScanImportItem[], version: number) => {
+    async (items: T[], version: number) => {
       stopRef.current = false;
       const runId = globalThis.crypto?.randomUUID?.() ?? String(Date.now());
-      const rejected: ScanImportRun["rejected"] = [];
+      const rejected: ScanImportRun<T>["rejected"] = [];
       let processed = 0;
       let ifMatch = version;
       let stopReason: string | undefined;
@@ -83,29 +96,16 @@ export function useInboundScanImport(
         let attempt = 0;
         while (!stopRef.current && !stopReason) {
           try {
-            const [result] = await scanInboundDocument(
-              documentId,
-              [item.payload],
-              {
-                ifMatch,
-                includeCodeValue: true,
-                quantity: item.quantity,
-                lotNo: item.lotNo || undefined,
-                cartonCode: item.cartonCode || undefined,
-                entrySource: "EXCEL_IMPORT",
-                // Gửi lại cùng dòng phải dùng lại đúng key để server không cộng hai lần.
-                idempotencyKey: `inbound-import-${runId}-${item.row}`,
-              },
-            );
-            ifMatch = result.version;
+            ifMatch = await send(item, {
+              ifMatch,
+              runId,
+              retried: attempt > 0,
+            });
             processed += 1;
             break;
           } catch (error) {
             const failure = failureOf(error);
-            const message = getApiErrorMessage(
-              error,
-              t("inbound.scan.invalidCode"),
-            );
+            const message = getApiErrorMessage(error, fallbackError);
             if (failure === "row") {
               rejected.push({ item, error: message });
               processed += 1;
@@ -126,12 +126,7 @@ export function useInboundScanImport(
               );
             else
               // Máy khác vừa quét cùng phiếu: lấy version mới rồi gửi lại.
-              await fetchInboundDetail(documentId).then(
-                (detail) => {
-                  ifMatch = detail.document.version;
-                },
-                () => undefined,
-              );
+              ifMatch = await reload().catch(() => ifMatch);
           }
         }
         if (stopRef.current || stopReason) break;
@@ -142,7 +137,7 @@ export function useInboundScanImport(
       publish(processed === items.length ? "done" : "stopped");
       await onRefresh(true);
     },
-    [documentId, onRefresh, t],
+    [send, reload, onRefresh, fallbackError],
   );
 
   const stop = useCallback(() => {
@@ -151,4 +146,38 @@ export function useInboundScanImport(
   const clear = useCallback(() => setRun(null), []);
 
   return { run, start, stop, clear };
+}
+
+export function useInboundScanImport(
+  documentId: string,
+  t: TranslateFn,
+  onRefresh: (final: boolean) => Promise<unknown>,
+) {
+  const send = useCallback<SendRow<ScanImportItem>>(
+    async (item, { ifMatch, runId }) => {
+      const [result] = await scanInboundDocument(documentId, [item.payload], {
+        ifMatch,
+        includeCodeValue: true,
+        quantity: item.quantity,
+        lotNo: item.lotNo || undefined,
+        cartonCode: item.cartonCode || undefined,
+        entrySource: "EXCEL_IMPORT",
+        // Gửi lại cùng dòng phải dùng lại đúng key để server không cộng hai lần.
+        idempotencyKey: `inbound-import-${runId}-${item.row}`,
+      });
+      return result.version;
+    },
+    [documentId],
+  );
+  const reload = useCallback(
+    () =>
+      fetchInboundDetail(documentId).then((detail) => detail.document.version),
+    [documentId],
+  );
+  return useScanImportRun({
+    send,
+    reload,
+    onRefresh,
+    fallbackError: t("inbound.scan.invalidCode"),
+  });
 }

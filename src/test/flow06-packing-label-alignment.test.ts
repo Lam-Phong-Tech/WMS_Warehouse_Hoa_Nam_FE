@@ -28,10 +28,8 @@ describe("Flow 06 Packing Label alignment", () => {
     const modal = read(
       "src/modules/outbound/components/AlignedOutboundDetailModal.tsx",
     );
-    expect(modal).toContain("outbound.detail.postedBody");
-
-    const messages = readMessages();
-    expect(messages).toContain("Tồn kho đã được trừ");
+    expect(modal).toContain("Tồn kho chỉ bị trừ khi xác nhận xuất.");
+    expect(modal).toContain("Đã xuất kho và trừ tồn:");
   });
 
   /**
@@ -57,17 +55,16 @@ describe("Flow 06 Packing Label alignment", () => {
       "src/modules/outbound/components/AlignedOutboundDetailModal.tsx",
     );
     // GĐ1: gate Post là quét đủ, không phải nhãn/RFID.
-    expect(modal).toContain("postBlockReason");
-    expect(modal).toContain("outbound.detail.blockNotScanned");
-    expect(readMessages()).toContain("Chưa quét đủ");
-    // Không còn trạng thái nghiệp vụ "đã dán nhãn" và RFID không gate Post.
-    expect(modal).toContain('tồn tại trạng thái nghiệp vụ "đã dán"');
+    // Riêng phiếu sinh từ bán hàng được xuất thiếu khi có lý do.
+    expect(modal).toContain("(missing === 0 || fromSales)");
+    expect(modal).toContain("phải quét đủ mới xác nhận được");
     expect(modal).not.toContain("labelApplied");
     expect(modal).not.toContain("allRfidMapped");
     expect(modal).not.toContain("ITEM_RFID_REQUIRED");
     // Print fail không rollback stock; FE reset preparedLabel để lần in lại
     // dùng version mới của server (BE bump version kể cả PRINT_FAILED).
-    const onErrorBlock = modal.slice(modal.indexOf("printMutation"));
+    const label = read("src/modules/outbound/components/useOutboundLabel.tsx");
+    const onErrorBlock = label.slice(label.indexOf("printMutation"));
     expect(onErrorBlock).toContain("setPreparedLabel(null)");
     expect(onErrorBlock).toContain("outbound.detail.printErrorSuffix");
     expect(readMessages()).toContain(
@@ -116,9 +113,7 @@ describe("Flow 06 Packing Label alignment", () => {
     expect(service).toContain("previewPackingLabel");
     expect(service).toContain("readyPackingLabel");
 
-    const modal = read(
-      "src/modules/outbound/components/AlignedOutboundDetailModal.tsx",
-    );
+    const modal = read("src/modules/outbound/components/useOutboundLabel.tsx");
     // §6: lifecycle DRAFT/PENDING_PRINT → PREVIEWED → READY_TO_PRINT → PRINTED.
     // Hai vế theo quy ước đầu file: component trỏ KHOÁ, catalog giữ CÂU.
     expect(modal).toContain(

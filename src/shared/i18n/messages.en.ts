@@ -6790,6 +6790,7 @@ export const MESSAGES_EN: MessageTree = {
     link: {
       viewInbound: "View inbound document",
       viewOutbound: "View outbound document",
+      viewSales: "View sales voucher",
       viewReversal: "View reversal",
       viewWarranty: "View warranty case",
     },
@@ -6803,6 +6804,7 @@ export const MESSAGES_EN: MessageTree = {
       outboundScanStarted: "Outbound scanning started",
       outboundPosted: "Outbound issue posted",
       outboundCancelled: "Outbound document cancelled",
+      salesMisaAttention: "Sales voucher needs attention in MISA",
       reversalCreated: "Reversal created",
       reversalPosted: "Inventory reversal posted",
       reversalCancelled: "Reversal cancelled",
@@ -6820,6 +6822,7 @@ export const MESSAGES_EN: MessageTree = {
     },
     subject: {
       stockDocument: "Inbound/outbound document",
+      salesInvoice: "Sales voucher",
       reversalDocument: "Reversal document",
       role: "Role",
       user: "User account",

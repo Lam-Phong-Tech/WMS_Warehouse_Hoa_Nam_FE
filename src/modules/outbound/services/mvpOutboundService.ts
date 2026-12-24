@@ -20,6 +20,8 @@ export interface OutboundLineRecord {
   /** Mã SKU đọc được (BE enrich từ bảng sku); fallback về productId khi thiếu. */
   skuCode?: string | null;
   skuName?: string | null;
+  unit?: string | null;
+  /** Số trên chứng từ; kho xuất thiếu thì vẫn là số ban đầu. */
   expected: number;
   scanned: number;
   remaining: number;
@@ -31,6 +33,8 @@ export interface OutboundDocumentRecord {
   code: string;
   date: string;
   warehouseId: string;
+  /** "MÃ - Tên kho". */
+  warehouseLabel?: string;
   outboundRequestId?: string | null;
   /** Mã toa đọc được (BE enrich từ outbound_requests.request_no); fallback về outboundRequestId khi thiếu. */
   requestNo?: string | null;
@@ -56,6 +60,10 @@ export interface OutboundDocumentRecord {
   updatedAt?: string;
   /** Thời điểm ghi nhận xuất kho thành công (BE `posted_at`). */
   postedAt?: string;
+  /** Chứng từ bán hàng đã sinh ra phiếu; null = toa nhập từ Excel hoặc nguồn khác. */
+  salesInvoice?: { id: string; invoiceNo: string } | null;
+  /** Có giá trị = kho đã xuất thiếu. */
+  shortageReason?: string | null;
   /** Aggregate BE trả kèm ở GET /outbound-documents (SCR-OUT-01). */
   matchedCount?: number;
   labelPrintedCount?: number;
@@ -70,6 +78,9 @@ export interface OutboundItemMatchRecord {
   skuId: string;
   itemCode?: string | null;
   serialNumber?: string | null;
+  cartonCode?: string | null;
+  /** Mã đến từ Nhập từ Excel, không phải quét hoặc gõ tay. */
+  fromExcel?: boolean;
   quantity: number;
   status: "ACTIVE" | "REMOVED" | "POSTED";
   matchedAt?: string;
@@ -107,6 +118,8 @@ export interface OutboundDetail {
 export interface OutboundListResult {
   data: OutboundDocumentRecord[];
   meta: ApiMeta;
+  /** Số phiếu theo trạng thái, không phụ thuộc tab trạng thái đang chọn. */
+  statusCounts: Partial<Record<OutboundStatus, number>>;
 }
 
 export interface OutboundLinePayload {
@@ -332,7 +345,9 @@ function rawLines(row: RawRecord): RawRecord[] {
 }
 
 function normalizeLine(row: RawRecord, documentId: string): OutboundLineRecord {
-  const expected = num(row.qty_planned ?? row.required_qty ?? row.quantity);
+  const expected = num(
+    row.qty_document ?? row.qty_planned ?? row.required_qty ?? row.quantity,
+  );
   const scanned = num(row.scanned_qty ?? row.qty_scanned);
   return {
     id: text(row.id ?? row.stock_document_line_id),
@@ -340,11 +355,42 @@ function normalizeLine(row: RawRecord, documentId: string): OutboundLineRecord {
     productId: text(row.product_id ?? row.sku_id),
     skuCode: text(row.sku_code) || null,
     skuName: text(row.sku_name ?? row.product_name) || null,
+    unit: text(row.unit) || null,
     expected,
     scanned,
     remaining: Math.max(expected - scanned, 0),
     note: row.note === undefined || row.note === null ? null : text(row.note),
   };
+}
+
+/** Dòng kho không xuất được chiếc nào đã bỏ khỏi phiếu, chỉ còn trong danh sách thiếu. */
+function unissuedLines(
+  row: RawRecord,
+  documentId: string,
+): OutboundLineRecord[] {
+  const raw =
+    typeof row.receipt_shortage === "string"
+      ? (JSON.parse(row.receipt_shortage || "[]") as unknown)
+      : row.receipt_shortage;
+  return (Array.isArray(raw) ? (raw as RawRecord[]) : [])
+    .filter((line) => num(line.qty_issued) === 0)
+    .map((line) => ({
+      id: `short-${text(line.line_no)}`,
+      documentId,
+      productId: text(line.product_id),
+      skuCode: text(line.sku_code) || null,
+      skuName: text(line.sku_name) || null,
+      expected: num(line.qty_document),
+      scanned: 0,
+      remaining: num(line.qty_document),
+    }));
+}
+
+function normalizeSalesSource(
+  value: unknown,
+): OutboundDocumentRecord["salesInvoice"] {
+  const row = value as RawRecord | null | undefined;
+  return row?.id ? { id: text(row.id), invoiceNo: text(row.invoice_no) } : null;
 }
 
 function optionalNum(value: unknown): number | undefined {
@@ -354,7 +400,9 @@ function optionalNum(value: unknown): number | undefined {
 function normalizeDocument(row: RawRecord): OutboundDocumentRecord {
   const id = text(row.id ?? row.stock_document_id);
   const lines = rawLines(row).map((line) => normalizeLine(line, id));
-  const expected = lines.reduce((sum, line) => sum + line.expected, 0);
+  const expected =
+    optionalNum(row.document_total) ??
+    lines.reduce((sum, line) => sum + line.expected, 0);
   const scanned = lines.reduce((sum, line) => sum + line.scanned, 0);
   return {
     matchedCount: optionalNum(row.matched_count),
@@ -364,6 +412,9 @@ function normalizeDocument(row: RawRecord): OutboundDocumentRecord {
     code: text(row.doc_no ?? row.document_no ?? row.code, id),
     date: text(row.doc_date ?? row.created_at),
     warehouseId: text(row.src_warehouse_id ?? row.warehouse_id),
+    warehouseLabel: [text(row.warehouse_code), text(row.warehouse_name)]
+      .filter(Boolean)
+      .join(" - "),
     outboundRequestId: text(row.outbound_request_id) || null,
     requestNo: text(row.request_no) || null,
     agencyId: text(row.agency_id) || null,
@@ -393,6 +444,8 @@ function normalizeDocument(row: RawRecord): OutboundDocumentRecord {
     createdAt: text(row.created_at) || undefined,
     updatedAt: text(row.updated_at) || undefined,
     postedAt: text(row.posted_at) || undefined,
+    salesInvoice: normalizeSalesSource(row.sales_invoice),
+    shortageReason: text(row.shortage_reason) || null,
   };
 }
 
@@ -410,6 +463,8 @@ function normalizeItemMatch(row: RawRecord): OutboundItemMatchRecord {
     skuId: text(row.sku_id ?? row.product_id),
     itemCode: text(row.item_code) || null,
     serialNumber: text(row.serial_number) || null,
+    cartonCode: text(row.carton_code) || null,
+    fromExcel: row.entry_source === "EXCEL_IMPORT",
     quantity: requiredApiNumber(row.quantity, "item_match.quantity"),
     status,
     matchedAt: text(row.matched_at) || undefined,
@@ -460,7 +515,10 @@ function normalizeDetail(row: RawRecord): OutboundDetail {
   ).map(normalizeItemMatch);
   return {
     document,
-    lines: rawLines(row).map((line) => normalizeLine(line, document.id)),
+    lines: [
+      ...rawLines(row).map((line) => normalizeLine(line, document.id)),
+      ...unissuedLines(row, document.id),
+    ],
     itemMatches,
     movements,
     statusHistory,
@@ -512,6 +570,12 @@ export async function fetchOutboundDocuments(
       normalizeDocument,
     ),
     meta: result.meta,
+    statusCounts:
+      (
+        result.meta as {
+          status_counts?: OutboundListResult["statusCounts"];
+        }
+      )?.status_counts ?? {},
   };
 }
 
@@ -595,6 +659,7 @@ export async function scanOutboundItem(input: {
   codeValue: string;
   ifMatch: number;
   scanSource?: OutboundScanSource;
+  fromExcel?: boolean;
   printerConfigId?: string;
 }): Promise<OutboundScanResult> {
   const row = await http.post<RawRecord>(
@@ -604,6 +669,7 @@ export async function scanOutboundItem(input: {
       quantity: 1,
       code_value: input.codeValue,
       ...(input.scanSource ? { scan_source: input.scanSource } : {}),
+      ...(input.fromExcel ? { entry_source: "EXCEL_IMPORT" } : {}),
       ...(input.printerConfigId
         ? { printer_config_id: input.printerConfigId }
         : {}),
@@ -670,16 +736,70 @@ export async function scanOutboundCarton(input: {
   code: string;
   ifMatch: number;
   scanSource?: OutboundScanSource;
+  fromExcel?: boolean;
 }): Promise<{ version: number }> {
   const row = await http.post<RawRecord>(
     endpoint(API_ENDPOINTS.OUTBOUND_CARTONS, input.documentId),
     {
       code: input.code,
       ...(input.scanSource ? { scan_source: input.scanSource } : {}),
+      ...(input.fromExcel ? { entry_source: "EXCEL_IMPORT" } : {}),
     },
     headers(input.ifMatch),
   );
   return { version: num(row.version) };
+}
+
+export type OutboundCodeStatus =
+  | "OK"
+  | "NOT_FOUND"
+  | "NOT_IN_STOCK"
+  | "OTHER_WAREHOUSE"
+  | "IN_DOCUMENT"
+  | "HELD"
+  | "MIXED_SKU";
+
+export interface OutboundCodeCheck {
+  code: string;
+  status: OutboundCodeStatus;
+  skuCode: string;
+  /** Các máy sẽ vào phiếu: một máy với serial, cả thùng với mã thùng. */
+  itemIds: string[];
+  /** Thùng đang chứa máy (chỉ có khi hỏi theo serial). */
+  cartonCode: string;
+  /** Số phiếu đang giữ mã, khi người dùng được xem phiếu đó. */
+  docNo: string;
+}
+
+/** Kiểm tra trước các mã của file Excel xuất kho (chỉ đọc). */
+export async function checkOutboundScanImport(
+  documentId: string,
+  codes: string[],
+  cartons: string[],
+): Promise<{ items: OutboundCodeCheck[]; cartons: OutboundCodeCheck[] }> {
+  const result = await http.post<{ items: RawRecord[]; cartons: RawRecord[] }>(
+    endpoint(API_ENDPOINTS.OUTBOUND_SCAN_IMPORT_CHECK, documentId),
+    {
+      ...(codes.length ? { codes } : {}),
+      ...(cartons.length ? { cartons } : {}),
+    },
+  );
+  const normalize = (row: RawRecord): OutboundCodeCheck => ({
+    code: text(row.code),
+    status: text(row.status) as OutboundCodeStatus,
+    skuCode: text(row.sku_code),
+    itemIds: Array.isArray(row.item_ids)
+      ? row.item_ids.map((id) => text(id))
+      : row.item_id
+        ? [text(row.item_id)]
+        : [],
+    cartonCode: text(row.carton_code),
+    docNo: text(row.doc_no),
+  });
+  return {
+    items: (result.items ?? []).map(normalize),
+    cartons: (result.cartons ?? []).map(normalize),
+  };
 }
 
 export interface OutboundUnmatchResult {
@@ -760,10 +880,14 @@ export async function postOutboundIssue(input: {
   documentId: string;
   ifMatch: number;
   idempotencyKey: string;
+  /** Bắt buộc khi phiếu từ chứng từ bán hàng còn thiếu hàng. */
+  shortageReason?: string;
 }): Promise<IssueEvidence> {
   const result = await http.postWithMeta<RawRecord>(
     endpoint(API_ENDPOINTS.OUTBOUND_POST_ISSUE, input.documentId),
-    undefined,
+    input.shortageReason
+      ? { shortage_reason: input.shortageReason }
+      : undefined,
     headers(input.ifMatch, input.idempotencyKey),
   );
   return normalizeIssueEvidence(result.data, result.meta);

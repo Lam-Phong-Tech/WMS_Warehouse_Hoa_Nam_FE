@@ -14,7 +14,6 @@ import { ROUTES } from "@/shared/constants/routes";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import {
   fetchPendingEvidence,
-  type DocumentAttachmentType,
   type PendingEvidenceItem,
 } from "@/shared/api/documentAttachmentService";
 import { fmtDateTime } from "./report-format";
@@ -36,7 +35,7 @@ import { rowIndexOf } from "@/shared/components/data-display/row-index";
  * (resolve-notification-link.ts): IN-03 / OUT-02 / REV-02.
  */
 const DOC_META: Record<
-  DocumentAttachmentType,
+  PendingEvidenceItem["document_type"],
   { labelKey: MessageKey; tone: UiStatusTone; link: (id: string) => string }
 > = {
   INBOUND: {

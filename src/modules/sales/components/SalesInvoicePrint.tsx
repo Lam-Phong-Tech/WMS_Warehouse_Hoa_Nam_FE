@@ -1,18 +1,66 @@
 /**
- * Mẫu in toa theo file khách gửi "Phiếu toa hàng - 2026.xlsx": STT · Tên hàng · ĐVT ·
- * Số lượng (Thùng/Chiếc) · Đơn giá · Số tiền KM · Đơn giá sau KM · Thành tiền; cộng tiền hàng,
- * công nợ cũ, tổng thanh toán, số tiền bằng chữ. Chỉ hiện khi in (@media print).
+ * Bản in phiếu bán hàng (toa hàng) theo mẫu khách gửi "Phiếu toa hàng - 2026.xlsx", thêm thuế
+ * GTGT. In được nhiều chứng từ một lần, mỗi chứng từ một trang. Chỉ hiện khi in.
  */
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import type { SalesInvoice } from "@/modules/sales/services/sales-invoice.service";
+import "./sales-invoice.css";
 
 const vnd = (value: number) => Math.round(value).toLocaleString("vi-VN");
+const qty = (value: number) =>
+  value.toLocaleString("vi-VN", { maximumFractionDigits: 3 });
+/** Kho đã xuất thì in số thực giao, cho khớp với thành tiền. */
+const delivered = (line: SalesInvoice["lines"][number]) =>
+  line.issued_qty ?? line.qty;
 
-export function SalesInvoicePrint({ invoice }: { invoice: SalesInvoice }) {
+export function SalesInvoicePrint({
+  invoices,
+  onDone,
+}: {
+  invoices: SalesInvoice[];
+  onDone: () => void;
+}) {
+  useEffect(() => {
+    // Chờ một nhịp vẽ để bản in đã nằm trong trang trước khi mở hộp in.
+    const timer = window.setTimeout(() => {
+      window.print();
+      onDone();
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [invoices, onDone]);
+  return createPortal(
+    <div className="si-print-root" aria-hidden="true">
+      {invoices.map((invoice) => (
+        <Sheet key={invoice.id} invoice={invoice} />
+      ))}
+    </div>,
+    document.body,
+  );
+}
+
+function Sheet({ invoice }: { invoice: SalesInvoice }) {
   const [year, month, day] = invoice.invoice_date.split("-");
   const t = invoice.totals;
+  const pay = t.ck_tt_amount + t.promo_pay_now_amount + t.promo_order_amount;
+  const rows: Array<[string, number]> = [
+    ["Cộng tiền hàng (đã trừ KM, CK):", t.goods_amount],
+    ...((t.invoice_discount_amount
+      ? [["Chiết khấu hóa đơn:", -t.invoice_discount_amount]]
+      : []) as Array<[string, number]>),
+    ...((t.vat_amount ? [["Thuế GTGT:", t.vat_amount]] : []) as Array<
+      [string, number]
+    >),
+    ...((pay ? [["Chiết khấu thanh toán:", -pay]] : []) as Array<
+      [string, number]
+    >),
+    ...((t.freight_amount
+      ? [["Cước vận chuyển:", -t.freight_amount]]
+      : []) as Array<[string, number]>),
+  ];
   return (
-    <div className="si-print" aria-hidden="true">
-      <h1>TOA HÀNG</h1>
+    <article className="si-print">
+      <h1>PHIẾU BÁN HÀNG (TOA HÀNG)</h1>
       <p className="si-print__date">
         Ngày {Number(day)} tháng {Number(month)} năm {year}
       </p>
@@ -29,8 +77,8 @@ export function SalesInvoicePrint({ invoice }: { invoice: SalesInvoice }) {
             <th rowSpan={2}>Đơn vị tính</th>
             <th colSpan={2}>Số lượng</th>
             <th rowSpan={2}>Đơn giá</th>
-            <th rowSpan={2}>Số tiền KM</th>
-            <th rowSpan={2}>Đơn giá sau KM</th>
+            <th rowSpan={2}>Tiền chiết khấu</th>
+            <th rowSpan={2}>Đơn giá sau CK</th>
             <th rowSpan={2}>Thành tiền</th>
           </tr>
           <tr>
@@ -44,15 +92,17 @@ export function SalesInvoicePrint({ invoice }: { invoice: SalesInvoice }) {
               <td>{line.line_no}</td>
               <td>
                 {line.sku_name}
-                {line.is_gift ? " (hàng khuyến mại)" : ""}
+                {line.is_gift ? " (hàng tặng)" : ""}
               </td>
               <td>{line.unit ?? ""}</td>
-              <td className="n">{line.box_qty ?? ""}</td>
-              <td className="n">{line.qty}</td>
-              <td className="n">{vnd(line.unit_price)}</td>
               <td className="n">
-                {vnd(line.promo_per_unit + line.ck_bh_per_unit)}
+                {line.box_qty && delivered(line) === line.qty
+                  ? qty(line.box_qty)
+                  : ""}
               </td>
+              <td className="n">{qty(delivered(line))}</td>
+              <td className="n">{vnd(line.unit_price)}</td>
+              <td className="n">{vnd(line.gross_amount - line.amount)}</td>
               <td className="n">{vnd(line.net_unit_price)}</td>
               <td className="n">{vnd(line.amount)}</td>
             </tr>
@@ -63,7 +113,7 @@ export function SalesInvoicePrint({ invoice }: { invoice: SalesInvoice }) {
               <td>{gift.name} (quà tặng)</td>
               <td>{gift.unit ?? ""}</td>
               <td />
-              <td className="n">{gift.qty}</td>
+              <td className="n">{qty(gift.qty)}</td>
               <td className="n">0</td>
               <td />
               <td className="n">0</td>
@@ -73,47 +123,50 @@ export function SalesInvoicePrint({ invoice }: { invoice: SalesInvoice }) {
         </tbody>
       </table>
       <dl>
-        <dt>Cộng tiền hàng (Đã trừ KM):</dt>
-        <dd>{vnd(t.goods_amount)}</dd>
-        {t.ck_tt_amount + t.promo_pay_now_amount + t.promo_order_amount ? (
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value < 0 ? `−${vnd(-value)}` : vnd(value)}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>
+            <b>Tổng tiền thanh toán:</b>
+          </dt>
+          <dd>
+            <b>{vnd(t.total_payment)}</b>
+          </dd>
+        </div>
+        {t.previous_debt ? (
           <>
-            <dt>Chiết khấu thanh toán:</dt>
-            <dd>
-              −
-              {vnd(
-                t.ck_tt_amount + t.promo_pay_now_amount + t.promo_order_amount,
-              )}
-            </dd>
+            <div>
+              <dt>Công nợ cũ:</dt>
+              <dd>{vnd(t.previous_debt)}</dd>
+            </div>
+            <div>
+              <dt>
+                <b>Khách còn phải trả:</b>
+              </dt>
+              <dd>
+                <b>{vnd(t.amount_due)}</b>
+              </dd>
+            </div>
           </>
         ) : null}
-        {t.freight_amount ? (
-          <>
-            <dt>Cước vận chuyển:</dt>
-            <dd>−{vnd(t.freight_amount)}</dd>
-          </>
-        ) : null}
-        <dt>Công nợ cũ:</dt>
-        <dd>{vnd(t.previous_debt)}</dd>
-        <dt>
-          <b>Tổng tiền thanh toán:</b>
-        </dt>
-        <dd>
-          <b>{vnd(t.total_payment)}</b>
-        </dd>
       </dl>
-      <p>Cộng thành tiền (Bằng chữ): {t.goods_amount_in_words}</p>
+      <p>
+        Số tiền bằng chữ:{" "}
+        {t.previous_debt ? t.amount_due_in_words : t.total_payment_in_words}
+      </p>
       <div className="si-print__sign">
-        <div>
-          <b>Bên mua hàng</b>
-          <br />
-          (Ký, họ tên)
-        </div>
-        <div>
-          <b>Bên bán hàng</b>
-          <br />
-          (Ký, họ tên)
-        </div>
+        {["Bên mua hàng", "Người lập phiếu", "Bên bán hàng"].map((title) => (
+          <div key={title}>
+            <b>{title}</b>
+            <br />
+            (Ký, họ tên)
+          </div>
+        ))}
       </div>
-    </div>
+    </article>
   );
 }

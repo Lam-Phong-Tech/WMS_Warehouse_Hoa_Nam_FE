@@ -1,9 +1,10 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { UiDialog, UiStatusBadge } from "@/shared/ui";
 import { ActionIconButton } from "@/shared/components/actions";
 import {
   CheckOutlined,
   CloseCircleOutlined,
+  DownloadOutlined,
   ExclamationCircleFilled,
   WarningOutlined,
 } from "@/shared/components/icons";
@@ -117,21 +118,96 @@ export function ScanDialog({
   );
 }
 
+/** Ô kéo thả hoặc chọn file Excel mã quét. */
+export function ScanFileDrop({
+  file,
+  hint,
+  label,
+  onChoose,
+}: {
+  file: File | null;
+  hint: string;
+  label: string;
+  onChoose: (file: File | undefined) => void;
+}) {
+  const t = useT();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  return (
+    <div
+      className={`hn-scan-drop${dragging ? " is-over" : ""}`}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        onChoose(event.dataTransfer.files[0]);
+      }}
+    >
+      <DownloadOutlined />
+      <div>
+        <b>{file?.name ?? t("inbound.receive.import.drop")}</b>{" "}
+        {t("inbound.receive.import.or")}{" "}
+        <button
+          type="button"
+          className="hn-scan-link"
+          onClick={() => inputRef.current?.click()}
+        >
+          {t("inbound.receive.import.choose")}
+        </button>
+      </div>
+      <div className="hn-scan-sub">{hint}</div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".xlsx"
+        hidden
+        aria-label={label}
+        onChange={(event) => {
+          onChoose(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+    </div>
+  );
+}
+
 /** Bảng "Đối chiếu chứng từ ↔ thực quét" của phiếu lập danh sách trước (PLANNED). */
-export function InboundReconcileTable({
+/** Phần của một dòng phiếu mà bảng đối chiếu cần; phiếu xuất dùng chung bảng này. */
+export type ReconcileLine = Pick<
+  InboundLine,
+  | "id"
+  | "sku"
+  | "skuName"
+  | "productType"
+  | "productUnit"
+  | "expected"
+  | "scanned"
+  | "posted"
+>;
+
+export function InboundReconcileTable<T extends ReconcileLine>({
   lines,
   posted,
+  doneLabel,
+  hideType = false,
   renderSku,
   renderExtra,
 }: {
-  lines: InboundLine[];
+  lines: T[];
   posted: boolean;
-  renderSku: (line: InboundLine) => ReactNode;
+  /** Tên cột số đã làm; mặc định Đã quét / Thực nhận của phiếu nhập. */
+  doneLabel?: string;
+  hideType?: boolean;
+  renderSku: (line: T) => ReactNode;
   /** Phần thêm dưới tên hàng (cảnh báo thiếu thông tin SKU). */
-  renderExtra?: (line: InboundLine) => ReactNode;
+  renderExtra?: (line: T) => ReactNode;
 }) {
   const t = useT();
-  const doneOf = (line: InboundLine) => (posted ? line.posted : line.scanned);
+  const doneOf = (line: T) => (posted ? line.posted : line.scanned);
   const totalDocument = lines.reduce((sum, line) => sum + line.expected, 0);
   const totalDone = lines.reduce((sum, line) => sum + doneOf(line), 0);
   const totalMissing = lines.reduce(
@@ -145,15 +221,16 @@ export function InboundReconcileTable({
           <tr>
             <th>#</th>
             <th>SKU</th>
-            <th>{t("inbound.detail.colType")}</th>
+            {hideType ? null : <th>{t("inbound.detail.colType")}</th>}
             <th>{t("inbound.detail.colUnit")}</th>
             <th className="is-num">{t("inbound.receive.colDocument")}</th>
             <th className="is-num">
-              {t(
-                posted
-                  ? "inbound.receive.colReceived"
-                  : "inbound.receive.colScanned",
-              )}
+              {doneLabel ??
+                t(
+                  posted
+                    ? "inbound.receive.colReceived"
+                    : "inbound.receive.colScanned",
+                )}
             </th>
             <th>{t("inbound.receive.colProgress")}</th>
             <th>{t("inbound.receive.colMatch")}</th>
@@ -175,15 +252,17 @@ export function InboundReconcileTable({
                   <div className="hn-scan-sub">{line.skuName}</div>
                   {renderExtra?.(line)}
                 </td>
-                <td>
-                  {line.productType ? (
-                    <span className="hn-scan-pill">
-                      {businessLabel(SKU_TYPE_LABELS, line.productType)}
-                    </span>
-                  ) : (
-                    EMPTY_TEXT
-                  )}
-                </td>
+                {hideType ? null : (
+                  <td>
+                    {line.productType ? (
+                      <span className="hn-scan-pill">
+                        {businessLabel(SKU_TYPE_LABELS, line.productType)}
+                      </span>
+                    ) : (
+                      EMPTY_TEXT
+                    )}
+                  </td>
+                )}
                 <td>{line.productUnit || EMPTY_TEXT}</td>
                 <td className="is-num">
                   <b>{formatQuantity(line.expected)}</b>
@@ -229,7 +308,7 @@ export function InboundReconcileTable({
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={4} className="is-num">
+            <td colSpan={hideType ? 3 : 4} className="is-num">
               {t("inbound.receive.total")}
             </td>
             <td className="is-num">{formatQuantity(totalDocument)}</td>

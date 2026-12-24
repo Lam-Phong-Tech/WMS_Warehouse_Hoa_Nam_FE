@@ -25,6 +25,8 @@ import { useT } from "@/shared/i18n/useT";
 import { normalizeSearch } from "@/modules/inbound/utils/normalize-search";
 import { InboundAccountField } from "./InboundAccountField";
 import { InboundPriceInput } from "./InboundPriceInput";
+import { LinesPager } from "./LinesPager";
+import { useLinesScrollbar } from "@/modules/inbound/hooks/use-lines-scrollbar";
 import "./inbound-lines-editor.css";
 
 const money = new Intl.NumberFormat("vi-VN");
@@ -47,26 +49,29 @@ function Highlight({ text, keyword }: { text: string; keyword: string }) {
   );
 }
 
-interface SkuCellProps {
-  line: DraftLine;
+export interface SkuCellProps {
+  line: Pick<DraftLine, "productId" | "skuCode" | "skuText">;
   warehouseId: string;
   disabled: boolean;
   locked: boolean;
   invalid: boolean;
   autoFocus: boolean;
+  /** Tên trợ năng của ô (mặc định "Mã hàng"). */
+  label?: string;
   onPick: (sku: InboundSkuOption) => void;
   onText: (text: string) => void;
   onLeave: () => void;
 }
 
 /** Ô Mã hàng: gõ mã/tên để lọc, ↑↓ Enter chọn, Esc đóng, F4 mở danh sách. */
-function SkuCell({
+export function SkuCell({
   line,
   warehouseId,
   disabled,
   locked,
   invalid,
   autoFocus,
+  label = "Mã hàng",
   onPick,
   onText,
   onLeave,
@@ -261,7 +266,7 @@ function SkuCell({
         value={display}
         placeholder="Gõ mã / tên…"
         autoComplete="off"
-        aria-label="Mã hàng"
+        aria-label={label}
         aria-invalid={invalid}
         aria-expanded={open}
         disabled={disabled || locked}
@@ -356,12 +361,7 @@ export function InboundLinesEditor({
         .map((line) => line.warehouseId),
     ),
   ];
-  const scrollRef = useRef<HTMLDivElement>(null);
-  /** Thanh kéo ngang của bảng, dính sát chân form để luôn nhìn thấy. */
-  const barRef = useRef<HTMLDivElement>(null);
-  const [barWidth, setBarWidth] = useState(0);
   const [focusKey, setFocusKey] = useState<string | null>(null);
-  const [shade, setShade] = useState({ left: false, right: false });
   const [excelOpen, setExcelOpen] = useState(false);
   /** Phân trang như bảng Hàng tiền của MISA (mặc định 20 dòng/trang). */
   const t = useT();
@@ -391,48 +391,10 @@ export function InboundLinesEditor({
     if (target !== null) setPage(target);
   }
 
-  const updateShade = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const left = el.scrollLeft > 1;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-    // Giữ nguyên state khi bóng không đổi: chạy mỗi lần cuộn, vẽ lại cả bảng sẽ giật.
-    setShade((current) =>
-      current.left === left && current.right === right
-        ? current
-        : { left, right },
-    );
-    setBarWidth(el.scrollWidth > el.clientWidth + 1 ? el.scrollWidth : 0);
-  };
-  /** Bên sắp phát sự kiện cuộn do code đặt vị trí (không phải người dùng kéo). */
-  const echoRef = useRef<HTMLDivElement | null>(null);
-  /** Kéo bên này thì bên kia chạy theo, không ghi ngược vị trí cũ vào bên đang kéo. */
-  const syncScroll = (
-    from: HTMLDivElement | null,
-    to: HTMLDivElement | null,
-  ) => {
-    if (echoRef.current === from) {
-      echoRef.current = null;
-      return;
-    }
-    if (!from || !to || to.scrollLeft === from.scrollLeft) return;
-    const before = to.scrollLeft;
-    to.scrollLeft = from.scrollLeft;
-    if (to.scrollLeft !== before) echoRef.current = to;
-  };
-  useLayoutEffect(updateShade, [lines.length, priceVisible, accounts]);
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", updateShade);
-      return () => window.removeEventListener("resize", updateShade);
-    }
-    // Theo dõi cả khung lẫn bảng: mở rộng form hay cột đổi độ rộng đều cập nhật thanh kéo.
-    const observer = new ResizeObserver(updateShade);
-    observer.observe(el);
-    if (el.firstElementChild) observer.observe(el.firstElementChild);
-    return () => observer.disconnect();
-  }, []);
+  const { scrollRef, scrollProps, scrollbar } = useLinesScrollbar(
+    barSlot,
+    `${lines.length}|${priceVisible}|${accounts}`,
+  );
 
   useEffect(() => {
     if (!priceFocus) return;
@@ -445,7 +407,7 @@ export function InboundLinesEditor({
     cell
       ?.querySelector<HTMLElement>("[role='combobox']")
       ?.focus({ preventScroll: true });
-  }, [priceFocus]);
+  }, [priceFocus, scrollRef]);
 
   const patch = (key: string, next: Partial<DraftLine>) =>
     onChange(
@@ -530,14 +492,7 @@ export function InboundLinesEditor({
         </div>
       ) : null}
       <div className="hn-inbound-lines__frame">
-        <div
-          ref={scrollRef}
-          className={`hn-inbound-lines__scroll${shade.left ? " sl" : ""}${shade.right ? " sr" : ""}`}
-          onScroll={() => {
-            updateShade();
-            syncScroll(scrollRef.current, barRef.current);
-          }}
-        >
+        <div {...scrollProps}>
           <table className="hn-inbound-lines__table">
             <thead>
               <tr>
@@ -913,64 +868,19 @@ export function InboundLinesEditor({
             </tfoot>
           </table>
         </div>
-        <div className="hn-inbound-lines__pager">
-          <span>
-            Tổng số: <b>{goods.length}</b>
-            {noteCount ? ` (${noteCount} ghi chú)` : ""}
-          </span>
-          <span className="hn-inbound-lines__pager-nav">
-            <span className="hn-inbound-lines__page-size">
-              <UiSelect
-                kind="page-size"
-                aria-label="Số dòng mỗi trang"
-                value={pageSize}
-                onChange={(value) => {
-                  setPageSize(Number(value));
-                  setPage(1);
-                }}
-                options={[20, 50, 100].map((size) => ({
-                  value: size,
-                  label: t("shared.table.perPage", { size }),
-                }))}
-              />
-            </span>
-            {(
-              [
-                ["Trang đầu", "|‹", 1],
-                ["Trang trước", "‹", currentPage - 1],
-              ] as const
-            ).map(([label, text, target]) => (
-              <button
-                key={label}
-                type="button"
-                aria-label={label}
-                disabled={currentPage <= 1}
-                onClick={() => setPage(target)}
-              >
-                {text}
-              </button>
-            ))}
-            <b className="hn-inbound-lines__page" aria-current="page">
-              {currentPage}
-            </b>
-            {(
-              [
-                ["Trang sau", "›", currentPage + 1],
-                ["Trang cuối", "›|", pageCount],
-              ] as const
-            ).map(([label, text, target]) => (
-              <button
-                key={label}
-                type="button"
-                aria-label={label}
-                disabled={currentPage >= pageCount}
-                onClick={() => setPage(target)}
-              >
-                {text}
-              </button>
-            ))}
-          </span>
-        </div>
+        <LinesPager
+          summary={
+            <>
+              Tổng số: <b>{goods.length}</b>
+              {noteCount ? ` (${noteCount} ghi chú)` : ""}
+            </>
+          }
+          page={currentPage}
+          pageCount={pageCount}
+          pageSize={pageSize}
+          onPage={setPage}
+          onPageSize={setPageSize}
+        />
       </div>
       <div className="hn-inbound-lines__actions">
         <ActionButton
@@ -1016,19 +926,7 @@ export function InboundLinesEditor({
           ? "Ô Mã hàng: gõ mã hoặc tên để lọc, ↑↓ Enter để chọn, F4 mở danh sách. Nguồn đơn giá mặc định: giá mua cố định → nếu trống thì giá mua gần nhất. Dòng để trống giá vẫn lưu được."
           : "Ô Mã hàng: gõ mã hoặc tên để lọc, ↑↓ Enter để chọn, F4 mở danh sách. Đơn giá tự lấy theo mã hàng; kế toán xem lại sau."}
       </p>
-      {barWidth && barSlot
-        ? createPortal(
-            <div
-              ref={barRef}
-              className="hn-inbound-lines__hbar"
-              aria-hidden="true"
-              onScroll={() => syncScroll(barRef.current, scrollRef.current)}
-            >
-              <div style={{ width: barWidth }} />
-            </div>,
-            barSlot,
-          )
-        : null}
+      {scrollbar}
       {excelOpen ? (
         <InboundLinesExcelImport
           open

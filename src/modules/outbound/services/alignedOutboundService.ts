@@ -3,6 +3,7 @@ import { http } from "@/shared/api/http";
 import { formatAddress } from "@/shared/lib/vn-address";
 import {
   cancelOutboundDocument,
+  checkOutboundScanImport,
   fetchActiveRfidCodes,
   fetchAvailableQtyBySku,
   fetchOutboundDetail,
@@ -17,6 +18,7 @@ import {
   unmatchOutboundItem,
   updateOutboundDocument,
   type IssueEvidence,
+  type OutboundCodeCheck,
   type OutboundDetail,
   type OutboundDocumentRecord,
   type OutboundItemMatchRecord,
@@ -30,6 +32,7 @@ import {
 
 export {
   cancelOutboundDocument,
+  checkOutboundScanImport,
   fetchActiveRfidCodes,
   fetchAvailableQtyBySku,
   fetchOutboundDetail,
@@ -47,6 +50,7 @@ export {
 
 export type {
   IssueEvidence,
+  OutboundCodeCheck,
   OutboundDetail,
   OutboundDocumentRecord,
   OutboundItemMatchRecord,

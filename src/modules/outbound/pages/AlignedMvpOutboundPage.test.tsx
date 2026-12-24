@@ -81,7 +81,6 @@ function grantOnly(codes: string[]) {
 
 describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
   beforeEach(() => {
-    window.localStorage.removeItem("hn-out01-overview-open");
     permissionMocks.can.mockReset().mockImplementation(() => true);
     serviceMocks.fetchOutboundDocuments.mockReset().mockResolvedValue({
       data: ROWS,
@@ -90,7 +89,6 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
   });
 
   afterEach(() => {
-    window.localStorage.removeItem("hn-out01-overview-open");
     cleanupTestState();
   });
 
@@ -127,11 +125,11 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Xem/ })).toHaveLength(2);
     expect(
-      screen.queryByRole("button", { name: /^Mở$/ }),
+      screen.queryByRole("button", { name: /Quét hàng/ }),
     ).not.toBeInTheDocument();
   });
 
-  it("có outbound.scan + outbound.import: DRAFT hiện 'Mở', POSTED vẫn chỉ 'Xem'", async () => {
+  it("có outbound.scan + outbound.import: DRAFT hiện 'Quét hàng', POSTED vẫn chỉ 'Xem'", async () => {
     grantOnly(["outbound.view", "outbound.scan", "outbound.import"]);
     renderWithProviders(<AlignedMvpOutboundPage />);
     await screen.findByText("PX-20260820-0001");
@@ -139,11 +137,11 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
     expect(
       screen.getByRole("button", { name: /Tiếp nhận yêu cầu xuất/ }),
     ).toBeInTheDocument();
-    // DRAFT mutable + có outbound.scan → "Mở"; POSTED bất biến → "Xem" bất kể quyền.
+    // DRAFT mutable + có outbound.scan → "Quét hàng"; POSTED bất biến → "Xem" bất kể quyền.
     expect(
       within(screen.getByRole("row", { name: /PX-20260820-0001/ })).getByRole(
         "button",
-        { name: /Mở/ },
+        { name: /Quét hàng/ },
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Xem/ })).toBeInTheDocument();
@@ -191,54 +189,21 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("giữ bộ lọc ngày tạo trong nút Bộ lọc và gửi fromDate/toDate", async () => {
+  it("lọc theo khoảng ngày gửi fromDate/toDate", async () => {
     grantOnly(["outbound.view"]);
     renderWithProviders(<AlignedMvpOutboundPage />);
     await screen.findByText("PX-20260820-0001");
-
-    const toggle = screen.getByRole("button", { name: "Bộ lọc" });
-    const panel = document.getElementById("hn-outbound-extra-filters");
-    expect(panel).not.toBeNull();
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(panel).not.toBeVisible();
-
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(panel).toBeVisible();
-
-    fireEvent.click(
-      within(panel as HTMLElement).getByRole("button", { name: "Từ ngày" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Từ ngày" }));
     fireEvent.click(screen.getByRole("button", { name: "7 ngày qua" }));
 
-    await waitFor(() => {
-      const lastCall =
-        serviceMocks.fetchOutboundDocuments.mock.calls.at(-1)?.[0];
-      expect(lastCall).toEqual(
+    await waitFor(() =>
+      expect(serviceMocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
         expect.objectContaining({
           fromDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
           toDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
-      );
-    });
-    const lastCall = serviceMocks.fetchOutboundDocuments.mock.calls.at(
-      -1,
-    )?.[0] as {
-      fromDate: string;
-      toDate: string;
-    };
-    expect(
-      lastCall.fromDate.localeCompare(lastCall.toDate),
-    ).toBeLessThanOrEqual(0);
-    // Khoảng ngày đã chọn hiện ngay trên nút, không cần mở lại lịch.
-    expect(
-      (panel as HTMLElement).querySelector('[data-date-value="from"]')
-        ?.textContent,
-    ).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
-    expect(
-      (panel as HTMLElement).querySelector('[data-date-value="to"]')
-        ?.textContent,
-    ).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+      ),
+    );
   });
 
   it("lỗi tải danh sách: render ApiErrorAlert thay vì màn trắng (hợp đồng UI_STATE)", async () => {
@@ -258,112 +223,29 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
     );
   });
 
-  it("Sắp xếp theo: mặc định Mới nhất (desc), chọn Cũ nhất gửi asc + về trang 1", async () => {
-    grantOnly(["outbound.view"]);
-    renderWithProviders(<AlignedMvpOutboundPage />);
-    await screen.findByText("PX-20260820-0001");
-
-    // Lần tải đầu đã sắp Mới nhất ở BE (sort_order=desc trong SQL).
-    expect(serviceMocks.fetchOutboundDocuments).toHaveBeenCalledWith(
-      expect.objectContaining({ sortOrder: "desc" }),
-    );
-    expect(
-      screen.getByLabelText("Sắp xếp danh sách phiếu xuất").closest("form"),
-    ).toHaveClass("hn-outbound-filters");
-
-    fireEvent.mouseDown(screen.getByLabelText("Sắp xếp danh sách phiếu xuất"));
-    fireEvent.click(
-      await screen.findByRole("option", { name: "Sắp xếp theo: Cũ nhất" }),
-    );
-
-    await waitFor(() => {
-      expect(serviceMocks.fetchOutboundDocuments).toHaveBeenCalledWith(
-        expect.objectContaining({ sortOrder: "asc", page: 1 }),
-      );
+  it("nêu nguồn phiếu, xuất thiếu và không có cột tiền", async () => {
+    serviceMocks.fetchOutboundDocuments.mockResolvedValue({
+      data: [
+        {
+          ...ROWS[1],
+          expected: 5,
+          scanned: 3,
+          shortageReason: "Một máy lỗi",
+          salesInvoice: { id: "INV-1", invoiceNo: "BH00001" },
+        },
+        ROWS[0],
+      ],
+      meta: { current_page: 1, per_page: 10, total: 2 },
     });
-  });
-
-  it("defaults to a closed overview and toggles it from the button beside intake", async () => {
     renderWithProviders(<AlignedMvpOutboundPage />);
-    await screen.findByText("PX-20260820-0001");
-
-    const intake = screen.getByRole("button", {
-      name: "Tiếp nhận yêu cầu xuất",
-    });
-    const toggle = screen.getByRole("button", { name: "Mở rộng" });
-    const overview = document.getElementById("hn-outbound-overview");
-    expect(overview).not.toBeNull();
-    expect(toggle.parentElement).toBe(intake.parentElement);
-    expect(toggle.nextElementSibling).toBe(intake);
-    expect(toggle.querySelector(".fi-rr-chart-histogram")).not.toBeNull();
-    expect(toggle.querySelector(".fi-rr-angle-small-down")).toBeNull();
-    expect(toggle).toHaveAttribute("aria-controls", overview?.id);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(overview).not.toBeVisible();
-    expect(screen.getByText("PX-20260820-0001")).toBeVisible();
-
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(overview).toBeVisible();
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(overview).not.toBeVisible();
-  });
-
-  it("remembers opening and closing the overview when returning to the page", async () => {
-    let view = renderWithProviders(<AlignedMvpOutboundPage />);
-    await screen.findByText("PX-20260820-0001");
-    fireEvent.click(screen.getByRole("button", { name: "Mở rộng" }));
-    view.unmount();
-
-    view = renderWithProviders(<AlignedMvpOutboundPage />);
-    await screen.findByText("PX-20260820-0001");
+    const row = (await screen.findByText("PX-20260820-0002")).closest("tr")!;
+    expect(row).toHaveTextContent("Chứng từ bán hàng BH00001");
+    expect(row).toHaveTextContent("3/5");
+    expect(row).toHaveTextContent("Xuất thiếu");
     expect(
-      screen.getByRole("region", { name: "Tình trạng xử lý phiếu" }),
-    ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Thu gọn" }));
-    view.unmount();
-
-    renderWithProviders(<AlignedMvpOutboundPage />);
-    await screen.findByText("PX-20260820-0001");
-    expect(screen.getByRole("button", { name: "Mở rộng" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(document.getElementById("hn-outbound-overview")).not.toBeVisible();
-  });
-
-  it("numbers document rows across pages and omits the list title", async () => {
-    serviceMocks.fetchOutboundDocuments.mockImplementation(
-      ({ page, per_page }: { page: number; per_page: number }) =>
-        Promise.resolve({
-          data:
-            page === 1
-              ? ROWS
-              : [{ ...ROWS[0], id: "doc-page-2", code: "PX-PAGE-2" }],
-          meta: { current_page: page, per_page, total: 11 },
-        }),
-    );
-    renderWithProviders(<AlignedMvpOutboundPage />);
-    await screen.findByText("PX-20260820-0001");
-    const table = screen.getByRole("table");
-    expect(
-      within(table).getByRole("columnheader", { name: "#" }),
-    ).toBeInTheDocument();
-    expect(
-      within(table)
-        .getByRole("row", { name: /PX-20260820-0001/ })
-        .querySelector("td"),
-    ).toHaveTextContent("1");
-    expect(
-      screen.queryByRole("heading", { name: /Danh sách phiếu xuất/ }),
-    ).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Go to page 2" }));
-    const secondPageRow = await within(table).findByRole("row", {
-      name: /PX-PAGE-2/,
-    });
-    expect(secondPageRow.querySelector("td")).toHaveTextContent("11");
+      screen.getByText("PX-20260820-0001").closest("tr"),
+    ).toHaveTextContent("Toa, không gửi MISA");
+    expect(screen.queryByText(/tiền|đơn giá/i)).toBeNull();
   });
 
   it("applies typed search automatically without apply and reset buttons", async () => {

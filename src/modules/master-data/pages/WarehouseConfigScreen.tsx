@@ -5,6 +5,7 @@ import "@/modules/inbound/pages/inbound-list.css";
 import "./directory-list.css";
 import "./warehouse-list.css";
 import { InboundMisaSettingsPanel } from "@/modules/inbound/components/InboundMisaSettingsPanel";
+import { SalesMisaSettingsPanel } from "@/modules/sales/components/SalesMisaSettingsPanel";
 import { WarehouseCreateDialog } from "@/modules/master-data/components/WarehouseCreateDialog";
 import {
   WarehouseDetailDialog,
@@ -76,7 +77,9 @@ export function WarehouseConfigScreen() {
   const t = useT();
   const canManage = useCan(P.WAREHOUSE_MANAGE);
   /** Kế toán, quản lý (quyền giá nhập) cấu hình gửi phiếu nhập sang MISA. */
-  const canMisa = useCan("inbound.price.manage");
+  const canInboundMisa = useCan("inbound.price.manage");
+  const canSalesMisa = useCan("sales_invoice.manage");
+  const canMisa = canInboundMisa || canSalesMisa;
   const [tab, setTab] = useState<"warehouse" | "misa">("warehouse");
   const tabs = canMisa ? (
     <UiTabs
@@ -99,7 +102,8 @@ export function WarehouseConfigScreen() {
           showContextBadges={false}
         />
         {tabs}
-        <InboundMisaSettingsPanel />
+        {canInboundMisa ? <InboundMisaSettingsPanel /> : null}
+        {canSalesMisa ? <SalesMisaSettingsPanel /> : null}
       </div>
     );
   }

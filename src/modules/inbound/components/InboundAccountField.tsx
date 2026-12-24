@@ -37,6 +37,61 @@ export function InboundAccountField({
   "aria-label": ariaLabel,
   disabled = false,
 }: InboundAccountFieldProps) {
+  const query = useInboundMisaAccounts(warehouseId);
+  const accounts: InboundMisaAccount[] = query.data?.accounts ?? [];
+  const debit = new Set(
+    accounts.filter((row) => row.debit).map((row) => row.number),
+  );
+  return (
+    <MisaAccountCombo
+      accounts={accounts}
+      fallback={side === "debit" ? DEBIT_ACCOUNTS : CREDIT_ACCOUNTS}
+      // Như MISA: TK Nợ mở ra chỉ có nhóm hàng tồn kho; gõ thì tìm trong mọi tài khoản.
+      common={side === "debit" ? (row) => debit.has(row.number) : undefined}
+      shown={
+        value ||
+        (side === "debit"
+          ? (query.data?.debitDefault ?? DEFAULT_DEBIT_ACCOUNT)
+          : (query.data?.creditDefault ?? DEFAULT_CREDIT_ACCOUNT))
+      }
+      value={value}
+      onChange={onChange}
+      aria-label={ariaLabel}
+      disabled={disabled}
+    />
+  );
+}
+
+export interface MisaAccountComboProps {
+  /** Danh mục tài khoản MISA; rỗng = chưa đọc được, khi đó gợi ý `fallback` và nhận số gõ tay. */
+  accounts: MisaAccountRow[];
+  fallback: string[];
+  /** Nhóm hiện khi mới mở, chưa gõ gì. */
+  common?: (row: MisaAccountRow) => boolean;
+  /** Tài khoản đang dùng: đã chọn, hoặc mặc định. */
+  shown: string;
+  value: string;
+  onChange: (value: string) => void;
+  "aria-label": string;
+  disabled?: boolean;
+}
+
+export interface MisaAccountRow {
+  number: string;
+  name: string;
+}
+
+/** Ô chọn tài khoản kế toán: gõ số hoặc tên để lọc. Dùng chung cho phiếu nhập và chứng từ bán hàng. */
+export function MisaAccountCombo({
+  accounts: all,
+  fallback,
+  common: isCommon = () => true,
+  shown,
+  value,
+  onChange,
+  "aria-label": ariaLabel,
+  disabled = false,
+}: MisaAccountComboProps) {
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -44,22 +99,13 @@ export function InboundAccountField({
   const [typed, setTyped] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const query = useInboundMisaAccounts(warehouseId);
-  const all = query.data?.accounts ?? [];
   const fromMisa = all.length > 0;
-  const fallback = side === "debit" ? DEBIT_ACCOUNTS : CREDIT_ACCOUNTS;
-  const list: InboundMisaAccount[] = fromMisa
+  const list: MisaAccountRow[] = fromMisa
     ? all
-    : fallback.map((number) => ({ number, name: "", debit: true }));
-  const shown =
-    value ||
-    (side === "debit"
-      ? (query.data?.debitDefault ?? DEFAULT_DEBIT_ACCOUNT)
-      : (query.data?.creditDefault ?? DEFAULT_CREDIT_ACCOUNT));
+    : fallback.map((number) => ({ number, name: "" }));
 
   const keyword = normalizeSearch((typed ?? "").trim());
-  // Như MISA: TK Nợ mở ra chỉ có nhóm hàng tồn kho; gõ thì tìm trong mọi tài khoản.
-  const common = side === "debit" ? list.filter((row) => row.debit) : list;
+  const common = fromMisa ? list.filter(isCommon) : list;
   const options = keyword
     ? list.filter(
         (row) =>

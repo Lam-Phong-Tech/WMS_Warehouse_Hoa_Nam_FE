@@ -33,6 +33,7 @@ export const NOTIFICATION_EVENT_LABELS: Record<string, MessageKey> = {
   "outbound.scan_started": "notifications.event.outboundScanStarted",
   "outbound.posted": "notifications.event.outboundPosted",
   "outbound.cancelled": "notifications.event.outboundCancelled",
+  "sales.misa_attention": "notifications.event.salesMisaAttention",
   "reversal.created": "notifications.event.reversalCreated",
   "reversal.posted": "notifications.event.reversalPosted",
   "reversal.cancelled": "notifications.event.reversalCancelled",
@@ -54,6 +55,7 @@ export const NOTIFICATION_SOURCE_MODULE_LABELS: Record<string, MessageKey> = {
 /** Khoá i18n cho `subject_type` — loại đối tượng nghiệp vụ liên quan tới thông báo. */
 export const NOTIFICATION_SUBJECT_TYPE_LABELS: Record<string, MessageKey> = {
   stock_document: "notifications.subject.stockDocument",
+  sales_invoice: "notifications.subject.salesInvoice",
   reversal_document: "notifications.subject.reversalDocument",
   role: "notifications.subject.role",
   user: "notifications.subject.user",

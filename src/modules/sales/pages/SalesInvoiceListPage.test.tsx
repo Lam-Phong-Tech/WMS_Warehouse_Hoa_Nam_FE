@@ -1,4 +1,4 @@
-/** SAL-01 · Toa hàng: danh sách, tính tiền do BE, lưu nháp, chốt (BE docs/Sales_Invoice_Backend_Flow.md). */
+/** SAL-01 · Bán hàng: danh sách, form lập/sửa/xem, gửi MISA (BE docs/Sales_Invoice_Backend_Flow.md). */
 import {
   fireEvent,
   render,
@@ -7,8 +7,16 @@ import {
   within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLanguageStore } from "@/shared/i18n/language.store";
+import type {
+  SalesInvoice,
+  SalesInvoiceCalculation,
+  SalesInvoiceLine,
+} from "@/modules/sales/services/sales-invoice.service";
+import { invoiceFromWarehouseView } from "@/modules/sales/components/sales-draft";
+import { SalesInvoiceForm } from "@/modules/sales/components/SalesInvoiceForm";
 import { SalesInvoiceListPage } from "./SalesInvoiceListPage";
 
 const mocks = vi.hoisted(() => ({
@@ -16,250 +24,424 @@ const mocks = vi.hoisted(() => ({
   getSalesInvoice: vi.fn(),
   calculateSalesInvoice: vi.fn(),
   saveSalesInvoice: vi.fn(),
-  confirmSalesInvoice: vi.fn(),
   cancelSalesInvoice: vi.fn(),
+  resendSalesInvoice: vi.fn(),
   searchInvoiceCustomers: vi.fn(),
+  getNextSalesNumbers: vi.fn(),
+  getSalesMisaAccounts: vi.fn(),
   canManage: true,
 }));
 
-vi.mock("@/modules/sales/services/sales-invoice.service", () => ({
-  listSalesInvoices: mocks.listSalesInvoices,
-  getSalesInvoice: mocks.getSalesInvoice,
-  calculateSalesInvoice: mocks.calculateSalesInvoice,
-  saveSalesInvoice: mocks.saveSalesInvoice,
-  confirmSalesInvoice: mocks.confirmSalesInvoice,
-  cancelSalesInvoice: mocks.cancelSalesInvoice,
-  searchInvoiceCustomers: mocks.searchInvoiceCustomers,
-}));
+vi.mock("@/modules/sales/services/sales-invoice.service", async (orig) => {
+  const { canManage: _, ...services } = mocks;
+  return {
+    ...(await orig<
+      typeof import("@/modules/sales/services/sales-invoice.service")
+    >()),
+    ...services,
+  };
+});
 vi.mock("@/modules/auth/utils/permission", async (orig) => ({
   ...(await orig<typeof import("@/modules/auth/utils/permission")>()),
   useCan: () => mocks.canManage,
 }));
 vi.mock("@/shared/data/reference-queries", async (orig) => ({
   ...(await orig<typeof import("@/shared/data/reference-queries")>()),
-  useActiveWarehouses: () => ({
-    data: [{ id: "wh-hn", code: "KHO-TONG-HN", name: "Kho HN" }],
-  }),
+  useActiveWarehouses: () => ({ data: WAREHOUSES }),
 }));
-vi.mock("@/modules/master-data/services/mvp-master.service", async (orig) => ({
-  ...(await orig<
-    typeof import("@/modules/master-data/services/mvp-master.service")
-  >()),
-  getMvpSkus: vi.fn().mockResolvedValue({ data: [], meta: {} }),
+vi.mock("@/shared/components/DocumentAttachmentsPanel", () => ({
+  DocumentAttachmentsPanel: () => <div>Đính kèm</div>,
 }));
 
-const totals = {
-  goods_amount: 64375600,
-  promo_line_amount: 0,
-  ck_bh_amount: 0,
-  ck_tt_amount: 1287512,
-  freight_amount: 91000,
-  promo_order_amount: 0,
-  promo_pay_now_amount: 0,
-  previous_debt: 2889620722,
-  total_payment: 2952617810,
-  goods_amount_in_words:
-    "Sáu mươi tư triệu ba trăm bảy mươi lăm nghìn sáu trăm đồng.",
-  total_payment_in_words:
-    "Hai tỷ chín trăm năm mươi hai triệu sáu trăm mười bảy nghìn tám trăm mười đồng.",
-};
+const WAREHOUSES = vi.hoisted(() => [
+  { id: "wh-hn", code: "KHO-TONG-HN", name: "Kho HN" },
+  { id: "wh-hcm", code: "KHO-HCM", name: "Kho HCM" },
+]);
+
 const line = {
   line_no: 1,
   sku_id: "sku-1",
   sku_code: "DCD800P2",
   sku_name: "Máy khoan DCD800P2",
   unit: "Chiếc",
+  warehouse_id: "wh-hn",
+  warehouse_code: "KHO-TONG-HN",
   box_qty: null,
-  qty: 20,
-  unit_price: 3218780,
+  qty: 3,
+  unit_price: 1000000,
   promo_per_unit: 0,
   ck_bh_rate: 0,
   ck_bh_per_unit: 0,
-  net_unit_price: 3218780,
-  amount: 64375600,
+  net_unit_price: 1000000,
+  gross_amount: 3000000,
+  amount: 3000000,
+  discount_rate: null,
+  discount_amount: 0,
+  invoice_discount_amount: 0,
+  vat_rate: 10,
+  vat_amount: 300000,
   is_gift: false,
   promotion_id: null,
   reward_id: null,
+} as SalesInvoiceLine;
+const totals = {
+  gross_amount: 3000000,
+  goods_amount: 3000000,
+  promo_line_amount: 0,
+  ck_bh_amount: 0,
+  line_discount_amount: 0,
+  invoice_discount_amount: 0,
+  vat_amount: 300000,
+  ck_tt_amount: 0,
+  freight_amount: 0,
+  promo_order_amount: 0,
+  promo_pay_now_amount: 0,
+  total_payment: 3300000,
+  previous_debt: 500000,
+  amount_due: 3800000,
+  goods_amount_in_words: "",
+  total_payment_in_words: "",
+  amount_due_in_words: "",
 };
-const draft = {
+const calculation: SalesInvoiceCalculation = {
+  lines: [line],
+  totals,
+  promotions: { applied: [], alternatives: [], not_met: [] },
+  other_gifts: [],
+  pending_gift_choices: [],
+  skipped_gifts: [],
+  warnings: [],
+};
+const draft: SalesInvoice = {
   id: "inv-1",
-  invoice_no: "TH-HN-20270115-0001",
+  invoice_no: "BH00001",
+  issue_no: "XK00001",
   status: "DRAFT",
   invoice_date: "2027-01-15",
+  posting_date: "2027-01-15",
+  posting_time: "08:30:00",
   warehouse: { id: "wh-hn", code: "KHO-TONG-HN", name: "Kho HN" },
-  customer: { source: "WALK_IN", ref: null, code: null, name: "Khách hàng lẻ" },
+  customer: {
+    source: "MISA",
+    ref: "kh-1",
+    code: "KH00001",
+    name: "Cửa hàng Minh Phát",
+  },
+  with_outward: true,
+  with_invoice: false,
+  pay_now: false,
+  pay_method: null,
+  discount_kind: "SLIP",
+  discount_value: 0,
   ck_bh_rate: 0,
-  pay_now: true,
-  ck_tt_rate: 2,
-  freight_boxes: 7,
-  freight_per_box: 13000,
-  previous_debt: 2889620722,
+  ck_tt_rate: 0,
+  freight_boxes: 0,
+  freight_per_box: 0,
+  previous_debt: 500000,
   note: null,
+  other_ref_no: null,
+  form: { journal_memo: "Bán hàng" },
+  line_notes: [],
+  gift_skips: [],
   lines: [line],
   promotions: [],
   other_gifts: [],
   totals,
+  misa: {
+    status: "DRAFT",
+    error: null,
+    refno: null,
+    sent_at: null,
+    created_at: null,
+    pending_sync: false,
+  },
+  issue: null,
+  actions: ["edit", "delete"],
+  events: [],
+  created_by_name: "Kế toán A",
   cancel_reason: null,
+  created_at: "2027-01-15T01:30:00Z",
   version: 2,
 };
+const issue = {
+  id: "out-1",
+  doc_no: "XK00001",
+  status: "WAITING" as const,
+  ordered_qty: 3,
+  scanned_qty: 0,
+  shortage_reason: null,
+  posted_at: null,
+};
+const sent: SalesInvoice = {
+  ...draft,
+  status: "CONFIRMED",
+  misa: { ...draft.misa, status: "SENT", sent_at: "2027-01-15T01:31:00Z" },
+  issue,
+  actions: ["edit", "cancel", "print"],
+  events: [
+    {
+      message: "MISA nhận đề nghị chứng từ bán hàng",
+      actor_name: "Kế toán A",
+      occurred_at: "2027-01-15T01:31:00Z",
+    },
+  ] as SalesInvoice["events"],
+  version: 3,
+};
+const listRow = (invoice: SalesInvoice) => ({
+  ...invoice,
+  customer_code: invoice.customer.code,
+  customer_name: invoice.customer.name,
+  goods_amount: invoice.totals.goods_amount,
+  total_payment: invoice.totals.total_payment,
+});
+const listOf = (...rows: SalesInvoice[]) =>
+  mocks.listSalesInvoices.mockResolvedValue({
+    data: rows.map(listRow),
+    meta: { total: rows.length, total_payment: 3300000 * rows.length },
+  });
+const rejected = (status: number, body: object) => ({
+  isAxiosError: true,
+  response: { status, data: { success: false, ...body } },
+});
 
-function renderPage() {
+function show(ui: React.ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
-    <QueryClientProvider client={client}>
-      <SalesInvoiceListPage />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+    </MemoryRouter>,
   );
 }
+const click = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name }));
 
-describe("SalesInvoiceListPage", () => {
+describe("Trang Bán hàng", { timeout: 20000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.canManage = true;
     useLanguageStore.setState({ language: "vi" });
-    mocks.listSalesInvoices.mockResolvedValue({
-      data: [
+    listOf(draft);
+    mocks.getSalesInvoice.mockResolvedValue(draft);
+    mocks.calculateSalesInvoice.mockResolvedValue(calculation);
+    mocks.searchInvoiceCustomers.mockResolvedValue({ items: [] });
+    mocks.getNextSalesNumbers.mockResolvedValue({
+      invoice_no: "BH00002",
+      issue_no: "XK00002",
+    });
+    mocks.getSalesMisaAccounts.mockResolvedValue({
+      misa_enabled: true,
+      defaults: {},
+      accounts: [],
+    });
+  });
+
+  it("mỗi trạng thái có việc chính riêng, phần còn lại nằm trong menu", async () => {
+    listOf(
+      draft,
+      { ...sent, id: "inv-2", invoice_no: "BH00002" },
+      {
+        ...sent,
+        id: "inv-3",
+        invoice_no: "BH00003",
+        misa: { ...sent.misa, status: "ERROR", error: "Sai tài khoản" },
+        actions: ["edit", "cancel", "print", "resend"],
+      },
+      {
+        ...sent,
+        id: "inv-4",
+        invoice_no: "BH00004",
+        misa: { ...sent.misa, status: "DIFF" },
+        actions: ["print", "resolve_diff"],
+      },
+    );
+    show(<SalesInvoiceListPage />);
+    const row = async (no: string) =>
+      within((await screen.findByText(no)).closest("tr")!);
+    (await row("BH00001")).getByRole("button", { name: "Mở nháp" });
+    (await row("BH00002")).getByRole("button", { name: "Sửa" });
+    (await row("BH00003")).getByRole("button", { name: "Gửi lại MISA" });
+    (await row("BH00004")).getByRole("button", { name: "Đã xử lý lệch" });
+    expect(screen.getByText("Tổng: 4 chứng từ")).toBeInTheDocument();
+    expect(screen.getByText("13.200.000")).toBeInTheDocument();
+
+    fireEvent.click(
+      (await row("BH00002")).getByRole("button", { name: /Thao tác khác/ }),
+    );
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["In phiếu", "Hủy chứng từ"]);
+  });
+
+  it("người chỉ được xem không có nút thêm", async () => {
+    mocks.canManage = false;
+    show(<SalesInvoiceListPage />);
+    await screen.findByText("BH00001");
+    expect(screen.queryByRole("button", { name: "Thêm chứng từ" })).toBeNull();
+  });
+
+  it("MISA từ chối thì báo lý do, lần gửi sau sửa đúng nháp đã lưu", async () => {
+    const { rerender: _ } = show(
+      <SalesInvoiceForm invoice={draft} mode="edit" onClose={vi.fn()} />,
+    );
+    await waitFor(() => expect(mocks.calculateSalesInvoice).toHaveBeenCalled());
+    mocks.saveSalesInvoice.mockRejectedValueOnce(
+      rejected(422, {
+        message: "MISA từ chối đề nghị: Kỳ kế toán đã khóa sổ",
+        error: {
+          code: "SALES_MISA_REJECTED",
+          details: {
+            misa_code: "InvalidParam",
+            draft: { id: "inv-1", invoice_no: "BH00001", version: 5 },
+          },
+        },
+      }),
+    );
+    click("Cất và gửi MISA");
+    expect(
+      await screen.findByText(
+        "MISA từ chối đề nghị: Kỳ kế toán đã khóa sổ Đã lưu nháp BH00001, kho chưa thấy phiếu xuất.",
+      ),
+    ).toBeInTheDocument();
+    const [input, current, key] = mocks.saveSalesInvoice.mock.calls[0];
+    expect(input).toMatchObject({
+      action: "send",
+      warehouse_id: "wh-hn",
+      customer: { source: "MISA", ref: "kh-1" },
+      lines: [{ sku_id: "sku-1", qty: 3 }],
+    });
+    expect(current).toEqual({ id: "inv-1", version: 2 });
+
+    mocks.saveSalesInvoice.mockResolvedValueOnce(sent);
+    click("Cất và gửi MISA");
+    expect(
+      await screen.findByText("Kho đã có phiếu xuất XK00001 để quét hàng."),
+    ).toBeInTheDocument();
+    expect(mocks.saveSalesInvoice.mock.calls[1][1]).toEqual({
+      id: "inv-1",
+      version: 5,
+    });
+    // Cùng nội dung thì cùng khóa, để mất mạng rồi gửi lại không thành hai chứng từ.
+    expect(mocks.saveSalesInvoice.mock.calls[1][2]).toBe(key);
+  });
+
+  it("chưa chọn quà thì không gửi và báo tại dòng quà", async () => {
+    mocks.calculateSalesInvoice.mockResolvedValue({
+      ...calculation,
+      promotions: {
+        applied: [
+          {
+            promotion_id: "km-1",
+            code: "KM-001",
+            name: "Mua 3 tặng 1",
+            summary: null,
+            value: 0,
+          },
+        ],
+        alternatives: [],
+        not_met: [],
+      },
+      pending_gift_choices: [
         {
-          id: "inv-1",
-          invoice_no: "TH-HN-20270115-0001",
-          invoice_date: "2027-01-15",
-          status: "DRAFT",
-          customer_code: null,
-          customer_name: "Khách hàng lẻ",
-          goods_amount: 64375600,
-          total_payment: 2952617810,
-          version: 2,
-          warehouse: { id: "wh-hn", code: "KHO-TONG-HN", name: "Kho HN" },
+          reward_id: 7,
+          promotion_id: "km-1",
+          qty: 1,
+          options: [
+            { id: "pin", code: "PIN", name: "Pin 12V" },
+            { id: "sac", code: "SAC", name: "Sạc 12V" },
+          ],
         },
       ],
-      meta: { total: 1 },
     });
-    mocks.searchInvoiceCustomers.mockResolvedValue({
-      connection: "HN",
-      items: [],
-    });
-    mocks.calculateSalesInvoice.mockResolvedValue({
-      lines: [line],
-      totals,
-      promotions: { applied: [], not_met: [] },
-      other_gifts: [],
-      pending_gift_choices: [],
-      warnings: [],
-    });
-    mocks.getSalesInvoice.mockResolvedValue(draft);
+    show(<SalesInvoiceForm invoice={draft} mode="edit" onClose={vi.fn()} />);
+    expect(await screen.findByText("Chưa chọn quà")).toBeInTheDocument();
+    click("Cất và gửi MISA");
+    expect(await screen.findByText(/Chọn quà tặng, hoặc bấm/)).toBeVisible();
+    expect(mocks.saveSalesInvoice).not.toHaveBeenCalled();
   });
 
-  it("lists invoices with total payment and status", async () => {
-    renderPage();
-    const table = await screen.findByRole("table");
+  it("hàng ở hai kho: hỏi trước khi tách", async () => {
+    show(
+      <SalesInvoiceForm
+        invoice={{
+          ...draft,
+          lines: [line, { ...line, line_no: 2, warehouse_id: "wh-hcm" }],
+        }}
+        mode="edit"
+        onClose={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText(/Hàng xuất từ 2 kho/)).toBeInTheDocument();
+    click("Cất và gửi MISA");
     expect(
-      await within(table).findByText("TH-HN-20270115-0001"),
+      await screen.findByText("Tách thành 2 chứng từ?"),
     ).toBeInTheDocument();
-    expect(within(table).getByText("2.952.617.810")).toBeInTheDocument();
-    expect(within(table).getByText("Nháp")).toBeInTheDocument();
-    expect(within(table).getByText("15/01/2027")).toBeInTheDocument();
+    expect(mocks.saveSalesInvoice).not.toHaveBeenCalled();
+    mocks.saveSalesInvoice.mockResolvedValueOnce(sent);
+    click("Tách và gửi");
+    await waitFor(() => expect(mocks.saveSalesInvoice).toHaveBeenCalledOnce());
   });
 
-  it(
-    "opens a draft, shows BE totals and confirms with the saved version",
-    { timeout: 20000 },
-    async () => {
-      mocks.confirmSalesInvoice.mockResolvedValue({
-        ...draft,
-        status: "CONFIRMED",
-      });
-      renderPage();
-      fireEvent.click(
-        await screen.findByRole("button", {
-          name: "Mở toa TH-HN-20270115-0001",
-        }),
-      );
-      const totalsBox = await screen.findByTestId(
-        "si-totals",
-        {},
-        { timeout: 8000 },
-      );
-      expect(within(totalsBox).getByText("64.375.600")).toBeInTheDocument();
-      expect(within(totalsBox).getByText("−1.287.512")).toBeInTheDocument();
-      expect(within(totalsBox).getByText("−91.000")).toBeInTheDocument();
-      expect(within(totalsBox).getByText("2.952.617.810")).toBeInTheDocument();
-      await waitFor(() =>
-        expect(mocks.calculateSalesInvoice).toHaveBeenCalled(),
-      );
-      expect(mocks.calculateSalesInvoice.mock.calls[0][0]).toMatchObject({
-        warehouse_id: "wh-hn",
-        pay_now: true,
-        ck_tt_rate: 2,
-        freight_boxes: 7,
-        freight_per_box: 13000,
-        previous_debt: 2889620722,
-        customer: { source: "WALK_IN", name: "Khách hàng lẻ" },
-        lines: [{ sku_id: "sku-1", qty: 20, unit_price: 3218780 }],
-      });
-
-      fireEvent.click(await screen.findByRole("button", { name: "Chốt toa" }));
-      await waitFor(() =>
-        expect(mocks.confirmSalesInvoice).toHaveBeenCalledWith("inv-1", 2),
-      );
-    },
-  );
-
-  it(
-    "saves a draft edit with If-Match version and blocks confirm until saved when totals change",
-    { timeout: 20000 },
-    async () => {
-      mocks.saveSalesInvoice.mockResolvedValue(draft);
-      renderPage();
-      fireEvent.click(
-        await screen.findByRole("button", {
-          name: "Mở toa TH-HN-20270115-0001",
-        }),
-      );
-      await screen.findByTestId("si-totals", {}, { timeout: 8000 });
-      mocks.calculateSalesInvoice.mockResolvedValue({
-        lines: [line],
-        totals: { ...totals, total_payment: 2952000000 },
-        promotions: { applied: [], not_met: [] },
-        other_gifts: [],
-        pending_gift_choices: [],
-        warnings: [],
-      });
-      fireEvent.change(
-        await screen.findByRole("textbox", { name: "Công nợ cũ (đ)" }),
-        {
-          target: { value: "2889003000" },
-        },
-      );
-      await waitFor(
-        () =>
-          expect(
-            screen.getByRole("button", { name: "Chốt toa" }),
-          ).toBeDisabled(),
-        { timeout: 8000 },
-      );
-
-      fireEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
-      await waitFor(() =>
-        expect(mocks.saveSalesInvoice).toHaveBeenCalledTimes(1),
-      );
-      expect(mocks.saveSalesInvoice.mock.calls[0][0]).toMatchObject({
-        previous_debt: 2889003000,
-      });
-      expect(mocks.saveSalesInvoice.mock.calls[0][1]).toEqual({
-        id: "inv-1",
-        version: 2,
-      });
-    },
-  );
-
-  it("hides create for read-only users", async () => {
-    mocks.canManage = false;
-    renderPage();
-    await screen.findByText("TH-HN-20270115-0001");
+  it("xem chi tiết: form khóa, có tiến trình và nhật ký", async () => {
+    show(<SalesInvoiceForm invoice={sent} mode="view" onClose={vi.fn()} />);
+    expect(screen.getByLabelText("Diễn giải")).toBeDisabled();
     expect(
-      screen.queryByRole("button", { name: /Lập toa/ }),
-    ).not.toBeInTheDocument();
+      screen.queryByRole("button", { name: "Cất và gửi MISA" }),
+    ).toBeNull();
+    expect(mocks.calculateSalesInvoice).not.toHaveBeenCalled();
+    fireEvent.click(
+      await screen.findByRole("tab", { name: "Tiến trình và nhật ký" }),
+    );
+    expect(screen.getByText("XK00001 · đã quét 0/3")).toBeInTheDocument();
+    expect(
+      screen.getByText("MISA nhận đề nghị chứng từ bán hàng"),
+    ).toBeInTheDocument();
+    click("Sửa");
+    expect(screen.getByLabelText("Diễn giải")).toBeEnabled();
+  });
+
+  it("kho mở chứng từ gốc: chỉ xem, không có tiền và không gọi API tiền", async () => {
+    const { container } = show(
+      <SalesInvoiceForm
+        invoice={invoiceFromWarehouseView({
+          id: "inv-1",
+          invoice_no: "BH00001",
+          issue_no: "XK00001",
+          status: "CONFIRMED",
+          invoice_date: "2027-01-15",
+          posting_date: "2027-01-15",
+          posting_time: null,
+          warehouse: draft.warehouse,
+          customer: { code: "KH00001", name: "Cửa hàng Minh Phát" },
+          with_outward: true,
+          note: null,
+          other_ref_no: null,
+          form: { recipient_name: "Anh Hùng" },
+          line_notes: [],
+          lines: [
+            {
+              line_no: 1,
+              sku_id: "sku-1",
+              sku_code: "DCD800P2",
+              sku_name: "Máy khoan",
+              unit: "Chiếc",
+              qty: 3,
+              box_qty: null,
+              is_gift: false,
+            },
+          ],
+        } as unknown as Parameters<typeof invoiceFromWarehouseView>[0])}
+        mode="warehouse"
+        onClose={vi.fn()}
+      />,
+    );
+    const text = document.body.textContent ?? container.textContent ?? "";
+    expect(text).toContain("chỉ xem và không hiện giá");
+    expect(text).toContain("DCD800P2");
+    for (const word of ["Đơn giá", "Thành tiền", "Thuế GTGT", "phải trả"])
+      expect(text).not.toContain(word);
+    expect(screen.queryByRole("button", { name: "Sửa" })).toBeNull();
+    expect(mocks.getSalesMisaAccounts).not.toHaveBeenCalled();
   });
 });

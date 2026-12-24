@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { cleanupTestState } from "@/test/setup";
 import { renderWithProviders } from "@/test/test-utils";
 import { translate } from "@/shared/i18n/useT";
@@ -12,6 +12,8 @@ const services = vi.hoisted(() => ({
   findOutboundCarton: vi.fn(),
   scanOutboundCarton: vi.fn(),
   scanOutboundItem: vi.fn(),
+  postOutboundIssue: vi.fn(),
+  checkOutboundScanImport: vi.fn(),
 }));
 
 vi.mock("@/modules/outbound/services/alignedOutboundService", () => services);
@@ -94,9 +96,9 @@ afterEach(() => cleanupTestState());
 
 it.each([
   ["CANCELLED", "Đã hủy", "error"],
-  ["POSTED", "Đã xuất kho", "success"],
-  ["SCANNING", "Đang quét xuất hàng", "info"],
-  ["DRAFT", "Nháp", "secondary"],
+  ["POSTED", "Đã xuất", "success"],
+  ["SCANNING", "Đang quét", "info"],
+  ["DRAFT", "Chờ quét", "secondary"],
 ])("uses the semantic status color for %s", async (status, label, color) => {
   const detail = await services.fetchOutboundDetail();
   services.fetchOutboundDetail.mockResolvedValue({
@@ -114,56 +116,23 @@ it.each([
   });
 });
 
-it("opens the outbound detail as a right panel with grouped label actions", async () => {
+it("một màn có đủ đối chiếu, nhãn và chứng từ đính kèm, không có giá", async () => {
   renderWithProviders(
     <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
   );
 
   expect(await screen.findByText("PL-PX-20261103-001")).toBeInTheDocument();
-  const drawer = document.querySelector(".hn-outbound-detail-drawer");
-  expect(drawer).not.toBeNull();
+  const drawer = document.querySelector(".hn-outbound-issue");
   expect(drawer).toHaveClass("MuiDrawer-anchorRight");
-  // Nhóm tab phụ + nút đóng phải nằm trong header, cùng hàng với tiêu đề,
-  // không rơi vào thân drawer (khoanh đỏ 2026-11-10).
-  const header = drawer?.querySelector(".ui-drawer-header");
-  expect(header).not.toBeNull();
-  expect(
-    within(header as HTMLElement).getByRole("button", {
-      name: translate("vi", "shared.attachments.title"),
-    }),
-  ).toBeInTheDocument();
-  expect(
-    within(header as HTMLElement).getByRole("button", { name: "Đóng" }),
-  ).toBeInTheDocument();
-  expect(
-    drawer?.querySelector(".hn-outbound-detail__label-actions"),
-  ).not.toBeNull();
   expect(screen.getByText("MA-OUT-20261103-001")).toBeInTheDocument();
+  expect(screen.getByText("SKU-001")).toBeInTheDocument();
+  expect(screen.getByText("Đã xuất kho và trừ tồn: 1/1")).toBeInTheDocument();
+  expect(screen.getByTestId("attachments-panel")).toBeInTheDocument();
+  expect(drawer?.textContent).not.toMatch(/đơn giá|thành tiền/i);
+  // Phiếu không sinh từ chứng từ bán hàng thì không có gì để mở.
   expect(
-    await screen.findByRole("tab", { name: /Xem và in nhãn/ }),
-  ).toHaveAttribute("aria-selected", "true");
-  expect(screen.queryByTestId("attachments-panel")).not.toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("tab", { name: /Quét và đối chiếu hàng/ }));
-  expect(await screen.findByText("SKU-001")).toBeInTheDocument();
-  expect(screen.queryByText("PL-PX-20261103-001")).not.toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("button", { name: "Chứng từ đính kèm" }));
-  expect(await screen.findByTestId("attachments-panel")).toBeInTheDocument();
-});
-
-it("aligns every line-row cell vertically with the product chips", async () => {
-  renderWithProviders(
-    <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
-  );
-
-  await screen.findByText("PL-PX-20261103-001");
-  fireEvent.click(
-    await screen.findByRole("tab", { name: /Quét và đối chiếu hàng/ }),
-  );
-  const skuCell = (await screen.findByText("SKU-001")).closest("td");
-  expect(skuCell).not.toBeNull();
-  expect(getComputedStyle(skuCell as Element).verticalAlign).toBe("middle");
+    screen.queryByRole("button", { name: "Xem chứng từ bán hàng" }),
+  ).toBeNull();
 });
 
 it("offers the header edit action for a DRAFT and opens the edit form", async () => {
@@ -195,14 +164,41 @@ it("does not offer the header edit action after the document leaves DRAFT", asyn
   ).toBeNull();
 });
 
-it("quét mã thùng thì hỏi lại rồi đưa cả thùng vào phiếu, mã khác quét như cũ", async () => {
+const scanning = async (document = {}) => {
   const detail = await services.fetchOutboundDetail();
   services.fetchOutboundDetail.mockResolvedValue({
     ...detail,
-    document: { ...detail.document, status: "SCANNING", scanned: 0 },
-    lines: [{ ...detail.lines[0], scanned: 0, remaining: 1 }],
+    document: {
+      ...detail.document,
+      status: "SCANNING",
+      expected: 6,
+      scanned: 5,
+      ...document,
+    },
+    lines: [{ ...detail.lines[0], expected: 6, scanned: 5, remaining: 1 }],
+    itemMatches: [
+      {
+        id: "M-1",
+        documentId: "OUT-1",
+        lineId: "LINE-1",
+        serialNumber: "SN-0",
+        status: "MATCHED",
+      },
+    ],
   });
   services.fetchPackingLabels.mockResolvedValue([]);
+  renderWithProviders(
+    <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
+  );
+};
+const scan = async (code: string) => {
+  const input = await screen.findByPlaceholderText("Quét serial hoặc mã thùng");
+  await waitFor(() => expect(input).toBeEnabled());
+  fireEvent.change(input, { target: { value: code } });
+  fireEvent.keyDown(input, { key: "Enter" });
+};
+
+it("quét mã thùng ghi nhận cả thùng, mã đã quét thì báo ngay, mã khác quét như cũ", async () => {
   services.findOutboundCarton.mockImplementation(async (_id, code) =>
     code === "CTN-1"
       ? { code, skuCode: "SKU-001", skuName: "Máy khoan", itemCount: 6 }
@@ -210,20 +206,9 @@ it("quét mã thùng thì hỏi lại rồi đưa cả thùng vào phiếu, mã 
   );
   services.scanOutboundCarton.mockResolvedValue({ version: 2 });
   services.scanOutboundItem.mockResolvedValue({ version: 3 });
-  renderWithProviders(
-    <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
-  );
-  const scan = async (code: string) => {
-    const input = await screen.findByPlaceholderText(
-      "Quét mã sản phẩm hoặc mã thùng",
-    );
-    await waitFor(() => expect(input).toBeEnabled());
-    fireEvent.change(input, { target: { value: code } });
-    fireEvent.keyDown(input, { key: "Enter" });
-  };
+  await scanning();
 
   await scan("CTN-1");
-  fireEvent.click(await screen.findByRole("button", { name: "Đưa cả 6 máy" }));
   await waitFor(() =>
     expect(services.scanOutboundCarton).toHaveBeenCalledWith({
       documentId: "OUT-1",
@@ -232,13 +217,68 @@ it("quét mã thùng thì hỏi lại rồi đưa cả thùng vào phiếu, mã 
       ifMatch: 1,
     }),
   );
+  expect(
+    await screen.findByText("CTN-1: nhận cả thùng 6 × SKU-001."),
+  ).toBeInTheDocument();
+  expect(services.scanOutboundItem).not.toHaveBeenCalled();
+
+  await scan("sn-0");
+  expect(
+    await screen.findByText("SN-0: mã này đã quét vào phiếu rồi."),
+  ).toBeInTheDocument();
   expect(services.scanOutboundItem).not.toHaveBeenCalled();
 
   await scan("SN-1");
   await waitFor(() =>
     expect(services.scanOutboundItem).toHaveBeenCalledWith(
-      expect.objectContaining({ codeValue: "SN-1", ifMatch: 2 }),
+      expect.objectContaining({ codeValue: "SN-1" }),
     ),
   );
   expect(services.scanOutboundCarton).toHaveBeenCalledTimes(1);
+});
+
+it("phiếu không sinh từ bán hàng phải quét đủ mới xác nhận được", async () => {
+  await scanning();
+  const confirm = await screen.findByRole("button", {
+    name: "Xác nhận xuất kho",
+  });
+  expect(confirm).toBeDisabled();
+  expect(
+    screen.getByText(/phải quét đủ mới xác nhận được. Còn thiếu 1/),
+  ).toBeInTheDocument();
+});
+
+it("phiếu bán hàng xuất thiếu bắt buộc ghi lý do, không sửa hay hủy ở màn kho", async () => {
+  services.postOutboundIssue.mockResolvedValue({ version: 2 });
+  await scanning({ salesInvoice: { id: "INV-1", invoiceNo: "BH00001" } });
+  expect(
+    await screen.findByRole("button", { name: "Xem chứng từ bán hàng" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", {
+      name: translate("vi", "outbound.detail.cancelTrigger"),
+    }),
+  ).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Xác nhận xuất kho" }));
+  const submit = await screen.findByRole("button", {
+    name: "Xác nhận xuất thiếu",
+  });
+  fireEvent.click(submit);
+  expect(await screen.findByText("Nhập lý do xuất thiếu.")).toBeInTheDocument();
+  expect(services.postOutboundIssue).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText(/Lý do xuất thiếu/), {
+    target: { value: " Một máy lỗi " },
+  });
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(services.postOutboundIssue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        documentId: "OUT-1",
+        ifMatch: 1,
+        shortageReason: "Một máy lỗi",
+      }),
+    ),
+  );
 });

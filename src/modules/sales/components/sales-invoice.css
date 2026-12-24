@@ -1,345 +1,361 @@
-/* Toa hàng — trang danh sách + drawer lập toa. Token --ops-* theo DESIGN_FOUNDATIONS. */
-.si-screen {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.si-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.si-header h1 {
-  margin: 0;
-  font-size: 24px;
-  color: var(--ops-heading);
-}
-.si-header p {
-  margin: 4px 0 0;
+/* Chứng từ bán hàng: phần riêng của form và trang danh sách. Khung form, bảng dòng hàng và
+   bảng danh sách dùng lại của phiếu nhập kho. */
+.hn-sales__type {
+  margin-left: 12px;
   color: var(--ops-muted);
+  font-size: 14px;
+  font-weight: 500;
 }
-.si-filters {
+.hn-sales__options {
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-bottom: 8px;
+  color: var(--ops-heading);
+  font-size: 14px;
 }
-.si-filters > :first-child {
-  flex: 1 1 280px;
+.hn-sales__options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
 }
-.si-list {
-  background: var(--ops-surface);
+.hn-sales__options input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ops-primary);
+}
+.hn-sales__options input:disabled,
+.hn-sales__options label:has(input:disabled) {
+  cursor: default;
+}
+.hn-sales__pay-method {
+  width: 170px;
+}
+.hn-sales__pane {
+  padding-top: 16px;
+}
+.hn-sales__goods-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 24px;
+}
+.hn-sales__tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--ops-heading);
+  font-size: 14px;
+}
+.hn-sales__tools > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.hn-sales__discount {
+  width: 300px;
+}
+.hn-sales__lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: 24px;
+  align-items: start;
+  margin-top: 24px;
+}
+.hn-sales__sums {
+  --il-line: var(--ops-line);
+  --il-surface: var(--ops-surface);
+  margin: 0;
+  padding: 16px;
   border: 1px solid var(--ops-line);
   border-radius: var(--ops-radius-card);
-  overflow: hidden;
-}
-.si-scroll {
-  overflow-x: auto;
-}
-.si-table {
-  width: 100%;
-  min-width: 900px;
-  border-collapse: collapse;
-  table-layout: fixed;
+  color: var(--ops-heading);
   font-size: 14px;
-  line-height: 22px;
-  color: var(--ops-text);
 }
-.si-table th {
-  background: var(--ops-table-header);
-  color: var(--ops-heading);
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 800;
-  text-align: left;
-}
-.si-table :is(th, td) {
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--ops-line);
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-.si-table td.n,
-.si-table th.n {
-  text-align: right;
-}
-.si-table tbody tr:hover {
-  background: color-mix(in srgb, var(--ops-pale) 55%, var(--ops-surface));
-}
-/* Số toa, ngày, mã kho, số tiền: không bẻ dòng giữa chừng. */
-.si-table td.si-nowrap,
-.si-table td.n,
-.si-table th.n {
-  white-space: nowrap;
-  overflow-wrap: normal;
-}
-.si-table .si-code {
-  white-space: nowrap;
-  overflow-wrap: normal;
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--ops-heading);
-}
-.si-empty {
-  padding: 24px 18px;
-  text-align: center;
-  color: var(--ops-muted);
-}
-.si-pagination {
+.hn-sales__sums > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--ops-line);
+  gap: 12px;
+  min-height: 34px;
 }
-.si-pagination__info {
+.hn-sales__sums dt {
   display: flex;
   align-items: center;
-  gap: 14px;
-  color: var(--ops-muted);
+  flex-wrap: wrap;
+  gap: 6px;
 }
-
-/* ===== Drawer ===== */
-.si-drawer {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.si-group {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.si-title {
+.hn-sales__sums dd {
   margin: 0;
-  font-size: 16px;
-  color: var(--ops-heading);
-}
-/* Nhãn "Ngày toa" nằm trên viền như nhãn của ô outlined bên cạnh. */
-.si-date {
-  position: relative;
-}
-.si-date__label {
-  position: absolute;
-  top: -9px;
-  left: 10px;
-  z-index: 1;
-  padding: 0 4px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--ops-muted);
-  background: var(--ops-surface);
-  pointer-events: none;
-}
-.si-label {
-  display: block;
-  font-size: 13px;
-  color: var(--ops-muted);
-  margin-bottom: 4px;
-}
-.si-grid3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
-}
-.si-grid2 {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 12px;
-  align-items: start;
-}
-.si-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.si-customer {
-  margin: 8px 0 0;
-  color: var(--ops-muted);
-  font-size: 13px;
-}
-.si-line {
-  border: 1px solid var(--ops-line);
-  border-radius: 8px;
-  padding: 12px;
-  background: var(--ops-surface);
-}
-.si-line__inputs {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.si-line__sku {
-  flex: 1 1 240px;
-  min-width: 0;
-  align-self: center;
-}
-.si-num {
-  width: 96px;
-}
-.si-money {
-  width: 140px;
-}
-.si-num input,
-.si-money input {
   text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.si-line__calc {
-  margin: 8px 0 0;
-  font-size: 13px;
+.hn-sales__sums .hn-inbound-lines__in {
+  width: 64px;
+}
+.hn-sales__sums .hn-inbound-lines__in.wide {
+  width: 110px;
+}
+.hn-sales__sums .is-grand {
+  margin-block: 4px;
+  border-block: 1px solid var(--ops-line);
+  font-size: 16px;
+  font-weight: 700;
+}
+.hn-sales__sums p {
+  margin: 0 0 6px;
   color: var(--ops-muted);
+  font-size: 12px;
 }
-.si-line__calc b {
-  color: var(--ops-heading);
+.hn-sales__invoice-discount {
+  --il-line: var(--ops-line);
+  --il-surface: var(--ops-surface);
 }
-.si-gifts ul,
-.si-promos {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--ops-text);
-  font-size: 13.5px;
-}
-.si-choices {
-  display: grid;
-  gap: 12px;
-}
-.si-totals {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 16px;
-  margin: 0;
+.hn-sales__footer-note {
+  margin-right: auto;
+  color: var(--ops-muted);
   font-size: 14px;
 }
-.si-totals dt {
-  color: var(--ops-muted);
+.hn-sales__split {
+  display: inline-flex;
+  gap: 1px;
 }
-.si-totals dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.hn-inbound-draft .hn-sales__split .MuiButton-root:first-child {
+  border-radius: var(--ops-radius-control) 0 0 var(--ops-radius-control);
+}
+.hn-inbound-draft
+  [data-ui-drawer-actions]
+  .hn-sales__split
+  .MuiButton-root:last-child {
+  min-width: 36px;
+  padding-inline: 8px;
+  border-radius: 0 var(--ops-radius-control) var(--ops-radius-control) 0;
+}
+.hn-sales__alerts {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+/* Tên quà dài: cắt gọn trong ô chọn, tên đủ nằm ở cột Tên hàng. */
+.hn-sales-lines .hn-inbound-lines__pick.gift .MuiSelect-select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Lỗi khi lưu luôn nằm trong tầm mắt, kể cả khi form đã cuộn tới ô sai. */
+.hn-sales__alerts.has-error {
+  position: sticky;
+  z-index: 12;
+  top: 8px;
+}
+.hn-sales__alerts:empty {
+  display: none;
+}
+.hn-sales__log {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 32px;
+}
+.hn-sales__log h3 {
+  margin: 0 0 16px;
   color: var(--ops-heading);
-}
-.si-totals__grand {
-  font-weight: 800;
   font-size: 16px;
-  color: var(--ops-heading) !important;
-  border-top: 1px solid var(--ops-line);
-  padding-top: 6px;
+  font-weight: 700;
 }
-.si-warning {
-  margin: 0;
-  color: var(--ops-warning-text);
-  font-size: 13px;
+/* Chỉ xem: ô bị khóa vẫn phải đọc rõ, không mờ như ô không dùng được. */
+.hn-sales.is-view .MuiInputBase-input.Mui-disabled {
+  color: var(--ops-heading);
+  -webkit-text-fill-color: var(--ops-heading);
 }
-.si-error {
-  margin: 0;
-  color: var(--ops-danger-text);
-  font-size: 13px;
+.hn-sales.is-view .hn-vuexy-date-field:disabled {
+  opacity: 1;
 }
-.si-cancel {
-  border: 1px solid var(--ops-danger);
-  border-radius: 8px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
+
+/* Bảng dòng hàng của chứng từ bán hàng. */
+.hn-inbound-lines__pick.vat {
+  width: 150px;
+}
+.hn-inbound-lines__pick.obj {
+  width: 230px;
+}
+.hn-inbound-lines__pick.gift {
+  width: 230px;
+}
+.hn-inbound-draft
+  .hn-inbound-lines__pick.obj
+  .MuiAutocomplete-root
+  .MuiOutlinedInput-root {
+  padding-block: 0;
+}
+/* Số mặc định máy chủ tự lấy (giá bán, tiền chiết khấu theo %): đọc rõ như số đã nhập. */
+.hn-inbound-lines__in.is-default::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+.hn-sales-gift {
+  margin-left: 6px;
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--ops-success-soft);
+  color: var(--ops-success-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.hn-inbound-lines__table tr.is-gift td {
+  background: color-mix(
+    in srgb,
+    var(--ops-success-soft) 35%,
+    var(--il-surface)
+  );
+}
+
+/* Hộp khuyến mại dưới bảng hàng. */
+.hn-sales__promos {
+  display: grid;
   gap: 8px;
-  background: var(--ops-danger-soft);
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  list-style: none;
+  color: var(--ops-heading);
+  font-size: 14px;
 }
-.si-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-.si-actions__buttons {
+.hn-sales__promos li {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 28px;
 }
-.si-spacer {
-  flex: 1;
+.hn-sales__promos li > span:last-child {
+  margin-left: auto;
 }
-@media (max-width: 767px) {
-  .si-grid3,
-  .si-grid2 {
+.hn-sales__promos small {
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+@media (max-width: 899.95px) {
+  .hn-sales__lower,
+  .hn-sales__log {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .si-num,
-  .si-money {
-    width: calc(50% - 4px);
   }
 }
 
-/* ===== Mẫu in ===== */
-.si-print {
+/* ===== Trang danh sách ===== */
+.hn-sales-list .hn-sales-col-check {
+  width: 48px;
+  min-width: 48px;
+  text-align: center;
+}
+.hn-sales-list .hn-sales-col-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ops-primary);
+}
+.hn-sales-list .hn-inbound-table .hn-inbound-col-code {
+  min-width: 150px;
+}
+.hn-sales-list .hn-inbound-table tbody td.hn-inbound-amount-cell,
+.hn-sales-list .hn-inbound-table th.hn-inbound-col-amount {
+  text-align: right;
+}
+.hn-sales-list .hn-inbound-table .hn-sales-col-misa {
+  min-width: 190px;
+}
+.hn-sales-list .hn-inbound-table .hn-inbound-col-actions {
+  width: 170px;
+  min-width: 170px;
+}
+.hn-sales-list__bulk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ops-line);
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+  font-size: 14px;
+}
+
+/* ===== Bản in ===== */
+.si-print-root {
   display: none;
 }
 @media print {
-  body * {
-    visibility: hidden;
+  body:has(> .si-print-root) > :not(.si-print-root) {
+    display: none !important;
   }
-  .si-print,
-  .si-print * {
-    visibility: visible;
+  .si-print-root {
+    display: block;
   }
   .si-print {
-    display: block;
-    position: fixed;
-    inset: 0;
-    padding: 12mm;
+    padding: 8mm;
     background: #fff;
     color: #000;
     font-size: 12px;
   }
+  .si-print + .si-print {
+    break-before: page;
+  }
   .si-print h1 {
-    text-align: center;
-    font-size: 20px;
     margin: 0;
+    font-size: 20px;
+    text-align: center;
   }
   .si-print__date {
-    text-align: center;
-    font-style: italic;
     margin: 2px 0;
+    font-style: italic;
+    text-align: center;
   }
   .si-print__no {
-    text-align: right;
     margin: 0 0 6px;
+    text-align: right;
   }
   .si-print table {
     width: 100%;
-    border-collapse: collapse;
     margin: 8px 0;
+    border-collapse: collapse;
   }
   .si-print :is(th, td) {
-    border: 1px solid #000;
     padding: 3px 5px;
+    border: 1px solid #000;
   }
   .si-print td.n {
     text-align: right;
+    white-space: nowrap;
   }
   .si-print dl {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 2px 16px;
     margin: 6px 0 6px 45%;
+  }
+  .si-print dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
   }
   .si-print dd {
     margin: 0;
-    text-align: right;
   }
   .si-print__sign {
     display: flex;
     justify-content: space-around;
-    text-align: center;
     margin-top: 18px;
+    text-align: center;
   }
+}
+.hn-sales-misa-title {
+  margin: 24px 0 14px;
+  font-size: 18px;
+  font-weight: 700;
 }

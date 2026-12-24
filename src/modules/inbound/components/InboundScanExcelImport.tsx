@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { ActionButton } from "@/shared/components/actions";
-import { DownloadOutlined } from "@/shared/components/icons";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { getApiErrorMessage } from "@/shared/api/api-error";
 import { useT } from "@/shared/i18n/useT";
@@ -19,11 +18,16 @@ import {
   type ScanImportItem,
 } from "./inbound-scan-excel";
 import { isValidCartonCode } from "../utils/scan-codes";
-import { RichText, ScanDialog, ScanNotice } from "./InboundScanParts";
+import {
+  RichText,
+  ScanDialog,
+  ScanFileDrop,
+  ScanNotice,
+} from "./InboundScanParts";
 
 const VISIBLE_ROWS = 200;
 
-function Progress({ run }: { run: ScanImportRun }) {
+export function ScanImportProgress({ run }: { run: ScanImportRun<unknown> }) {
   const t = useT();
   const done = run.processed - run.rejected.length;
   const key =
@@ -60,14 +64,14 @@ export function InboundScanImportBanner({
   onView,
   onStop,
 }: {
-  run: ScanImportRun;
+  run: ScanImportRun<unknown>;
   onView: () => void;
   onStop: () => void;
 }) {
   const t = useT();
   return (
     <div className="hn-scan-import-banner">
-      <Progress run={run} />
+      <ScanImportProgress run={run} />
       <ActionButton kind="view" appearance="tonal" onClick={onView}>
         {t("inbound.receive.import.view")}
       </ActionButton>
@@ -104,12 +108,10 @@ export function InboundScanExcelImport({
   onClose,
 }: InboundScanExcelImportProps) {
   const t = useT();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [items, setItems] = useState<ScanImportItem[] | null>(null);
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
-  const [dragging, setDragging] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const step = run ? 3 : items ? 2 : 1;
   const documentCode = detail.document.code;
@@ -388,46 +390,12 @@ export function InboundScanExcelImport({
       {steps}
       {step === 1 ? (
         <>
-          <div
-            className={`hn-scan-drop${dragging ? " is-over" : ""}`}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragging(false);
-              choose(event.dataTransfer.files[0]);
-            }}
-          >
-            <DownloadOutlined />
-            <div>
-              <b>{file?.name ?? t("inbound.receive.import.drop")}</b>{" "}
-              {t("inbound.receive.import.or")}{" "}
-              <button
-                type="button"
-                className="hn-scan-link"
-                onClick={() => inputRef.current?.click()}
-              >
-                {t("inbound.receive.import.choose")}
-              </button>
-            </div>
-            <div className="hn-scan-sub">
-              {t("inbound.receive.import.dropHint")}
-            </div>
-            <input
-              ref={inputRef}
-              type="file"
-              accept=".xlsx"
-              hidden
-              aria-label={t("inbound.receive.import.fileLabel")}
-              onChange={(event) => {
-                choose(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-          </div>
+          <ScanFileDrop
+            file={file}
+            hint={t("inbound.receive.import.dropHint")}
+            label={t("inbound.receive.import.fileLabel")}
+            onChoose={choose}
+          />
           {error ? (
             <ScanNotice tone="error" live>
               {error}
@@ -548,7 +516,7 @@ export function InboundScanExcelImport({
       {run ? (
         <>
           <div>
-            <Progress run={run} />
+            <ScanImportProgress run={run} />
             <div className="hn-scan-sub">
               {run.status === "running"
                 ? t("inbound.receive.import.runningHint")

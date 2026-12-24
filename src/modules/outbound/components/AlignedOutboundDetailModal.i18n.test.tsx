@@ -99,12 +99,7 @@ it.each(["vi", "en", "zh"] as const)(
       <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
     );
 
-    expect(await screen.findByText("PX-001")).toBeInTheDocument();
-    fireEvent.click(
-      await screen.findByRole("tab", {
-        name: translate(language, "outbound.detail.step3"),
-      }),
-    );
+    expect(await screen.findByText("MA-OUT-001")).toBeInTheDocument();
     fireEvent.click(
       await screen.findByRole("button", {
         name: translate(language, "outbound.detail.reprint"),
@@ -139,10 +134,7 @@ it.each([
     renderWithProviders(
       <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
     );
-    await screen.findByText("PX-001");
-    fireEvent.click(
-      await screen.findByRole("tab", { name: "View and print the label" }),
-    );
+    await screen.findByText("MA-OUT-001");
     fireEvent.click(
       await screen.findByRole("button", { name: "Reprint label" }),
     );

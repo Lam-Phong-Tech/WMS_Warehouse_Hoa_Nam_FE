@@ -50,3 +50,30 @@ describe("UiAutocomplete filterMode", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("UiAutocomplete chọn một, danh sách do server lọc", () => {
+  it("giữ chữ đang gõ khi danh sách tải lại với object mới", async () => {
+    const user = userEvent.setup();
+    function Reloading() {
+      const [, setKeyword] = useState("");
+      return (
+        <MuiThemeProvider theme={muiTheme}>
+          <UiAutocomplete
+            label="Khách hàng"
+            options={[{ value: "KH-1", label: "KH-1 - Minh Phát" }]}
+            value="KH-1"
+            onChange={() => undefined}
+            onInputChange={setKeyword}
+            filterMode="server"
+          />
+        </MuiThemeProvider>
+      );
+    }
+    render(<Reloading />);
+    const input = screen.getByLabelText("Khách hàng");
+    expect(input).toHaveValue("KH-1 - Minh Phát");
+    await user.clear(input);
+    await user.type(input, "bình");
+    expect(input).toHaveValue("bình");
+  });
+});

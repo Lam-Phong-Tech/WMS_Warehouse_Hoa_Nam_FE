@@ -128,8 +128,11 @@ export function UiAutocomplete({
    * chạy theo và XOÁ SẠCH chữ đang gõ (ở chế độ nhiều lựa chọn nó luôn đặt ô
    * nhập về rỗng). Triệu chứng: gõ tìm trong ô chọn-nhiều thì ô luôn trống và
    * danh sách không bao giờ được lọc.
+   *
+   * Nhánh chọn-một cũng vậy khi danh sách do server lọc: mỗi lượt tìm trả về
+   * object mới cho cùng một lựa chọn. Cùng value và label thì giữ object cũ.
    */
-  const selected = useMemo(
+  const matched = useMemo(
     () =>
       multiple
         ? options.filter((option) =>
@@ -140,6 +143,16 @@ export function UiAutocomplete({
         : (options.find((option) => option.value === value) ?? null),
     [multiple, options, value],
   );
+  const [kept, setKept] = useState(matched);
+  const unchanged =
+    matched !== null &&
+    kept !== null &&
+    !Array.isArray(matched) &&
+    !Array.isArray(kept) &&
+    matched.value === kept.value &&
+    matched.label === kept.label;
+  if (matched !== kept && !unchanged) setKept(matched);
+  const selected = unchanged ? kept : matched;
   const optionsWithAddNew = onAddNew
     ? [
         ...options,

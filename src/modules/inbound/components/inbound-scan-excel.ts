@@ -95,10 +95,17 @@ function cellText(raw: unknown, shown: unknown): string {
   return String(raw ?? "").trim();
 }
 
-/** Đọc sheet đầu, tìm dòng tiêu đề trong 10 dòng đầu. */
+/**
+ * Đọc sheet đầu, tìm dòng tiêu đề trong 10 dòng đầu. `cartonRows` (xuất kho): mã SKU không
+ * bắt buộc và một dòng chỉ có mã thùng là xuất cả thùng.
+ */
 export function parseScanExcel(
   buffer: ArrayBuffer,
   t: TranslateFn,
+  {
+    cartonRows = false,
+    noHeader,
+  }: { cartonRows?: boolean; noHeader?: string } = {},
 ): ScanExcelRow[] {
   const workbook = XLSX.read(buffer, { type: "array" });
   const sheet = workbook.Sheets[workbook.SheetNames[0] ?? ""];
@@ -131,14 +138,19 @@ export function parseScanExcel(
         cells.findIndex((cell) => HEADER_ALIASES[key].includes(cell)),
       ]),
     ) as Record<ScanColumn, number>;
-    if (found.ma_sku >= 0 && (found.serial >= 0 || found.ma_quet >= 0)) {
+    const hasCode = found.serial >= 0 || found.ma_quet >= 0;
+    if (
+      cartonRows ? hasCode || found.ma_thung >= 0 : found.ma_sku >= 0 && hasCode
+    ) {
       headerIndex = index;
       columns = found;
       break;
     }
   }
   if (!columns)
-    throw new ScanExcelError(t("inbound.receive.import.errNoHeader"));
+    throw new ScanExcelError(
+      noHeader ?? t("inbound.receive.import.errNoHeader"),
+    );
 
   // Ô mã thùng thường được gộp cho cả thùng, Excel chỉ lưu giá trị ở ô đầu.
   const cartonAt = new Map<number, number>();
@@ -175,7 +187,10 @@ export function parseScanExcel(
       }),
     };
     // Ô gộp kéo quá dòng cuối không tạo ra dòng quét mới.
-    if (COLUMNS.some((key) => key !== "ma_thung" && row[key] !== ""))
+    if (
+      COLUMNS.some((key) => key !== "ma_thung" && row[key] !== "") ||
+      (cartonRows && read("ma_thung") !== "")
+    )
       rows.push(row);
   }
   if (rows.length === 0)
@@ -396,7 +411,7 @@ export function checkScanRows(
   });
 }
 
-function writeSheet(rows: unknown[][], name: string, fileName: string) {
+export function writeSheet(rows: unknown[][], name: string, fileName: string) {
   const sheet = XLSX.utils.aoa_to_sheet(rows);
   sheet["!cols"] = (rows[0] ?? []).map(() => ({ wch: 24 }));
   const workbook = XLSX.utils.book_new();

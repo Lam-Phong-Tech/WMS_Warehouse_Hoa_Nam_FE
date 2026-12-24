@@ -10,8 +10,24 @@ export interface ExcelLineRow {
 }
 
 const HEADER_ALIASES: Record<"code" | "qty" | "price", string[]> = {
-  code: ["ma_hang", "ma hang", "mã hàng", "ma sku", "mã sku", "sku", "sku_code"],
-  qty: ["so_luong", "so luong", "số lượng", "sl", "qty", "sl chung tu", "sl chứng từ"],
+  code: [
+    "ma_hang",
+    "ma hang",
+    "mã hàng",
+    "ma sku",
+    "mã sku",
+    "sku",
+    "sku_code",
+  ],
+  qty: [
+    "so_luong",
+    "so luong",
+    "số lượng",
+    "sl",
+    "qty",
+    "sl chung tu",
+    "sl chứng từ",
+  ],
   price: ["don_gia", "don gia", "đơn giá", "unit_price", "gia"],
 };
 
@@ -45,12 +61,16 @@ export function parseExcelLines(buffer: ArrayBuffer): ExcelLineRow[] {
       headerIndex = index;
       columns.code = code;
       columns.qty = qty;
-      columns.price = cells.findIndex((cell) => HEADER_ALIASES.price.includes(cell));
+      columns.price = cells.findIndex((cell) =>
+        HEADER_ALIASES.price.includes(cell),
+      );
       break;
     }
   }
   if (headerIndex < 0) {
-    throw new Error("Không thấy dòng tiêu đề có cột “ma_hang” và “so_luong”. Tải file mẫu để xem đúng định dạng.");
+    throw new Error(
+      "Không thấy dòng tiêu đề có cột “ma_hang” và “so_luong”. Tải file mẫu để xem đúng định dạng.",
+    );
   }
   const result: ExcelLineRow[] = [];
   for (let index = headerIndex + 1; index < rows.length; index += 1) {
@@ -60,10 +80,14 @@ export function parseExcelLines(buffer: ArrayBuffer): ExcelLineRow[] {
     result.push({
       row: index + 1,
       code,
-      qty: String(cells[columns.qty] ?? "").trim().replace(/[.,\s](?=\d{3}\b)/g, ""),
+      qty: String(cells[columns.qty] ?? "")
+        .trim()
+        .replace(/[.,\s](?=\d{3}\b)/g, ""),
       price:
         columns.price >= 0
-          ? String(cells[columns.price] ?? "").trim().replace(/[.,\s](?=\d{3}\b)/g, "")
+          ? String(cells[columns.price] ?? "")
+              .trim()
+              .replace(/[.,\s](?=\d{3}\b)/g, "")
           : "",
     });
   }

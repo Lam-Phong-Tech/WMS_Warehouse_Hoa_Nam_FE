@@ -6819,6 +6819,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
     link: {
       viewInbound: "查看入库文档",
       viewOutbound: "查看出库文档",
+      viewSales: "查看销售单据",
       viewReversal: "视图反转",
       viewWarranty: "查看保修案例",
     },
@@ -6832,6 +6833,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
       outboundScanStarted: "出库扫描已开始",
       outboundPosted: "出库问题已发布",
       outboundCancelled: "出库文件已取消",
+      salesMisaAttention: "销售单据需在 MISA 处理",
       reversalCreated: "反转已创建",
       reversalPosted: "已过帐库存冲销",
       reversalCancelled: "逆转已取消",
@@ -6849,6 +6851,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
     },
     subject: {
       stockDocument: "入库/出库文件",
+      salesInvoice: "销售单据",
       reversalDocument: "撤销文件",
       role: "角色",
       user: "用户帐户",

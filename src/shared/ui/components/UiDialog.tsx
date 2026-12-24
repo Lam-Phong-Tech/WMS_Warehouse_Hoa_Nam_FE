@@ -132,7 +132,7 @@ export function UiDrawer({
               py: { xs: 1.75, sm: 2.25 },
               borderBottom: "1px solid",
               borderColor: "var(--ops-divider)",
-              bgcolor: "background.paper",
+              bgcolor: "var(--ops-surface, #ffffff)",
             }}
           >
             <Box
@@ -193,7 +193,7 @@ export function UiDrawer({
               py: 2,
               borderTop: "1px solid",
               borderColor: "var(--ops-divider)",
-              bgcolor: "background.paper",
+              bgcolor: "var(--ops-surface, #ffffff)",
             }}
           >
             {actions}

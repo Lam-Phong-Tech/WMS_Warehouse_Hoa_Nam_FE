@@ -45,6 +45,19 @@ describe("resolveNotificationLink", () => {
     });
   });
 
+  it("mở chứng từ bán hàng; đề nghị thừa không còn chứng từ thì không có nút", () => {
+    const sales = { event_key: "sales.misa_attention" };
+    expect(
+      resolveNotificationLink(makeItem({ ...sales, subject_id: "inv-1" })),
+    ).toEqual({
+      path: "/sales/invoices?id=inv-1",
+      label: "Xem chứng từ bán hàng",
+    });
+    expect(
+      resolveNotificationLink(makeItem({ ...sales, subject_id: null })),
+    ).toBeNull();
+  });
+
   it("maps outbound.* to outbound detail screen", () => {
     const link = resolveNotificationLink(
       makeItem({ event_key: "outbound.posted", subject_id: "doc-2" }),

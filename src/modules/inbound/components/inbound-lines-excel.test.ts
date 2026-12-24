@@ -5,7 +5,10 @@ import { parseExcelLines } from "./inbound-lines-excel";
 function book(rows: unknown[][]): ArrayBuffer {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "S");
-  return XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  return XLSX.write(workbook, {
+    type: "array",
+    bookType: "xlsx",
+  }) as ArrayBuffer;
 }
 
 describe("parseExcelLines", () => {
@@ -26,6 +29,13 @@ describe("parseExcelLines", () => {
   });
 
   it("báo lỗi khi không có dòng tiêu đề đúng mẫu", () => {
-    expect(() => parseExcelLines(book([["abc", "xyz"], ["HN-001", 1]]))).toThrow(/ma_hang/);
+    expect(() =>
+      parseExcelLines(
+        book([
+          ["abc", "xyz"],
+          ["HN-001", 1],
+        ]),
+      ),
+    ).toThrow(/ma_hang/);
   });
 });

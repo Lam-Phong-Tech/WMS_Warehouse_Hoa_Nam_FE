@@ -60,27 +60,38 @@ export function InboundLinesExcelImport({
     setBusy(true);
     try {
       const parsed = parseExcelLines(await file.arrayBuffer());
-      if (parsed.length === 0) throw new Error("File không có dòng hàng nào dưới tiêu đề.");
-      if (parsed.length > 2000) throw new Error("Tối đa 2.000 dòng mỗi lần nhập.");
+      if (parsed.length === 0)
+        throw new Error("File không có dòng hàng nào dưới tiêu đề.");
+      if (parsed.length > 2000)
+        throw new Error("Tối đa 2.000 dòng mỗi lần nhập.");
       const skus = await lookupInboundSkus({
         codes: parsed.map((row) => row.code),
         warehouseId,
       });
-      const byCode = new Map(skus.map((sku) => [sku.skuCode.toUpperCase(), sku]));
+      const byCode = new Map(
+        skus.map((sku) => [sku.skuCode.toUpperCase(), sku]),
+      );
       setRows(
         parsed.map((row) => {
           const sku = byCode.get(row.code.toUpperCase());
           let message: string | undefined;
-          if (!sku) message = "Mã hàng không có trong danh mục (hoặc đã ngừng dùng).";
+          if (!sku)
+            message = "Mã hàng không có trong danh mục (hoặc đã ngừng dùng).";
           else if (!/^\d+$/.test(row.qty) || Number(row.qty) <= 0)
             message = "Số lượng phải là số nguyên lớn hơn 0.";
-          else if (priceVisible && row.price !== "" && !(Number(row.price) >= 0))
+          else if (
+            priceVisible &&
+            row.price !== "" &&
+            !(Number(row.price) >= 0)
+          )
             message = "Đơn giá không hợp lệ.";
           return { ...row, sku, error: message };
         }),
       );
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Không đọc được file Excel.");
+      setError(
+        reason instanceof Error ? reason.message : "Không đọc được file Excel.",
+      );
     } finally {
       setBusy(false);
     }
@@ -120,7 +131,11 @@ export function InboundLinesExcelImport({
               Thay toàn bộ dòng
             </ActionButton>
           ) : null}
-          <ActionButton kind="import" disabled={valid.length === 0} onClick={() => submit("append")}>
+          <ActionButton
+            kind="import"
+            disabled={valid.length === 0}
+            onClick={() => submit("append")}
+          >
             {valid.length ? `Thêm ${valid.length} dòng` : "Thêm dòng"}
           </ActionButton>
         </>
@@ -131,14 +146,19 @@ export function InboundLinesExcelImport({
           Sheet đầu tiên, dòng tiêu đề gồm <b>ma_hang</b>, <b>so_luong</b>
           {priceVisible ? (
             <>
-              {" "}và <b>don_gia</b> (không bắt buộc — có giá thì dòng dùng “Nhập giá khác”, để trống thì lấy giá mặc định)
+              {" "}
+              và <b>don_gia</b> (không bắt buộc — có giá thì dòng dùng “Nhập giá
+              khác”, để trống thì lấy giá mặc định)
             </>
           ) : (
             " (cột đơn giá nếu có sẽ bỏ qua)"
           )}
           . Mỗi dòng Excel thành một dòng trên phiếu.
         </Box>
-        <Stack direction="row" sx={{ gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+        <Stack
+          direction="row"
+          sx={{ gap: 1, alignItems: "center", flexWrap: "wrap" }}
+        >
           <input
             ref={inputRef}
             type="file"
@@ -151,19 +171,32 @@ export function InboundLinesExcelImport({
               if (file) void readFile(file);
             }}
           />
-          <ActionButton kind="upload" onClick={() => inputRef.current?.click()} disabled={busy}>
+          <ActionButton
+            kind="upload"
+            onClick={() => inputRef.current?.click()}
+            disabled={busy}
+          >
             Chọn file Excel
           </ActionButton>
-          <ActionButton kind="download" appearance="tonal" onClick={downloadExcelLineTemplate}>
+          <ActionButton
+            kind="download"
+            appearance="tonal"
+            onClick={downloadExcelLineTemplate}
+          >
             Tải file mẫu
           </ActionButton>
-          {fileName ? <span>{busy ? `Đang đọc ${fileName}…` : fileName}</span> : null}
+          {fileName ? (
+            <span>{busy ? `Đang đọc ${fileName}…` : fileName}</span>
+          ) : null}
         </Stack>
         {error ? <UiAlert tone="error">{error}</UiAlert> : null}
         {rows.length ? (
           <UiAlert tone={invalid ? "warning" : "success"}>
             {valid.length} dòng hợp lệ
-            {invalid ? ` · ${invalid} dòng lỗi sẽ không được nhập — sửa file rồi chọn lại` : ""}.
+            {invalid
+              ? ` · ${invalid} dòng lỗi sẽ không được nhập — sửa file rồi chọn lại`
+              : ""}
+            .
           </UiAlert>
         ) : null}
         {rows.length ? (
@@ -171,7 +204,9 @@ export function InboundLinesExcelImport({
             <table className="hn-inbound-lines__table">
               <thead>
                 <tr>
-                  <th className="num" style={{ width: 70 }}>Dòng</th>
+                  <th className="num" style={{ width: 70 }}>
+                    Dòng
+                  </th>
                   <th>Mã hàng</th>
                   <th>Tên hàng</th>
                   <th className="num">Số lượng</th>
@@ -181,7 +216,10 @@ export function InboundLinesExcelImport({
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.row} className={row.error ? "is-error" : undefined}>
+                  <tr
+                    key={row.row}
+                    className={row.error ? "is-error" : undefined}
+                  >
                     <td className="num">{row.row}</td>
                     <td>
                       <b>{row.sku?.skuCode ?? row.code}</b>
@@ -189,7 +227,11 @@ export function InboundLinesExcelImport({
                     <td>{row.sku?.skuName ?? ""}</td>
                     <td className="num">{row.qty}</td>
                     {priceVisible ? <td className="num">{row.price}</td> : null}
-                    <td className={row.error ? "hn-inbound-lines__err" : undefined}>
+                    <td
+                      className={
+                        row.error ? "hn-inbound-lines__err" : undefined
+                      }
+                    >
                       {row.error ?? "Hợp lệ"}
                     </td>
                   </tr>

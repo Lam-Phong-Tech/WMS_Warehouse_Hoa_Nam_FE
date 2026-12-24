@@ -33,6 +33,12 @@ export function resolveNotificationLink(
       label: tStatic("notifications.link.viewOutbound"),
     };
   }
+  if (item.event_key.startsWith("sales.")) {
+    return {
+      path: `${ROUTES.SALES_INVOICES}?id=${item.subject_id}`,
+      label: tStatic("notifications.link.viewSales"),
+    };
+  }
   if (item.event_key.startsWith("reversal.")) {
     return {
       path: `${ROUTES.REVERSE}?screen=REV-02&id=${item.subject_id}`,

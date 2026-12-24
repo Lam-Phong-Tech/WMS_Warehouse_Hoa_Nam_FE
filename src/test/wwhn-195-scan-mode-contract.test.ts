@@ -92,13 +92,15 @@ describe("WWHN-195 — chế độ quét khai tường minh ở FE", () => {
     expect(result.scanSourceOrigin).toBe("INFERRED");
   });
 
-  it("màn hình xuất kho khai đúng nguồn cho từng đường quét", () => {
+  it("màn hình xuất kho khai đúng nguồn quét", () => {
     const modal = read(
       "src/modules/outbound/components/AlignedOutboundDetailModal.tsx",
     );
-    // Camera modal decode ra mã -> CAMERA; ô nhập tay / Enter -> MANUAL.
-    expect(modal).toContain('scanSource: "CAMERA"');
+    // Ô quét / nhập tay -> MANUAL; nhập từ Excel khai riêng bằng entry_source.
     expect(modal).toContain('scanSource: "MANUAL"');
+    expect(
+      read("src/modules/outbound/hooks/use-outbound-scan-import.ts"),
+    ).toContain("fromExcel: true");
     // AC-SRS-005 + NFR-SRS-021: không được khoá mode theo phiếu.
     expect(modal).not.toContain("lockedScanSource");
     expect(modal).not.toContain("scanModeLocked");

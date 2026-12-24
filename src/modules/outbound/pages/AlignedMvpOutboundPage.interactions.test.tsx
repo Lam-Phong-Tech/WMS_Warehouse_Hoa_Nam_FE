@@ -29,17 +29,6 @@ vi.mock("@/modules/outbound/services/alignedOutboundService", () => ({
 vi.mock("@/shared/cache/invalidation", () => ({
   invalidateStockDerived: mocks.invalidateStockDerived,
 }));
-vi.mock("@/shared/data/reference-queries", () => ({
-  useActiveWarehouses: () => ({
-    data: [{ id: "WH-1", name: "Kho Hoa Nam", code: "WH01" }],
-    isLoading: false,
-    isError: false,
-    refetch: vi.fn(),
-  }),
-}));
-vi.mock("@/modules/outbound/components/OutboundOverview", () => ({
-  OutboundOverview: () => <section aria-label="Tổng quan kiểm thử" />,
-}));
 vi.mock("@/modules/outbound/components/OutboundIntakeModal", () => ({
   OutboundIntakeModal: ({
     onClose,
@@ -138,6 +127,7 @@ function listResult(params: ListParams) {
       per_page: size,
       last_page: Math.max(1, Math.ceil(ordered.length / size)),
     },
+    statusCounts: { DRAFT: 6, SCANNING: 6, POSTED: 6, CANCELLED: 5 },
   };
 }
 function LocationState() {
@@ -150,28 +140,6 @@ function renderPage(entry = "/outbound?screen=OUT-01") {
       <LocationState />
     </>,
     [entry],
-  );
-}
-async function selectOption(label: string, name: string) {
-  fireEvent.mouseDown(screen.getByLabelText(label));
-  fireEvent.click(
-    await screen.findByRole("option", {
-      name:
-        label === "Lọc trạng thái phiếu xuất"
-          ? `Trạng thái: ${name}`
-          : label === "Sắp xếp danh sách phiếu xuất"
-            ? `Sắp xếp theo: ${name}`
-            : name,
-    }),
-  );
-}
-async function selectRecipient(name: string) {
-  const input = screen.getByRole("combobox", { name: "Lọc người nhận" });
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: name } });
-  fireEvent.keyDown(input, { key: "ArrowDown" });
-  fireEvent.click(
-    await screen.findByRole("option", { name: `Người nhận: ${name}` }),
   );
 }
 async function settleInitialSearchTimer() {
@@ -201,47 +169,27 @@ afterEach(() => {
 });
 
 describe("OUT-01 · list controls and filtering", () => {
-  it("keeps sorting tooltips and the sort cycle for visible columns", async () => {
+  it("sắp theo Ngày hỏi lại máy chủ, cột khác sắp trong trang", async () => {
     renderPage();
     await screen.findByText("PX-001");
-    const code = screen.getByRole("button", {
-      name: "Nhấp để sắp xếp theo Phiếu xuất A → Z",
-    });
-    expect(code).toHaveTextContent("Phiếu xuất");
-    expect(code).not.toHaveTextContent("Phiếu / Toa");
-    expect(
-      screen.getByRole("button", {
-        name: "Nhấp để sắp xếp theo Người nhận A → Z",
-      }),
-    ).toHaveTextContent("Người nhận");
-    expect(
-      screen.getByRole("button", {
-        name: "Nhấp để sắp xếp theo Người nhận A → Z",
-      }),
-    ).not.toHaveTextContent("Người nhận / Ngày");
+    const sort = async (column: string, item: string) => {
+      fireEvent.click(
+        within(screen.getByRole("columnheader", { name: column })).getByRole(
+          "button",
+        ),
+      );
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: item }));
+    };
+    await sort("Số phiếu xuất", "Giảm dần");
+    expect(dataRows()[0]).toHaveTextContent("PX-010");
+    expect(mocks.fetchOutboundDocuments).toHaveBeenCalledTimes(1);
 
-    fireEvent.mouseOver(code);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "Nhấp để sắp xếp theo Phiếu xuất A → Z",
+    await sort("Ngày", "Tăng dần");
+    await waitFor(() =>
+      expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sortOrder: "asc", page: 1 }),
+      ),
     );
-    fireEvent.click(code);
-    await waitFor(() => {
-      expect(screen.getByRole("tooltip")).toHaveTextContent(
-        "Nhấp để sắp xếp theo Phiếu xuất Z → A",
-      );
-      expect(code).toHaveAttribute("aria-sort", "ascending");
-    });
-    fireEvent.click(code);
-    await waitFor(() => {
-      expect(screen.getByRole("tooltip")).toHaveTextContent(
-        "Nhấp để bỏ sắp xếp Phiếu xuất",
-      );
-      expect(code).toHaveAttribute("aria-sort", "descending");
-      expect(dataRows()[0]).toHaveTextContent("PX-010");
-    });
-    fireEvent.click(code);
-    expect(code).toHaveAttribute("aria-sort", "none");
-    expect(dataRows()[0]).toHaveTextContent("PX-001");
   });
 
   it("debounces and trims the search before requesting matching documents", async () => {
@@ -263,9 +211,7 @@ describe("OUT-01 · list controls and filtering", () => {
     );
     expect(screen.getByText("PX-002")).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Xóa từ khóa tìm kiếm" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Xóa từ khóa" }));
     await waitFor(() => {
       expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
         expect.objectContaining({ search: undefined, page: 1 }),
@@ -276,40 +222,18 @@ describe("OUT-01 · list controls and filtering", () => {
     );
   });
 
-  it("combines automatic status, recipient, search and ordering filters", async () => {
+  it("tab trạng thái có số phiếu và lọc ở máy chủ", async () => {
     renderPage();
     await screen.findByText("PX-001");
-    await selectRecipient("Đại lý A");
-    await selectOption("Lọc trạng thái phiếu xuất", "Đang quét xuất hàng");
-    await waitFor(() => {
-      expect(dataRows()).toHaveLength(2);
-    });
-    fireEvent.change(screen.getByRole("textbox", { name: "Tìm phiếu xuất" }), {
-      target: { value: "giao gấp" },
-    });
-    await waitFor(() => {
-      expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
-        expect.objectContaining({ search: "giao gấp", status: "SCANNING" }),
-      );
-    });
-    await selectOption("Sắp xếp danh sách phiếu xuất", "Cũ nhất");
-    await waitFor(() => {
-      expect(dataRows()).toHaveLength(2);
-      expect(screen.getByText("PX-006")).toBeInTheDocument();
-      expect(screen.getByText("PX-018")).toBeInTheDocument();
-      expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          search: "giao gấp",
-          status: "SCANNING",
-          sortOrder: "asc",
-          per_page: 100,
-        }),
-      );
-    });
-
-    expect(
-      screen.queryByRole("button", { name: "Đặt lại" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Tất cả (23)" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Đang quét (6)" }));
+    await waitFor(() => expect(dataRows()).toHaveLength(6));
+    expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "SCANNING", page: 1 }),
+    );
   });
 
   it("changes server pages and resets to page one when the page size changes", async () => {
@@ -318,60 +242,19 @@ describe("OUT-01 · list controls and filtering", () => {
     await settleInitialSearchTimer();
     fireEvent.click(screen.getByRole("button", { name: "Go to page 2" }));
     await screen.findByText("PX-011");
-    expect(screen.getByText("Hiển thị 11 – 20 / 23 phiếu")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 11–20 trong 23")).toBeInTheDocument();
     expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 2, per_page: 10 }),
     );
 
-    await selectOption("Số dòng mỗi trang", "20 / trang");
+    fireEvent.mouseDown(screen.getByLabelText("Số dòng mỗi trang"));
+    fireEvent.click(await screen.findByRole("option", { name: "20 / trang" }));
     await screen.findByText("PX-001");
     expect(dataRows()).toHaveLength(20);
-    expect(screen.getByText("Hiển thị 1 – 20 / 23 phiếu")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1–20 trong 23")).toBeInTheDocument();
     expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, per_page: 20 }),
     );
-  });
-
-  it("loads recipients only when used and selects a recipient absent from the current page", async () => {
-    renderPage();
-    await screen.findByText("PX-001");
-    expect(mocks.fetchOutboundDocuments).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Đại lý trang sau")).not.toBeInTheDocument();
-
-    await selectRecipient("Đại lý trang sau");
-    await screen.findByText("PX-023");
-    expect(dataRows()).toHaveLength(1);
-    expect(screen.getByText("Hiển thị 1 – 1 / 1 phiếu")).toBeInTheDocument();
-    expect(mocks.fetchOutboundDocuments).toHaveBeenCalledWith({
-      page: 1,
-      per_page: 100,
-    });
-    expect(screen.queryByText("PX-001")).not.toBeInTheDocument();
-  });
-
-  it("offers a working retry when the recipient index fails", async () => {
-    mocks.fetchOutboundDocuments.mockImplementation((params: ListParams) =>
-      params.per_page === 100
-        ? Promise.reject(new Error("unavailable"))
-        : Promise.resolve(listResult(params)),
-    );
-    renderPage();
-    await screen.findByText("PX-001");
-    fireEvent.focus(screen.getByRole("combobox", { name: "Lọc người nhận" }));
-    const retry = await screen.findByRole("button", {
-      name: "Thử lại danh sách người nhận",
-    });
-    mocks.fetchOutboundDocuments.mockImplementation((params: ListParams) =>
-      Promise.resolve(listResult(params)),
-    );
-    fireEvent.click(retry);
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("button", { name: "Thử lại danh sách người nhận" }),
-      ).not.toBeInTheDocument();
-    });
-    await selectRecipient("Đại lý trang sau");
-    await screen.findByText("PX-023");
   });
 });
 
@@ -457,7 +340,7 @@ describe("OUT-01 · preserved outbound overlays", () => {
     renderPage();
     const code = await screen.findByText("PX-001");
     fireEvent.click(
-      within(code.closest("tr")!).getByRole("button", { name: "Mở" }),
+      within(code.closest("tr")!).getByRole("button", { name: "Quét hàng" }),
     );
     expect(
       screen.getByRole("dialog", { name: "Chi tiết kiểm thử" }),

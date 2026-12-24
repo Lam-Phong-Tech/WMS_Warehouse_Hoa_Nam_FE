@@ -17,16 +17,13 @@ import {
  * document_attachments), nên FE cũng dùng một service tham số hoá theo
  * documentType thay vì chép lại 3 lần theo khuôn warrantyService.ts.
  */
-export type DocumentAttachmentType = "INBOUND" | "OUTBOUND" | "REVERSAL";
+export type DocumentAttachmentType =
+  "INBOUND" | "OUTBOUND" | "REVERSAL" | "SALES";
 
 export type EvidenceStatus = "PROVIDED" | "PENDING" | "NOT_REQUIRED";
 
 export type AttachmentKind =
-  | "SOURCE_DOCUMENT"
-  | "INVOICE"
-  | "DELIVERY_NOTE"
-  | "PHOTO"
-  | "OTHER";
+  "SOURCE_DOCUMENT" | "INVOICE" | "DELIVERY_NOTE" | "PHOTO" | "OTHER";
 
 export interface DocumentAttachment {
   id: string;
@@ -50,7 +47,8 @@ export interface DocumentAttachmentList {
 }
 
 export interface PendingEvidenceItem {
-  document_type: DocumentAttachmentType;
+  /** Chứng từ bán hàng không bắt buộc đính kèm nên không nằm trong danh sách này. */
+  document_type: Exclude<DocumentAttachmentType, "SALES">;
   document_id: string;
   document_no: string;
   warehouse_id: string | null;
@@ -96,6 +94,8 @@ function endpointFor(documentType: DocumentAttachmentType): string {
       return API_ENDPOINTS.OUTBOUND_DOCUMENT_ATTACHMENTS;
     case "REVERSAL":
       return API_ENDPOINTS.REVERSAL_DOCUMENT_ATTACHMENTS;
+    case "SALES":
+      return API_ENDPOINTS.SALES_INVOICE_ATTACHMENTS;
   }
 }
 
@@ -104,7 +104,7 @@ function normalizeAttachment(row: RawRecord): DocumentAttachment {
     id: requiredApiIdentity(row.id, "attachment.id"),
     document_type: requiredApiState(
       row.document_type,
-      ["INBOUND", "OUTBOUND", "REVERSAL"] as const,
+      ["INBOUND", "OUTBOUND", "REVERSAL", "SALES"] as const,
       "attachment.document_type",
     ),
     document_id: text(row.document_id),

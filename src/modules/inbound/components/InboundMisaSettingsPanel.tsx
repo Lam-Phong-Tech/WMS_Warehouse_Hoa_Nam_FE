@@ -11,7 +11,6 @@ import {
   UiSelect,
   UiStatusBadge,
   UiText,
-  UiTextField,
   UiVuexyDateField,
 } from "@/shared/ui";
 import { getApiErrorMessage } from "@/shared/api/api-error";
@@ -24,8 +23,8 @@ import {
   useSaveInboundMisaSettings,
   useSyncInboundMisaCatalogs,
 } from "@/modules/inbound/hooks/use-inbound-misa";
+import { MisaAccountInput } from "./MisaAccountInput";
 import type {
-  InboundMisaAccount,
   InboundMisaConnectionSettings,
   InboundMisaSettings,
 } from "@/modules/inbound/services/inboundMisaService";
@@ -61,57 +60,6 @@ export function InboundMisaSettingsPanel() {
         ))}
       </Grid>
     </Stack>
-  );
-}
-
-/** Chọn trong danh mục tài khoản MISA; chưa đọc được danh mục thì gõ số tài khoản. */
-function AccountInput({
-  id,
-  label,
-  accounts,
-  value,
-  disabled,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  accounts: InboundMisaAccount[];
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  if (accounts.length === 0) {
-    return (
-      <UiTextField
-        id={id}
-        fullWidth
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    );
-  }
-  const options = accounts.map((row) => ({
-    value: row.number,
-    label: `${row.number} · ${row.name}`,
-  }));
-  return (
-    <UiSelect
-      id={id}
-      fullWidth
-      searchable
-      // Tài khoản bắt buộc: xóa ô thì giữ nguyên giá trị đang có.
-      clearValue={value}
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      options={
-        accounts.some((row) => row.number === value)
-          ? options
-          : [{ value, label: value }, ...options]
-      }
-      onChange={onChange}
-    />
   );
 }
 
@@ -257,7 +205,7 @@ function ConnectionCard({
                 htmlFor={fieldId("debit")}
                 helperText={t("inbound.misa.config.debitHelp")}
               >
-                <AccountInput
+                <MisaAccountInput
                   id={fieldId("debit")}
                   label={t("inbound.misa.config.debit")}
                   accounts={accounts}
@@ -273,7 +221,7 @@ function ConnectionCard({
                 htmlFor={fieldId("credit")}
                 required
               >
-                <AccountInput
+                <MisaAccountInput
                   id={fieldId("credit")}
                   label={t("inbound.misa.config.credit")}
                   accounts={accounts}
@@ -289,7 +237,7 @@ function ConnectionCard({
                 htmlFor={fieldId("vat")}
                 required
               >
-                <AccountInput
+                <MisaAccountInput
                   id={fieldId("vat")}
                   label={t("inbound.misa.config.vat")}
                   accounts={accounts}

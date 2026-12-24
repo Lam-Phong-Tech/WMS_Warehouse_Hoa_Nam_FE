@@ -6762,6 +6762,7 @@ export const MESSAGES_VI = {
     link: {
       viewInbound: "Xem phiếu nhập",
       viewOutbound: "Xem phiếu xuất",
+      viewSales: "Xem chứng từ bán hàng",
       viewReversal: "Xem phiếu điều chỉnh",
       viewWarranty: "Xem hồ sơ bảo hành",
     },
@@ -6775,6 +6776,7 @@ export const MESSAGES_VI = {
       outboundScanStarted: "Bắt đầu quét xuất kho",
       outboundPosted: "Ghi sổ xuất kho",
       outboundCancelled: "Huỷ phiếu xuất",
+      salesMisaAttention: "Chứng từ bán hàng cần xử lý trên MISA",
       reversalCreated: "Tạo phiếu điều chỉnh",
       reversalPosted: "Ghi sổ phiếu đảo",
       reversalCancelled: "Huỷ phiếu điều chỉnh",
@@ -6792,6 +6794,7 @@ export const MESSAGES_VI = {
     },
     subject: {
       stockDocument: "Phiếu nhập/xuất kho",
+      salesInvoice: "Chứng từ bán hàng",
       reversalDocument: "Phiếu điều chỉnh (reversal)",
       role: "Vai trò",
       user: "Tài khoản người dùng",

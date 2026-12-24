@@ -59,13 +59,13 @@ it("shows created_at as Ngày tạo instead of the date-only doc_date", async ()
     <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
   );
 
-  expect(await screen.findByText("09/11/2026 08:59")).toBeInTheDocument();
-  expect(screen.queryByText("09/11/2026 00:00")).not.toBeInTheDocument();
+  expect(await screen.findByText("09-11-2026 08:59")).toBeInTheDocument();
+  expect(screen.queryByText("09-11-2026 00:00")).not.toBeInTheDocument();
   expect(screen.getByText("Người tạo phiếu").parentElement).toHaveTextContent(
     "Người tạo phiếu xuất",
   );
   expect(screen.getByText("Người quét")).toBeInTheDocument();
-  expect(screen.getByText("Người ghi nhận xuất kho")).toBeInTheDocument();
+  expect(screen.queryByText("Người ghi nhận xuất kho")).toBeNull();
   expect(screen.queryByText("Người hủy")).not.toBeInTheDocument();
 });
 
@@ -103,7 +103,7 @@ it("shows posted_at as the successful outbound time", async () => {
   expect(
     await screen.findByText("Ngày giờ xuất kho thành công"),
   ).toBeInTheDocument();
-  expect(screen.getByText("12/11/2026 12:20")).toBeInTheDocument();
+  expect(screen.getByText("12-11-2026 12:20")).toBeInTheDocument();
   expect(screen.getByText("Người quét").parentElement).toHaveTextContent(
     "An quét, Bình quét",
   );

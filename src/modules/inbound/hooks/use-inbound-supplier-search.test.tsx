@@ -52,12 +52,15 @@ describe("useInboundSupplierSearch", () => {
     });
 
     await waitFor(() =>
-      expect(listSuppliers).toHaveBeenCalledWith({
-        q: undefined,
-        status: "ACTIVE",
-        page: 1,
-        per_page: 20,
-      }, expect.anything()),
+      expect(listSuppliers).toHaveBeenCalledWith(
+        {
+          q: undefined,
+          status: "ACTIVE",
+          page: 1,
+          per_page: 20,
+        },
+        expect.anything(),
+      ),
     );
     await waitFor(() =>
       expect(result.current.options).toEqual([
@@ -79,12 +82,15 @@ describe("useInboundSupplierSearch", () => {
       await new Promise((resolve) => setTimeout(resolve, 350));
     });
     await waitFor(() =>
-      expect(listSuppliers).toHaveBeenCalledWith({
-        q: "Hon",
-        status: "ACTIVE",
-        page: 1,
-        per_page: 20,
-      }, expect.anything()),
+      expect(listSuppliers).toHaveBeenCalledWith(
+        {
+          q: "Hon",
+          status: "ACTIVE",
+          page: 1,
+          per_page: 20,
+        },
+        expect.anything(),
+      ),
     );
   });
 
@@ -104,12 +110,15 @@ describe("useInboundSupplierSearch", () => {
       await new Promise((resolve) => setTimeout(resolve, 350));
     });
     await waitFor(() => expect(listSuppliers).toHaveBeenCalledTimes(1));
-    expect(listSuppliers).toHaveBeenCalledWith({
-      q: "Hon",
-      status: "ACTIVE",
-      page: 1,
-      per_page: 20,
-    }, expect.anything());
+    expect(listSuppliers).toHaveBeenCalledWith(
+      {
+        q: "Hon",
+        status: "ACTIVE",
+        page: 1,
+        per_page: 20,
+      },
+      expect.anything(),
+    );
   });
 
   it("keeps the latest keyword result when responses arrive out of order", async () => {
@@ -139,9 +148,7 @@ describe("useInboundSupplierSearch", () => {
     const { result } = renderHook(() => useInboundSupplierSearch(true), {
       wrapper,
     });
-    await waitFor(() =>
-      expect(result.current.options[0]?.label).toBe("BASE"),
-    );
+    await waitFor(() => expect(result.current.options[0]?.label).toBe("BASE"));
 
     act(() => result.current.onSearch("Hon"));
     await act(async () => {
@@ -156,17 +163,13 @@ describe("useInboundSupplierSearch", () => {
       honda.resolve(page("HONDA"));
       await honda.promise;
     });
-    await waitFor(() =>
-      expect(result.current.options[0]?.label).toBe("HONDA"),
-    );
+    await waitFor(() => expect(result.current.options[0]?.label).toBe("HONDA"));
 
     await act(async () => {
       hon.resolve(page("HON"));
       await hon.promise;
     });
-    await waitFor(() =>
-      expect(result.current.options[0]?.label).toBe("HONDA"),
-    );
+    await waitFor(() => expect(result.current.options[0]?.label).toBe("HONDA"));
   });
 
   it("cancels the previous debounce when typing is staggered", async () => {
@@ -190,11 +193,14 @@ describe("useInboundSupplierSearch", () => {
     });
 
     await waitFor(() => expect(listSuppliers).toHaveBeenCalledTimes(1));
-    expect(listSuppliers).toHaveBeenCalledWith({
-      q: "Hon",
-      status: "ACTIVE",
-      page: 1,
-      per_page: 20,
-    }, expect.anything());
+    expect(listSuppliers).toHaveBeenCalledWith(
+      {
+        q: "Hon",
+        status: "ACTIVE",
+        page: 1,
+        per_page: 20,
+      },
+      expect.anything(),
+    );
   });
 });
