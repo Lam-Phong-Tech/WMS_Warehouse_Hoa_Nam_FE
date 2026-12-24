@@ -2351,6 +2351,17 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                       <UiAlert tone="error">{formError}</UiAlert>
                     </Box>
                   ) : null}
+                  {misaSource?.warnings?.length ? (
+                    <Box sx={{ mb: "14px" }}>
+                      <UiAlert tone="warning">
+                        <ul className="hn-sku-misa-prefill-warnings">
+                          {misaSource.warnings.map((warning) => (
+                            <li key={warning}>{warning}</li>
+                          ))}
+                        </ul>
+                      </UiAlert>
+                    </Box>
+                  ) : null}
                   <div className="hn-sku-form-grid">
                     <div>
                       <UiTextField

@@ -99,6 +99,8 @@ export interface MisaPrefill {
     amis_code: string;
     unit_known: boolean;
     existing_sku_id: string | null;
+    /** Phần MISA có nhưng không điền được (đơn vị chuyển đổi, kho ngầm định). */
+    warnings?: string[];
   };
 }
 

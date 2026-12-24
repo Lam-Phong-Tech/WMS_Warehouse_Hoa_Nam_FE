@@ -536,6 +536,11 @@
   flex: 1 1 320px;
   min-width: 0;
 }
+.hn-sku-misa-prefill-warnings {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
 .hn-sku-misa-unlinked-result {
   margin: 0;
   padding-left: 18px;

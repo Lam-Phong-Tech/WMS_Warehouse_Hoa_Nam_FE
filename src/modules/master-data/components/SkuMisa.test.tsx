@@ -86,7 +86,11 @@ vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
       models: [{ id: "model-1", code: "HD", name: "HD", brandId: "brand-1" }],
       powerSources: [{ id: "power-1", code: "PIN", name: "Pin sạc" }],
       packageVariants: [],
-      units: ["Cái", "Cục"],
+      units: ["Cái", "Cục", "Thùng"],
+      unitRefs: [
+        { id: "unit-cuc", code: "Cục", name: "Cục" },
+        { id: "unit-thung", code: "Thùng", name: "Thùng" },
+      ],
     },
     isLoading: false,
     error: null,
@@ -235,6 +239,57 @@ describe("MST-01 · MISA AMIS", { timeout: 60_000 }, () => {
       unit: "Cục",
       min_stock: 5,
       misa: { connection: "HN", amis_id: "p1" },
+    });
+  });
+
+  it("điền Đơn vị chuyển đổi, Kho ngầm định và báo phần MISA không điền được", async () => {
+    mocks.getMisaPrefill.mockResolvedValue({
+      ...PREFILL,
+      accounting: {
+        default_warehouse_id: "wh-1",
+        unit_conversions: [
+          {
+            unit_id: "unit-thung",
+            rate: 6,
+            operator: "MUL",
+            sale_price1: null,
+          },
+        ],
+      },
+      misa: {
+        ...PREFILL.misa,
+        warnings: ['Bỏ qua đơn vị chuyển đổi "Pallet"'],
+      },
+    });
+    const dialog = openCreate();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /Lấy từ MISA/ }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /DCB184/ }));
+    expect(
+      await within(dialog).findByText('Bỏ qua đơn vị chuyển đổi "Pallet"'),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("1 Thùng = 6 Cục", {
+        selector: ".hn-sku-form-section-summary",
+      }),
+    ).toBeInTheDocument();
+
+    await choose(dialog, "sku-brand", /HONDA/);
+    await choose(dialog, "sku-category", /PIN · Pin$/);
+    await choose(dialog, "sku-model", /HD/);
+    await choose(dialog, "sku-power-source", /Pin sạc/);
+    await act(async () => {
+      fireEvent.submit(
+        dialog.querySelector("#sku-master-form") as HTMLFormElement,
+      );
+    });
+    await waitFor(() => expect(mocks.createSku).toHaveBeenCalledTimes(1));
+    expect(mocks.createSku.mock.calls[0][0].accounting).toMatchObject({
+      default_warehouse_id: "wh-1",
+      unit_conversions: [
+        { unit_id: "unit-thung", rate: 6, operator: "MUL", sale_price1: null },
+      ],
     });
   });
 
