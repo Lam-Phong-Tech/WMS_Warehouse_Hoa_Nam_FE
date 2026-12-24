@@ -1,15 +1,28 @@
+import { useState } from "react";
 import { Box } from "@/shared/ui";
 import type { User } from "@/shared/types/user";
 import type { AuthContext } from "@/modules/auth/types/auth.types";
 import { useT } from "@/shared/i18n/useT";
 import { useThemeStore } from "@/shared/ui/theme/theme.store";
 import { useAuthSessionCopy } from "@/modules/auth/utils/auth-session-copy";
+import { useProfileAvatarUrl } from "@/modules/auth/hooks/use-profile-avatar-url";
 
 export type SessionBadge = "granted" | "unchecked" | "unconfirmed" | "paused" | "retry";
 
 function initialsOf(name: string): string {
   return name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
     .map((part) => part[0]).join("").toUpperCase() || "HN";
+}
+
+/** Ảnh đại diện của chính người dùng; đang tải hoặc ảnh hỏng thì hiện chữ cái đầu. */
+function SessionPhoto({ user, initials }: { user: User; initials: string }) {
+  const url = useProfileAvatarUrl(String(user.user_id ?? user.id), user.avatar);
+  const [failedUrl, setFailedUrl] = useState("");
+  if (!url || url === failedUrl) return initials;
+  return (
+    <img src={url} alt="" onError={() => setFailedUrl(url)}
+      style={{ width: 80, height: 80, objectFit: "cover", display: "block" }} />
+  );
 }
 
 function WarehouseIcon({ skeleton = false }: { skeleton?: boolean }) {
@@ -22,11 +35,13 @@ function WarehouseIcon({ skeleton = false }: { skeleton?: boolean }) {
   );
 }
 
-export function AuthSessionProfile({ user, context, badge = "granted", skeleton = false }: {
+export function AuthSessionProfile({ user, context, badge = "granted", skeleton = false, showPhoto = false }: {
   user?: User | null;
   context?: AuthContext | null;
   badge?: SessionBadge;
   skeleton?: boolean;
+  /** Chỉ bật khi phiên đã được máy chủ xác nhận: ảnh tải bằng JWT hiện tại. */
+  showPhoto?: boolean;
 }) {
   const t = useT();
   const copy = useAuthSessionCopy();
@@ -51,9 +66,11 @@ export function AuthSessionProfile({ user, context, badge = "granted", skeleton 
     <Box data-auth-session-profile sx={{ marginTop: { xs: "8px", sm: "2px", xl: 0 } }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: { xs: "16px", sm: "24px" }, minHeight: 80 }}>
         <Box aria-hidden sx={{ width: 80, height: 80, flex: "0 0 80px", borderRadius: "50%",
-          display: "grid", placeItems: "center", backgroundColor: dark ? "#25446d" : "#e2efff",
+          overflow: "hidden", display: "grid", placeItems: "center", backgroundColor: dark ? "#25446d" : "#e2efff",
           color: dark ? "#b9d5ff" : "#0069f5", fontSize: 28, fontWeight: 700 }}>
-          {!skeleton && initialsOf(name)}
+          {!skeleton && (showPhoto && user?.avatar
+            ? <SessionPhoto user={user} initials={initialsOf(name)} />
+            : initialsOf(name))}
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           {skeleton ? <>

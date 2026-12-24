@@ -39,7 +39,7 @@ export function AuthSessionConfirmation({ user, contexts, onConfirm }: AuthSessi
       subtitle={copy.readySubtitle} showBaselineHeading>
       <Box sx={{ display: "flex", flexDirection: "column",
         gap: { xs: "22px", sm: "48px", xl: "28px" } }}>
-        <AuthSessionProfile user={user} context={contexts[0]} />
+        <AuthSessionProfile user={user} context={contexts[0]} showPhoto />
         {confirmationFailed && (
           <Box role="alert" sx={{ borderRadius: "10px", p: "16px 20px",
             color: "var(--auth-error-ink)", backgroundColor: "var(--auth-error-bg)" }}>
