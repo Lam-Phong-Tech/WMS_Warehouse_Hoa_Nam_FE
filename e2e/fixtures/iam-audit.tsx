@@ -45,6 +45,8 @@ export function IamAuditFixture() {
     <div className="hn-system-shell">
       <style>{`
     .fixture-iam-main { min-width:0; box-sizing:border-box; padding:24px; min-height:100vh; background:var(--ops-canvas); }
+    /* Như shell thật: main cuộn riêng, danh sách nhật ký vừa một màn hình. */
+    .fixture-iam-main:has(.hn-audit-settings) { height:100vh; overflow:auto; }
     @media(max-width:767px) { .fixture-iam-main { padding:16px; } }
   `}</style>
       <main className="fixture-iam-main">

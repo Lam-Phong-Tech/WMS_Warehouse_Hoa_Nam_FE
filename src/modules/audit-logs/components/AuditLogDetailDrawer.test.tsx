@@ -57,6 +57,8 @@ describe("AuditLogDetailDrawer (Chi tiết nhật ký hệ thống)", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText(LOG.description)).not.toBeInTheDocument();
+    // Email người thực hiện đã có ở danh sách, không lặp lại dưới đối tượng.
+    expect(screen.queryByText("quanlykho03@gmail.com")).not.toBeInTheDocument();
     expect(screen.getByText("Phiếu nhập/xuất kho")).toBeInTheDocument();
     expect(screen.queryByText("stock_document")).not.toBeInTheDocument();
   });

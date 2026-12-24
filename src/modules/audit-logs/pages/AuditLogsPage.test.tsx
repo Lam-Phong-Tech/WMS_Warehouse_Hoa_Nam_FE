@@ -125,7 +125,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
     unmount();
   });
 
-  it("giữ lọc/phân trang/chọn xuất, cột chi tiết chỉ dùng mũi tên và không có tiêu đề thao tác", async () => {
+  it("giữ lọc/phân trang/chọn xuất, bảng cùng khung danh sách phiếu nhập", async () => {
     renderWithProviders(<AuditLogsPage />);
 
     expect(await screen.findByText("Tài khoản người dùng")).toBeInTheDocument();
@@ -135,12 +135,16 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
       screen.getByLabelText("Tìm theo người thực hiện hoặc hành động"),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Lọc phân hệ")).toBeInTheDocument();
-    expect(screen.getByLabelText("Lọc hành động")).toBeInTheDocument();
+    // Đã bỏ nút "Bộ lọc" cùng ô Hành động/Người dùng: ô tìm kiếm lo cả hai.
+    expect(
+      screen.queryByRole("button", { name: "Bộ lọc" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Lọc hành động")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Số dòng mỗi trang")).toBeInTheDocument();
     expect(screen.getByText("Hiển thị 1–2 / 2 bản ghi")).toBeInTheDocument();
 
     const table = screen.getByRole("table");
-    // Cùng kiểu bảng Phiếu xuất kho: có cột #, Hành động và Đối tượng tách riêng.
+    // Cùng khung Phiếu nhập kho: kết quả nằm dưới Hành động, cột Chức năng cuối bảng.
     expect(
       within(table)
         .getAllByRole("columnheader")
@@ -149,28 +153,67 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
       "",
       "#",
       "Thời gian",
-      "Người thực hiện",
       "Hành động",
+      "Người thực hiện",
       "Đối tượng",
       "Phân hệ",
-      "Kết quả",
-      "",
+      "Chức năng",
     ]);
-    expect(within(table).queryByText("THAO TÁC")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Xuất Excel (0)" }),
     ).toBeDisabled();
     expect(
-      screen
-        .getAllByRole("button", { name: "Xem chi tiết nhật ký" })[0]
-        .querySelector("i"),
-    ).toHaveClass("fi-rr-arrow-right");
+      screen.getAllByRole("button", { name: "Xem chi tiết nhật ký" })[0],
+    ).toHaveTextContent(/^Xem$/);
 
     // Chọn nhiều: 1 checkbox header + 1 checkbox mỗi dòng.
     expect(
       screen.getByLabelText("Chọn tất cả nhật ký trong trang"),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("checkbox")).toHaveLength(LOGS.length + 1);
+  });
+
+  it("menu tiêu đề cột sắp xếp qua API và ghim/bỏ ghim cột", async () => {
+    renderWithProviders(<AuditLogsPage />);
+    await screen.findByText("Administrator");
+
+    fireEvent.click(screen.getByRole("button", { name: "Thời gian" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Giảm dần" }),
+    );
+    await waitFor(() =>
+      expect(auditLogService.getAuditLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          sort_by: "created_at",
+          sort_order: "desc",
+          page: 1,
+        }),
+      ),
+    );
+    expect(
+      await screen.findByRole("columnheader", { name: "Thời gian" }),
+    ).toHaveAttribute("aria-sort", "descending");
+
+    // Cột BE không sắp xếp được thì chỉ có phần ghim cột.
+    fireEvent.click(screen.getByRole("button", { name: "Đối tượng" }));
+    expect(
+      screen.queryByRole("menuitemradio", { name: "Tăng dần" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Ghim cột" }));
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+      ).toEqual([
+        "",
+        "#",
+        "Thời gian",
+        "Hành động",
+        "Đối tượng",
+        "Người thực hiện",
+        "Phân hệ",
+        "Chức năng",
+      ]),
+    );
   });
 
   it("cột # và dòng tổng đếm tiếp theo trang đang xem", async () => {
@@ -382,14 +425,17 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
         expect.objectContaining({
           q: undefined,
           module: undefined,
-          action: undefined,
-          user_id: undefined,
           date_from: undefined,
           date_to: undefined,
           page: 1,
         }),
       ),
     );
+    // Ô Hành động/Người dùng đã bỏ nên không gửi hai tham số này nữa.
+    const lastParams = vi.mocked(auditLogService.getAuditLogs).mock
+      .lastCall?.[0];
+    expect(lastParams).not.toHaveProperty("action");
+    expect(lastParams).not.toHaveProperty("user_id");
     expect(
       screen.queryByRole("button", { name: "Xóa lọc" }),
     ).not.toBeInTheDocument();

@@ -18,6 +18,7 @@ import {
   isAuditActionCompleted,
 } from "../constants/audit-log-labels";
 import { AuditActorAvatar } from "./AuditActorAvatar";
+import "@/shared/ui/sku-aligned-settings.css";
 import "../pages/audit-logs.css";
 
 function DetailField({ label, value }: { label: string; value: ReactNode }) {
@@ -178,9 +179,6 @@ export function AuditLogDetailDrawer({
                 <CopyableId value={auditLog.object_id} />
               ) : null}
             </p>
-            {auditLog.actor?.display_name && auditLog.actor.email ? (
-              <span className="hn-audit-secondary">{auditLog.actor.email}</span>
-            ) : null}
           </div>
           <UiStatusBadge
             className="hn-audit-result"

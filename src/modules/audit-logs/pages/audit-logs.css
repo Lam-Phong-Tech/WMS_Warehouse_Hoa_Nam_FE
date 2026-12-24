@@ -1,186 +1,66 @@
-.hn-audit-settings {
-  container: hn-audit / inline-size;
-  gap: 20px;
-}
-.hn-audit-page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-}
-.hn-audit-title-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.hn-audit-title-line h1 {
-  margin: 0;
-  color: var(--settings-ink);
-  font-size: 24px;
-  line-height: 38px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.hn-audit-page-header p {
-  margin: 0;
-  color: var(--settings-muted);
-  font-size: 14px;
-  line-height: 22px;
-}
+/* Khung, bộ lọc, bảng và phân trang theo IN-01 (inbound-list.css). Ở đây chỉ khai
+   hàng lọc riêng, bề rộng cột, nội dung ô và khung chi tiết của nhật ký. */
 .hn-audit-export {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  flex-shrink: 0;
+  align-items: center;
 }
 .hn-audit-export > span {
-  color: var(--settings-muted);
-  font-size: 12px;
+  color: var(--ops-muted);
+  white-space: nowrap;
 }
-.hn-audit-settings .hn-audit-export .MuiButton-root,
-.hn-audit-settings .hn-audit-filters > .MuiButton-root {
-  border: 1px solid var(--settings-line);
-  background: var(--settings-surface);
+.hn-audit-export > .hn-inbound-clear-filters {
+  min-height: var(--ops-control-height);
 }
-.hn-audit-settings .hn-audit-filters {
-  display: grid;
-  grid-template-columns:
-    minmax(240px, 1.5fr) minmax(280px, 1.3fr) minmax(160px, 0.85fr)
-    auto;
+.hn-audit-export > .MuiButton-root.hn-inbound-create:not(.Mui-disabled) {
+  color: var(--wms-on-primary);
+}
+.hn-audit-export > .hn-inbound-create.Mui-disabled {
+  border-color: var(--ops-line);
+  background: var(--ops-pale);
+  color: var(--ops-muted);
+}
+.hn-audit-filter-range {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  align-items: center;
 }
-.hn-audit-settings .hn-audit-filters:where(:has(> .MuiButton-root)) {
-  grid-template-columns:
-    minmax(240px, 1.5fr) minmax(280px, 1.3fr) minmax(160px, 0.85fr)
-    auto auto;
-}
-.hn-audit-more-filters {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 48px;
+.hn-audit-settings .hn-audit-filter-range .hn-vuexy-date-field {
   min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--settings-line);
+  border-color: var(--ops-line);
   border-radius: var(--ops-radius-control);
-  background: var(--settings-surface);
-  color: var(--settings-ink);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
+  background: var(--ops-surface);
 }
-.hn-audit-more-filters:hover,
-.hn-audit-more-filters[aria-expanded="true"] {
-  border-color: var(--settings-link);
-  background: var(--settings-pale);
+.hn-audit-filter-range .hn-vuexy-date-field > span {
+  color: var(--ops-muted);
 }
-.hn-audit-more-filters > i {
-  font-size: 18px;
-  line-height: 1;
+.hn-audit-settings .hn-inbound-table .hn-audit-col-select,
+.hn-audit-settings .hn-inbound-table .hn-audit-select-cell {
+  width: 48px;
+  min-width: 48px;
 }
-.hn-audit-extra-filters {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--settings-line);
-  border-radius: var(--ops-radius-card);
-  background: var(--settings-surface);
+.hn-audit-settings .hn-inbound-table .hn-inbound-index {
+  padding-inline: 8px;
+  text-align: center;
 }
-.hn-audit-extra-filters[hidden] {
-  display: none;
+.hn-audit-col-time {
+  min-width: 140px;
 }
-.hn-audit-extra-filters > .hn-audit-filter {
-  width: min(320px, 100%);
+.hn-audit-col-action {
+  min-width: 200px;
 }
-.hn-audit-filter {
-  min-width: 0;
+.hn-audit-col-actor {
+  min-width: 250px;
 }
-.hn-audit-filter .MuiFormControl-root {
-  width: 100%;
-  min-width: 0;
+.hn-audit-col-object {
+  min-width: 240px;
 }
-.hn-audit-settings .hn-audit-filters .MuiOutlinedInput-root {
-  height: 48px;
-  min-height: 48px;
-  background: var(--settings-surface);
+.hn-audit-col-module {
+  min-width: 190px;
 }
-.hn-audit-filter-search .MuiInputBase-input {
-  padding-left: 10px;
-}
-.hn-audit-settings .hn-vuexy-date-field {
-  min-height: 48px;
-  border-color: var(--settings-line);
-  background: var(--settings-surface);
-  color: var(--settings-text);
-  border-radius: 6px;
-}
-.hn-audit-settings .hn-vuexy-date-field > span {
-  color: var(--settings-muted);
-}
-
-.hn-audit-list-card {
-  min-width: 0;
-}
-.hn-audit-list-tools {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 0 12px;
-}
-/* Table region, header, rows and footer follow the outbound document list. */
-.hn-audit-table {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--settings-line);
-  border-bottom: 0;
-  border-radius: var(--ops-radius-card) var(--ops-radius-card) 0 0;
-  background: var(--settings-surface);
-}
-.hn-audit-settings .hn-audit-table > :has(> table) {
-  border: 0;
-  border-radius: 0;
-  scrollbar-color: var(--settings-line) transparent;
-  scrollbar-width: thin;
-  overscroll-behavior-inline: contain;
-}
-.hn-audit-settings .hn-audit-table th {
-  background: var(--ops-table-header);
+.hn-audit-action-cell > strong {
   color: var(--ops-heading);
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 24px;
-  vertical-align: middle;
+  font-weight: 600;
 }
-.hn-audit-settings .hn-audit-table tbody tr {
-  height: 68px;
-}
-.hn-audit-settings .hn-audit-table :is(th, td) {
-  padding: 12px 14px !important;
-}
-.hn-audit-settings .hn-audit-table :is(th, td):is(:first-child, :last-child) {
-  padding-inline: 4px !important;
-  text-align: center !important;
-}
-.hn-audit-settings .hn-audit-table :is(th, td):nth-child(2) {
-  padding-inline: 4px !important;
+.hn-audit-row-result {
   white-space: nowrap;
-}
-.hn-audit-settings .hn-audit-table td {
-  font-size: 14px;
-  line-height: 22px;
-  vertical-align: middle;
-}
-.hn-audit-table :is(th, td) {
-  border-color: var(--settings-line);
 }
 .hn-audit-actor {
   display: flex;
@@ -197,8 +77,8 @@
   height: 32px;
   border-radius: 50%;
   overflow: hidden;
-  background: var(--settings-pale);
-  color: var(--settings-link);
+  background: var(--ops-pale);
+  color: var(--ops-link);
 }
 .hn-audit-actor-icon img {
   width: 100%;
@@ -209,33 +89,118 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 2px;
+  max-width: 230px;
+}
+.hn-audit-cell-lines > :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hn-audit-cell-lines strong {
-  color: var(--settings-ink);
+  color: var(--ops-heading);
   font-weight: 600;
 }
 .hn-audit-cell-lines > span {
-  color: var(--settings-muted);
+  color: var(--ops-muted);
   font-size: 13px;
 }
 .hn-audit-cell-lines .hn-audit-object-code {
-  color: var(--settings-link);
+  color: var(--ops-link);
   font-weight: 600;
 }
-.hn-audit-action {
-  color: var(--settings-ink);
-  font-weight: 600;
+@container hn-inbound (min-width: 561px) {
+  .hn-audit-settings .hn-inbound-filters {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .hn-audit-settings .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns:
+      minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 1fr)
+      max-content;
+  }
 }
-.hn-audit-time > span {
-  display: block;
+/* Tablet: ô tìm kiếm một hàng, khoảng ngày và phân hệ hàng dưới. */
+@container hn-inbound (min-width: 561px) and (max-width: 979.98px) {
+  .hn-audit-settings .hn-inbound-filters {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .hn-audit-settings .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) max-content;
+  }
+  .hn-audit-settings .hn-inbound-filters > .hn-inbound-filter:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .hn-audit-settings .hn-inbound-filters > .hn-inbound-search:nth-child(n) {
+    grid-column: 1 / -1;
+  }
 }
-.hn-audit-time > span:last-child {
-  color: var(--settings-muted);
-  font-size: 13px;
-  line-height: 20px;
+/* Điện thoại: mỗi nhật ký thành một thẻ, giá trị kèm tên cột. */
+@container hn-inbound (max-width: 560px) {
+  .hn-audit-export > span {
+    flex: 1 1 auto;
+  }
+  .hn-audit-export > .hn-inbound-clear-filters {
+    flex: 0 0 auto;
+  }
+  .hn-audit-settings .hn-inbound-table tbody tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px 10px;
+    padding: 14px;
+  }
+  .hn-audit-settings .hn-inbound-table tbody tr > td {
+    position: static;
+    grid-column: 1 / -1;
+    grid-row: auto;
+    padding: 0;
+    border-left: 0;
+    text-align: left;
+  }
+  .hn-audit-settings .hn-inbound-table tbody tr > td.hn-audit-select-cell {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .hn-audit-settings .hn-inbound-table tbody tr > td.hn-audit-action-cell {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .hn-audit-settings .hn-inbound-table tbody tr > td.hn-inbound-actions-cell {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    box-shadow: none;
+  }
+  .hn-audit-settings .hn-inbound-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--ops-muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .hn-audit-settings .hn-inbound-table td.hn-audit-action-cell::before {
+    content: none;
+  }
+  .hn-audit-settings
+    .hn-inbound-table
+    tbody
+    tr
+    > td[data-label]:not(.hn-audit-action-cell, .hn-inbound-index) {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .hn-audit-settings .hn-inbound-table .hn-inbound-posting-by {
+    grid-column: 2;
+    margin-top: -8px;
+  }
+  .hn-audit-cell-lines {
+    max-width: none;
+  }
+  .hn-audit-cell-lines > :is(strong, span) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
-.hn-audit-settings .hn-audit-result,
 .hn-audit-drawer .hn-audit-result {
   height: 24px;
   font-size: 11px;
@@ -247,60 +212,13 @@
   gap: 6px;
   padding-inline: 9px;
 }
+
 .hn-audit-result .MuiChip-label::before {
   content: "";
   flex: 0 0 7px;
   height: 7px;
   border-radius: 50%;
   background: currentColor;
-}
-.hn-audit-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 14px 16px;
-  border: 1px solid var(--settings-line);
-  border-radius: 0 0 var(--ops-radius-card) var(--ops-radius-card);
-  color: var(--settings-muted);
-  background: var(--settings-surface);
-}
-.hn-audit-pagination > :last-child {
-  max-width: 100%;
-  margin-left: auto;
-}
-.hn-audit-settings .hn-audit-pagination .MuiSelect-select {
-  padding-block: 6px;
-  font-size: 12px;
-}
-.hn-audit-settings .hn-audit-pagination .MuiOutlinedInput-root {
-  min-height: 32px;
-}
-.hn-audit-settings .hn-audit-pagination .MuiPagination-ul {
-  gap: 2px;
-}
-.hn-audit-settings .hn-audit-pagination .MuiPaginationItem-root {
-  min-width: 30px;
-  height: 32px;
-  margin: 0;
-}
-.hn-audit-page-size {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.hn-audit-page-size > span {
-  font-size: 12px;
-}
-.hn-audit-table .MuiCard-root {
-  background: var(--settings-surface);
-  border-color: var(--settings-line);
-  box-shadow: none;
-}
-.hn-audit-table .MuiCard-root .MuiTypography-caption {
-  color: var(--settings-muted);
 }
 .hn-audit-drawer-title {
   display: flex;
@@ -562,48 +480,9 @@
   background: var(--settings-pale);
   color: var(--settings-muted);
 }
-@container hn-audit (max-width: 1050px) {
-  .hn-audit-settings .hn-audit-filters {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  }
-  .hn-audit-filter-search {
-    grid-column: 1 / -1;
-  }
-  .hn-audit-more-filters,
-  .hn-audit-filters > .MuiButton-root {
-    justify-self: start;
-  }
-  .hn-audit-extra-filters > .hn-audit-filter {
-    width: min(320px, 100%);
-  }
-  .hn-audit-page-header {
-    flex-wrap: wrap;
-  }
-  .hn-audit-export {
-    align-items: flex-start;
-  }
-}
-@container hn-audit (max-width: 600px) {
-  .hn-audit-settings .hn-audit-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .hn-audit-more-filters,
-  .hn-audit-filters > .MuiButton-root {
-    width: 100%;
-    justify-content: center;
-  }
-  .hn-audit-extra-filters > .hn-audit-filter {
-    width: 100%;
-  }
-  .hn-audit-pagination {
-    align-items: flex-start;
-  }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root {
-    gap: 12px;
-  }
-  .hn-audit-actor {
-    justify-content: flex-end;
-  }
+.hn-audit-detail-field code {
+  color: var(--settings-text);
+  background: var(--settings-pale);
 }
 @media (max-width: 600px) {
   .hn-audit-event {
@@ -644,79 +523,5 @@
   }
   .hn-audit-technical h3 > button > i {
     margin-left: auto;
-  }
-}
-.hn-audit-settings .hn-audit-table thead th :is(button, span) {
-  text-transform: inherit;
-}
-.hn-audit-table table {
-  min-width: 1120px;
-  background: var(--settings-surface);
-}
-.hn-audit-cell-lines > :is(strong, span) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (max-width: 767px) {
-  .hn-audit-cell-lines > :is(strong, span) {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-.hn-audit-detail-field code {
-  color: var(--settings-text);
-  background: var(--settings-pale);
-}
-/* Compact cards keep primary content at full width; metadata shares the last row. */
-@media (max-width: 767px) {
-  .hn-audit-table:has(.MuiCard-root) {
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-  .hn-audit-table:has(.MuiCard-root) + .hn-audit-pagination {
-    margin-top: 12px;
-    border-radius: var(--ops-radius-card);
-  }
-  .hn-audit-time > span {
-    display: inline;
-  }
-  .hn-audit-time > span:last-child {
-    color: inherit;
-    font-size: inherit;
-  }
-  .hn-audit-table .MuiCardContent-root {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-  }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    align-items: stretch;
-  }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root > .MuiBox-root {
-    text-align: left;
-  }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root:nth-child(-n + 2) {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root:nth-child(6) {
-    grid-column: 1;
-  }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root:nth-child(7) {
-    grid-column: 2;
-  }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root:last-child {
-    align-items: flex-end;
-  }
-  .hn-audit-table .hn-audit-actor {
-    justify-content: flex-start;
   }
 }

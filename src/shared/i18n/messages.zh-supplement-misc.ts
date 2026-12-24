@@ -21,6 +21,7 @@ export const ZH_SUPPLEMENT_MISC: Record<string, string> = {
   "audit.reason": "原因",
   "audit.changeCount": "（{count} 项）",
   "audit.technicalHint": "请求 ID、记录 ID、错误代码",
+  "audit.viewRow": "查看",
   "audit.technicalDetails": "技术详情",
 
   "common.pieces": "件",
