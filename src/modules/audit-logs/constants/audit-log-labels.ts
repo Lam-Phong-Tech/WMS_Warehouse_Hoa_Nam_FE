@@ -244,6 +244,19 @@ export function auditActionLabel(action: string | null | undefined): string {
   return businessLabel(AUDIT_ACTION_LABELS, raw, spellOutEnumCode(raw));
 }
 
+/**
+ * Chỉ nói "đã làm" khi BE ghi nhận thành công: một UPDATE có thể lỗi/bị từ chối,
+ * còn LOGIN_DENIED, TOKEN_REFRESH_FAILED... vốn không phải việc đã hoàn thành.
+ */
+export function isAuditActionCompleted(
+  log: Pick<AuditLog, "action" | "result">,
+): boolean {
+  return (
+    log.result === "SUCCESS" &&
+    !/(DENIED|FAILED|THROTTLED)$/.test(String(log.action))
+  );
+}
+
 /** Cột `result` (SUCCESS/FAILED/DENIED) — hiện dùng ở file Excel xuất ra. */
 const RESULT_LABELS = bilingual(
   { SUCCESS: "Thành công", FAILED: "Lỗi", DENIED: "Bị từ chối" },

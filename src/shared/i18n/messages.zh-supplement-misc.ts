@@ -16,6 +16,11 @@ export const ZH_SUPPLEMENT_MISC: Record<string, string> = {
   "audit.requestId": "请求 ID",
   "audit.resultUnknown": "未知",
   "audit.searchHint": "搜索描述、对象类型或内部 ID",
+  "audit.eventDone": "{actor}：{action}",
+  "audit.eventState": "{actor}：{action}",
+  "audit.reason": "原因",
+  "audit.changeCount": "（{count} 项）",
+  "audit.technicalHint": "请求 ID、记录 ID、错误代码",
   "audit.technicalDetails": "技术详情",
 
   "common.pieces": "件",

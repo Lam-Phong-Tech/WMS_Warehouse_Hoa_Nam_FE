@@ -173,6 +173,11 @@ export function AuditLogsPage() {
     rowCount: auditLogs.length,
   });
 
+  const firstRow = auditLogs.length
+    ? (pagination.current - 1) * perPage + 1
+    : 0;
+  const lastRow = auditLogs.length ? firstRow + auditLogs.length - 1 : 0;
+
   // Chọn nhiều dòng: chỉ theo dõi các dòng của TRANG hiện tại (xem
   // useRowSelection) — đổi trang/bộ lọc thì "chọn tất cả" tính lại theo trang mới.
   const selection = useRowSelection(auditLogs, (log) => log.id);
@@ -471,9 +476,13 @@ export function AuditLogsPage() {
         </div>
         <div className="hn-audit-pagination">
           <div className="hn-audit-page-size">
-            <Box component="span" sx={TOOLBAR_TEXT_SX}>
-              {t("audit.total", { count: pagination.total })}
-            </Box>
+            <span aria-live="polite">
+              {t("inventory.rangeLabel", {
+                from: firstRow,
+                to: lastRow,
+                total: pagination.total,
+              })}
+            </span>
             <UiSelect
               kind="page-size"
               id="audit-log-page-size"

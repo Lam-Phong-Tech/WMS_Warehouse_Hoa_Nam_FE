@@ -137,10 +137,25 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
     expect(screen.getByLabelText("Lọc phân hệ")).toBeInTheDocument();
     expect(screen.getByLabelText("Lọc hành động")).toBeInTheDocument();
     expect(screen.getByLabelText("Số dòng mỗi trang")).toBeInTheDocument();
-    expect(screen.getByText("Tổng 2 bản ghi")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1–2 / 2 bản ghi")).toBeInTheDocument();
 
     const table = screen.getByRole("table");
-    expect(within(table).queryByText("#")).not.toBeInTheDocument();
+    // Cùng kiểu bảng Phiếu xuất kho: có cột #, Hành động và Đối tượng tách riêng.
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      "",
+      "#",
+      "Thời gian",
+      "Người thực hiện",
+      "Hành động",
+      "Đối tượng",
+      "Phân hệ",
+      "Kết quả",
+      "",
+    ]);
     expect(within(table).queryByText("THAO TÁC")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Xuất Excel (0)" }),
@@ -156,6 +171,18 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
       screen.getByLabelText("Chọn tất cả nhật ký trong trang"),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("checkbox")).toHaveLength(LOGS.length + 1);
+  });
+
+  it("cột # và dòng tổng đếm tiếp theo trang đang xem", async () => {
+    vi.mocked(auditLogService.getAuditLogs).mockResolvedValue({
+      data: LOGS,
+      meta: { current_page: 2, per_page: 10, total: 12, last_page: 2 },
+    } as never);
+    renderWithProviders(<AuditLogsPage />);
+
+    const row = (await screen.findByText("Administrator")).closest("tr");
+    expect(within(row!).getByText("11")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 11–12 / 12 bản ghi")).toBeInTheDocument();
   });
 
   it("UUID đối tượng hiển thị rút gọn, không in nguyên 36 ký tự làm vỡ cột", async () => {
