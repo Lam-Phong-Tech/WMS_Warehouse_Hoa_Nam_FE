@@ -401,8 +401,10 @@ for (const { width, theme } of [
         };
       });
       expect(layout.mode).toBe("fixed");
-      expect(layout.shares[2]).toBeGreaterThanOrEqual(0.2);
-      expect(layout.shares[3]).toBeLessThanOrEqual(0.25);
+      // Select, #, time, actor, action, object, module, result, arrow.
+      expect(layout.shares).toHaveLength(9);
+      expect(layout.shares[3]).toBeGreaterThanOrEqual(0.17);
+      expect(layout.shares[5]).toBeLessThanOrEqual(0.25);
       expect(layout.modulesFit).toBe(true);
       expect(layout.resultsFit).toBe(true);
       const style = await root
@@ -778,7 +780,7 @@ test("audit filters, server pagination, empty state and local selected export", 
     )
     .toMatchObject({ module: "SYSTEM" });
   await root
-    .getByRole("textbox", { name: "Tìm nhật ký hệ thống" })
+    .getByRole("textbox", { name: "Tìm theo người thực hiện hoặc hành động" })
     .fill("khong-co-ket-qua");
   await expect
     .poll(() =>
@@ -817,7 +819,7 @@ test("audit filters, server pagination, empty state and local selected export", 
     XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {
       header: 1,
     }),
-  ).toHaveLength(2);
+  ).toHaveLength(5); // 3 report title rows + header + the selected log.
   expect(
     await page.evaluate(() =>
       window.__iamRequests.filter((request) => request.method !== "GET"),

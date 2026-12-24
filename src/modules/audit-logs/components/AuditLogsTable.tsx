@@ -11,7 +11,7 @@ import type { ClientSortState } from "@/shared/components/data-display/useClient
 import { tableEmptyText } from "@/shared/components/feedback/BusinessState";
 import type { RowSelectionState } from "@/shared/hooks/useRowSelection";
 import type { AuditLog } from "../types/audit-logs.types";
-import { formatDateTime } from "@/shared/utils/format-date";
+import { formatDate, formatDateTime } from "@/shared/utils/format-date";
 import { AUDIT_MODULE_LABELS } from "@/shared/constants/business-labels";
 import {
   auditActionLabel,
@@ -60,6 +60,8 @@ export function AuditLogsTable({
   data,
   loading,
   error,
+  page,
+  perPage,
   selection,
   onView,
   onSortChange,
@@ -68,8 +70,12 @@ export function AuditLogsTable({
   const [sortState, setSortState] = useState<ClientSortState>({
     direction: undefined,
   });
-  // Every column has a share: an unbounded action/object column absorbs
-  // spare space and squeezes the actor and module despite their content.
+  const rowNumbers = new Map(
+    data.map((row, index) => [row.id, (page - 1) * perPage + index + 1]),
+  );
+  // Same presentation as the outbound document list. Every column has a share:
+  // an unbounded action/object column absorbs spare space and squeezes the
+  // actor and module despite their content.
   const columns: ResponsiveTableColumn<AuditLog>[] = [
     {
       key: "select",
@@ -97,19 +103,34 @@ export function AuditLogsTable({
       ),
     },
     {
+      key: "row_no",
+      header: t("shared.table.rowNumber"),
+      width: "4%",
+      align: "center",
+      hideOnMobile: true,
+      render: (row) => rowNumbers.get(row.id),
+    },
+    {
       key: "created_at",
       header: t("audit.colTime"),
-      width: "16%",
+      width: "12%",
       sortable: true,
       sortType: "value",
       render: (row) => (
-        <time dateTime={row.created_at}>{formatDateTime(row.created_at)}</time>
+        <time className="hn-audit-time" dateTime={row.created_at}>
+          <span>{formatDate(row.created_at)}</span>{" "}
+          <span>
+            {formatDateTime(row.created_at)
+              .replace(formatDate(row.created_at), "")
+              .trim()}
+          </span>
+        </time>
       ),
     },
     {
       key: "actor_email",
       header: t("audit.colActor"),
-      width: "22%",
+      width: "18%",
       render: (row) => (
         <div className="hn-audit-actor">
           <AuditActorAvatar log={row} />
@@ -130,12 +151,25 @@ export function AuditLogsTable({
     },
     {
       key: "action",
-      header: t("audit.actionObject"),
-      width: "22%",
+      header: t("audit.colAction"),
+      width: "14%",
       sortable: true,
+      truncate: 2,
+      render: (row) => (
+        <strong
+          className="hn-audit-action"
+          title={auditActionLabel(row.action)}
+        >
+          {auditActionLabel(row.action)}
+        </strong>
+      ),
+    },
+    {
+      key: "object",
+      header: t("audit.colObject"),
+      width: "18%",
       render: (row) => (
         <div className="hn-audit-cell-lines">
-          <strong>{auditActionLabel(row.action)}</strong>
           <span title={row.object_type}>
             {auditObjectTypeLabel(row.object_type)}
           </span>
@@ -160,8 +194,9 @@ export function AuditLogsTable({
     {
       key: "module",
       header: t("audit.colModule"),
-      width: "18%",
+      width: "13%",
       sortable: true,
+      truncate: 2,
       render: (row) => (
         <span
           className="hn-audit-module"
@@ -174,7 +209,7 @@ export function AuditLogsTable({
     {
       key: "result",
       header: t("audit.colResult"),
-      width: "12%",
+      width: "13%",
       render: (row) => (
         <UiStatusBadge
           className="hn-audit-result"
@@ -194,6 +229,7 @@ export function AuditLogsTable({
         color: "var(--ops-heading)",
         fontSize: 16,
         fontWeight: 800,
+        letterSpacing: "0.02em",
         lineHeight: "24px",
         textTransform: "uppercase",
       }}
@@ -218,7 +254,7 @@ export function AuditLogsTable({
           : undefined
       }
       onRowClick={onView}
-      actionColumnWidth="6%"
+      actionColumnWidth="4%"
       renderRowActions={
         onView
           ? (row) => (

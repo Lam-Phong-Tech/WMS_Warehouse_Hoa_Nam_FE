@@ -17,15 +17,16 @@
 .hn-audit-title-line h1 {
   margin: 0;
   color: var(--settings-ink);
-  font-size: 28px;
-  line-height: 36px;
-  font-weight: 750;
+  font-size: 24px;
+  line-height: 38px;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 .hn-audit-page-header p {
-  margin: 6px 0 0;
+  margin: 0;
   color: var(--settings-muted);
   font-size: 14px;
+  line-height: 22px;
 }
 .hn-audit-export {
   display: flex;
@@ -46,9 +47,15 @@
 .hn-audit-settings .hn-audit-filters {
   display: grid;
   grid-template-columns:
-    minmax(240px, 1.5fr) minmax(280px, 1.3fr) minmax(160px, 0.85fr) auto auto;
+    minmax(240px, 1.5fr) minmax(280px, 1.3fr) minmax(160px, 0.85fr)
+    auto;
   gap: 12px;
   align-items: center;
+}
+.hn-audit-settings .hn-audit-filters:where(:has(> .MuiButton-root)) {
+  grid-template-columns:
+    minmax(240px, 1.5fr) minmax(280px, 1.3fr) minmax(160px, 0.85fr)
+    auto auto;
 }
 .hn-audit-more-filters {
   display: inline-flex;
@@ -128,9 +135,22 @@
   gap: 12px;
   padding: 0 0 12px;
 }
+/* Table region, header, rows and footer follow the outbound document list. */
 .hn-audit-table {
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--settings-line);
+  border-bottom: 0;
+  border-radius: var(--ops-radius-card) var(--ops-radius-card) 0 0;
+  background: var(--settings-surface);
+}
+.hn-audit-settings .hn-audit-table > :has(> table) {
+  border: 0;
+  border-radius: 0;
+  scrollbar-color: var(--settings-line) transparent;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
 }
 .hn-audit-settings .hn-audit-table th {
   background: var(--ops-table-header);
@@ -138,6 +158,21 @@
   font-size: 16px;
   font-weight: 800;
   line-height: 24px;
+  vertical-align: middle;
+}
+.hn-audit-settings .hn-audit-table tbody tr {
+  height: 68px;
+}
+.hn-audit-settings .hn-audit-table :is(th, td) {
+  padding: 12px 14px !important;
+}
+.hn-audit-settings .hn-audit-table :is(th, td):is(:first-child, :last-child) {
+  padding-inline: 4px !important;
+  text-align: center !important;
+}
+.hn-audit-settings .hn-audit-table :is(th, td):nth-child(2) {
+  padding-inline: 4px !important;
+  white-space: nowrap;
 }
 .hn-audit-settings .hn-audit-table td {
   font-size: 14px;
@@ -188,13 +223,35 @@
   color: var(--settings-link);
   font-weight: 600;
 }
-.hn-audit-module {
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--settings-pale);
-  color: var(--settings-link);
+.hn-audit-action {
+  color: var(--settings-ink);
+  font-weight: 600;
+}
+.hn-audit-time > span {
+  display: block;
+}
+.hn-audit-time > span:last-child {
+  color: var(--settings-muted);
   font-size: 13px;
-  white-space: nowrap;
+  line-height: 20px;
+}
+.hn-audit-settings .hn-audit-result {
+  height: 24px;
+  font-size: 11px;
+  line-height: 16px;
+}
+.hn-audit-settings .hn-audit-result .MuiChip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 9px;
+}
+.hn-audit-settings .hn-audit-result .MuiChip-label::before {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .hn-audit-pagination {
   display: flex;
@@ -202,13 +259,39 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--settings-line);
+  border-radius: 0 0 var(--ops-radius-card) var(--ops-radius-card);
+  color: var(--settings-muted);
+  background: var(--settings-surface);
+}
+.hn-audit-pagination > :last-child {
+  max-width: 100%;
+  margin-left: auto;
+}
+.hn-audit-settings .hn-audit-pagination .MuiSelect-select {
+  padding-block: 6px;
+  font-size: 12px;
+}
+.hn-audit-settings .hn-audit-pagination .MuiOutlinedInput-root {
+  min-height: 32px;
+}
+.hn-audit-settings .hn-audit-pagination .MuiPagination-ul {
+  gap: 2px;
+}
+.hn-audit-settings .hn-audit-pagination .MuiPaginationItem-root {
+  min-width: 30px;
+  height: 32px;
+  margin: 0;
 }
 .hn-audit-page-size {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
+}
+.hn-audit-page-size > span {
+  font-size: 12px;
 }
 .hn-audit-table .MuiCard-root {
   background: var(--settings-surface);
@@ -380,10 +463,6 @@
   }
 }
 @container hn-audit (max-width: 600px) {
-  .hn-audit-title-line h1 {
-    font-size: 24px;
-    line-height: 32px;
-  }
   .hn-audit-settings .hn-audit-filters {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -457,20 +536,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hn-audit-module {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: middle;
-}
-@media (max-width: 899px) {
+@media (max-width: 767px) {
   .hn-audit-cell-lines > :is(strong, span) {
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .hn-audit-module {
-    white-space: normal;
   }
 }
 .hn-audit-detail-field code {
@@ -478,7 +547,24 @@
   background: var(--settings-pale);
 }
 /* Compact cards keep primary content at full width; metadata shares the last row. */
-@media (max-width: 899px) {
+@media (max-width: 767px) {
+  .hn-audit-table:has(.MuiCard-root) {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .hn-audit-table:has(.MuiCard-root) + .hn-audit-pagination {
+    margin-top: 12px;
+    border-radius: var(--ops-radius-card);
+  }
+  .hn-audit-time > span {
+    display: inline;
+  }
+  .hn-audit-time > span:last-child {
+    color: inherit;
+    font-size: inherit;
+  }
   .hn-audit-table .MuiCardContent-root {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -499,10 +585,10 @@
     justify-content: space-between;
     align-items: center;
   }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root:nth-child(5) {
+  .hn-audit-table .MuiCardContent-root > .MuiBox-root:nth-child(6) {
     grid-column: 1;
   }
-  .hn-audit-table .MuiCardContent-root > .MuiBox-root:nth-child(6) {
+  .hn-audit-table .MuiCardContent-root > .MuiBox-root:nth-child(7) {
     grid-column: 2;
   }
   .hn-audit-table .MuiCardContent-root > .MuiBox-root:last-child {
