@@ -217,7 +217,7 @@
 .hn-topbar .header-control {
   position: relative;
 }
-.hn-topbar .header-menu-toggle[aria-expanded="true"] {
+.hn-topbar .header-menu-toggle:not(.avatar-button)[aria-expanded="true"] {
   background: var(--primary-soft);
   color: var(--ink);
 }
@@ -296,10 +296,7 @@
 .hn-topbar .topbar-profile-summary {
   display: none;
 }
-.hn-topbar .avatar-button:hover,
-.hn-topbar .avatar-button[aria-expanded="true"] {
-  background: var(--hnt-surface-hover);
-}
+/* Rê chuột/mở menu: ảnh đại diện giữ nguyên hình tròn, không có nền phía sau. */
 .hn-topbar .avatar-status {
   position: relative;
   display: grid;
