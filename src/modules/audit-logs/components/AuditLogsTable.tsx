@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { useProfileAvatarUrl } from "@/modules/auth/hooks/use-profile-avatar-url";
-import { http } from "@/shared/api/http";
 import { useT } from "@/shared/i18n/useT";
-import { UiIcon, UiStatusBadge } from "@/shared/ui";
+import { UiStatusBadge } from "@/shared/ui";
 import {
   ResponsiveDataTable,
   type ResponsiveTableColumn,
@@ -20,30 +18,9 @@ import {
   auditResultLabel,
   auditResultTone,
 } from "../constants/audit-log-labels";
+import { AuditActorAvatar } from "./AuditActorAvatar";
 import { RowActionButton } from "@/shared/components/actions";
 import { MvpSelectionCheckbox } from "@/shared/components/mvp/MvpSelectionCell";
-
-function AuditActorAvatar({ log }: { log: AuditLog }) {
-  const url = useProfileAvatarUrl(
-    log.actor?.user_id ?? "",
-    log.actor?.avatar,
-    () =>
-      http.downloadBlob(
-        `/audit-logs/${encodeURIComponent(log.id)}/actor-avatar`,
-      ),
-  );
-  const [failedUrl, setFailedUrl] = useState("");
-
-  return (
-    <span className="hn-audit-actor-icon" aria-hidden="true">
-      {url && url !== failedUrl ? (
-        <img src={url} alt="" onError={() => setFailedUrl(url)} />
-      ) : (
-        <UiIcon name="user" size="sm" />
-      )}
-    </span>
-  );
-}
 
 export interface AuditLogsTableProps {
   data: AuditLog[];

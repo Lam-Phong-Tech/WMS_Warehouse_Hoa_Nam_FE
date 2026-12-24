@@ -1015,8 +1015,7 @@ for (const width of [1440, 390]) {
     await drawerGeometry(page, drawer);
     await expect(
       drawer.getByRole("heading", {
-        name: "Cập nhật tùy chọn tài khoản",
-        exact: true,
+        name: /đã cập nhật tùy chọn tài khoản$/,
       }),
     ).toBeVisible();
     await expect(

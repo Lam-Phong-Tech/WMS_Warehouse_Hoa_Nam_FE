@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/test/test-utils";
 import { cleanupTestState } from "@/test/setup";
 import { AuditLogDetailDrawer } from "./AuditLogDetailDrawer";
@@ -46,13 +46,15 @@ describe("AuditLogDetailDrawer (Chi tiết nhật ký hệ thống)", () => {
     cleanupTestState();
   });
 
-  it("mô tả và đối tượng là tiếng Việt, không in chuỗi ghép máy của BE", () => {
+  it("mô tả và đối tượng là tiếng Việt, không in chuỗi ghép máy của BE", async () => {
     renderWithProviders(
       <AuditLogDetailDrawer open onClose={vi.fn()} auditLog={LOG} />,
     );
 
     expect(
-      screen.getByText("Ghi nhận xuất kho — Phiếu nhập/xuất kho PX-COV-00038"),
+      await screen.findByRole("heading", {
+        name: "Quản lý kho 03 đã ghi nhận xuất kho",
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByText(LOG.description)).not.toBeInTheDocument();
     expect(screen.getByText("Phiếu nhập/xuất kho")).toBeInTheDocument();
@@ -123,5 +125,66 @@ describe("AuditLogDetailDrawer (Chi tiết nhật ký hệ thống)", () => {
     expect(
       await screen.findByRole("table", { name: "Nội dung thay đổi" }),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["UPDATE", "FAILED", "Quản lý kho 03: Cập nhật"],
+    ["UPDATE", "DENIED", "Quản lý kho 03: Cập nhật"],
+    ["UPDATE", null, "Quản lý kho 03: Cập nhật"],
+    ["LOGIN_DENIED", "SUCCESS", "Quản lý kho 03: Đăng nhập bị từ chối"],
+  ] as const)(
+    "%s với kết quả %s không được nói là đã làm xong",
+    async (action, result, name) => {
+      renderWithProviders(
+        <AuditLogDetailDrawer
+          open
+          onClose={vi.fn()}
+          auditLog={{ ...LOG, action, result }}
+        />,
+      );
+      expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
+    },
+  );
+
+  it("thông tin tra soát gập sẵn khi không lỗi, bấm thì mở; có mã lỗi thì mở sẵn", async () => {
+    const { unmount } = renderWithProviders(
+      <AuditLogDetailDrawer open onClose={vi.fn()} auditLog={LOG} />,
+    );
+    const toggle = await screen.findByRole("button", {
+      name: /Thông tin tra soát/,
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Định danh bản ghi")).not.toBeVisible();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Định danh bản ghi")).toBeVisible();
+    unmount();
+
+    renderWithProviders(
+      <AuditLogDetailDrawer
+        open
+        onClose={vi.fn()}
+        auditLog={{ ...LOG, result: "FAILED", error_code: "AUTH_DENIED" }}
+      />,
+    );
+    await waitFor(() => expect(screen.getByText("AUTH_DENIED")).toBeVisible());
+  });
+
+  it("hiện lý do khi nhật ký có ghi, không có thì bỏ hẳn dòng đó", () => {
+    const { unmount } = renderWithProviders(
+      <AuditLogDetailDrawer
+        open
+        onClose={vi.fn()}
+        auditLog={{ ...LOG, reason: "Invalid credentials" }}
+      />,
+    );
+    expect(screen.getByText("Lý do:")).toBeInTheDocument();
+    expect(screen.getByText("Sai tài khoản hoặc mật khẩu")).toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(
+      <AuditLogDetailDrawer open onClose={vi.fn()} auditLog={LOG} />,
+    );
+    expect(screen.queryByText("Lý do:")).not.toBeInTheDocument();
   });
 });

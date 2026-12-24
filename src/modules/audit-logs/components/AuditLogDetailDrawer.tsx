@@ -1,4 +1,5 @@
-import { type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { useLanguageStore } from "@/shared/i18n/language.store";
 import { useT } from "@/shared/i18n/useT";
 import { UiDrawer, UiIcon, UiStatusBadge } from "@/shared/ui";
 import { ActionIconButton } from "@/shared/components/actions";
@@ -11,10 +12,12 @@ import {
   auditDataChanges,
   auditObjectCode,
   auditObjectTypeLabel,
+  auditReasonText,
   auditResultLabel,
   auditResultTone,
-  describeAuditLog,
+  isAuditActionCompleted,
 } from "../constants/audit-log-labels";
+import { AuditActorAvatar } from "./AuditActorAvatar";
 import "../pages/audit-logs.css";
 
 function DetailField({ label, value }: { label: string; value: ReactNode }) {
@@ -23,6 +26,80 @@ function DetailField({ label, value }: { label: string; value: ReactNode }) {
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>
+  );
+}
+
+/** "Ai đã làm gì" — việc lỗi/bị từ chối/chưa rõ kết quả thì không nói "đã". */
+function EventSentence({ log }: { log: AuditLog }) {
+  const t = useT();
+  const language = useLanguageStore((state) => state.language);
+  const completed = isAuditActionCompleted(log);
+  const label = auditActionLabel(log.action);
+  const parts: Record<string, string> = {
+    "{actor}": log.actor?.display_name || log.actor?.email || t("audit.system"),
+    "{action}":
+      completed && language === "vi"
+        ? label.charAt(0).toLocaleLowerCase("vi") + label.slice(1)
+        : label,
+  };
+  return (
+    <h3>
+      {t(completed ? "audit.eventDone" : "audit.eventState", {
+        actor: "{actor}",
+        action: "{action}",
+      })
+        .split(/(\{actor\}|\{action\})/)
+        .map((part) =>
+          parts[part] ? <strong key={part}>{parts[part]}</strong> : part,
+        )}
+    </h3>
+  );
+}
+
+/** Mã tra soát ít dùng nên gập lại; có mã lỗi thì mở sẵn để thấy ngay. */
+function TechnicalDetails({ log }: { log: AuditLog }) {
+  const t = useT();
+  const panelId = useId();
+  const [open, setOpen] = useState(Boolean(log.error_code));
+  return (
+    <section className="hn-audit-technical">
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>{t("audit.technicalDetails")}</span>
+          <span className="hn-audit-technical-hint">
+            {t("audit.technicalHint")}
+          </span>
+          <UiIcon name="angle-small-down" size="sm" />
+        </button>
+      </h3>
+      <dl id={panelId} className="hn-audit-technical-grid" hidden={!open}>
+        <DetailField
+          label={t("audit.requestId")}
+          value={
+            log.request_id ? (
+              <span title={log.request_id}>
+                <CopyableId value={log.request_id} />
+              </span>
+            ) : (
+              t("audit.notRecorded")
+            )
+          }
+        />
+        <DetailField
+          label={t("audit.fieldRecordId")}
+          value={<CopyableId value={log.id} />}
+        />
+        <DetailField
+          label={t("audit.errorCode")}
+          value={log.error_code || t("audit.notRecorded")}
+        />
+      </dl>
+    </section>
   );
 }
 
@@ -41,12 +118,34 @@ export function AuditLogDetailDrawer({
   if (!auditLog) return null;
   const objectCode = auditObjectCode(auditLog);
   const changes = auditDataChanges(auditLog);
+  const reason = auditReasonText(auditLog.reason);
+  const facts = [
+    {
+      icon: "clock",
+      label: t("audit.colTime"),
+      value: (
+        <time dateTime={auditLog.created_at}>
+          {formatDateTime(auditLog.created_at)}
+        </time>
+      ),
+    },
+    {
+      icon: "apps",
+      label: t("audit.colModule"),
+      value: AUDIT_MODULE_LABELS[auditLog.module] || t("audit.moduleOther"),
+    },
+    {
+      icon: "marker",
+      label: t("audit.colIp"),
+      value: auditLog.ip_address || t("audit.notRecorded"),
+    },
+  ];
   return (
     <UiDrawer
       className="hn-settings-dialog hn-audit-drawer"
       open={open}
       onClose={onClose}
-      width={800}
+      width={680}
       title={
         <span className="hn-audit-drawer-title">
           <span>{t("audit.detailTitle")}</span>
@@ -57,14 +156,31 @@ export function AuditLogDetailDrawer({
           />
         </span>
       }
+      actions={
+        <p className="hn-audit-readonly-note">
+          <UiIcon name="info" size="sm" />
+          <span>{t("audit.readOnlyNotice")}</span>
+        </p>
+      }
     >
       <div className="hn-audit-detail-content">
-        <section className="hn-audit-event-heading">
-          <div>
-            <span className="hn-audit-eyebrow">
-              {AUDIT_MODULE_LABELS[auditLog.module] || t("audit.moduleOther")}
-            </span>
-            <h3>{auditActionLabel(auditLog.action)}</h3>
+        <section className="hn-audit-event">
+          <AuditActorAvatar log={auditLog} />
+          <div className="hn-audit-event-text">
+            <EventSentence log={auditLog} />
+            <p className="hn-audit-event-object">
+              <span title={auditLog.object_type}>
+                {auditObjectTypeLabel(auditLog.object_type)}
+              </span>{" "}
+              {objectCode ? (
+                <strong>{objectCode}</strong>
+              ) : auditLog.object_id ? (
+                <CopyableId value={auditLog.object_id} />
+              ) : null}
+            </p>
+            {auditLog.actor?.display_name && auditLog.actor.email ? (
+              <span className="hn-audit-secondary">{auditLog.actor.email}</span>
+            ) : null}
           </div>
           <UiStatusBadge
             className="hn-audit-result"
@@ -74,72 +190,36 @@ export function AuditLogDetailDrawer({
               auditResultLabel(auditLog.result) || t("audit.resultUnknown")
             }
           />
+          {reason ? (
+            <p className="hn-audit-event-reason">
+              <span>{t("audit.reason")}: </span>
+              {reason}
+            </p>
+          ) : null}
         </section>
-        <section
-          className="hn-audit-detail-section"
-          aria-labelledby="audit-event-summary"
-        >
-          <h3 id="audit-event-summary">{t("audit.eventSummary")}</h3>
-          <dl className="hn-audit-detail-grid">
-            <DetailField
-              label={t("audit.colActor")}
-              value={
-                <>
-                  <strong>
-                    {auditLog.actor?.display_name ||
-                      auditLog.actor?.email ||
-                      t("audit.system")}
-                  </strong>
-                  {auditLog.actor?.display_name && auditLog.actor.email ? (
-                    <span className="hn-audit-secondary">
-                      {auditLog.actor.email}
-                    </span>
-                  ) : null}
-                </>
-              }
-            />
-            <DetailField
-              label={t("audit.colTime")}
-              value={
-                <time dateTime={auditLog.created_at}>
-                  {formatDateTime(auditLog.created_at)}
-                </time>
-              }
-            />
-            <DetailField
-              label={t("audit.colObject")}
-              value={
-                <>
-                  <span title={auditLog.object_type}>
-                    {auditObjectTypeLabel(auditLog.object_type)}
-                  </span>
-                  {objectCode ? (
-                    <strong className="hn-audit-block">{objectCode}</strong>
-                  ) : auditLog.object_id ? (
-                    <CopyableId value={auditLog.object_id} />
-                  ) : null}
-                </>
-              }
-            />
-            <DetailField
-              label={t("audit.colModule")}
-              value={
-                AUDIT_MODULE_LABELS[auditLog.module] || t("audit.moduleOther")
-              }
-            />
-            <div className="hn-audit-detail-full">
-              <DetailField
-                label={t("audit.colDescription")}
-                value={describeAuditLog(auditLog)}
-              />
+        <dl className="hn-audit-facts">
+          {facts.map((fact) => (
+            <div key={fact.icon}>
+              <dt>
+                <UiIcon name={fact.icon} size="sm" />
+                {fact.label}
+              </dt>
+              <dd>{fact.value}</dd>
             </div>
-          </dl>
-        </section>
+          ))}
+        </dl>
         <section
           className="hn-audit-detail-section"
           aria-labelledby="audit-event-changes"
         >
-          <h3 id="audit-event-changes">{t("audit.changeContent")}</h3>
+          <h3>
+            <span id="audit-event-changes">{t("audit.changeContent")}</span>
+            {changes.length ? (
+              <span className="hn-audit-change-count">
+                {t("audit.changeCount", { count: changes.length })}
+              </span>
+            ) : null}
+          </h3>
           {changes.length ? (
             <div
               className="hn-audit-changes"
@@ -164,16 +244,17 @@ export function AuditLogDetailDrawer({
                   <div
                     className="hn-audit-change-before"
                     role="cell"
-                    data-label={t("audit.beforeData")}
+                    data-recorded={change.before !== undefined}
                   >
-                    <span>{change.before ?? t("audit.notRecorded")}</span>
+                    {change.before ?? t("audit.notRecorded")}
                   </div>
+                  <UiIcon name="arrow-right" size="sm" />
                   <div
                     className="hn-audit-change-after"
                     role="cell"
-                    data-label={t("audit.afterData")}
+                    data-recorded={change.after !== undefined}
                   >
-                    <span>{change.after ?? t("audit.notRecorded")}</span>
+                    {change.after ?? t("audit.notRecorded")}
                   </div>
                 </div>
               ))}
@@ -182,42 +263,7 @@ export function AuditLogDetailDrawer({
             <p className="hn-audit-secondary">{t("audit.noChanges")}</p>
           )}
         </section>
-        <section
-          className="hn-audit-detail-section"
-          aria-labelledby="audit-technical-details"
-        >
-          <h3 id="audit-technical-details">{t("audit.technicalDetails")}</h3>
-          <dl className="hn-audit-detail-grid">
-            <DetailField
-              label={t("audit.colIp")}
-              value={auditLog.ip_address || t("audit.notRecorded")}
-            />
-            <DetailField
-              label={t("audit.requestId")}
-              value={
-                auditLog.request_id ? (
-                  <span title={auditLog.request_id}>
-                    <CopyableId value={auditLog.request_id} />
-                  </span>
-                ) : (
-                  t("audit.notRecorded")
-                )
-              }
-            />
-            <DetailField
-              label={t("audit.fieldRecordId")}
-              value={<CopyableId value={auditLog.id} />}
-            />
-            <DetailField
-              label={t("audit.errorCode")}
-              value={auditLog.error_code || t("audit.notRecorded")}
-            />
-          </dl>
-        </section>
-        <p className="hn-audit-readonly-note">
-          <UiIcon name="info" size="sm" />
-          <span>{t("audit.readOnlyNotice")}</span>
-        </p>
+        <TechnicalDetails key={auditLog.id} log={auditLog} />
       </div>
     </UiDrawer>
   );
