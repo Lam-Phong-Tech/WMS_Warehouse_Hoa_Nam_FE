@@ -103,11 +103,11 @@ export function AuthSessionProfile({ user, context, badge = "granted", skeleton 
               overflowWrap: "anywhere" }}>{scope}</Box>
           </>}
         </Box>
-        {skeleton ? <Box aria-hidden sx={{ display: { xl: "none" }, width: 140, height: 40, borderRadius: 20,
+        {skeleton ? <Box aria-hidden sx={{ width: 140, height: 40, borderRadius: 20,
           backgroundColor: dark ? "#385575" : "#d9e3f1" }} /> : (
-          <Box sx={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: "8px",
-            px: 1.5, py: 1, whiteSpace: "nowrap", borderRadius: 10, backgroundColor: badgeColor.bg,
-            color: badgeColor.ink, fontSize: { xs: 13, sm: 15 }, fontWeight: 600 }}>
+          <Box sx={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: { xs: "6px", sm: "8px" },
+            px: { xs: 1, sm: 1.5 }, py: { xs: 0.75, sm: 1 }, whiteSpace: "nowrap", borderRadius: 10, backgroundColor: badgeColor.bg,
+            color: badgeColor.ink, fontSize: { xs: 12, sm: 15 }, fontWeight: 600 }}>
             <Box component="span" sx={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: "currentColor" }} />
             {badgeLabel}
           </Box>

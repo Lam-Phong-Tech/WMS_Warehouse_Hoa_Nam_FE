@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import { Box, UiSpinner } from "@/shared/ui";
 import { LANGUAGES, useLanguageStore } from "@/shared/i18n/language.store";
 import { useT } from "@/shared/i18n/useT";
+import { BrandMark } from "@/shared/ui/BrandMark";
 import { useThemeStore } from "@/shared/ui/theme/theme.store";
-import desktopReference from "../assets/hoanam-auth-reference-desktop.png";
-import tabletReference from "../assets/hoanam-auth-reference-tablet.png";
-import { AUTH_SHELL_SIZES, AUTH_SPLIT } from "./auth-shell-sizes";
+import warehouseBackground from "../assets/auth-warehouse-background.jpg";
+import { AUTH_SHELL_SIZES } from "./auth-shell-sizes";
 
 interface HoaNamAuthShellProps {
   screen?: "login" | "session";
@@ -16,7 +16,6 @@ interface HoaNamAuthShellProps {
   loadingText?: string | null;
   showHeading?: boolean;
   recoveryStep?: string;
-  extendIllustration?: boolean;
   hideRecoveryBack?: boolean;
   showRecoveryBack?: boolean;
   children: ReactNode;
@@ -33,7 +32,6 @@ export function HoaNamAuthShell({
   loadingText,
   showHeading = true,
   recoveryStep,
-  extendIllustration,
   hideRecoveryBack,
   showRecoveryBack,
   children,
@@ -76,7 +74,6 @@ export function HoaNamAuthShell({
         "--auth-field": isDark ? "#172f52" : "#f9fcff",
         "--auth-border": isDark ? "#45658e" : "#c9dfff",
         "--auth-note": isDark ? "#18385d" : "#ebf6ff",
-        "--auth-page": isDark ? "#081a32" : "#f1fbff",
         "--auth-line": isDark ? "#385678" : "#bcd0e6",
         "--auth-link": "var(--ops-link)",
         "--auth-error-bg": isDark ? "#492b3b" : "#fff1f3",
@@ -89,15 +86,10 @@ export function HoaNamAuthShell({
         "--auth-alert-warning-ink": isDark ? "#ffd9a7" : "#a55000",
         ...AUTH_SHELL_SIZES,
         minHeight: "var(--auth-vh)",
+        position: "relative",
         display: "grid",
         gridTemplateColumns: "minmax(0, 1fr)",
-        gridTemplateRows: "auto 1fr",
-        [AUTH_SPLIT]: {
-          ...AUTH_SHELL_SIZES[AUTH_SPLIT],
-          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-          gridTemplateRows: "auto",
-        },
-        background: "var(--auth-page)",
+        backgroundColor: "#04203c",
         fontFamily: "var(--wms-font-family)",
         color: "var(--auth-ink)",
         overflowX: "hidden",
@@ -190,60 +182,17 @@ export function HoaNamAuthShell({
       <Box
         aria-hidden="true"
         sx={{
-          position: "relative",
-          overflow: "hidden",
-          minWidth: 0,
-          height: "var(--auth-hero)",
-          backgroundColor: "#07395e",
-          [AUTH_SPLIT]: {
-            height: extendIllustration ? "100%" : "auto",
-            minHeight: "var(--auth-vh)",
-          },
+          position: "absolute",
+          inset: 0,
+          backgroundImage: `${
+            isDark
+              ? "linear-gradient(rgba(3,18,38,.5), rgba(3,18,38,.75))"
+              : "linear-gradient(rgba(3,30,58,.08), rgba(3,30,58,.42))"
+          }, url(${warehouseBackground})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
         }}
-      >
-        <Box
-          component="img"
-          src={desktopReference}
-          alt=""
-          sx={{
-            display: { xs: "block", sm: "none" },
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "200%",
-            maxWidth: "none",
-            height: "100%",
-            objectFit: "fill",
-            // Nửa trái của ảnh phủ kín cột, cắt phần sàn kho thay vì kéo méo chữ.
-            [AUTH_SPLIT]: {
-              display: "block",
-              height: "auto",
-              minHeight: "100%",
-              objectFit: "cover",
-              objectPosition: "left top",
-            },
-            pointerEvents: "none",
-            userSelect: "none",
-          }}
-        />
-        <Box
-          component="img"
-          src={tabletReference}
-          alt=""
-          sx={{
-            display: { xs: "none", sm: "block" },
-            [AUTH_SPLIT]: { display: "none" },
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            maxWidth: "none",
-            height: "auto",
-            pointerEvents: "none",
-            userSelect: "none",
-          }}
-        />
-      </Box>
+      />
 
       <Box
         sx={{
@@ -252,48 +201,19 @@ export function HoaNamAuthShell({
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          justifyContent: "flex-start",
-          padding: { xs: "0 22px 26px", sm: "0 clamp(28px, 6vw, 50px) 14px" },
-          [AUTH_SPLIT]: {
-            minHeight: "var(--auth-vh)",
-            justifyContent: "center",
-            padding:
-              "var(--auth-page-top) clamp(24px, 3.3vw, 48px) var(--auth-page-bottom)",
-          },
-          background: isDark
-            ? "linear-gradient(135deg, #081a32, #0d2543)"
-            : "linear-gradient(135deg, #f6fdff, #effaff)",
+          padding: { xs: "64px 18px 16px", sm: "18px 28px 14px" },
         }}
       >
         <Box
           sx={{
             position: "absolute",
-            top: {
-              xs: "calc(24px - var(--auth-hero))",
-              sm: "calc(32px - var(--auth-hero))",
-            },
-            right: { xs: 24, sm: 28 },
+            top: 20,
+            right: { xs: 22, sm: 32 },
             zIndex: 2,
             display: "flex",
             alignItems: "center",
             gap: "15px",
             color: "white",
-            backgroundColor: { sm: "#052b4e" },
-            borderRadius: { sm: "14px" },
-            padding: { sm: "9px 14px" },
-            minWidth: { sm: 190 },
-            minHeight: { sm: 72 },
-            justifyContent: "space-between",
-            [AUTH_SPLIT]: {
-              top: "calc(var(--auth-page-top) * 0.3)",
-              right: 38,
-              color: "var(--ops-link)",
-              backgroundColor: "transparent",
-              borderRadius: 0,
-              padding: 0,
-              minWidth: 0,
-              minHeight: 0,
-            },
           }}
         >
           <Box ref={languageMenuRef} sx={{ position: "relative" }}>
@@ -433,22 +353,36 @@ export function HoaNamAuthShell({
         </Box>
 
         <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            marginTop: "auto",
+            marginBottom: "var(--auth-brand-gap)",
+            color: "white",
+            fontSize: "var(--auth-brand)",
+            lineHeight: "32px",
+            fontWeight: 700,
+          }}
+        >
+          <BrandMark size={32} aria-hidden="true" />
+          HOA NAM WMS
+        </Box>
+
+        <Box
           component="section"
           aria-labelledby={titleId}
           aria-busy={Boolean(loadingText) || undefined}
           sx={{
             position: "relative",
             width: "100%",
-            maxWidth: { xs: 620, sm: 824 },
-            marginTop: "calc(var(--auth-overlap) * -1)",
+            maxWidth: "var(--auth-card-w)",
+            marginBottom: "auto",
             padding: "var(--auth-card-y) var(--auth-card-x)",
-            [AUTH_SPLIT]: { maxWidth: 620, marginTop: 0 },
             borderRadius: "16px",
-            border: "1px solid var(--auth-border)",
+            border: isDark ? "1px solid var(--auth-border)" : 0,
             backgroundColor: "var(--auth-panel)",
-            boxShadow: isDark
-              ? "0 15px 38px rgba(0,0,0,.28)"
-              : "0 15px 38px rgba(28, 85, 132, .11)",
+            boxShadow: "0 24px 60px rgba(0,16,40,.45)",
             "& > form": recoveryStep ? { marginBottom: 0 } : undefined,
             "& form [data-busy]": recoveryStep
               ? { gap: "var(--auth-recovery-gap)" }
@@ -579,23 +513,17 @@ export function HoaNamAuthShell({
           aria-hidden="true"
           sx={{
             width: "100%",
-            maxWidth: 750,
+            maxWidth: "var(--auth-card-w)",
             display: "flex",
             alignItems: "center",
             gap: "20px",
-            mt: "var(--auth-footer-gap)",
-            [AUTH_SPLIT]: {
-              position: "absolute",
-              width: "calc(100% - 96px)",
-              mt: 0,
-              bottom: "var(--auth-footer-bottom)",
-            },
-            color: "var(--auth-muted)",
+            pt: "14px",
+            color: "#cfe3f7",
             "&::before, &::after": {
               content: '""',
               height: "1px",
               flex: 1,
-              backgroundColor: "var(--auth-line)",
+              backgroundColor: "rgba(255,255,255,.3)",
             },
           }}
         >
