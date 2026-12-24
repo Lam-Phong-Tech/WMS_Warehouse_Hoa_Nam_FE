@@ -305,48 +305,98 @@
 }
 
 /* Bảng sửa trực tiếp của "Chiết khấu bán hàng" và "Đơn vị chuyển đổi". */
+/* Bảng nhập trong form SKU: màu, chữ và viền theo bảng Phiếu nhập kho (IN-01). */
+.hn-sku-form-table-frame {
+  margin-top: 12px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+  overflow-x: auto;
+}
 .hn-sku-form-table {
   width: 100%;
-  margin-top: 12px;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
+  color: var(--ops-text);
+  font-size: 14px;
+  line-height: 22px;
+}
+.hn-sku-form-table--tiers {
+  min-width: 680px;
+}
+.hn-sku-form-table--conversions {
+  min-width: 1080px;
 }
 .hn-sku-form-table th {
-  padding: 8px 8px;
-  border-bottom: 1px solid var(--ops-line);
-  background: var(--ops-pale);
+  padding: 12px 18px;
+  border-bottom: 2px solid var(--ops-link);
+  background: var(--ops-table-header);
   color: var(--ops-heading);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 24px;
   text-align: left;
+  white-space: nowrap;
 }
 .hn-sku-form-table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--ops-line);
+  padding: 10px 18px;
+  background: var(--ops-surface);
   vertical-align: top;
 }
-.hn-sku-form-table th:last-child,
-.hn-sku-form-table td:last-child {
-  width: 44px;
+.hn-sku-form-table tbody tr + tr td {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-sku-form-table th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-sku-form-table td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.hn-sku-form-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--ops-pale) 55%, var(--ops-surface));
+}
+.hn-sku-form-table th:first-child,
+.hn-sku-form-table .hn-sku-form-table-index {
+  width: 56px;
+  padding-inline: 8px;
   text-align: center;
 }
-.hn-sku-form-table-empty {
-  color: var(--ops-muted);
-  font-size: 13px;
-  text-align: center !important;
+/* Cột Chức năng ghim phải, có bóng mép trái khi bảng cuộn ngang. */
+.hn-sku-form-table th:last-child,
+.hn-sku-form-table td:last-child:not(.hn-sku-form-table-empty) {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  width: 130px;
+  box-shadow: -6px 0 8px -6px
+    color-mix(in srgb, var(--ops-heading) 28%, transparent);
+  text-align: center;
 }
-.hn-sku-form-table-note {
-  padding-top: 14px !important;
-  color: var(--ops-heading);
-  font-size: 13px;
+/* Điện thoại: cột ghim che mất ô nhập nên để cuộn cùng bảng. */
+@media (max-width: 599.95px) {
+  .hn-sku-form-table th:last-child,
+  .hn-sku-form-table td:last-child:not(.hn-sku-form-table-empty) {
+    position: static;
+    box-shadow: none;
+  }
+}
+.hn-sku-form-table .hn-sku-form-table-empty {
+  padding-block: 22px;
+  color: var(--ops-muted);
+  text-align: center;
+}
+/* Chữ trơn thẳng hàng với chữ trong ô nhập cùng dòng. */
+.hn-sku-form-table :is(.hn-sku-form-table-index, .hn-sku-form-table-note) {
+  padding-top: 19px;
 }
 .hn-sku-form-table-remove {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-top: 4px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 8px;
   background: transparent;
