@@ -178,9 +178,6 @@ export function AuditLogDetailDrawer({
                 <CopyableId value={auditLog.object_id} />
               ) : null}
             </p>
-            {auditLog.actor?.display_name && auditLog.actor.email ? (
-              <span className="hn-audit-secondary">{auditLog.actor.email}</span>
-            ) : null}
           </div>
           <UiStatusBadge
             className="hn-audit-result"
