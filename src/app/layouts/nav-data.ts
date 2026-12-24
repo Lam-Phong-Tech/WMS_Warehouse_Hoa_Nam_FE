@@ -23,6 +23,8 @@ export interface NavItemData {
   label: string;
   path: string;
   icon: string;
+  /** Từ khoá thêm cho ô "Tìm kiếm chức năng", ví dụ tên cũ của mục. */
+  searchTerms?: string;
 }
 
 export interface NavGroupData {
@@ -148,7 +150,8 @@ export const NAV_GROUPS: NavGroupData[] = [
       {
         screen: "IN-01",
         path: ROUTES.INBOUND,
-        label: "Danh sách phiếu nhập",
+        label: "Nhập kho",
+        searchTerms: "Danh sách phiếu nhập kho",
         icon: "inbox-in",
       },
       {
@@ -167,7 +170,8 @@ export const NAV_GROUPS: NavGroupData[] = [
       {
         screen: "OUT-01",
         path: ROUTES.OUTBOUND,
-        label: "Danh sách phiếu xuất",
+        label: "Xuất kho",
+        searchTerms: "Danh sách phiếu xuất kho",
         icon: "inbox-out",
       },
     ],
@@ -526,7 +530,7 @@ export const SCREEN_META: Record<
     description: "Danh mục bệnh / lỗi dùng cho bảo hành.",
   },
   "IN-01": {
-    title: "Danh sách phiếu nhập",
+    title: "Nhập kho",
     description: "Danh sách phiếu nhập.",
   },
   "PTW-00": {
@@ -534,7 +538,7 @@ export const SCREEN_META: Record<
     description: "Danh sách linh kiện chờ xếp khay để chọn hộp cần xử lý.",
   },
   "OUT-01": {
-    title: "Danh sách phiếu xuất",
+    title: "Xuất kho",
     description: "Danh sách phiếu xuất.",
   },
   "WAR-01": {

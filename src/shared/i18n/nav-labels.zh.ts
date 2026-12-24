@@ -20,9 +20,9 @@ export const NAV_LABELS_ZH = {
   "PV-STO-01": "自提点与配送",
   "AGY-01": "代理商/收货方",
   "DEF-01": "缺陷目录",
-  "IN-01": "入库单据",
+  "IN-01": "入库",
   "PTW-00": "待上架配件",
-  "OUT-01": "出库单据",
+  "OUT-01": "出库",
   "SAL-01": "销售",
   "WAR-01": "保修工单",
   "WAR-04": "配件出库单据",
@@ -107,7 +107,7 @@ export const SCREEN_META_ZH = {
     description: "用于保修的缺陷目录。",
   },
   "IN-01": {
-    title: "入库单据",
+    title: "入库",
     description: "入库单据列表。",
   },
   "PTW-00": {
@@ -115,7 +115,7 @@ export const SCREEN_META_ZH = {
     description: "待上架的配件，选择配件箱开始处理。",
   },
   "OUT-01": {
-    title: "出库单据",
+    title: "出库",
     description: "出库单据列表。",
   },
   "SAL-01": {

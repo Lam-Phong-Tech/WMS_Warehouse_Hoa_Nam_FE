@@ -37,6 +37,11 @@ function reportsInventoryFlowItem(): HTMLElement | null {
   );
 }
 
+/** Nhóm Kho và nhóm Báo cáo đều có mục "Nhập kho"/"Xuất kho": tra theo route. */
+function navItem(path: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-nav-path="${path}"]`);
+}
+
 function renderSideNav(initialPath: string = ROUTES.INBOUND) {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
@@ -69,8 +74,8 @@ describe("SideNav RBAC filtering", () => {
     expect(
       screen.getByRole("heading", { name: /^Hoa Nam/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Danh sách phiếu nhập")).toBeInTheDocument();
-    expect(screen.getByText("Danh sách phiếu xuất")).toBeInTheDocument();
+    expect(navItem(ROUTES.INBOUND)).toHaveTextContent("Nhập kho");
+    expect(navItem(ROUTES.OUTBOUND)).toHaveTextContent("Xuất kho");
     expect(screen.getByText("Tra cứu tồn & đối soát")).toBeInTheDocument();
     expect(reportsInventoryFlowItem()).not.toBeNull();
   });
@@ -89,7 +94,7 @@ describe("SideNav RBAC filtering", () => {
 
     renderSideNav();
 
-    expect(screen.getByText("Danh sách phiếu nhập")).toBeInTheDocument();
+    expect(navItem(ROUTES.INBOUND)).toHaveTextContent("Nhập kho");
     expect(screen.queryByText("Danh sách bảo hành")).not.toBeInTheDocument();
     expect(reportsInventoryFlowItem()).toBeNull();
     expect(
@@ -108,7 +113,7 @@ describe("SideNav RBAC filtering", () => {
     await user.click(screen.getByRole("button", { name: "Kho" }));
 
     const inboundList = screen.getByRole("button", {
-      name: "Danh sách phiếu nhập",
+      name: "Nhập kho",
     });
     expect(inboundList).toHaveAttribute("aria-current", "page");
     expect(
@@ -134,7 +139,7 @@ describe("SideNav RBAC filtering", () => {
     const stockGroup = screen.getByRole("button", { name: "Kho" });
     expect(stockGroup).toHaveAttribute("aria-expanded", "false");
     expect(
-      screen.queryByRole("button", { name: "Danh sách phiếu nhập" }),
+      screen.queryByRole("button", { name: "Nhập kho" }),
     ).not.toBeInTheDocument();
 
     const user = userEvent.setup();
@@ -142,11 +147,11 @@ describe("SideNav RBAC filtering", () => {
 
     expect(stockGroup).toHaveAttribute("aria-expanded", "true");
     expect(
-      screen.getByRole("button", { name: "Danh sách phiếu nhập" }),
+      screen.getByRole("button", { name: "Nhập kho" }),
     ).toBeInTheDocument();
   });
 
-  it("nhóm Kho gồm phiếu nhập, xếp khay, bán hàng và phiếu xuất", async () => {
+  it("nhóm Kho gồm Nhập kho, xếp khay, Bán hàng và Xuất kho", async () => {
     withPermissions([], true);
 
     renderSideNav(ROUTES.DASHBOARD);
@@ -154,13 +159,17 @@ describe("SideNav RBAC filtering", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Kho" }));
     for (const name of [
-      "Danh sách phiếu nhập",
+      "Nhập kho",
       "Danh sách linh kiện chờ xếp khay",
       "Bán hàng",
-      "Danh sách phiếu xuất",
+      "Xuất kho",
     ])
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
-    for (const name of ["Nhập kho", "Xuất kho", "Toa hàng"])
+    for (const name of [
+      "Danh sách phiếu nhập",
+      "Danh sách phiếu xuất",
+      "Toa hàng",
+    ])
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 
@@ -186,7 +195,7 @@ describe("SideNav RBAC filtering", () => {
 
     renderSideNav();
 
-    expect(screen.getByText("Danh sách phiếu nhập")).toBeInTheDocument();
+    expect(navItem(ROUTES.INBOUND)).toHaveTextContent("Nhập kho");
     expect(
       screen.getByText("Danh sách linh kiện chờ xếp khay"),
     ).toBeInTheDocument();
@@ -307,7 +316,7 @@ describe("navigation metadata (nav-data — nguồn duy nhất, NAV-01)", () => 
     expect(getBreadcrumbTrail(ROUTES.INBOUND).map((c) => c.label)).toEqual([
       "Trang chủ",
       "Kho",
-      "Danh sách phiếu nhập",
+      "Nhập kho",
     ]);
   });
 });

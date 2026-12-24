@@ -298,7 +298,7 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
         },
       }),
     );
-    click("Cất và gửi MISA");
+    click("Lưu và gửi MISA");
     expect(
       await screen.findByText(
         "MISA từ chối đề nghị: Kỳ kế toán đã khóa sổ Đã lưu nháp BH00001, kho chưa thấy phiếu xuất.",
@@ -314,7 +314,7 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     expect(current).toEqual({ id: "inv-1", version: 2 });
 
     mocks.saveSalesInvoice.mockResolvedValueOnce(sent);
-    click("Cất và gửi MISA");
+    click("Lưu và gửi MISA");
     expect(
       await screen.findByText("Kho đã có phiếu xuất XK00001 để quét hàng."),
     ).toBeInTheDocument();
@@ -356,7 +356,7 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     });
     show(<SalesInvoiceForm invoice={draft} mode="edit" onClose={vi.fn()} />);
     expect(await screen.findByText("Chưa chọn quà")).toBeInTheDocument();
-    click("Cất và gửi MISA");
+    click("Lưu và gửi MISA");
     expect(await screen.findByText(/Chọn quà tặng, hoặc bấm/)).toBeVisible();
     expect(mocks.saveSalesInvoice).not.toHaveBeenCalled();
   });
@@ -373,7 +373,7 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
       />,
     );
     expect(await screen.findByText(/Hàng xuất từ 2 kho/)).toBeInTheDocument();
-    click("Cất và gửi MISA");
+    click("Lưu và gửi MISA");
     expect(
       await screen.findByText("Tách thành 2 chứng từ?"),
     ).toBeInTheDocument();
@@ -387,7 +387,7 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     show(<SalesInvoiceForm invoice={sent} mode="view" onClose={vi.fn()} />);
     expect(screen.getByLabelText("Diễn giải")).toBeDisabled();
     expect(
-      screen.queryByRole("button", { name: "Cất và gửi MISA" }),
+      screen.queryByRole("button", { name: "Lưu và gửi MISA" }),
     ).toBeNull();
     expect(mocks.calculateSalesInvoice).not.toHaveBeenCalled();
     fireEvent.click(

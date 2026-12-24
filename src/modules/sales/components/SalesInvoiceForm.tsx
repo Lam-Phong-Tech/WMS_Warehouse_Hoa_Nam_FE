@@ -1107,8 +1107,8 @@ export function SalesInvoiceForm({
       action !== "edit" && action !== "print",
   );
   const sendText = misaOn
-    ? copy("Cất và gửi MISA", "Save and send to MISA")
-    : copy("Cất và gửi kho", "Save and send to warehouse");
+    ? copy("Lưu và gửi MISA", "Save and send to MISA")
+    : copy("Lưu và gửi kho", "Save and send to warehouse");
 
   const footer = readOnly ? (
     <>
@@ -1232,8 +1232,8 @@ export function SalesInvoiceForm({
           }}
         >
           {misaOn
-            ? copy("Cất, gửi MISA và in", "Save, send to MISA and print")
-            : copy("Cất, gửi kho và in", "Save, send to warehouse and print")}
+            ? copy("Lưu, gửi MISA và in", "Save, send to MISA and print")
+            : copy("Lưu, gửi kho và in", "Save, send to warehouse and print")}
         </MenuItem>
       </Menu>
     </>

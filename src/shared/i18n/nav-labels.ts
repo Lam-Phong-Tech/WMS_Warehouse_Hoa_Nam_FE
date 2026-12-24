@@ -44,9 +44,9 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "PV-STO-01": "Pickup & delivery",
   "AGY-01": "Agencies / recipients",
   "DEF-01": "Defect catalog",
-  "IN-01": "Inbound documents",
+  "IN-01": "Inbound",
   "PTW-00": "Components awaiting putaway",
-  "OUT-01": "Outbound documents",
+  "OUT-01": "Outbound",
   "SAL-01": "Sales",
   "WAR-01": "Warranty cases",
   "WAR-04": "Component issue documents",
@@ -192,7 +192,7 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
     description: "Catalog of defects used for warranty.",
   },
   "IN-01": {
-    title: "Inbound documents",
+    title: "Inbound",
     description: "List of inbound documents.",
   },
   "PTW-00": {
@@ -200,7 +200,7 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
     description: "Components awaiting putaway — pick a box to process.",
   },
   "OUT-01": {
-    title: "Outbound documents",
+    title: "Outbound",
     description: "List of outbound documents.",
   },
   "SAL-01": {

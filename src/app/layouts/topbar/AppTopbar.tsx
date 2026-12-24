@@ -166,7 +166,7 @@ export function AppTopbar({
           // Gõ tiếng Việt KHÔNG DẤU vẫn ra kết quả kể cả khi giao diện đang là
           // tiếng Anh: chuỗi tra gộp cả nhãn gốc lẫn nhãn đã dịch.
           haystack: normalize(
-            `${label} ${groupLabel} ${item.label} ${group.name} ${item.path}`,
+            `${label} ${groupLabel} ${item.label} ${group.name} ${item.path} ${item.searchTerms ?? ""}`,
           ),
         };
       }),

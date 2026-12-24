@@ -314,12 +314,6 @@ export default function AlignedMvpOutboundPage() {
       <header className="hn-inbound-header">
         <div>
           <h1>{copy("Phiếu xuất kho", "Issue slips")}</h1>
-          <p>
-            {copy(
-              "Quét hàng theo phiếu rồi xác nhận xuất. Màn này không hiện giá.",
-              "Scan goods against the slip, then confirm the issue. No prices are shown here.",
-            )}
-          </p>
         </div>
         <div className="hn-inbound-header-actions">
           {canImport ? (

@@ -294,6 +294,16 @@ describe("AppTopbar", () => {
     expect(screen.getByText("Tổng quan vận hành")).toBeInTheDocument();
   });
 
+  it("gõ tên cũ vẫn ra mục Nhập kho và Xuất kho", () => {
+    renderTopbar();
+    const input = screen.getByPlaceholderText("Tìm kiếm chức năng");
+    fireEvent.focusIn(input);
+    fireEvent.change(input, { target: { value: "phieu nhap" } });
+    expect(screen.getByText("Nhập kho")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "danh sách phiếu xuất" } });
+    expect(screen.getByText("Xuất kho")).toBeInTheDocument();
+  });
+
   it("đổi ngôn ngữ thì đổi chuỗi thật và ghi nhớ lựa chọn", async () => {
     renderTopbar();
     fireEvent.click(screen.getByRole("button", { name: "Ngôn ngữ" }));

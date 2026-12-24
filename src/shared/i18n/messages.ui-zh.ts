@@ -728,8 +728,6 @@ export const UI_TEXT_ZH: Record<string, string> = {
   View: "查看",
   "Request, not sent to MISA": "申请，不发送至 MISA",
   "Issue slips": "出库单",
-  "Scan goods against the slip, then confirm the issue. No prices are shown here.":
-    "按单扫描商品后确认出库。此页面不显示价格。",
   "Filter issue slips": "筛选出库单",
   "Search slip no., sales voucher no. or recipient":
     "搜索出库单号、销售单号或收货人",
