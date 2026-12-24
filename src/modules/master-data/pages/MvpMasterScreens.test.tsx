@@ -567,7 +567,7 @@ describe("API-backed MVP master screens", () => {
       "MISA",
       "Khuyến mại",
       "Trạng thái",
-      "",
+      "Chức năng",
     ]);
     const row = within(table)
       .getByText("DCH-DRILL-DJZ10A-220V-V1")

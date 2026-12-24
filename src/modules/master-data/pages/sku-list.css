@@ -525,34 +525,6 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
-/* 9 cột, tổng 100% (thêm cột Khuyến mại sau MISA). */
-.hn-sku-screen table.sku-table th:nth-child(1) {
-  width: 5%;
-}
-.hn-sku-screen table.sku-table th:nth-child(2) {
-  width: 24%;
-}
-.hn-sku-screen table.sku-table th:nth-child(3) {
-  width: 8%;
-}
-.hn-sku-screen table.sku-table th:nth-child(4) {
-  width: 7%;
-}
-.hn-sku-screen table.sku-table th:nth-child(5) {
-  width: 16%;
-}
-.hn-sku-screen table.sku-table th:nth-child(6) {
-  width: 13%;
-}
-.hn-sku-screen table.sku-table th:nth-child(7) {
-  width: 10%;
-}
-.hn-sku-screen table.sku-table th:nth-child(8) {
-  width: 11%;
-}
-.hn-sku-screen table.sku-table th:nth-child(9) {
-  width: 6%;
-}
 .hn-sku-screen table.sku-table th button {
   color: inherit;
   font: inherit;
@@ -611,35 +583,9 @@
   color: var(--sku-muted);
   font-size: 12px;
 }
-.hn-sku-detail-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--sku-link);
-  font: inherit;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.hn-sku-screen
-  table.sku-table
-  tbody
-  tr[data-clickable="true"]:hover
-  .hn-sku-detail-link,
-.hn-sku-detail-link:is(:hover, :focus-visible) {
-  background: var(--ops-pale);
-}
 .hn-sku-screen table.sku-table .muted {
   color: var(--sku-muted);
   font-size: 12px;
-}
-.hn-sku-screen table.sku-table .stt-col {
-  width: 6%;
 }
 .hn-sku-screen table.sku-table td.stt-col {
   font-weight: 500;
@@ -958,10 +904,6 @@
   padding: 0;
   white-space: normal;
 }
-.hn-sku-screen table.sku-table td.actions-col {
-  padding-right: clamp(24px, 3.5vw, 56px);
-  text-align: right;
-}
 .hn-sku-screen table.sku-table [data-testid="sku-thumbnail-empty"] {
   color: var(--sku-link);
 }
@@ -1151,4 +1093,130 @@ body:has(.hn-sku-form-drawer)
 }
 .hn-sku-screen[data-system-error="true"] .hn-sku-feedback-empty {
   min-height: min(64vh, 560px);
+}
+
+/* ── Bảng danh sách SKU theo khung phiếu nhập kho (IN-01) ─────────────────────
+   Quy tắc: docs/ui/sku-list-filter-table-style.md. Chỉ bảng danh sách, không gồm
+   bảng "Có trên MISA, chưa có SKU". */
+.hn-sku-screen
+  table.sku-table.hn-sku-list-table:not(
+    :has(.hn-sku-feedback-empty, .hn-sku-feedback-skeleton)
+  ) {
+  min-width: 100%;
+  table-layout: auto;
+}
+/* Ô dính (sticky) làm mất viền khi viền các ô gộp chung, nên tách viền từng ô. */
+.hn-sku-screen table.sku-table.hn-sku-list-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.hn-sku-screen .hn-sku-list-table .hn-col-menu__trigger {
+  vertical-align: middle;
+}
+.hn-sku-screen .hn-sku-list-table thead th {
+  white-space: nowrap;
+  border-bottom: 2px solid var(--ops-link);
+}
+.hn-sku-screen .hn-sku-list-table thead th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-sku-screen .hn-sku-list-table tbody td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.hn-sku-screen .hn-sku-list-table .stt-col {
+  width: 56px;
+  min-width: 56px;
+}
+.hn-sku-screen .hn-sku-list-table .name-col {
+  min-width: 260px;
+}
+.hn-sku-screen .hn-sku-list-table .misa-col {
+  min-width: 150px;
+}
+.hn-sku-screen .hn-sku-list-table .actions-col {
+  width: 120px;
+  min-width: 120px;
+  text-align: center;
+}
+/* Cột ghim cần nền đặc để không lộ chữ của cột chạy bên dưới. */
+.hn-sku-screen .hn-sku-list-table tbody tr > td {
+  background: var(--sku-surface);
+}
+.hn-sku-screen table.hn-sku-list-table tbody tr[data-created="true"] > td {
+  background: var(--sku-pale);
+}
+.hn-sku-screen .hn-sku-list-table .hn-col-pinned-right {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  box-shadow: -6px 0 8px -6px
+    color-mix(in srgb, var(--ops-heading) 28%, transparent);
+}
+.hn-sku-screen .hn-sku-list-table thead .hn-col-pinned-right {
+  z-index: 3;
+}
+.hn-sku-row-action {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ops-link);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hn-sku-row-action:hover {
+  background: var(--ops-pale);
+}
+.hn-sku-row-action:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 1px;
+}
+
+/* Danh sách vừa một màn hình: chỉ thân bảng cuộn. */
+.hn-system-shell main:has(.hn-sku-screen.is-fit-viewport) > .MuiBox-root {
+  padding-top: 12px;
+  padding-bottom: 0;
+}
+.hn-sku-screen.is-fit-viewport {
+  overflow: hidden;
+}
+.hn-sku-screen.is-fit-viewport > * {
+  flex-shrink: 0;
+}
+.hn-sku-screen.is-fit-viewport > .hn-sku-list-card:not([hidden]) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hn-sku-screen.is-fit-viewport .hn-sku-table-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hn-sku-screen.is-fit-viewport .hn-sku-pagination {
+  flex-shrink: 0;
+}
+.hn-sku-screen.is-fit-viewport .hn-sku-list-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.hn-sku-screen.is-fit-viewport
+  .hn-sku-list-table
+  thead
+  :is(.hn-col-pinned, .hn-col-pinned-right) {
+  z-index: 5;
+}
+/* Điện thoại: ghim cột SKU sẽ che gần hết bảng nên chỉ cột Chức năng còn ghim. */
+@container hn-sku (max-width:700px) {
+  .hn-sku-screen .hn-sku-list-table .hn-col-pinned {
+    position: static;
+  }
+  .hn-sku-screen .hn-sku-list-table .actions-col {
+    width: 88px;
+    min-width: 88px;
+  }
 }

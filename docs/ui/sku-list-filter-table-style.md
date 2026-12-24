@@ -51,7 +51,7 @@ Chỉ thêm viền; không đổi màu nền, chữ, khoảng cách đã quy đ�
 | Giữa đầu bảng và nội dung               | Một dải **xanh** `2px solid --ops-link` (màu xanh theo bảng màu chung, đổi theo theme); không dùng màu xanh lá của MISA.                       |
 | Dòng ghi chú / ô gộp nhiều cột          | Không vẽ vạch chia bên trong ô gộp.                                                                                                            |
 
-Khai màu qua token như trên để đúng dark mode. Đang áp: Danh sách phiếu nhập (IN-01), Cấu hình kho (WH-01) và bảng Hàng tiền trong phiếu nhập; bảng khác chuyển dần khi được sửa.
+Khai màu qua token như trên để đúng dark mode. Đang áp: Danh sách phiếu nhập (IN-01), Cấu hình kho (WH-01), Danh sách SKU (MST-01, 24/12/2026) và bảng Hàng tiền trong phiếu nhập; bảng khác chuyển dần khi được sửa.
 
 ### Menu tiêu đề cột, ghim cột, cột Chức năng, dòng tổng — chốt 19/12/2026
 
@@ -95,6 +95,6 @@ Chỉ áp dụng màu và khoảng cách trên cho phần danh sách. Mỗi tab 
 Tuân thủ quy tắc độ tương phản/đường chia trong [chuẩn giao diện thống nhất](./DESIGN_FOUNDATIONS.md). Màu chữ và nền phải đổi cùng theme, kể cả hover/focus; không dùng màu light cố định cho đầu bảng hoặc nền mũi tên. Chạy `npm run test:ui-contrast` để kiểm tra hồi quy SKU trên hai theme.
 
 - Cột cuối dành cho mở bản ghi không hiện tiêu đề “Thao tác”/“Chi tiết”; giữ ô `th` với `aria-label` để truy cập được.
-- Nút mở chi tiết chỉ hiện mũi tên phải `→` như Danh sách SKU, không hiện chữ Xem/Mở hoặc icon mắt. Dùng `RowActionButton kind="view"`/`kind="detail"`, có nhãn truy cập và tooltip mô tả bản ghi.
+- Bảng chưa chuyển sang khung IN-01: nút mở chi tiết chỉ hiện mũi tên phải `→` (Danh sách SKU đã đổi sang cột `Chức năng` với nút `Sửa`/`Xem`), không hiện chữ Xem/Mở hoặc icon mắt. Dùng `RowActionButton kind="view"`/`kind="detail"`, có nhãn truy cập và tooltip mô tả bản ghi.
 - Nền trong suốt, màu `--ops-link`, hover nền `--ops-pale`; khung nút `40px`, vùng chạm `44px`, focus rõ. Cột chỉ một mũi tên nên gọn khoảng `64–96px`; giữ kế hoạch tổng độ rộng cột `100%`.
 - Áp dụng tương tự cho card mobile và bảng trong drawer. Hành động sửa/xóa/in giữ biểu tượng nghiệp vụ riêng; cột dữ liệu nhật ký “Hành động” vẫn có tiêu đề.

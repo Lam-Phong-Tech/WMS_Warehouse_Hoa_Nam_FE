@@ -36,8 +36,16 @@ import {
   useState,
   type CSSProperties,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
+import {
+  pinnedCellProps,
+  usePinnedColumns,
+  usePinnedOffsets,
+} from "@/shared/components/data-display/usePinnedColumns";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
 import { SkuImportModal } from "@/modules/master-data/components/SkuImportModal";
 import { SkuDetailDeepLink } from "@/modules/master-data/components/SkuDetailDeepLink";
 import { SkuWarehouseStockLevels } from "@/modules/master-data/components/SkuWarehouseStockLevels";
@@ -490,6 +498,19 @@ function SkuUnitSelect({
     />
   );
 }
+
+const SKU_COLUMN_KEYS = [
+  "index",
+  "sku",
+  "type",
+  "unit",
+  "brand",
+  "misa",
+  "promotions",
+  "status",
+] as const;
+type SkuColumnKey = (typeof SKU_COLUMN_KEYS)[number];
+const SKU_DEFAULT_PINNED = ["index", "sku"] as const;
 
 export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const t = useT();
@@ -1350,6 +1371,135 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     />
   );
 
+  const skuRowId = (record: SkuRecord) => record.sku_id ?? record.id ?? "";
+  const skuColumns: Array<{
+    key: SkuColumnKey;
+    label: string;
+    className?: string;
+    sortable: boolean;
+    cell: (record: SkuRecord, rowIndex: number) => ReactNode;
+  }> = [
+    {
+      key: "index",
+      label: "#",
+      className: "stt-col",
+      sortable: false,
+      cell: (_record, rowIndex) => mvpRowNumber(page, perPage, rowIndex),
+    },
+    {
+      key: "sku",
+      label: "SKU",
+      className: "name-col",
+      sortable: true,
+      cell: (record) => (
+        <div className="hn-sku-cell">
+          <div className="hn-sku-cell-text">
+            <TruncatedText lines={1} maxWidth={380}>
+              <SkuLink
+                id={record.sku_id ?? undefined}
+                code={record.sku_code ?? record.code ?? ""}
+              />
+            </TruncatedText>
+            <TruncatedText lines={2} maxWidth={380} className="muted">
+              {record.sku_name ?? record.name ?? ""}
+            </TruncatedText>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "type",
+      label: t("masterData.sku.colType"),
+      sortable: true,
+      cell: (record) => skuTypeLabel(record.sku_type, t),
+    },
+    {
+      key: "unit",
+      label: copy("Đơn vị", "Unit"),
+      sortable: true,
+      cell: (record) => record.unit?.trim() || EMPTY_TEXT,
+    },
+    {
+      key: "brand",
+      label: copy("Hãng / Nhóm", "Brand / Category"),
+      sortable: true,
+      cell: (record) => (
+        <div className="hn-sku-brand-category">
+          <span>{refLabel(brandIndex, record.brand_id)}</span>
+          <span>{refLabel(categoryIndex, record.category_id)}</span>
+        </div>
+      ),
+    },
+    {
+      key: "misa",
+      label: "MISA",
+      className: "misa-col",
+      sortable: false,
+      cell: (record) => (
+        <SkuMisaBadges
+          links={misaLinksQuery.data?.[skuRowId(record)]}
+          loading={misaLinksQuery.isLoading}
+        />
+      ),
+    },
+    {
+      key: "promotions",
+      label: copy("Khuyến mại", "Promotions"),
+      sortable: true,
+      cell: (record) =>
+        promotionCountsQuery.data?.[skuRowId(record)] ? (
+          <span className="promo-count">
+            {copy(
+              `${promotionCountsQuery.data[skuRowId(record)]} chương trình`,
+              `${promotionCountsQuery.data[skuRowId(record)]} programs`,
+            )}
+          </span>
+        ) : (
+          <span className="muted">{EMPTY_TEXT}</span>
+        ),
+    },
+    {
+      key: "status",
+      label: t("masterData.status.label"),
+      sortable: true,
+      cell: (record) => (
+        <div className="hn-sku-information-status">
+          <UiStatusBadge
+            className="hn-sku-usage-status"
+            tone={masterStatusTone(record.status)}
+            label={masterStatusLabel(record.status, t)}
+          />
+        </div>
+      ),
+    },
+  ];
+  // Sắp xếp các dòng của trang đang xem, như danh sách phiếu nhập.
+  const skuSort = useClientSort(rows, {
+    sku: (record) => record.sku_code ?? record.code,
+    type: (record) => skuTypeLabel(record.sku_type, t),
+    unit: (record) => record.unit?.trim() || null,
+    brand: (record) =>
+      record.brand_id ? refLabel(brandIndex, record.brand_id) : null,
+    promotions: (record) => promotionCountsQuery.data?.[skuRowId(record)] ?? 0,
+    status: (record) => masterStatusLabel(record.status, t),
+  });
+  const skuPins = usePinnedColumns(
+    "hn.sku.list.pinnedColumns",
+    SKU_COLUMN_KEYS,
+    SKU_DEFAULT_PINNED,
+  );
+  const orderedSkuColumns = skuPins.order
+    .map((key) => skuColumns.find((column) => column.key === key))
+    .filter((column): column is (typeof skuColumns)[number] => Boolean(column));
+  const skuPageRef = useRef<HTMLDivElement>(null);
+  const skuTableRef = useRef<HTMLTableElement>(null);
+  usePinnedOffsets(skuTableRef, skuPins.pinned);
+  // Mở khung thống kê hoặc tab MISA thì trang cuộn tự nhiên, không ép vừa màn hình.
+  useFitPageToViewport(
+    skuPageRef,
+    !overviewOpen && !showMisaTab && !listUnavailable,
+  );
+
   return (
     <>
       {linkedSkuId ? (
@@ -1362,6 +1512,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
         />
       ) : null}
       <div
+        ref={skuPageRef}
         className="hn-mvp-source-screen hn-sku-screen"
         data-mvp-screen="MST-01"
         data-list-state={
@@ -1627,18 +1778,27 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             tabIndex={0}
             aria-busy={query.isLoading}
           >
-            <table className="sku-table">
+            <table ref={skuTableRef} className="sku-table hn-sku-list-table">
               <thead>
                 <tr>
-                  <th className="stt-col">#</th>
-                  <th scope="col">SKU</th>
-                  <th scope="col">{t("masterData.sku.colType")}</th>
-                  <th scope="col">{copy("Đơn vị", "Unit")}</th>
-                  <th scope="col">{copy("Hãng / Nhóm", "Brand / Category")}</th>
-                  <th scope="col">MISA</th>
-                  <th scope="col">{copy("Khuyến mại", "Promotions")}</th>
-                  <th scope="col">{t("masterData.status.label")}</th>
-                  <th aria-label={t("masterData.common.actionsAria")} />
+                  {orderedSkuColumns.map((column) => (
+                    <ColumnMenuTh
+                      key={column.key}
+                      colKey={column.key}
+                      label={column.label}
+                      className={column.className}
+                      sortable={column.sortable}
+                      sortState={skuSort.sortState}
+                      onSort={skuSort.setSort}
+                      pinned={skuPins.isPinned(column.key)}
+                      pinEdge={skuPins.lastPinned === column.key}
+                      onPin={skuPins.pin}
+                      onUnpin={skuPins.unpin}
+                    />
+                  ))}
+                  <th className="actions-col hn-col-pinned-right">
+                    {t("shared.table.actionsColumn")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -1658,7 +1818,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                     </td>
                   </tr>
                 ) : rows.length > 0 ? (
-                  rows.map((record, rowIndex) => {
+                  skuSort.sortedRows.map((record, rowIndex) => {
                     const recordId = record.sku_id ?? record.id ?? "";
                     return (
                       <tr
@@ -1691,69 +1851,31 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                           undefined
                         }
                       >
-                        <td className="stt-col">
-                          {mvpRowNumber(page, perPage, rowIndex)}
-                        </td>
-                        <td className="name-col">
-                          <div className="hn-sku-cell">
-                            <div className="hn-sku-cell-text">
-                              <TruncatedText lines={1} maxWidth={380}>
-                                <SkuLink
-                                  id={record.sku_id ?? undefined}
-                                  code={record.sku_code ?? record.code ?? ""}
-                                />
-                              </TruncatedText>
-                              <TruncatedText
-                                lines={2}
-                                maxWidth={380}
-                                className="muted"
-                              >
-                                {record.sku_name ?? record.name ?? ""}
-                              </TruncatedText>
-                            </div>
-                          </div>
-                        </td>
-                        <td>{skuTypeLabel(record.sku_type, t)}</td>
-                        <td>{record.unit?.trim() || EMPTY_TEXT}</td>
-                        <td>
-                          <div className="hn-sku-brand-category">
-                            <span>{refLabel(brandIndex, record.brand_id)}</span>
-                            <span>
-                              {refLabel(categoryIndex, record.category_id)}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="misa-col">
-                          <SkuMisaBadges
-                            links={misaLinksQuery.data?.[recordId]}
-                            loading={misaLinksQuery.isLoading}
-                          />
-                        </td>
-                        <td>
-                          {promotionCountsQuery.data?.[recordId] ? (
-                            <span className="promo-count">
-                              {copy(
-                                `${promotionCountsQuery.data[recordId]} chương trình`,
-                                `${promotionCountsQuery.data[recordId]} programs`,
-                              )}
-                            </span>
-                          ) : (
-                            <span className="muted">{EMPTY_TEXT}</span>
-                          )}
-                        </td>
-                        <td>
-                          <div className="hn-sku-information-status">
-                            <UiStatusBadge
-                              className="hn-sku-usage-status"
-                              tone={masterStatusTone(record.status)}
-                              label={masterStatusLabel(record.status, t)}
-                            />
-                          </div>
-                        </td>
-                        <td className="actions-col">
+                        {orderedSkuColumns.map((column) => {
+                          const pin = pinnedCellProps(
+                            column.key,
+                            skuPins.isPinned(column.key),
+                            skuPins.lastPinned === column.key,
+                          );
+                          return (
+                            <td
+                              key={column.key}
+                              data-col={pin["data-col"]}
+                              style={pin.style}
+                              className={
+                                [column.className, pin.className]
+                                  .filter(Boolean)
+                                  .join(" ") || undefined
+                              }
+                            >
+                              {column.cell(record, rowIndex)}
+                            </td>
+                          );
+                        })}
+                        <td className="actions-col hn-col-pinned-right">
                           <button
                             type="button"
-                            className="hn-sku-detail-link"
+                            className="hn-sku-row-action"
                             aria-label={
                               canManage
                                 ? copy("Sửa SKU", "Edit SKU")
@@ -1761,19 +1883,9 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                             }
                             onClick={() => openSku(record)}
                           >
-                            <svg
-                              aria-hidden="true"
-                              width="18"
-                              height="18"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M5 12h14m-6-6 6 6-6 6" />
-                            </svg>
+                            {canManage
+                              ? copy("Sửa", "Edit")
+                              : copy("Xem", "View")}
                           </button>
                         </td>
                       </tr>

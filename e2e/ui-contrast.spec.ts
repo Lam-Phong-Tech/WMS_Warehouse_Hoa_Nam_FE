@@ -213,7 +213,7 @@ for (const theme of ["light", "dark"]) {
         }
       }
       for (const arrow of [
-        page.locator(".hn-sku-detail-link"),
+        page.locator(".hn-sku-row-action"),
         page.getByRole("button", { name: "Mũi tên dùng chung" }),
       ]) {
         await arrow.scrollIntoViewIfNeeded();
@@ -245,7 +245,7 @@ for (const theme of ["light", "dark"]) {
       await page.goto("/e2e/fixtures/ui-contrast.html", {
         waitUntil: "domcontentloaded",
       });
-      await page.locator(".hn-sku-detail-link").click();
+      await page.locator(".hn-sku-row-action").click();
       const drawer = page.getByRole("dialog", { name: "Chi tiết SKU" });
       await expect(drawer).toBeVisible();
       await expect(drawer).toHaveCSS("background-image", "none");
