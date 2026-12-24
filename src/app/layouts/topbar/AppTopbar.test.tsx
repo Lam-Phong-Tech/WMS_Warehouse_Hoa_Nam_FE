@@ -294,7 +294,7 @@ describe("AppTopbar", () => {
     expect(screen.getByText("Tổng quan vận hành")).toBeInTheDocument();
   });
 
-  it("gõ tên cũ vẫn ra mục Nhập kho và Xuất kho", () => {
+  it("gõ tên cũ vẫn ra mục Nhập kho, Xuất kho và Xếp khay", () => {
     renderTopbar();
     const input = screen.getByPlaceholderText("Tìm kiếm chức năng");
     fireEvent.focusIn(input);
@@ -302,6 +302,8 @@ describe("AppTopbar", () => {
     expect(screen.getByText("Nhập kho")).toBeInTheDocument();
     fireEvent.change(input, { target: { value: "danh sách phiếu xuất" } });
     expect(screen.getByText("Xuất kho")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "linh kien cho xep khay" } });
+    expect(screen.getByText("Xếp khay")).toBeInTheDocument();
   });
 
   it("đổi ngôn ngữ thì đổi chuỗi thật và ghi nhớ lựa chọn", async () => {

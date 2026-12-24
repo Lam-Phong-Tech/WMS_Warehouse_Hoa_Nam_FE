@@ -97,9 +97,7 @@ describe("SideNav RBAC filtering", () => {
     expect(navItem(ROUTES.INBOUND)).toHaveTextContent("Nhập kho");
     expect(screen.queryByText("Danh sách bảo hành")).not.toBeInTheDocument();
     expect(reportsInventoryFlowItem()).toBeNull();
-    expect(
-      screen.queryByText("Danh sách linh kiện chờ xếp khay"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Xếp khay")).not.toBeInTheDocument();
   });
 
   it("folds inbound and putaway operations into their owning list screens", async () => {
@@ -116,9 +114,7 @@ describe("SideNav RBAC filtering", () => {
       name: "Nhập kho",
     });
     expect(inboundList).toHaveAttribute("aria-current", "page");
-    expect(
-      screen.getByText("Danh sách linh kiện chờ xếp khay"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Xếp khay")).toBeInTheDocument();
 
     expect(
       screen.queryByText("Tạo / sửa phiếu nhập DRAFT"),
@@ -158,12 +154,7 @@ describe("SideNav RBAC filtering", () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Kho" }));
-    for (const name of [
-      "Nhập kho",
-      "Danh sách linh kiện chờ xếp khay",
-      "Bán hàng",
-      "Xuất kho",
-    ])
+    for (const name of ["Nhập kho", "Xếp khay", "Bán hàng", "Xuất kho"])
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     for (const name of [
       "Danh sách phiếu nhập",
@@ -196,9 +187,7 @@ describe("SideNav RBAC filtering", () => {
     renderSideNav();
 
     expect(navItem(ROUTES.INBOUND)).toHaveTextContent("Nhập kho");
-    expect(
-      screen.getByText("Danh sách linh kiện chờ xếp khay"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Xếp khay")).toBeInTheDocument();
     expect(screen.getByText("Danh sách bảo hành")).toBeInTheDocument();
     expect(reportsInventoryFlowItem()).not.toBeNull();
   });

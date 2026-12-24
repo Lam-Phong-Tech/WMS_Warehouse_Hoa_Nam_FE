@@ -21,7 +21,7 @@ export const NAV_LABELS_ZH = {
   "AGY-01": "代理商/收货方",
   "DEF-01": "缺陷目录",
   "IN-01": "入库",
-  "PTW-00": "待上架配件",
+  "PTW-00": "上架",
   "OUT-01": "出库",
   "SAL-01": "销售",
   "WAR-01": "保修工单",
@@ -111,7 +111,7 @@ export const SCREEN_META_ZH = {
     description: "入库单据列表。",
   },
   "PTW-00": {
-    title: "待上架配件",
+    title: "上架",
     description: "待上架的配件，选择配件箱开始处理。",
   },
   "OUT-01": {

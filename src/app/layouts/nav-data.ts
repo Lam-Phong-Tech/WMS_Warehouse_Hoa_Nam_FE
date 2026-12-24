@@ -157,7 +157,8 @@ export const NAV_GROUPS: NavGroupData[] = [
       {
         screen: "PTW-00",
         path: ROUTES.PUTAWAY,
-        label: "Danh sách linh kiện chờ xếp khay",
+        label: "Xếp khay",
+        searchTerms: "Danh sách linh kiện chờ xếp khay",
         icon: "swap",
       },
       {
@@ -534,7 +535,7 @@ export const SCREEN_META: Record<
     description: "Danh sách phiếu nhập.",
   },
   "PTW-00": {
-    title: "Danh sách linh kiện chờ xếp khay",
+    title: "Xếp khay",
     description: "Danh sách linh kiện chờ xếp khay để chọn hộp cần xử lý.",
   },
   "OUT-01": {

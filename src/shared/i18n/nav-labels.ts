@@ -45,7 +45,7 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "AGY-01": "Agencies / recipients",
   "DEF-01": "Defect catalog",
   "IN-01": "Inbound",
-  "PTW-00": "Components awaiting putaway",
+  "PTW-00": "Putaway",
   "OUT-01": "Outbound",
   "SAL-01": "Sales",
   "WAR-01": "Warranty cases",
@@ -196,7 +196,7 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
     description: "List of inbound documents.",
   },
   "PTW-00": {
-    title: "Components awaiting putaway",
+    title: "Putaway",
     description: "Components awaiting putaway — pick a box to process.",
   },
   "OUT-01": {
