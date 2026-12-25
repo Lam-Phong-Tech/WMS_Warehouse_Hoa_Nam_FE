@@ -17,7 +17,7 @@ import { ROUTES } from "@/shared/constants/routes";
 // ĐÃ được nạp trước thì render THẲNG, không treo Suspense — xem lazy-route.tsx
 // để biết vì sao điều đó cắt ~300 ms khỏi mỗi lần F5.
 import {
-  AgencyMasterScreen,
+  CustomerListPage,
   AuditLogsPage,
   CatalogMasterScreen,
   ChangePasswordPage,
@@ -242,7 +242,7 @@ export const router = createBrowserRouter([
             element: routeEl(
               ROUTES.AGENCIES,
               <div className="hn-mvp-source-screen">
-                <AgencyMasterScreen />
+                <CustomerListPage />
               </div>,
             ),
           },
@@ -251,7 +251,7 @@ export const router = createBrowserRouter([
             element: routeEl(
               ROUTES.AGENCY_CREATE,
               <div className="hn-mvp-source-screen">
-                <AgencyMasterScreen openCreateOnMount />
+                <CustomerListPage openCreateOnMount />
               </div>,
             ),
           },

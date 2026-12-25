@@ -15,6 +15,7 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
+import ListSubheader from "@mui/material/ListSubheader";
 import TextField from "@mui/material/TextField";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { useT } from "@/shared/i18n/useT";
@@ -27,6 +28,14 @@ import { OPTION_LIST_MAX_HEIGHT, useOptionWindow } from "./option-window";
  * bước cắt, không đổi luật tìm.
  */
 const filterByLabel = createFilterOptions<UiAutocompleteOption>();
+
+/** Hai cột thẳng hàng giữa tiêu đề và mọi dòng của menu có `columns`. */
+const COLUMN_GRID = {
+  display: "grid",
+  gridTemplateColumns: "minmax(96px, 34%) minmax(0, 1fr)",
+  columnGap: "12px",
+} as const;
+const COLUMN_MENU_MIN_WIDTH = 340;
 
 /**
  * Sentinel của dòng "+ Thêm mới" — không phải giá trị thật, chỉ để nhận diện
@@ -65,6 +74,14 @@ interface UiAutocompleteBaseProps {
    */
   onAddNew?: () => void;
   addNewLabel?: string;
+  /**
+   * Tiêu đề hai cột (vd ["Mã nhóm", "Tên nhóm"]): menu thành bảng `label` | `description`, tìm
+   * được theo cả hai cột; ô đã chọn hiện "label · description". Cùng mẫu với `UiSelect.columns`.
+   */
+  columns?: readonly [string, string];
+  /** Nhãn luôn nằm trên viền kể cả khi ô trống, để thẳng hàng với các ô khác của form. */
+  shrinkLabel?: boolean;
+  id?: string;
   sx?: SxProps<Theme>;
   /** Optional screen-scoped class for the dropdown portal surface. */
   menuClassName?: string;
@@ -110,6 +127,9 @@ export function UiAutocomplete({
   noOptionsText,
   onAddNew,
   addNewLabel,
+  columns,
+  shrinkLabel,
+  id,
   sx,
   menuClassName,
   "aria-label": ariaLabel,
@@ -150,7 +170,8 @@ export function UiAutocomplete({
     !Array.isArray(matched) &&
     !Array.isArray(kept) &&
     matched.value === kept.value &&
-    matched.label === kept.label;
+    matched.label === kept.label &&
+    matched.description === kept.description;
   if (matched !== kept && !unchanged) setKept(matched);
   const selected = unchanged ? kept : matched;
   const optionsWithAddNew = onAddNew
@@ -165,6 +186,7 @@ export function UiAutocomplete({
 
   return (
     <Autocomplete
+      id={id}
       size="small"
       fullWidth={fullWidth}
       sx={sx}
@@ -229,10 +251,59 @@ export function UiAutocomplete({
         paper: { className: menuClassName },
         listbox: {
           onScroll: listWindow.onListScroll,
-          sx: { maxHeight: OPTION_LIST_MAX_HEIGHT },
+          sx: {
+            maxHeight: OPTION_LIST_MAX_HEIGHT + (columns ? 40 : 0),
+            ...(columns ? { pt: 0 } : {}),
+          },
         },
+        // Menu hai cột được rộng hơn ô để tên không bị ép xuống nhiều dòng.
+        ...(columns
+          ? {
+              popper: {
+                placement: "bottom-start" as const,
+                sx: {
+                  minWidth: `min(${COLUMN_MENU_MIN_WIDTH}px, calc(100vw - 16px))`,
+                },
+              },
+            }
+          : {}),
       }}
-      getOptionLabel={(option) => option.label}
+      {...(columns
+        ? {
+            groupBy: () => "",
+            renderGroup: (group) => (
+              <li key={group.key}>
+                <ListSubheader
+                  component="div"
+                  aria-hidden="true"
+                  sx={{
+                    ...COLUMN_GRID,
+                    px: 2,
+                    py: 1,
+                    lineHeight: "20px",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: "var(--ops-heading, #12344b)",
+                    // Xám, để không lẫn với dòng đang chọn (nền --ops-pale).
+                    backgroundColor:
+                      "color-mix(in srgb, var(--ops-muted, #627c8e) 16%, var(--ops-surface, #fff))",
+                  }}
+                >
+                  <span>{columns[0]}</span>
+                  <span>{columns[1]}</span>
+                </ListSubheader>
+                <Box component="ul" sx={{ p: 0, m: 0 }}>
+                  {group.children}
+                </Box>
+              </li>
+            ),
+          }
+        : {})}
+      getOptionLabel={(option) =>
+        columns && option.description
+          ? `${option.label} · ${option.description}`
+          : option.label
+      }
       getOptionDisabled={(option) => Boolean(option.disabled)}
       isOptionEqualToValue={(option, valueOption) =>
         option.value === valueOption.value
@@ -266,6 +337,19 @@ export function UiAutocomplete({
             </Box>
           );
         }
+        if (columns) {
+          return (
+            // Đặt inline để thắng display:flex của MUI cho mục trong danh sách.
+            <li
+              key={key}
+              {...rest}
+              style={{ ...COLUMN_GRID, padding: "8px 16px" }}
+            >
+              <strong>{option.label}</strong>
+              <span>{option.description}</span>
+            </li>
+          );
+        }
         return (
           <li key={key} {...rest}>
             {option.label}
@@ -285,6 +369,11 @@ export function UiAutocomplete({
           helperText={helperText}
           slotProps={{
             ...params.slotProps,
+            ...(shrinkLabel
+              ? {
+                  inputLabel: { ...params.slotProps?.inputLabel, shrink: true },
+                }
+              : {}),
             htmlInput: {
               ...params.slotProps?.htmlInput,
               ...(ariaLabel ? { "aria-label": ariaLabel } : {}),

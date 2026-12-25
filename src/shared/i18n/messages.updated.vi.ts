@@ -296,7 +296,6 @@ export const MESSAGES_UPDATED_VI = {
   text_7ccd0847f18c:
     "Chưa tải được đầy đủ số liệu theo dõi. Bấm đồng bộ để thử lại.",
   text_7e49f04ad717: "Tổng hợp phiếu xuất trong kỳ",
-  text_7ebd6aabc34b: "Danh mục Đại lý & Nơi nhận",
   text_7f30733ab451: "Cần xử lý để hoàn tất xuất kho",
   text_7f401d2e3891: "Hồ sơ",
   text_80df50920cc8: "Tổng quan ghi sổ",
@@ -342,7 +341,6 @@ export const MESSAGES_UPDATED_VI = {
   text_913855b2952b: "Mở phiếu xuất linh kiện",
   text_922013da333f: "Mã phiếu / Serial",
   text_93fe7d219960: "Không thể xử lý yêu cầu lúc này. Vui lòng thử lại sau.",
-  text_93ff84be91ec: "Danh sách đại lý và nơi nhận",
   text_94c1cbc6d405: "Loại giao dịch",
   text_9616f6954659: "Số giao dịch",
   text_96537db5ddd9: "Mã lỗi 404",

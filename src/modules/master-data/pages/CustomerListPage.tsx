@@ -1,0 +1,572 @@
+/** AGY-01 Khách hàng (trước là Đại lý & nơi nhận): danh sách theo khung IN-01, form theo MISA. */
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ActionButton } from "@/shared/components/actions";
+import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
+import { rowActivationProps } from "@/shared/components/data-display/row-activation";
+import { useClientSort } from "@/shared/components/data-display/useClientSort";
+import {
+  pinnedCellProps,
+  usePinnedColumns,
+  usePinnedOffsets,
+} from "@/shared/components/data-display/usePinnedColumns";
+import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
+import { UiIcon, UiPagination, UiSelect, UiTextField } from "@/shared/ui";
+import { usePageVisible } from "@/shared/ui/page-visibility";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
+import { useT } from "@/shared/i18n/useT";
+import {
+  RECIPIENT_TYPES,
+  RECIPIENT_TYPE_LABELS,
+  recipientTypeLabel,
+} from "@/shared/constants/recipient-types";
+import { TABLE_PAGE_SIZE_OPTIONS } from "@/shared/constants/table-pagination";
+import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
+import { useAuthStore } from "@/shared/store/auth.store";
+import {
+  hasAnyWmsPermission,
+  WMS_PERMISSION_CATALOG as P,
+} from "@/shared/constants/wms-permissions";
+import { useCustomers } from "@/modules/master-data/hooks/use-customers";
+import { CustomerFormDialog } from "@/modules/master-data/components/customer/CustomerFormDialog";
+import {
+  CustomerMisaState,
+  CustomerMisaSyncButton,
+} from "@/modules/master-data/components/customer/CustomerMisa";
+import type {
+  CustomerListParams,
+  CustomerRow,
+} from "@/modules/master-data/services/customer.service";
+import { useCustomerCopy } from "./customer-copy";
+import "@/modules/inbound/pages/inbound-list.css";
+import "./directory-list.css";
+import "./customer-list.css";
+
+const COLUMN_KEYS = [
+  "index",
+  "code",
+  "name",
+  "type",
+  "contact",
+  "misa",
+  "status",
+] as const;
+const NO_ROWS: CustomerRow[] = [];
+const DEFAULT_PINNED = ["index", "code"] as const;
+const NO_FILTERS = { recipient_type: "", misa: "", status: "" } as const;
+type Filters = Pick<CustomerListParams, "misa" | "status"> & {
+  recipient_type: string;
+};
+
+/** Tổ chức: người liên hệ và số của họ, thiếu thì số cơ quan. Cá nhân: số của chính khách. */
+function contactOf(row: CustomerRow) {
+  const phone = row.phone || row.landline || "";
+  const name = row.kind === "ORGANIZATION" ? (row.contact_name ?? "") : "";
+  return { main: name || phone, sub: name ? phone : "" };
+}
+/** Sắp xếp các dòng của trang đang xem, như danh sách phiếu nhập. */
+const SORT_ACCESSORS = {
+  code: (row: CustomerRow) => row.code,
+  name: (row: CustomerRow) => row.name,
+  type: (row: CustomerRow) => recipientTypeLabel(row.recipient_type),
+  contact: (row: CustomerRow) => contactOf(row).main || null,
+  misa: (row: CustomerRow) => row.misa[0]?.amis_code ?? null,
+  status: (row: CustomerRow) => row.status,
+};
+
+function useOnline() {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return online;
+}
+
+export default function CustomerListPage({
+  openCreateOnMount = false,
+}: {
+  openCreateOnMount?: boolean;
+}) {
+  const t = useT();
+  const visible = usePageVisible();
+  const { copy, locale } = useCustomerCopy();
+  const permissionCodes = useAuthStore((state) => state.permissionCodes);
+  const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
+  const canManage = hasAnyWmsPermission(
+    permissionCodes,
+    [P.AGENCY_MANAGE],
+    isSuperAdmin,
+  );
+  const canRead =
+    canManage ||
+    hasAnyWmsPermission(permissionCodes, [P.AGENCY_VIEW], isSuperAdmin);
+  const online = useOnline();
+  const [searchParams] = useSearchParams();
+  const createRequested =
+    openCreateOnMount || searchParams.get("screen") === "AGY-02";
+  const [keyword, setKeyword] = useState("");
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [form, setForm] = useState<{ id: string | null } | null>(
+    createRequested ? { id: null } : null,
+  );
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(keyword.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [keyword]);
+  const query = useCustomers(
+    { keyword: search || undefined, ...filters, page, per_page: perPage },
+    visible && canRead && online,
+  );
+  const result = query.data;
+  useEffect(() => {
+    if (result && page > result.lastPage) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile an out-of-range page after server mutations.
+      setPage(result.lastPage);
+    }
+  }, [result, page]);
+  const { sortedRows, sortState, setSort } = useClientSort(
+    result?.rows ?? NO_ROWS,
+    SORT_ACCESSORS,
+  );
+  const pageRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  useFitPageToViewport(pageRef, canRead);
+  const pins = usePinnedColumns(
+    "hn.customer.list.pinnedColumns",
+    COLUMN_KEYS,
+    DEFAULT_PINNED,
+  );
+  usePinnedOffsets(tableRef, pins.pinned);
+
+  if (!canRead)
+    return (
+      <div role="alert" className="hn-kh-denied">
+        {copy.denied}
+      </div>
+    );
+
+  const busy = query.isFetching || keyword.trim() !== search;
+  const canOpenEditor = canManage && online;
+  const hasFilters = keyword !== "" || Object.values(filters).some(Boolean);
+  const setFilter = (patch: Partial<Filters>) => {
+    setFilters((current) => ({ ...current, ...patch }));
+    setPage(1);
+  };
+  const clearFilters = () => {
+    setKeyword("");
+    setFilters(NO_FILTERS);
+    setPage(1);
+  };
+  const offset = result ? (result.page - 1) * result.perPage : 0;
+  const total = result?.total ?? 0;
+  const loading = online && query.isPending;
+  const columns: Array<{
+    key: (typeof COLUMN_KEYS)[number];
+    label: string;
+    thClass: string;
+    tdClass?: string;
+    cell: (row: CustomerRow, index: number) => ReactNode;
+  }> = [
+    {
+      key: "index",
+      label: "#",
+      thClass: "hn-inbound-col-index",
+      tdClass: "hn-inbound-index",
+      cell: (_row, index) => offset + index + 1,
+    },
+    {
+      key: "code",
+      label: copy.colCode,
+      thClass: "hn-kh-col-code",
+      tdClass: "hn-inbound-code",
+      cell: (row) =>
+        canManage ? (
+          <button
+            type="button"
+            title={row.code}
+            disabled={!canOpenEditor}
+            onClick={() => setForm({ id: row.id })}
+          >
+            {row.code}
+          </button>
+        ) : (
+          <strong>{row.code}</strong>
+        ),
+    },
+    {
+      key: "name",
+      label: copy.colName,
+      thClass: "hn-kh-col-name",
+      cell: (row) => (
+        <>
+          <span className="hn-kh-name" title={row.name}>
+            {row.name}
+          </span>
+          <span className="hn-kh-sub">
+            {row.kind === "INDIVIDUAL"
+              ? copy.individual
+              : row.tax_code
+                ? `${copy.taxShort} ${row.tax_code}`
+                : copy.organization}
+            {row.is_vendor ? (
+              <span className="hn-kh-tag" title={copy.vendorTagHint}>
+                {copy.vendorTag}
+              </span>
+            ) : null}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: "type",
+      label: copy.colType,
+      thClass: "hn-kh-col-type",
+      cell: (row) => (
+        <>
+          {recipientTypeLabel(row.recipient_type)}
+          {row.group ? (
+            <span className="hn-kh-sub">{row.group.group_name}</span>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: "contact",
+      label: copy.colContact,
+      thClass: "hn-kh-col-contact",
+      cell: (row) => {
+        const contact = contactOf(row);
+        return contact.main ? (
+          <>
+            {contact.main}
+            {contact.sub ? (
+              <span className="hn-kh-sub">{contact.sub}</span>
+            ) : null}
+          </>
+        ) : (
+          <span className="hn-kh-muted">—</span>
+        );
+      },
+    },
+    {
+      key: "misa",
+      label: copy.misa,
+      thClass: "hn-kh-col-misa",
+      cell: (row) => <CustomerMisaState links={row.misa} />,
+    },
+    {
+      key: "status",
+      label: copy.status,
+      thClass: "hn-kh-col-status",
+      cell: (row) => (
+        <span
+          className={`hn-inbound-status${row.status === "ACTIVE" ? " hn-inbound-status--posted" : ""}`}
+        >
+          <i />
+          {row.status === "ACTIVE" ? copy.active : copy.inactive}
+        </span>
+      ),
+    },
+  ];
+  const orderedColumns = pins.order
+    .map((key) => columns.find((column) => column.key === key))
+    .filter((column): column is (typeof columns)[number] => Boolean(column));
+
+  return (
+    <div
+      ref={pageRef}
+      className="hn-mvp-source-screen hn-inbound-list hn-directory-list hn-customer-list"
+      data-mvp-screen="AGY-01"
+    >
+      <header className="hn-inbound-header">
+        <div>
+          <h1>{copy.title}</h1>
+        </div>
+        {canManage ? (
+          <div className="hn-inbound-header-actions">
+            <CustomerMisaSyncButton online={online} />
+            <ActionButton
+              kind="create"
+              icon={<UiIcon name="plus" />}
+              className="hn-inbound-create"
+              onClick={() => setForm({ id: null })}
+              disabled={!online}
+            >
+              {copy.create}
+            </ActionButton>
+          </div>
+        ) : null}
+      </header>
+      {!online ? (
+        <div role="status" className="hn-kh-notice">
+          {copy.offline}
+        </div>
+      ) : null}
+      <section className="hn-inbound-search-panel" aria-label={copy.filters}>
+        <div className="hn-inbound-filters">
+          <div className="hn-inbound-filter hn-inbound-search">
+            <div className="hn-inbound-search-field">
+              <UiIcon name="search" />
+              <UiTextField
+                fullWidth
+                value={keyword}
+                placeholder={copy.searchPlaceholder}
+                slotProps={{
+                  htmlInput: { "aria-label": copy.search, maxLength: 200 },
+                }}
+                onChange={(event) => {
+                  setKeyword(event.target.value);
+                  setPage(1);
+                }}
+              />
+              {keyword ? (
+                <button
+                  type="button"
+                  className="hn-inbound-search-clear"
+                  aria-label={t("shared.table.clearSearch")}
+                  onClick={() => {
+                    setKeyword("");
+                    setPage(1);
+                  }}
+                >
+                  <UiIcon name="cross-small" size="sm" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              aria-label={copy.type}
+              filterLabel={copy.typeFilter}
+              placeholder={copy.all}
+              menuClassName="hn-inbound-menu"
+              value={filters.recipient_type}
+              onChange={(value) => setFilter({ recipient_type: value })}
+              options={RECIPIENT_TYPES.map((value) => ({
+                value,
+                label: RECIPIENT_TYPE_LABELS[value],
+              }))}
+            />
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              aria-label={copy.misa}
+              filterLabel={copy.misa}
+              placeholder={copy.all}
+              menuClassName="hn-inbound-menu"
+              value={filters.misa ?? ""}
+              onChange={(value) =>
+                setFilter({ misa: value as Filters["misa"] })
+              }
+              options={[
+                { value: "LINKED", label: copy.linked },
+                { value: "UNLINKED", label: copy.unlinked },
+              ]}
+            />
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              aria-label={copy.status}
+              filterLabel={copy.status}
+              placeholder={copy.all}
+              menuClassName="hn-inbound-menu"
+              value={filters.status ?? ""}
+              onChange={(value) =>
+                setFilter({ status: value as Filters["status"] })
+              }
+              options={[
+                { value: "ACTIVE", label: copy.active },
+                { value: "INACTIVE", label: copy.inactive },
+              ]}
+            />
+          </div>
+          {hasFilters ? (
+            <button
+              type="button"
+              className="hn-inbound-clear-filters"
+              onClick={clearFilters}
+            >
+              {copy.clearFilters}
+            </button>
+          ) : null}
+        </div>
+      </section>
+      <section className="hn-inbound-list-card" aria-label={copy.title}>
+        {query.error ? (
+          <div className="hn-inbound-error">
+            <ApiErrorAlert
+              error={query.error}
+              title={copy.error}
+              onRetry={() => {
+                void query.refetch();
+              }}
+            />
+          </div>
+        ) : null}
+        <div
+          className={`hn-inbound-table-region${loading ? " is-loading" : ""}`}
+          aria-busy={busy}
+        >
+          {loading ? (
+            <div
+              className="hn-inbound-loading"
+              role="status"
+              {...uiStateProps(UI_STATE.LOADING, "ui-state-loading-table")}
+            >
+              {copy.loading}
+            </div>
+          ) : null}
+          <table className="hn-inbound-table" ref={tableRef}>
+            <thead>
+              <tr>
+                {orderedColumns.map((column) => (
+                  <ColumnMenuTh
+                    key={column.key}
+                    colKey={column.key}
+                    label={column.label}
+                    className={column.thClass}
+                    sortable={column.key !== "index"}
+                    sortState={sortState}
+                    onSort={setSort}
+                    pinned={pins.isPinned(column.key)}
+                    pinEdge={pins.lastPinned === column.key}
+                    onPin={pins.pin}
+                    onUnpin={pins.unpin}
+                  />
+                ))}
+                {canManage ? (
+                  <th className="hn-inbound-col-actions hn-col-pinned-right">
+                    {t("shared.table.actionsColumn")}
+                  </th>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {sortedRows.map((row, index) => (
+                <tr
+                  key={row.id}
+                  {...rowActivationProps(
+                    () => setForm({ id: row.id }),
+                    canOpenEditor,
+                  )}
+                >
+                  {orderedColumns.map((column) => {
+                    const pin = pinnedCellProps(
+                      column.key,
+                      pins.isPinned(column.key),
+                      pins.lastPinned === column.key,
+                    );
+                    return (
+                      <td
+                        key={column.key}
+                        data-col={pin["data-col"]}
+                        data-label={
+                          ["index", "code", "name"].includes(column.key)
+                            ? undefined
+                            : column.label
+                        }
+                        style={pin.style}
+                        className={
+                          [column.tdClass, pin.className]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
+                      >
+                        {column.cell(row, index)}
+                      </td>
+                    );
+                  })}
+                  {canManage ? (
+                    <td className="hn-inbound-actions-cell hn-col-pinned-right">
+                      <div className="hn-inbound-row-view">
+                        <button
+                          type="button"
+                          aria-label={`${copy.editAction} ${row.code}`}
+                          disabled={!canOpenEditor}
+                          onClick={() => setForm({ id: row.id })}
+                        >
+                          {copy.editAction}
+                        </button>
+                      </div>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {result && !sortedRows.length && !query.error ? (
+            <div
+              className="hn-inbound-empty"
+              role="status"
+              {...uiStateProps(UI_STATE.EMPTY, "ui-state-empty-table")}
+            >
+              <UiIcon name={hasFilters ? "search" : "document"} size="lg" />
+              <strong>{hasFilters ? copy.noResults : copy.empty}</strong>
+              <span>{hasFilters ? copy.noResultsHelp : copy.emptyHelp}</span>
+            </div>
+          ) : null}
+        </div>
+        <footer className="hn-inbound-pagination">
+          <div className="hn-inbound-page-info">
+            <span aria-live="polite">
+              {copy.showing} {total ? offset + 1 : 0} –{" "}
+              {offset + sortedRows.length} / {total.toLocaleString(locale)}{" "}
+              {copy.unit}
+            </span>
+            <UiSelect
+              kind="page-size"
+              aria-label={copy.pageSize}
+              menuClassName="hn-inbound-menu"
+              value={perPage}
+              onChange={(value) => {
+                setPerPage(Number(value));
+                setPage(1);
+              }}
+              options={TABLE_PAGE_SIZE_OPTIONS.map((size) => ({
+                value: size,
+                label: t("shared.table.perPage", { size }),
+              }))}
+            />
+          </div>
+          <div className="hn-inbound-pagination-controls">
+            <UiPagination
+              page={page}
+              pageSize={perPage}
+              total={total}
+              onPageChange={setPage}
+              showTotal={false}
+              disabled={busy || !online}
+            />
+          </div>
+        </footer>
+      </section>
+      {form && canManage ? (
+        <CustomerFormDialog
+          key={form.id ?? "new"}
+          customerId={form.id}
+          online={online}
+          onClose={() => setForm(null)}
+          onSaved={(customer, more) => {
+            if (form.id || more) return;
+            // Thêm mới: tìm đúng mã vừa lưu, vì khách mới có thể nằm ở trang khác.
+            setFilters(NO_FILTERS);
+            setKeyword(customer.code);
+            setPage(1);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

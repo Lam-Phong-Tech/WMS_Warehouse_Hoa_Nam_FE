@@ -219,6 +219,9 @@ export const QUERY_CACHE_REGISTRY: ReadonlyArray<
   // Chỉ còn màn Cấu hình kho dùng root này; danh mục kho dùng chung đã về root "ref".
   ["warehouse", "master"],
   ["sku-import-constraints", "reference"],
+  // Khách hàng: hồ sơ của form (CCCD, tài khoản ngân hàng) và danh mục đối tượng trên MISA.
+  ["customer-form", "volatile"],
+  ["customer-misa", "search"],
 
   // --- Nghiệp vụ: danh sách + chi tiết ---
   ["inbound", "list"],
@@ -274,6 +277,8 @@ export const PERSIST_DENYLIST: ReadonlyArray<readonly string[]> = [
   ["rpt-ops", "user-directory"],
   ["rpt-coverage"],
   ["rpt-04"],
+  // Danh bạ khách hàng: mã số thuế, người liên hệ, điện thoại.
+  ["mvp-master", "agencies", "customers"],
 ];
 
 /** Khoá này có bị chặn ghi đĩa theo danh sách trên không. */

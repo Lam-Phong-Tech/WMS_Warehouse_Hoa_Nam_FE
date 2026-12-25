@@ -229,7 +229,7 @@ export function OutboundIntakeModal({
   const t = useT();
   const dialog = useDialogExit(onClose);
   // Chỉ người có quyền quản lý nơi nhận mới thấy dòng "+ Thêm nơi nhận" trong
-  // dropdown (cùng quyền với nút trên màn Danh mục đại lý / nơi nhận).
+  // dropdown (cùng quyền với nút trên trang Khách hàng).
   const canManageAgency = useCan("agency.manage");
   const [createAgencyOpen, setCreateAgencyOpen] = useState(false);
   const [mode, setMode] = useState<IntakeMode>("manual");

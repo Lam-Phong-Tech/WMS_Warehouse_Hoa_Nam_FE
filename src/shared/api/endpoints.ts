@@ -244,6 +244,14 @@ export const API_ENDPOINTS = {
   ITEM_CATEGORIES_MISA: "/item-categories/misa",
   ITEM_CATEGORIES_MISA_SYNC: "/item-categories/misa/sync",
   AGENCIES: "/agencies",
+  /** Danh mục Khách hàng (AGY-01): cùng bảng với `/agencies`, thêm hồ sơ theo form của MISA. */
+  CUSTOMERS: "/customers",
+  CUSTOMERS_FORM_OPTIONS: "/customers/form-options",
+  CUSTOMERS_MISA: "/customers/misa",
+  CUSTOMERS_MISA_SYNC: "/customers/misa/sync",
+  CUSTOMERS_MISA_PARTNERS: "/customers/misa/partners",
+  PARTNER_GROUPS: "/partner-groups",
+  PAYMENT_TERMS: "/payment-terms",
   // Annex C listDefects/createDefect/updateDefect — path chuẩn §8.1 Master.
   DEFECT_CATALOGS: "/defects",
   /** Annex C publishPvProduct — quyền pv.publish tách khỏi sku.manage (§3). */

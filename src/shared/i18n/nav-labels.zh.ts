@@ -18,7 +18,7 @@ export const NAV_LABELS_ZH = {
   "PV-CUS-01": "App PV 客户",
   "PV-QUO-01": "咨询请求",
   "PV-STO-01": "自提点与配送",
-  "AGY-01": "代理商/收货方",
+  "AGY-01": "客户",
   "DEF-01": "缺陷目录",
   "IN-01": "入库",
   "PTW-00": "上架",
@@ -99,8 +99,8 @@ export const SCREEN_META_ZH = {
     description: "单一中央仓库的详细信息、联系方式和状态。",
   },
   "AGY-01": {
-    title: "代理商／收货方",
-    description: "代理商及收货方目录。",
+    title: "客户",
+    description: "客户目录及其与 MISA 的关联。",
   },
   "DEF-01": {
     title: "缺陷目录",

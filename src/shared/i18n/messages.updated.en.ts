@@ -300,7 +300,6 @@ export const MESSAGES_UPDATED_EN = {
   text_7ccd0847f18c:
     "Complete monitoring data could not be loaded. Select Synchronize to try again.",
   text_7e49f04ad717: "Summary of outbound documents in the period",
-  text_7ebd6aabc34b: "Agencies & Recipients Catalog",
   text_7f30733ab451: "Action is required to complete the stock issue",
   text_7f401d2e3891: "Case",
   text_80df50920cc8: "Posting overview",
@@ -346,7 +345,6 @@ export const MESSAGES_UPDATED_EN = {
   text_922013da333f: "Case / Serial",
   text_93fe7d219960:
     "Your request cannot be processed right now. Please try again later.",
-  text_93ff84be91ec: "Agency and recipient list",
   text_94c1cbc6d405: "Transaction type",
   text_9616f6954659: "Transaction count",
   text_96537db5ddd9: "Error 404",

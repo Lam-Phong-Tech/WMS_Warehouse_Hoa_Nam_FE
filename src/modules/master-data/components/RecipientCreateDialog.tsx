@@ -31,12 +31,9 @@ import type {
 } from "@/modules/master-data/types/mvp-master.types";
 
 /**
- * Dialog THÊM MỚI nơi nhận (đại lý) tách riêng để dùng lại: màn "Danh mục đại lý
- * / nơi nhận" mở nó qua nút "Thêm nơi nhận", và ô autocomplete đại lý ở
- * OUT-REQ-01 mở nó ngay trong dropdown khi chưa tìm thấy. Cùng payload / cùng
- * validate / cùng nhãn i18n (masterData.recipient.*) với form gốc trong
- * AgencyMasterScreen — chỉ khác: chỉ tạo mới (không sửa), và trả bản ghi vừa tạo
- * qua onCreated để nơi gọi tự chọn.
+ * Thêm nhanh nơi nhận ngay trong ô chọn đại lý ở OUT-REQ-01 khi chưa tìm thấy, và trả bản
+ * ghi vừa tạo qua onCreated để nơi gọi tự chọn. Hồ sơ đầy đủ (MISA, công nợ, hóa đơn) nhập ở
+ * trang Khách hàng (CustomerFormDialog); hai nơi cùng ghi vào một danh mục.
  */
 
 type AgencyFormState = Omit<AgencyPayload, "recipient_type"> & {
@@ -55,13 +52,10 @@ const EMPTY_AGENCY_FORM: AgencyFormState = {
   status: "ACTIVE",
 };
 
-/**
- * Trần độ dài ô chữ — khớp BE BaM1RecipientController / StoreAgencyRequest.
- * Giữ ĐỒNG BỘ với AGENCY_TEXT_MAX trong AgencyMasterScreen (ApiMasterScreens).
- */
+/** Trần độ dài ô chữ — khớp BE BaM1RecipientController / StoreAgencyRequest và cột trong CSDL. */
 const AGENCY_TEXT_MAX = {
   agency_code: 50,
-  agency_name: 255,
+  agency_name: 200,
   market: 120,
   region: 120,
   contact_name: 200,
@@ -70,8 +64,7 @@ const AGENCY_TEXT_MAX = {
   address: 500,
 } as const;
 
-// Map camelCase (extractFieldErrors) → snake_case (state form). Phải khớp với
-// AGENCY_FORM_FIELDS trong AgencyMasterScreen để lỗi server gắn đúng ô.
+// Map camelCase (extractFieldErrors) → snake_case (state form) để lỗi server gắn đúng ô.
 const AGENCY_FORM_FIELDS = {
   agencyCode: "agency_code",
   agencyName: "agency_name",

@@ -42,7 +42,7 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "PV-CUS-01": "PV App customers",
   "PV-QUO-01": "Consultation requests",
   "PV-STO-01": "Pickup & delivery",
-  "AGY-01": "Agencies / recipients",
+  "AGY-01": "Customers",
   "DEF-01": "Defect catalog",
   "IN-01": "Inbound",
   "PTW-00": "Putaway",
@@ -184,8 +184,8 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
       "Details, contacts and status of the single central warehouse.",
   },
   "AGY-01": {
-    title: "Agencies / recipients",
-    description: "Catalog of agencies / goods recipients.",
+    title: "Customers",
+    description: "Customer catalog and its links to MISA.",
   },
   "DEF-01": {
     title: "Defect catalog",

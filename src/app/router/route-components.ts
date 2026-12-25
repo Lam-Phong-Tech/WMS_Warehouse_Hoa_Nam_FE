@@ -88,10 +88,8 @@ export const SkuMasterScreen = lazyRoute(() =>
     default: m.SkuMasterScreen,
   })),
 );
-export const AgencyMasterScreen = lazyRoute(() =>
-  import("@/modules/master-data/pages/MvpMasterScreens").then((m) => ({
-    default: m.AgencyMasterScreen,
-  })),
+export const CustomerListPage = lazyRoute(
+  () => import("@/modules/master-data/pages/CustomerListPage"),
 );
 export const DefectMasterScreen = lazyRoute(() =>
   import("@/modules/master-data/pages/MvpMasterScreens").then((m) => ({

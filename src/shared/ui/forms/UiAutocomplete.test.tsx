@@ -77,3 +77,34 @@ describe("UiAutocomplete chọn một, danh sách do server lọc", () => {
     expect(input).toHaveValue("bình");
   });
 });
+
+describe("UiAutocomplete columns", () => {
+  it("bảng chọn hai cột: có đầu cột, tìm được theo tên, ô hiện mã · tên", async () => {
+    const user = userEvent.setup();
+    function Columns() {
+      const [value, setValue] = useState<string | null>(null);
+      return (
+        <MuiThemeProvider theme={muiTheme}>
+          <UiAutocomplete
+            label="Nhóm"
+            columns={["Mã nhóm", "Tên nhóm"]}
+            options={[
+              { value: "1", label: "DLMB", description: "Đại lý miền Bắc" },
+              { value: "2", label: "VIP", description: "Khách VIP" },
+            ]}
+            value={value}
+            onChange={(next) => setValue(next == null ? null : String(next))}
+          />
+        </MuiThemeProvider>
+      );
+    }
+    render(<Columns />);
+    const input = screen.getByLabelText("Nhóm");
+    await user.click(input);
+    expect(screen.getByText("Mã nhóm")).toBeInTheDocument();
+    await user.type(input, "miền");
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await user.click(screen.getByRole("option", { name: /DLMB/ }));
+    expect(input).toHaveValue("DLMB · Đại lý miền Bắc");
+  });
+});

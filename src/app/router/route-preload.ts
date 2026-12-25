@@ -38,7 +38,7 @@ const LOADERS: Record<string, Preloadable> = {
   [ROUTES.IAM_USERS]: R.IamUsersGd1Page as Preloadable,
   [ROUTES.IAM_ROLES]: R.IamRolePermissionScreen as Preloadable,
   [ROUTES.MASTER_DATA]: R.SkuMasterScreen as Preloadable,
-  [ROUTES.AGENCIES]: R.AgencyMasterScreen as Preloadable,
+  [ROUTES.AGENCIES]: R.CustomerListPage as Preloadable,
   [ROUTES.DEFECTS]: R.DefectMasterScreen as Preloadable,
   [ROUTES.CATALOG_MASTER]: R.CatalogMasterScreen as Preloadable,
   [ROUTES.SUPPLIERS]: R.SupplierListPage as Preloadable,

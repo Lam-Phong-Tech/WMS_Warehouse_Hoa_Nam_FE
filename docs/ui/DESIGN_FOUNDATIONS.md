@@ -73,14 +73,14 @@ Lỗi gốc đã ghi nhận: bảng/hover dùng màu light cố định trong kh
 
 Mục tiêu: di chuột chỉ làm vùng tương tác sáng lên nhẹ trong cùng tông xanh tối, không xuất hiện mảng trắng, không làm mất chữ/icon, không thay đổi kích thước hoặc gây giật bố cục. Cặp chữ chính/nền hover trên có tương phản khoảng **9.4:1**. Nội dung phụ, liên kết và badge phải được kiểm tra riêng trên nền hover; con số này không đại diện cho mọi phần tử con.
 
-| Thành phần | Quy tắc hover/focus ở dark mode |
-| ---------- | ------------------------------ |
-| Nút phụ, nút text trung tính, nút icon, nút đóng, hành động xem chi tiết | Nền `--ops-pale`, chữ/icon `--ops-heading`; icon kế thừa `currentColor`. Chỉ áp dụng khi nút tương tác được. |
-| Menu tài khoản, ngôn ngữ, giao diện, Select/Autocomplete/combobox, kết quả tìm kiếm | Cùng cặp màu trên cho hover, focus bàn phím, selected và selected+hover. Dùng dấu ✓, `aria-selected`/`aria-checked` để giữ dấu hiệu chọn; không chuyển chữ sang primary. |
-| Hàng bảng, danh sách, card có thể bấm | Nền hover `--ops-pale`; giữ màu chữ semantic và badge nghiệp vụ. Ô có nền riêng, cột sticky và ô hành động phải cùng nền với hàng, không để lại ô trắng. Không thêm hover giả lên card chỉ để hiển thị thông tin. |
-| Tab, phân trang, điều hướng chưa chọn | Dùng cặp hover trung tính. Tab/trang/menu đang chọn giữ dấu hiệu active hiện hành (indicator, nền primary hoặc marker) khi hover; hover không được xóa trạng thái chọn. |
-| Input, ô tìm kiếm, bộ lọc | Giữ nền surface tối hiện hành; hover làm rõ viền bằng token semantic. Focus dùng focus ring; không đổi cả ô sang nền trắng hoặc giả trạng thái đã chọn. |
-| Liên kết và mã bấm được trong bảng | Giữ quy cách mã ở mục Thang chữ: chữ `--ops-link` trên nền tối, không thêm gạch chân hay đổi độ đậm/kích thước. Nếu có vùng bấm riêng, nền hover dùng `--ops-pale`; đo tương phản trên nền hàng thực tế. |
+| Thành phần                                                                          | Quy tắc hover/focus ở dark mode                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nút phụ, nút text trung tính, nút icon, nút đóng, hành động xem chi tiết            | Nền `--ops-pale`, chữ/icon `--ops-heading`; icon kế thừa `currentColor`. Chỉ áp dụng khi nút tương tác được.                                                                                                      |
+| Menu tài khoản, ngôn ngữ, giao diện, Select/Autocomplete/combobox, kết quả tìm kiếm | Cùng cặp màu trên cho hover, focus bàn phím, selected và selected+hover. Dùng dấu ✓, `aria-selected`/`aria-checked` để giữ dấu hiệu chọn; không chuyển chữ sang primary.                                          |
+| Hàng bảng, danh sách, card có thể bấm                                               | Nền hover `--ops-pale`; giữ màu chữ semantic và badge nghiệp vụ. Ô có nền riêng, cột sticky và ô hành động phải cùng nền với hàng, không để lại ô trắng. Không thêm hover giả lên card chỉ để hiển thị thông tin. |
+| Tab, phân trang, điều hướng chưa chọn                                               | Dùng cặp hover trung tính. Tab/trang/menu đang chọn giữ dấu hiệu active hiện hành (indicator, nền primary hoặc marker) khi hover; hover không được xóa trạng thái chọn.                                           |
+| Input, ô tìm kiếm, bộ lọc                                                           | Giữ nền surface tối hiện hành; hover làm rõ viền bằng token semantic. Focus dùng focus ring; không đổi cả ô sang nền trắng hoặc giả trạng thái đã chọn.                                                           |
+| Liên kết và mã bấm được trong bảng                                                  | Giữ quy cách mã ở mục Thang chữ: chữ `--ops-link` trên nền tối, không thêm gạch chân hay đổi độ đậm/kích thước. Nếu có vùng bấm riêng, nền hover dùng `--ops-pale`; đo tương phản trên nền hàng thực tế.          |
 
 **Ngoại lệ mang ý nghĩa hành động:** nút chính đang có nền primary dùng `--ops-primary-hover` + `--ops-on-primary`; hành động xóa/hủy/đăng xuất giữ cặp màu danger semantic đủ tương phản. Không ép mọi nút thành trung tính làm mất phân cấp hoặc ý nghĩa nghiệp vụ. Disabled/loading không nhận hiệu ứng hover làm người dùng tưởng có thể bấm; selected+hover và danger+hover phải được kiểm tra như trạng thái riêng.
 
@@ -95,7 +95,7 @@ Mục tiêu: di chuột chỉ làm vùng tương tác sáng lên nhẹ trong cù
 - `src/modules/dashboard/dashboard-overview.css` và `src/app/layouts/system-shell.css`: có hover pha `--map-white` với nền trong suốt. Có thể là lớp phủ nhẹ có chủ đích, không được kết luận thành lỗi nền trắng chỉ từ tìm kiếm; cần đo màu sau pha và kiểm tra dark override/cascade.
 - `src/modules/reports/components/report-filter-combobox.css`: option hover dùng `--ops-primary`; selected+hover chuyển sang nền primary, khác hợp đồng menu trung tính.
 - `src/modules/putaway/pages/putaway-queue.css`: menu chọn có chữ primary khi selected+hover; hover hàng dùng nhiều tỷ lệ pha màu khác nhau.
-- `src/modules/inventory/pages/inventory-page.css` và `src/modules/master-data/components/agency-list.css`: hover hàng pha pale/surface 55%, khác nền đặc thống nhất; kiểm tra cả ô sticky/ô hành động khi chuyển đổi.
+- `src/modules/inventory/pages/inventory-page.css`: hover hàng pha pale/surface 55%, khác nền đặc thống nhất; kiểm tra cả ô sticky/ô hành động khi chuyển đổi.
 - `src/app/layouts/system-shell.css`: sidebar có quy tắc hover và active riêng; khi chuẩn hóa cần giữ marker/gradient active, đối chiếu cả drawer điều hướng mobile.
 
 **Điều kiện nghiệm thu:** kiểm tra computed style trong trình duyệt ở light và dark cho normal → hover → focus-visible → selected → selected+hover → disabled, gồm dropdown mở bằng portal, ô sticky, nút nằm trong hàng đang hover và drawer/dialog. Chữ thường ≥4.5:1, icon tương tác ≥3:1. Chạy `npm run test:ui-contrast` và `npm run ui:foundation` khi triển khai; bổ sung ca còn thiếu thay vì xem kết quả SKU/topbar là bằng chứng cho mọi module.
@@ -104,16 +104,16 @@ Phạm vi rà soát phải bao gồm shell/topbar/sidebar; dashboard; nhập/xu�
 
 ### Thang chữ
 
-| Vai trò                        | Cỡ / dòng         | Độ đậm                                     |
-| ------------------------------ | ----------------- | ------------------------------------------ |
-| Tiêu đề trang desktop / mobile | 24/32px · 20/28px | 700                                        |
-| Tiêu đề vùng, drawer           | 18/26px           | 600–700                                    |
-| Nội dung chính                 | 14/22px           | 400                                        |
-| Label và nội dung phụ          | 13/20px           | 400–600                                    |
-| Nút                            | 14/20px           | 600                                        |
-| Mã phiếu/SKU chính             | 15/22px           | 600, theo chữ mã SKU đang render thực tế   |
+| Vai trò                        | Cỡ / dòng         | Độ đậm                                                     |
+| ------------------------------ | ----------------- | ---------------------------------------------------------- |
+| Tiêu đề trang desktop / mobile | 24/32px · 20/28px | 700                                                        |
+| Tiêu đề vùng, drawer           | 18/26px           | 600–700                                                    |
+| Nội dung chính                 | 14/22px           | 400                                                        |
+| Label và nội dung phụ          | 13/20px           | 400–600                                                    |
+| Nút                            | 14/20px           | 600                                                        |
+| Mã phiếu/SKU chính             | 15/22px           | 600, theo chữ mã SKU đang render thực tế                   |
 | **Đầu bảng**                   | **16/24px**       | **800**, chỉ viết hoa chữ cái đầu, letter spacing `normal` |
-| **Ô dữ liệu bảng**             | **14/22px**       | 400; mã chính 15/22px, đậm 600             |
+| **Ô dữ liệu bảng**             | **14/22px**       | 400; mã chính 15/22px, đậm 600                             |
 
 Hai hàng cuối là quy cách riêng của bảng SKU và có ưu tiên hơn tỷ lệ chữ bảng mặc định của kit hoặc tài liệu cũ. Không thu nhỏ chữ để nhồi thêm cột. Số liệu dùng tabular numerals; số trong cột dữ liệu được căn theo ý nghĩa (số lượng thường căn phải). Mã dài phải ngắt dòng hoặc rút gọn có cách xem/copy đầy đủ.
 
@@ -174,16 +174,16 @@ Nguồn quyết định: [`sku-list-filter-table-style.md`](./sku-list-filter-ta
 
 ### Bảng
 
-| Thành phần         | Quy cách bắt buộc                                                                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bao bảng           | Nền `--ops-surface`, viền `--ops-line`, radius `--ops-radius-card` (`8px`); đầu bảng chạm mép bao, không có padding bao quanh.                                                                       |
+| Thành phần         | Quy cách bắt buộc                                                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bao bảng           | Nền `--ops-surface`, viền `--ops-line`, radius `--ops-radius-card` (`8px`); đầu bảng chạm mép bao, không có padding bao quanh.                                                                                      |
 | Đầu bảng           | Nền `--ops-table-header` (**`#d2edf7`** ở light, nền semantic tối ở dark), chữ `--ops-heading`, **16/24px, weight 800**, chỉ viết hoa chữ cái đầu, letter spacing `normal`. Không gán màu sáng trực tiếp tại trang. |
-| Ô đầu và ô dữ liệu | Padding dọc `12px`, ngang `18px`; ngoại lệ cột STT/hành động theo bảng SKU khi cần; căn giữa theo chiều dọc, đường chia `1px solid --ops-line`.                                                      |
-| Hàng dữ liệu       | Tối thiểu khoảng `68px` khi có biểu tượng `44px`; nội dung có thể cao hơn khi xuống dòng.                                                                                                            |
-| Chữ                | `--ops-text`, **14/22px**, đậm 400; mã chính `--ops-heading`, **Inter 15/22px, đậm 600** theo chữ SKU thực tế; hover/focus không gạch chân, giữ focus bàn phím rõ.                                   |
-| Biểu tượng mã      | Khung khoảng `44px`, nền `--ops-pale`, màu `--ops-link`, cách mã `12px`.                                                                                                                             |
-| Trạng thái         | Pill cao `24px`, radius `20px`, chữ `11px`, chấm `7px`; dùng token semantic tương ứng.                                                                                                               |
-| Hover/focus        | Hover pha `55% --ops-pale` với `--ops-surface`; focus bàn phím nhìn thấy rõ.                                                                                                                         |
+| Ô đầu và ô dữ liệu | Padding dọc `12px`, ngang `18px`; ngoại lệ cột STT/hành động theo bảng SKU khi cần; căn giữa theo chiều dọc, đường chia `1px solid --ops-line`.                                                                     |
+| Hàng dữ liệu       | Tối thiểu khoảng `68px` khi có biểu tượng `44px`; nội dung có thể cao hơn khi xuống dòng.                                                                                                                           |
+| Chữ                | `--ops-text`, **14/22px**, đậm 400; mã chính `--ops-heading`, **Inter 15/22px, đậm 600** theo chữ SKU thực tế; hover/focus không gạch chân, giữ focus bàn phím rõ.                                                  |
+| Biểu tượng mã      | Khung khoảng `44px`, nền `--ops-pale`, màu `--ops-link`, cách mã `12px`.                                                                                                                                            |
+| Trạng thái         | Pill cao `24px`, radius `20px`, chữ `11px`, chấm `7px`; dùng token semantic tương ứng.                                                                                                                              |
+| Hover/focus        | Hover pha `55% --ops-pale` với `--ops-surface`; focus bàn phím nhìn thấy rõ.                                                                                                                                        |
 
 Mỗi bảng phải có **kế hoạch độ rộng cho mọi cột**, tổng tỷ lệ `100%`. Cột bỏ trống độ rộng có thể hút toàn bộ phần dư và tạo khoảng trắng sai nhịp. Tên cột, thứ tự và nghiệp vụ của từng màn được giữ theo API, không sao chép tên cột SKU sang module khác.
 

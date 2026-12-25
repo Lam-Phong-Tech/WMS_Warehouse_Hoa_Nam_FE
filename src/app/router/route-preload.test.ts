@@ -21,7 +21,7 @@ vi.mock("./route-components", () => {
     "SkuMasterScreen",
     "SupplierListPage",
     "SalesInvoiceListPage",
-    "AgencyMasterScreen",
+    "CustomerListPage",
     "DefectMasterScreen",
     "CatalogMasterScreen",
     "WarehouseConfigScreen",

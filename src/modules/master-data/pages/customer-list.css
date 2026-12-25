@@ -1,0 +1,109 @@
+/* AGY-01: khung, bảng và phân trang theo IN-01 (inbound-list.css, directory-list.css). Ở đây khai
+   hàng lọc bốn ô, bề rộng cột và ô MISA. Lớp dùng chung với form nằm ở customer-form.css. */
+.hn-inbound-list.hn-customer-list .hn-inbound-filters {
+  grid-template-columns: minmax(220px, 1.7fr) repeat(3, minmax(160px, 1fr));
+}
+.hn-inbound-list.hn-customer-list
+  .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+  grid-template-columns:
+    minmax(220px, 1.7fr) repeat(3, minmax(160px, 1fr))
+    max-content;
+}
+.hn-customer-list .hn-inbound-create {
+  min-width: 0;
+}
+.hn-customer-list .hn-kh-sync {
+  align-self: center;
+  min-height: var(--ops-control-height);
+  padding: 9px 18px;
+}
+/* Tám cột: lề ô 12px để vừa màn 1440 khi menu đang mở, không phải cuộn ngang. */
+@container hn-inbound (min-width: 561px) {
+  .hn-inbound-list.hn-customer-list .hn-inbound-table :is(th, td) {
+    padding-inline: 12px;
+  }
+}
+.hn-customer-list .hn-kh-col-code {
+  min-width: 104px;
+}
+.hn-customer-list .hn-kh-col-name {
+  min-width: 196px;
+}
+.hn-customer-list .hn-kh-col-type {
+  min-width: 140px;
+}
+.hn-customer-list .hn-kh-col-contact {
+  min-width: 124px;
+}
+.hn-customer-list .hn-kh-col-misa {
+  min-width: 112px;
+}
+.hn-customer-list .hn-kh-col-status {
+  min-width: 136px;
+}
+.hn-kh-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--ops-heading);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hn-kh-muted {
+  color: var(--ops-muted);
+}
+.hn-kh-denied {
+  padding: 16px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+  color: var(--ops-text);
+}
+.hn-kh-links {
+  display: grid;
+  gap: 2px;
+}
+.hn-kh-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ops-success);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.hn-kh-link.is-none {
+  color: var(--ops-muted);
+}
+.hn-kh-link.is-missing {
+  color: var(--ops-danger);
+}
+
+/* Bốn ô lọc không đủ một hàng: ô tìm lên hàng riêng, ba ô chọn chia đều hàng dưới. */
+@container hn-inbound (max-width: 1000px) {
+  .hn-inbound-list.hn-customer-list .hn-inbound-filters,
+  .hn-inbound-list.hn-customer-list
+    .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hn-inbound-list.hn-customer-list
+    .hn-inbound-filters
+    > .hn-inbound-search:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+}
+@container hn-inbound (max-width: 560px) {
+  .hn-inbound-list.hn-customer-list .hn-inbound-filters,
+  .hn-inbound-list.hn-customer-list
+    .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hn-customer-list .hn-inbound-header-actions {
+    flex-wrap: wrap;
+  }
+  .hn-customer-list .hn-inbound-header-actions > * {
+    flex: 1 1 max-content;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+}

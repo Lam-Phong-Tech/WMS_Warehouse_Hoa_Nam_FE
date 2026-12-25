@@ -1,0 +1,451 @@
+/* AGY-02: form Khách hàng, hộp "Lấy từ MISA" và hai hộp thêm nhanh. Mọi lớp mang tiền tố hn-kh-. */
+.hn-kh-dialog .MuiDialog-paper {
+  width: min(1220px, calc(100% - 40px));
+  height: min(calc(100dvh - 40px), 800px);
+  max-height: none;
+  margin: 20px;
+  color: var(--ops-text);
+  background: var(--ops-surface);
+}
+.hn-kh-dialog .MuiDialogTitle-root {
+  flex: none;
+  padding: 12px 64px 12px 24px;
+}
+.hn-kh-dialog .MuiDialogTitle-root + .MuiDialogContent-root {
+  padding: 0;
+}
+.hn-kh-dialog .MuiDialogActions-root {
+  flex: none;
+}
+.hn-kh-dialog .MuiInputLabel-root.Mui-focused:not(.Mui-error) {
+  color: var(--ops-link);
+}
+.hn-kh-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+}
+.hn-kh-kinds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.hn-kh-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--ops-text);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  cursor: pointer;
+}
+.hn-kh-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ops-primary);
+}
+.hn-kh-check input:focus-visible,
+.hn-kh-help:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 2px;
+}
+
+/* Dải MISA đứng yên dưới tiêu đề khi cuộn form. */
+.hn-kh-strips {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.hn-kh-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 9px 24px;
+  border-bottom: 1px solid var(--ops-line);
+  background: var(--ops-pale);
+  color: var(--ops-text);
+  font-size: 13px;
+  line-height: 20px;
+}
+.hn-kh-strip strong,
+.hn-kh-strip b {
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+.hn-kh-strip > span {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hn-kh-strip .MuiButton-root {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.hn-kh-body {
+  padding: 24px 24px 20px;
+}
+.hn-kh-loading {
+  display: grid;
+  place-items: center;
+  min-height: 320px;
+  color: var(--ops-muted);
+}
+.hn-kh-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px 36px;
+  align-items: start;
+}
+.hn-kh-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px 12px;
+  align-items: start;
+}
+.hn-kh-grid > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.hn-kh-grid > [data-s="3"] {
+  grid-column: span 3;
+}
+.hn-kh-grid > [data-s="4"] {
+  grid-column: span 4;
+}
+.hn-kh-grid > [data-s="5"] {
+  grid-column: span 5;
+}
+.hn-kh-grid > [data-s="6"] {
+  grid-column: span 6;
+}
+.hn-kh-grid > [data-s="7"] {
+  grid-column: span 7;
+}
+.hn-kh-grid > [data-s="8"] {
+  grid-column: span 8;
+}
+.hn-kh-body h3 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.hn-kh-grid > h3 {
+  margin-bottom: -8px;
+}
+.hn-kh-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.hn-kh-inline:has(> .hn-kh-help) {
+  gap: 8px;
+}
+.hn-kh-help {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--ops-link);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ops-link);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.hn-kh-hint {
+  margin: 0;
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.hn-kh-notice {
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-pale);
+  color: var(--ops-text);
+}
+.hn-kh-notice.is-error {
+  border-color: var(--ops-danger);
+  background: var(--ops-danger-soft);
+  color: var(--ops-danger-text, var(--ops-danger));
+}
+
+/* Ô chọn có nút "+": nút đứng giữa dấu x và mũi tên mở danh sách. */
+.hn-kh-plus {
+  position: relative;
+}
+.hn-kh-plus > .MuiIconButton-root {
+  position: absolute;
+  top: 4px;
+  right: 36px;
+  min-width: 30px;
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  border-radius: 4px;
+  color: var(--ops-link);
+}
+.hn-kh-plus .MuiAutocomplete-root .MuiOutlinedInput-root.MuiInputBase-root {
+  padding-right: 72px;
+}
+.hn-kh-plus
+  .MuiAutocomplete-hasClearIcon
+  .MuiOutlinedInput-root.MuiInputBase-root {
+  padding-right: 98px;
+}
+.hn-kh-plus .MuiAutocomplete-clearIndicator {
+  margin-right: 32px;
+}
+.hn-kh-date {
+  position: relative;
+}
+.hn-kh-date > input[type="date"] {
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hn-kh-tabs {
+  margin: 22px 0 20px;
+  border-bottom: 1px solid var(--ops-line);
+}
+.hn-kh-tabs .MuiTab-root {
+  min-height: 44px;
+  padding: 10px 16px;
+  color: var(--ops-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.hn-kh-tabs .MuiTab-root:hover {
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+}
+.hn-kh-tabs .MuiTab-root.Mui-selected {
+  color: var(--ops-link);
+}
+.hn-kh-tabs .MuiTabs-indicator {
+  height: 3px;
+  background: var(--ops-link);
+}
+.hn-kh-tab-bad::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--ops-danger);
+  vertical-align: 2px;
+}
+.hn-kh-panel {
+  min-height: 190px;
+}
+
+.hn-kh-table {
+  overflow: auto;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+}
+.hn-kh-table table,
+.hn-kh-picker-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.hn-kh-table table {
+  min-width: 760px;
+}
+.hn-kh-table th,
+.hn-kh-picker-list th {
+  padding: 9px 12px;
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: left;
+}
+.hn-kh-table td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--ops-line);
+}
+.hn-kh-table :is(th, td):last-child {
+  width: 56px;
+  text-align: center;
+}
+.hn-kh-table .hn-kh-table-empty {
+  width: auto;
+  padding: 16px;
+  color: var(--ops-muted);
+}
+.hn-kh-remove.MuiIconButton-root {
+  color: var(--ops-danger);
+}
+.hn-kh-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.hn-kh-delivery {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hn-kh-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--ops-pale);
+  color: var(--ops-link);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
+}
+.hn-kh-sub {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.hn-kh-picker .MuiDialog-paper {
+  max-height: calc(100dvh - 40px);
+}
+.hn-kh-picker .MuiInputBase-root {
+  gap: 8px;
+}
+.hn-kh-picker-list {
+  min-height: 180px;
+  margin-top: 14px;
+  overflow: auto;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+}
+.hn-kh-picker-list table {
+  min-width: 640px;
+}
+.hn-kh-picker-list td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--ops-line);
+  color: var(--ops-text);
+  line-height: 22px;
+}
+.hn-kh-picker-list :is(th, td):last-child {
+  width: 118px;
+  text-align: center;
+}
+.hn-kh-picker-list tr.is-used td {
+  color: var(--ops-muted);
+}
+.hn-kh-picker-list .hn-kh-code {
+  color: var(--ops-link);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hn-kh-picker-list tr.is-used .hn-kh-code {
+  color: var(--ops-muted);
+}
+.hn-kh-picker-empty {
+  margin: 0;
+  padding: 32px 16px;
+  color: var(--ops-muted);
+  text-align: center;
+}
+.hn-kh-quick .hn-kh-grid {
+  padding-top: 10px;
+}
+
+/* Nút viền và nút chính trong form, dải MISA và đầu trang. */
+.MuiButton-root.hn-kh-outline,
+.MuiButton-root.hn-kh-sync {
+  border: 1px solid var(--ops-line);
+  background: var(--ops-surface);
+  color: var(--ops-link);
+}
+.MuiButton-root.hn-kh-outline:hover,
+.MuiButton-root.hn-kh-sync:hover {
+  border-color: var(--ops-link);
+  background: var(--ops-pale);
+}
+.MuiButton-root.hn-kh-outline.is-danger {
+  color: var(--ops-danger);
+}
+.MuiButton-root.hn-kh-primary {
+  border: 1px solid var(--ops-primary);
+  background: var(--ops-primary);
+  color: var(--wms-on-primary);
+}
+.MuiButton-root.hn-kh-primary:hover {
+  border-color: var(--ops-primary-hover);
+  background: var(--ops-primary-hover);
+}
+.MuiButton-root:is(.hn-kh-outline, .hn-kh-sync, .hn-kh-primary).Mui-disabled {
+  border-color: var(--ops-line);
+  background: var(--ops-canvas);
+  color: var(--ops-muted);
+}
+
+@media (max-width: 860px) {
+  .hn-kh-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  /* Màn hẹp: dải MISA cao, để nó cuộn theo form thay vì chiếm chỗ. */
+  .hn-kh-strips {
+    position: static;
+  }
+  .hn-kh-dialog .MuiDialogTitle-root {
+    padding-left: 16px;
+  }
+  .hn-kh-head > span:first-child {
+    width: 100%;
+  }
+  .hn-kh-strip {
+    padding-inline: 16px;
+  }
+  .hn-kh-strip strong,
+  .hn-kh-strip .MuiButton-root {
+    width: 100%;
+  }
+  .hn-kh-body {
+    padding: 20px 16px;
+  }
+  .hn-kh-grid > [data-s][data-m="6"] {
+    grid-column: span 6;
+  }
+  .hn-kh-grid > [data-s]:not([data-m="6"]) {
+    grid-column: 1 / -1;
+  }
+  .hn-kh-tabs {
+    margin-inline: -16px;
+  }
+  .hn-kh-dialog .MuiDialogActions-root > * {
+    flex: 1 1 auto;
+    margin: 0;
+  }
+}

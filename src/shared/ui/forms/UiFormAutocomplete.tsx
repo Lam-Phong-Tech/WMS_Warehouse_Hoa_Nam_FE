@@ -24,6 +24,8 @@ export interface UiAutocompleteOption {
   value: string | number;
   /** Autocomplete cần label dạng chuỗi (getOptionLabel/lọc theo text). */
   label: string;
+  /** Cột thứ hai của menu khi ô khai `columns` (chỉ `UiAutocomplete`). */
+  description?: string;
   disabled?: boolean;
 }
 

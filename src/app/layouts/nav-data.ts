@@ -90,7 +90,7 @@ export const NAV_GROUPS: NavGroupData[] = [
       {
         screen: "AGY-01",
         path: ROUTES.AGENCIES,
-        label: "Danh mục đại lý / nơi nhận",
+        label: "Khách hàng",
         icon: "shop",
       },
       {
@@ -523,8 +523,8 @@ export const SCREEN_META: Record<
     description: "Thông tin, liên hệ và trạng thái của kho tổng duy nhất.",
   },
   "AGY-01": {
-    title: "Danh mục đại lý / nơi nhận",
-    description: "Danh mục đại lý / nơi nhận hàng.",
+    title: "Khách hàng",
+    description: "Danh mục khách hàng và liên kết với MISA.",
   },
   "DEF-01": {
     title: "Danh mục bệnh / lỗi",

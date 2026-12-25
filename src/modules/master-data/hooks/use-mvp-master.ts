@@ -11,7 +11,6 @@ import {
   getMvpSkus,
   hasMvpSkuStock,
   setMvpSkuPublished,
-  updateMvpAgency,
   updateMvpDefect,
   updateMvpSku,
 } from "@/modules/master-data/services/mvp-master.service";
@@ -166,20 +165,6 @@ export function useSetMvpSkuPublished() {
 export function useCreateMvpAgency() {
   return useInvalidateMasterMutation((payload: AgencyPayload) =>
     createMvpAgency(payload),
-  );
-}
-
-export function useUpdateMvpAgency() {
-  return useInvalidateMasterMutation(
-    ({
-      id,
-      payload,
-      version,
-    }: {
-      id: string;
-      payload: AgencyPayload;
-      version?: number | null;
-    }) => updateMvpAgency(id, payload, version),
   );
 }
 
