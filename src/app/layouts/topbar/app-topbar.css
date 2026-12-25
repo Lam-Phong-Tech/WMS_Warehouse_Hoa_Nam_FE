@@ -89,23 +89,6 @@
   border: 0;
 }
 
-/* Chip đếm ở tiêu đề menu Thông báo — cùng số đo .chip của demo. */
-.hn-topbar .chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12.5px;
-  line-height: 18px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.hn-topbar .chip-error {
-  background: var(--red-soft);
-  color: var(--red);
-}
-
 /* ── nút icon ───────────────────────────────────────────────────────────── */
 .hn-topbar .icon-button {
   display: inline-grid;
@@ -396,9 +379,6 @@
   left: 0;
   width: 100%;
 }
-.hn-topbar .notification-menu {
-  width: 370px;
-}
 .hn-topbar .account-menu {
   width: 308px;
   padding: 8px;
@@ -420,16 +400,6 @@
   color: var(--muted);
   font-size: 12px;
   line-height: 18px;
-}
-.hn-topbar .header-menu-heading-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.hn-topbar .header-menu-heading-row > div {
-  display: grid;
-  gap: 2px;
 }
 .hn-topbar .header-menu-item {
   position: relative;
@@ -568,130 +538,6 @@
   color: var(--muted);
   font-size: 13px;
   text-align: center;
-}
-
-/* ── thông báo ──────────────────────────────────────────────────────────── */
-.hn-topbar .notification-menu-actions {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 8px;
-}
-.hn-topbar .notification-mark-read {
-  display: inline-grid;
-  place-items: center;
-  min-width: 38px;
-  width: 38px;
-  min-height: 38px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--primary);
-}
-.hn-topbar .notification-mark-read:hover:not(:disabled) {
-  background: var(--primary-soft);
-}
-.hn-topbar .notification-mark-read:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.hn-topbar .notification-row {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  min-height: 72px;
-  padding: 10px 16px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-}
-.hn-topbar .notification-row:hover {
-  background: var(--hnt-surface-hover);
-}
-.hn-topbar .notification-row > span:nth-child(2) {
-  min-width: 0;
-}
-.hn-topbar .notification-row strong,
-.hn-topbar .notification-row small {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.hn-topbar .notification-row strong {
-  font-size: 13px;
-  line-height: 19px;
-  font-weight: 600;
-}
-.hn-topbar .notification-row small,
-.hn-topbar .notification-row time {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 17px;
-}
-.hn-topbar .notification-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-}
-.hn-topbar .notification-icon svg {
-  width: 19px;
-  height: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hn-topbar .notification-icon.is-danger {
-  background: var(--red-soft);
-  color: var(--red);
-}
-.hn-topbar .notification-icon.is-warning {
-  background: var(--amber-soft);
-  color: var(--amber);
-}
-.hn-topbar .notification-icon.is-info {
-  background: var(--blue-soft);
-  color: var(--hnt-teal-fg);
-}
-.hn-topbar .notification-empty {
-  padding: 24px 16px;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-.hn-topbar .header-menu-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: calc(100% - 28px);
-  min-height: 38px;
-  margin: 9px 14px;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--wms-bg-subtle);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 600;
-}
-.hn-topbar .header-menu-footer svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* ── tài khoản ──────────────────────────────────────────────────────────── */
@@ -834,7 +680,6 @@
     max-height: calc(100vh - 96px);
     overflow: auto;
   }
-  .hn-topbar .notification-menu,
   .hn-topbar .account-menu,
   .hn-topbar .compact-menu {
     width: auto;
