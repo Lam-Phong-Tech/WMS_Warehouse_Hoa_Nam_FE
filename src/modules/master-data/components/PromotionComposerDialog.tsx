@@ -28,12 +28,19 @@ import { getMvpSkus } from "@/modules/master-data/services/mvp-master.service";
 import { useSavePromotion } from "@/modules/master-data/hooks/use-promotions";
 import type {
   Promotion,
+  PromotionDiscountMode,
   PromotionInput,
   PromotionPayNowType,
   PromotionPeriodType,
   PromotionRewardTarget,
   PromotionRewardType,
 } from "@/modules/master-data/services/promotion.service";
+import {
+  DiscountExample,
+  DiscountModeToggle,
+  DiscountOrderCell,
+} from "./PromotionDiscountMode";
+import { isDiscount, moveDiscount } from "./promotion-discount-mode";
 import "./promotion.css";
 
 export interface SkuRef {
@@ -41,6 +48,8 @@ export interface SkuRef {
   code: string;
   name?: string | null;
   unit?: string | null;
+  /** Đơn giá bán, chỉ để làm ví dụ trong hộp soạn. */
+  salePrice?: number | null;
 }
 
 interface RewardDraft {
@@ -71,6 +80,7 @@ interface Draft {
   withItems: Array<{ key: number; sku: SkuRef | null; minQty: string }>;
   withLogic: "ALL" | "ANY";
   isMultiple: boolean;
+  discountMode: PromotionDiscountMode;
   rewards: RewardDraft[];
   payNowType: PromotionPayNowType;
   payNowValue: string;
@@ -136,6 +146,7 @@ function draftFrom(
       withItems: [],
       withLogic: "ALL",
       isMultiple: true,
+      discountMode: "PARALLEL",
       rewards: [emptyReward()],
       payNowType: "NONE",
       payNowValue: "",
@@ -167,6 +178,7 @@ function draftFrom(
     })),
     withLogic: promotion.with_logic,
     isMultiple: promotion.is_multiple,
+    discountMode: promotion.discount_mode ?? "PARALLEL",
     rewards: promotion.rewards.map((reward) => ({
       key: nextKey(),
       type: reward.type,
@@ -187,6 +199,11 @@ function draftFrom(
     quota: fmt(promotion.quota),
   };
 }
+
+const discountsOf = (draft: Draft) =>
+  draft.rewards.filter((reward) => isDiscount(reward.type));
+const isSequential = (draft: Draft) =>
+  draft.discountMode === "SEQUENTIAL" && discountsOf(draft).length > 1;
 
 /** Kiểm tra trước khi gửi; BE vẫn kiểm lại. Trả về lỗi đầu tiên (đã dịch). */
 function validate(draft: Draft, copy: Copy): string | null {
@@ -273,6 +290,8 @@ function toInput(draft: Draft): PromotionInput {
       })),
     with_logic: draft.withLogic,
     is_multiple: draft.isMultiple,
+    // Dưới hai khoản chiết khấu thì không có thứ tự để trừ.
+    discount_mode: isSequential(draft) ? "SEQUENTIAL" : "PARALLEL",
     rewards: draft.rewards.map((reward) => {
       switch (reward.type) {
         case "GIFT_SKU":
@@ -364,8 +383,8 @@ function promotionSummary(draft: Draft, copy: Copy): string {
     );
   }
   return `${condition} → ${rewards.join(" + ") || "…"}${
-    draft.isMultiple ? ` (${copy("nhân theo bội số", "multiplied")})` : ""
-  }`;
+    isSequential(draft) ? ` (${copy("trừ lần lượt", "deducted in order")})` : ""
+  }${draft.isMultiple ? ` (${copy("nhân theo bội số", "multiplied")})` : ""}`;
 }
 
 /** Ô chọn SKU tìm trên máy chủ; giữ nhãn của SKU đã chọn. */
@@ -488,6 +507,8 @@ export function PromotionComposerDialog({
         r.key === key ? { ...r, ...next } : r,
       ),
     });
+  const discounts = discountsOf(draft);
+  const sequential = isSequential(draft);
   const usedSkuIds = [
     ...draft.primarySkus.map((s) => s.id),
     ...draft.withItems.flatMap((item) => (item.sku ? [item.sku.id] : [])),
@@ -930,15 +951,26 @@ export function PromotionComposerDialog({
                 "(rewards can be combined)",
               )}
             </span>
+            {discounts.length > 1 ? (
+              <DiscountModeToggle
+                value={draft.discountMode}
+                onChange={(discountMode) => patch({ discountMode })}
+              />
+            ) : null}
           </h4>
           <div className="promo-frame">
-            <table className="promo-grid promo-rewards">
+            <table
+              className={`promo-grid promo-rewards${sequential ? " promo-rewards--ordered" : ""}`}
+            >
               <thead>
                 <tr>
                   <th>#</th>
                   <th>{copy("Loại ưu đãi", "Reward type")}</th>
                   <th>{copy("Khách được", "Customer gets")}</th>
                   <th>{copy("Số lượng", "Quantity")}</th>
+                  {sequential ? (
+                    <th>{copy("Thứ tự trừ", "Deduction order")}</th>
+                  ) : null}
                   <th aria-label={copy("Xóa", "Remove")} />
                 </tr>
               </thead>
@@ -1207,6 +1239,30 @@ export function PromotionComposerDialog({
                           "—"
                         )}
                       </td>
+                      {sequential ? (
+                        <td
+                          data-label={copy("Thứ tự trừ", "Deduction order")}
+                          className={isGift ? "is-empty" : undefined}
+                        >
+                          {isGift ? (
+                            "—"
+                          ) : (
+                            <DiscountOrderCell
+                              position={discounts.indexOf(reward) + 1}
+                              total={discounts.length}
+                              onMove={(step) =>
+                                patch({
+                                  rewards: moveDiscount(
+                                    draft.rewards,
+                                    reward.key,
+                                    step,
+                                  ),
+                                })
+                              }
+                            />
+                          )}
+                        </td>
+                      ) : null}
                       <td>
                         <ActionButton
                           kind="delete"
@@ -1240,6 +1296,20 @@ export function PromotionComposerDialog({
           >
             ＋ {copy("Thêm ưu đãi", "Add reward")}
           </button>
+          {discounts.length > 1 ? (
+            <DiscountExample
+              steps={discounts.map((reward) => ({
+                type: reward.type as "CASH" | "PCT",
+                value:
+                  decimal(
+                    reward.type === "CASH" ? reward.amount : reward.percent,
+                  ) ?? 0,
+                max: decimal(reward.maxAmount),
+              }))}
+              mode={draft.discountMode}
+              salePrice={sku.salePrice}
+            />
+          ) : null}
         </section>
 
         <section className="promo-step" aria-labelledby="promo-step-5">
