@@ -438,6 +438,9 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "calculating…": "计算中…",
   "Goods amount": "货款合计",
   "Order promotion": "订单促销",
+  "Order promo share": "订单促销分摊",
+  "This line's share of the order promotion, deducted before VAT. Sent to MISA together with the line's other discounts.":
+    "订单促销分摊到此行的金额，税前扣除，并与该行其他折扣合并发送至 MISA。",
   "Pay-now promotion": "即时付款促销",
   "Payment discount": "付款折扣",
   Freight: "运费",

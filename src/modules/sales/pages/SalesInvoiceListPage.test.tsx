@@ -411,6 +411,30 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     expect(screen.getByLabelText("Diễn giải")).toBeEnabled();
   });
 
+  it("KM tổng đơn: hiện phần chia về từng dòng và số giảm trước thuế", async () => {
+    show(
+      <SalesInvoiceForm
+        invoice={{
+          ...sent,
+          lines: [{ ...line, invoice_discount_amount: 60000 }],
+          totals: { ...totals, promo_order_amount: 60000 },
+        }}
+        mode="view"
+        onClose={vi.fn()}
+      />,
+    );
+    expect(
+      await screen.findByRole("columnheader", { name: "KM tổng đơn" }),
+    ).toBeInTheDocument();
+    const labels = screen
+      .getAllByRole("term")
+      .map((term) => term.textContent ?? "");
+    expect(labels.indexOf("KM trên tổng đơn")).toBeGreaterThan(-1);
+    expect(labels.indexOf("KM trên tổng đơn")).toBeLessThan(
+      labels.indexOf("Thuế GTGT"),
+    );
+  });
+
   it("kho mở chứng từ gốc: chỉ xem, không có tiền và không gọi API tiền", async () => {
     const { container } = show(
       <SalesInvoiceForm

@@ -42,11 +42,14 @@ export function SalesInvoicePrint({
 function Sheet({ invoice }: { invoice: SalesInvoice }) {
   const [year, month, day] = invoice.invoice_date.split("-");
   const t = invoice.totals;
-  const pay = t.ck_tt_amount + t.promo_pay_now_amount + t.promo_order_amount;
+  const pay = t.ck_tt_amount + t.promo_pay_now_amount;
   const rows: Array<[string, number]> = [
     ["Cộng tiền hàng (đã trừ KM, CK):", t.goods_amount],
     ...((t.invoice_discount_amount
       ? [["Chiết khấu hóa đơn:", -t.invoice_discount_amount]]
+      : []) as Array<[string, number]>),
+    ...((t.promo_order_amount
+      ? [["Khuyến mại trên tổng đơn:", -t.promo_order_amount]]
       : []) as Array<[string, number]>),
     ...((t.vat_amount ? [["Thuế GTGT:", t.vat_amount]] : []) as Array<
       [string, number]
