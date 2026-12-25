@@ -24,25 +24,88 @@ export function needsAction(item: NotificationItem): boolean {
   );
 }
 
-/** Trạng thái đi kèm số phiếu ở dòng thứ hai của bảng thông báo. */
-const EVENT_STATUS: Readonly<Record<string, MessageKey>> = {
-  "inbound.created": "topbar.notificationStatusDraft",
-  "inbound.scan_started": "topbar.notificationStatusScanning",
-  "inbound.completed": "topbar.notificationStatusReceived",
-  "inbound.cancelled": "topbar.notificationStatusCancelled",
-  "inbound.sku_info_pending": "topbar.notificationStatusSkuPending",
-  "outbound.created": "topbar.notificationStatusDraft",
-  "outbound.scan_started": "topbar.notificationStatusScanning",
-  "outbound.posted": "topbar.notificationStatusIssued",
-  "outbound.cancelled": "topbar.notificationStatusCancelled",
-  "reversal.created": "topbar.notificationStatusAwaitingGoods",
-  "reversal.posted": "topbar.notificationStatusPosted",
-  "reversal.cancelled": "topbar.notificationStatusCancelled",
-  "warranty.case_created": "topbar.notificationStatusWarrantyReceived",
-  "stock.shortage_detected": "topbar.notificationStatusShortage",
-  "role.permissions_changed": "topbar.notificationStatusRoleChanged",
+export type NotificationStatusTone =
+  "neutral" | "info" | "success" | "warning" | "danger";
+export interface NotificationStatus {
+  label: string;
+  tone: NotificationStatusTone;
+}
+
+const EVENT_STATUS: Readonly<
+  Record<string, readonly [MessageKey, NotificationStatusTone]>
+> = {
+  "inbound.created": ["topbar.notificationStatusDraft", "neutral"],
+  "inbound.scan_started": ["topbar.notificationStatusScanning", "info"],
+  "inbound.completed": ["topbar.notificationStatusReceived", "success"],
+  "inbound.cancelled": ["topbar.notificationStatusCancelled", "danger"],
+  "inbound.sku_info_pending": [
+    "topbar.notificationStatusSkuPending",
+    "warning",
+  ],
+  "inbound.misa_attention": ["topbar.notificationStatusMisa", "warning"],
+  "outbound.created": ["topbar.notificationStatusDraft", "neutral"],
+  "outbound.scan_started": ["topbar.notificationStatusScanning", "info"],
+  "outbound.posted": ["topbar.notificationStatusIssued", "success"],
+  "outbound.cancelled": ["topbar.notificationStatusCancelled", "danger"],
+  "sales.misa_attention": ["topbar.notificationStatusMisa", "warning"],
+  "reversal.created": ["topbar.notificationStatusAwaitingGoods", "neutral"],
+  "reversal.posted": ["topbar.notificationStatusPosted", "success"],
+  "reversal.cancelled": ["topbar.notificationStatusCancelled", "danger"],
+  "warranty.case_created": [
+    "topbar.notificationStatusWarrantyReceived",
+    "neutral",
+  ],
+  "stock.shortage_detected": ["topbar.notificationStatusShortage", "warning"],
+  "role.permissions_changed": [
+    "topbar.notificationStatusRoleChanged",
+    "neutral",
+  ],
 };
-const CODE_FIELDS = ["doc_no", "case_code", "product_code", "role_code"];
+const CODE_FIELDS = [
+  "doc_no",
+  "invoice_no",
+  "case_code",
+  "product_code",
+  "role_code",
+];
+
+/** Số phiếu / mã đối tượng của thông báo, nếu payload có gửi kèm. */
+export function notificationCode(item: NotificationItem): string | null {
+  if (!item.payload || item.content_access === "DENIED") return null;
+  for (const field of CODE_FIELDS) {
+    const code = item.payload[field];
+    if (typeof code === "string" && code.trim()) return code.trim();
+  }
+  return null;
+}
+
+/** Trạng thái của phiếu tại thời điểm phát thông báo. */
+export function notificationStatus(
+  item: NotificationItem,
+  t: TranslateFn,
+): NotificationStatus | null {
+  if (item.content_access === "DENIED") return null;
+  if (item.event_key === "warranty.status_changed") {
+    const to = item.payload?.to_status;
+    if (typeof to !== "string" || !to) return null;
+    return {
+      label: notificationStateLabel(to, t),
+      tone:
+        to === "COMPLETED" ? "success" : to === "CANCELLED" ? "danger" : "info",
+    };
+  }
+  if (!Object.hasOwn(EVENT_STATUS, item.event_key)) return null;
+  const [key, tone] = EVENT_STATUS[item.event_key];
+  return { label: t(key), tone };
+}
+
+/** Nội dung nói rõ hơn mã + trạng thái (lý do MISA từ chối, việc cần làm). */
+export function needsSentence(
+  item: NotificationItem,
+  status: NotificationStatus | null,
+): boolean {
+  return !status || item.event_key.endsWith(".misa_attention");
+}
 
 /**
  * "NK00008 • Nháp" cho sự kiện hệ thống có số phiếu trong payload. Trả về null
@@ -52,23 +115,17 @@ export function notificationSummary(
   item: NotificationItem,
   t: TranslateFn,
 ): { code?: string; status: string } | null {
-  if (!item.payload || item.content_access === "DENIED") return null;
+  const status = notificationStatus(item, t);
+  if (!status || needsSentence(item, status)) return null;
+  const code = notificationCode(item) ?? undefined;
   if (item.event_key === "warranty.status_changed") {
-    const { from_status: from, to_status: to } = item.payload;
-    return typeof from === "string" && typeof to === "string"
+    const from = item.payload?.from_status;
+    return typeof from === "string"
       ? {
-          status: `${notificationStateLabel(from, t)} → ${notificationStateLabel(to, t)}`,
+          code,
+          status: `${notificationStateLabel(from, t)} → ${status.label}`,
         }
       : null;
   }
-  const status = Object.hasOwn(EVENT_STATUS, item.event_key)
-    ? EVENT_STATUS[item.event_key]
-    : undefined;
-  if (!status) return null;
-  for (const field of CODE_FIELDS) {
-    const code = item.payload[field];
-    if (typeof code === "string" && code.trim())
-      return { code: code.trim(), status: t(status) };
-  }
-  return null;
+  return code ? { code, status: status.label } : null;
 }

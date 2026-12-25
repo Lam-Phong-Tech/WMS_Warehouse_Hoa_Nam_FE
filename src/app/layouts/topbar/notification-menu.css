@@ -8,12 +8,9 @@
   --nt-head-from: #00395c;
   --nt-head-to: #0a5f8c;
   --nt-head-soft: #d6e8f3;
-  --nt-head-back: #8fb9d2;
+  --read-all-back: #8fb9d2;
   --nt-count: #ffd27a;
   --nt-open: #004b74;
-  --nt-outbound: #0d8a7d;
-  --nt-warranty: #7a53c7;
-  --nt-reversal: #b4487f;
 
   display: flex;
   flex-direction: column;
@@ -30,9 +27,6 @@
   .header-control
   .header-menu.notification-menu {
   --nt-open: #1d6f9c;
-  --nt-outbound: #4fd0c0;
-  --nt-warranty: #b99af5;
-  --nt-reversal: #f09cc4;
 }
 
 /* ── đầu bảng ── */
@@ -73,18 +67,6 @@
 .hn-topbar .notification-mark-read:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-.hn-topbar .notification-mark-read svg {
-  width: 21px;
-  height: 21px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hn-topbar .notification-mark-read .is-back {
-  stroke: var(--nt-head-back);
 }
 .hn-topbar .notification-tiles {
   display: grid;
@@ -286,73 +268,6 @@
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* ── biểu tượng hai sắc độ (NotificationGlyph) ── */
-.hn-topbar .notification-glyph {
-  --nt-tone: var(--ops-link);
-
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-}
-.hn-topbar .notification-glyph[data-tone="attention"] {
-  --nt-tone: var(--ops-warning);
-}
-.hn-topbar .notification-glyph[data-tone="outbound"] {
-  --nt-tone: var(--nt-outbound);
-}
-.hn-topbar .notification-glyph[data-tone="success"] {
-  --nt-tone: var(--ops-success);
-}
-.hn-topbar .notification-glyph[data-tone="warranty"] {
-  --nt-tone: var(--nt-warranty);
-}
-.hn-topbar .notification-glyph[data-tone="reversal"] {
-  --nt-tone: var(--nt-reversal);
-}
-.hn-topbar .notification-glyph[data-tone="account"] {
-  --nt-tone: var(--ops-muted);
-}
-.hn-topbar .notification-glyph[data-tone="danger"] {
-  --nt-tone: var(--ops-danger);
-}
-.hn-topbar .notification-glyph svg {
-  width: 36px;
-  height: 36px;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.hn-topbar .notification-glyph .l {
-  fill: color-mix(in srgb, var(--nt-tone) 30%, var(--nt-surface));
-}
-.hn-topbar .notification-glyph .m {
-  fill: var(--nt-tone);
-}
-.hn-topbar .notification-glyph .m.is-half {
-  opacity: 0.45;
-}
-.hn-topbar .notification-glyph .cut {
-  fill: var(--nt-row);
-}
-.hn-topbar .notification-glyph .s {
-  stroke: var(--nt-tone);
-  stroke-width: 2.2;
-}
-.hn-topbar .notification-glyph .s.is-soft {
-  stroke: color-mix(in srgb, var(--nt-tone) 45%, var(--nt-surface));
-}
-.hn-topbar .notification-glyph .w {
-  stroke: var(--nt-surface);
-  stroke-width: 1.8;
-}
-.hn-topbar .notification-glyph .is-thin {
-  stroke-width: 1.8;
-}
-.hn-topbar .notification-glyph .is-bold {
-  stroke-width: 3;
 }
 
 @media (max-width: 767px) {

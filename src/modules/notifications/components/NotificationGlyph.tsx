@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import type { NotificationItem } from "@/modules/notifications/types/notification.types";
+import "./notification-glyph.css";
 
 /**
  * Biểu tượng hai sắc độ của bảng thông báo (mẫu B2). Vẽ SVG vì webfont Flaticon
  * chỉ có một màu. Lớp: `l` mảng nhạt, `m` mảng đậm, `s` nét đậm, `w` nét trên
  * mảng đậm, `cut` viền tách huy hiệu khỏi hình; màu theo `data-tone` trong
- * notification-menu.css.
+ * notification-glyph.css.
  */
 const BOX = (
   <>

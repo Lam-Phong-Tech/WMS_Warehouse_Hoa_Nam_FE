@@ -4,6 +4,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import { formatDateTime } from "@/shared/utils/format-date";
 import { NotificationGlyph } from "@/modules/notifications/components/NotificationGlyph";
+import { ReadAllIcon } from "@/modules/notifications/components/ReadAllIcon";
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -186,10 +187,7 @@ export function NotificationMenu({
             disabled={unreadCount === 0 || markAllRead.isPending}
             onClick={() => markAllRead.mutate()}
           >
-            <svg viewBox="0 0 32 32" aria-hidden="true">
-              <path className="is-back" d="m2.5 17 6 6L20 10" />
-              <path d="m13.5 21 2 2L28.5 9.5" />
-            </svg>
+            <ReadAllIcon />
             {t("topbar.notificationReadAll")}
           </button>
         </div>

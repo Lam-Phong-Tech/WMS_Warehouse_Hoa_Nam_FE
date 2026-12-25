@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/test-utils";
@@ -6,9 +6,18 @@ import type { NotificationItem } from "@/modules/notifications/types/notificatio
 
 const querySpy = vi.fn();
 const markReadSpy = vi.fn();
+const attentionSpy = vi.fn();
+const navigateSpy = vi.fn();
+
+vi.mock("react-router-dom", async (load) => ({
+  ...(await load<typeof import("react-router-dom")>()),
+  useNavigate: () => navigateSpy,
+}));
 
 vi.mock("@/modules/notifications/hooks/useNotifications", () => ({
-  useNotificationsQuery: (params: unknown) => querySpy(params),
+  // Truy vấn "cần xử lý" tách riêng để các test cũ chỉ xem truy vấn danh sách.
+  useNotificationsQuery: (params: { severity?: string }) =>
+    params.severity ? attentionSpy(params) : querySpy(params),
   useMarkNotificationRead: () => ({ mutate: markReadSpy }),
   useMarkAllNotificationsRead: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -37,7 +46,18 @@ const item: NotificationItem = {
   created_at: "2026-11-03T10:00:00+07:00",
 };
 
+const result = (items: NotificationItem[], total = items.length) => ({
+  data: { data: items, meta: { total } },
+  isLoading: false,
+  isError: false,
+});
+
 describe("NotificationsPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    attentionSpy.mockReturnValue(result([]));
+  });
+
   it("filters unread notifications and opens a row with the keyboard", async () => {
     querySpy.mockReturnValue({
       data: { data: [item], meta: { total: 1 } },
@@ -64,7 +84,7 @@ describe("NotificationsPage", () => {
     });
 
     const row = screen.getByRole("button", {
-      name: /Đã tiếp nhận ca bảo hành mới/,
+      name: /^Đã tiếp nhận ca bảo hành mới/,
     });
     row.focus();
     await userEvent.keyboard("{Enter}");
@@ -88,5 +108,80 @@ describe("NotificationsPage", () => {
       ),
     );
     expect(querySpy).toHaveBeenLastCalledWith({ page: 2, per_page: 10 });
+  });
+
+  it("hiện số phiếu, trạng thái và mở thẳng phiếu bằng nút Mở", async () => {
+    querySpy.mockReturnValue(
+      result([
+        {
+          ...item,
+          event_key: "inbound.completed",
+          title: "Đã hoàn tất nhập kho",
+          subject_type: "stock_document",
+          subject_id: "doc-1",
+          payload: { doc_no: "NK000009" },
+        },
+        {
+          ...item,
+          id: "recipient-2",
+          event_key: "user.account_changed",
+          title: "Tài khoản của bạn đã được cập nhật",
+          body: "Thông tin tài khoản vừa được cập nhật.",
+          subject_type: "user",
+          read_at: "2026-11-03T11:00:00+07:00",
+        },
+      ]),
+    );
+    renderWithProviders(<NotificationsPage />);
+
+    const [, received, account] = screen.getAllByRole("row");
+    expect(
+      within(received).getByRole("cell", { name: "NK000009" }),
+    ).toBeInTheDocument();
+    expect(
+      within(received).getByRole("cell", { name: "Đã nhập kho" }),
+    ).toBeInTheDocument();
+    // Không có trạng thái thì phải thấy nguyên câu; không gắn phiếu thì không có nút Mở.
+    expect(account).toHaveTextContent("Thông tin tài khoản vừa được cập nhật.");
+    expect(within(account).queryByRole("button", { name: /^Mở/ })).toBeNull();
+
+    await userEvent.click(
+      within(received).getByRole("button", { name: "Mở: Xem phiếu nhập" }),
+    );
+    expect(navigateSpy).toHaveBeenCalledWith("/inbound?screen=IN-03&id=doc-1");
+    expect(markReadSpy).toHaveBeenCalledWith("recipient-1");
+    expect(screen.queryByTestId("notification-detail")).toBeNull();
+  });
+
+  it("tab Cần xử lý chỉ giữ việc phải làm và tự chia trang", async () => {
+    querySpy.mockReturnValue(result([item]));
+    const waiting = Array.from({ length: 11 }, (_, index) => ({
+      ...item,
+      id: `wait-${index}`,
+      event_key: "inbound.sku_info_pending",
+      severity: "warning" as const,
+      title: `Việc ${index}`,
+      payload: { doc_no: `NK-${index}` },
+    }));
+    attentionSpy.mockReturnValue(
+      result([
+        {
+          ...item,
+          id: "huy",
+          event_key: "inbound.cancelled",
+          severity: "warning",
+          title: "Đã hủy chứng từ",
+        },
+        ...waiting,
+      ]),
+    );
+    renderWithProviders(<NotificationsPage />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Cần xử lý 11" }));
+    expect(screen.queryByText("Đã hủy chứng từ")).toBeNull();
+    expect(screen.getAllByRole("row")).toHaveLength(11);
+    await userEvent.click(screen.getByRole("button", { name: /page 2$/ }));
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByText("NK-10")).toBeInTheDocument();
   });
 });
