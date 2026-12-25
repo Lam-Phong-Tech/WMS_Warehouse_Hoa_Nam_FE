@@ -18,7 +18,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { UiIcon, VuexyDemoIcon } from "@/shared/ui";
-import { ROUTES } from "@/shared/constants/routes";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { useLogout } from "@/modules/auth/hooks/use-logout";
 import {
@@ -38,6 +37,7 @@ import {
 } from "@/app/layouts/nav-data";
 import { useNotificationStore } from "@/shared/store/notification.store";
 import { useUnreadCountQuery } from "@/modules/notifications/hooks/useNotifications";
+import { AccountMenu } from "./AccountMenu";
 import { NotificationMenu } from "./NotificationMenu";
 import "./app-topbar.css";
 
@@ -511,48 +511,15 @@ export function AppTopbar({
             </span>
           </button>
           {openMenu === "account" ? (
-            <div
-              id="account-menu"
-              className="header-menu account-menu"
-              role="menu"
-              aria-label={t("topbar.accountLabel")}
-            >
-              <div className="account-actions">
-                <button
-                  className="header-menu-item account-action"
-                  type="button"
-                  role="menuitem"
-                  onClick={() => go(ROUTES.PROFILE)}
-                >
-                  <span className="menu-item-icon" aria-hidden="true">
-                    <VuexyDemoIcon name="user-round" />
-                  </span>
-                  <span>{t("topbar.accountProfile")}</span>
-                </button>
-                <button
-                  className="header-menu-item account-action"
-                  type="button"
-                  role="menuitem"
-                  onClick={() => go(`${ROUTES.PROFILE}?section=security`)}
-                >
-                  <span className="menu-item-icon" aria-hidden="true">
-                    <VuexyDemoIcon name="lock" />
-                  </span>
-                  <span>{t("topbar.accountChangePassword")}</span>
-                </button>
-              </div>
-              <div className="account-footer">
-                <button
-                  className="logout-button"
-                  type="button"
-                  disabled={logout.isPending}
-                  onClick={handleLogout}
-                >
-                  <VuexyDemoIcon name="log-out" />
-                  <span>{t("topbar.accountLogout")}</span>
-                </button>
-              </div>
-            </div>
+            <AccountMenu
+              name={displayName}
+              role={roleLabel}
+              initials={initials}
+              avatarUrl={avatarUrl}
+              loggingOut={logout.isPending}
+              onNavigate={go}
+              onLogout={handleLogout}
+            />
           ) : null}
         </div>
       </div>

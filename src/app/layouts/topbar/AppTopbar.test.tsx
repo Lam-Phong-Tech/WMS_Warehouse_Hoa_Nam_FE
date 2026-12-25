@@ -290,7 +290,7 @@ describe("AppTopbar", () => {
     });
   });
 
-  it("không lặp tên và vai trò trong menu khi thanh trên đã hiển thị", () => {
+  it("menu tài khoản cho biết đang dùng tài khoản nào, chỉ có ba lựa chọn", () => {
     renderTopbar();
     const accountButton = screen.getByRole("button", {
       name: /Tài khoản Super Admin/,
@@ -299,7 +299,8 @@ describe("AppTopbar", () => {
     fireEvent.click(accountButton);
 
     const menu = screen.getByRole("menu", { name: "Tài khoản" });
-    expect(within(menu).queryByText("Super Admin")).not.toBeInTheDocument();
+    expect(within(menu).getByText("Super Admin")).toBeInTheDocument();
+    expect(within(menu).getByText("Quản trị hệ thống")).toBeInTheDocument();
     expect(
       within(menu)
         .getAllByRole("menuitem")

@@ -1,0 +1,144 @@
+/* Menu tài khoản (mẫu 1): đầu xanh đậm cùng kiểu bảng thông báo. Ba lớp cha để
+   thắng khung `.header-menu` chung, không phụ thuộc thứ tự nạp CSS. */
+.hn-topbar .header-control .header-menu.account-menu {
+  width: 300px;
+  padding: 0;
+  border-color: var(--ops-line);
+  border-radius: 14px;
+  background: var(--ops-surface);
+  color: var(--ops-heading);
+  box-shadow: 0 14px 40px rgba(0, 42, 82, 0.18);
+}
+.hn-topbar .account-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px;
+  background: linear-gradient(135deg, #00395c, #0a5f8c);
+  color: var(--hnt-white);
+}
+.hn-topbar .account-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--hnt-white);
+  color: #00395c;
+  font-size: 16px;
+  font-weight: 600;
+}
+.hn-topbar .account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hn-topbar .account-who {
+  min-width: 0;
+}
+.hn-topbar .account-who strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hn-topbar .account-who small {
+  display: block;
+  color: #d6e8f3;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.hn-topbar .account-actions {
+  display: grid;
+  gap: 2px;
+  padding: 8px 8px 6px;
+}
+.hn-topbar .account-footer {
+  margin: 0 20px;
+  padding: 6px 0 8px;
+  border-top: 1px solid var(--ops-line);
+}
+.hn-topbar .account-action {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+}
+.hn-topbar .account-action:hover,
+.hn-topbar .account-action:focus-visible {
+  background: var(--wms-bg-subtle);
+}
+/* Nền hàng Đăng xuất rộng bằng hai hàng trên, chỉ đường kẻ là thụt vào. */
+.hn-topbar .account-action.is-logout {
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  color: var(--red);
+}
+.hn-topbar .account-action.is-logout:hover,
+.hn-topbar .account-action.is-logout:focus-visible {
+  background: var(--red-soft);
+}
+.hn-topbar .account-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.hn-topbar .account-action .menu-item-icon {
+  --tone: var(--ops-link);
+
+  width: 26px;
+  height: 26px;
+}
+.hn-topbar .account-action.is-logout .menu-item-icon {
+  --tone: var(--red);
+}
+.hn-topbar .account-action .menu-item-icon svg {
+  width: 26px;
+  height: 26px;
+  stroke: none;
+}
+.hn-topbar .account-action .menu-item-icon .l {
+  fill: color-mix(in srgb, var(--tone) 30%, var(--ops-surface));
+}
+.hn-topbar .account-action .menu-item-icon .m {
+  fill: var(--tone);
+}
+.hn-topbar .account-action .menu-item-icon .s {
+  stroke: var(--tone);
+  stroke-width: 2.4;
+}
+.hn-topbar .account-chevron {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  fill: none;
+  stroke: var(--ops-muted);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 767px) {
+  .hn-topbar .header-control .header-menu.account-menu {
+    width: auto;
+  }
+}

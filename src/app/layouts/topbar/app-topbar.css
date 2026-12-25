@@ -1,7 +1,7 @@
 /**
  * THANH TOPBAR — port 1:1 CSS của demo UI/UX đã chốt
  * `10.WMS_Hoa_Nam_Trang_Tong_Quan.html`
- * (Other/Trang_Tong_Quan/assets/styles.css, vùng `.topbar` → `.logout-button`).
+ * (Other/Trang_Tong_Quan/assets/styles.css, vùng `.topbar`).
  *
  * PHẠM VI: mọi selector nằm dưới `.hn-topbar` nên không rò ra màn khác.
  *
@@ -379,12 +379,6 @@
   left: 0;
   width: 100%;
 }
-.hn-topbar .account-menu {
-  width: 308px;
-  padding: 8px;
-  border-radius: 14px;
-  box-shadow: 0 14px 40px rgba(0, 42, 82, 0.16);
-}
 .hn-topbar .header-menu-heading {
   display: grid;
   gap: 2px;
@@ -541,79 +535,11 @@
 }
 
 /* ── tài khoản ──────────────────────────────────────────────────────────── */
-.hn-topbar .account-actions {
-  display: grid;
-  gap: 2px;
-}
-.hn-topbar .account-action {
-  width: 100%;
-  min-height: 48px;
-  margin: 0;
-  padding: 7px 10px;
-  border-radius: 10px;
-  color: var(--ink);
-  font-weight: 600;
-}
-.hn-topbar .account-action .menu-item-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--primary-soft);
-  color: inherit;
-}
-.hn-topbar .account-action .menu-item-icon svg {
-  width: 18px;
-  height: 18px;
-}
-.hn-topbar .account-action:hover,
-.hn-topbar .account-action:focus-visible {
-  background: var(--wms-bg-subtle);
-  color: var(--ink);
-}
-.hn-topbar .account-footer {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
 .hn-topbar .menu-separator {
   height: 1px;
   margin: 4px 0;
   background: var(--line);
 }
-.hn-topbar .logout-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--red-soft);
-  color: var(--red);
-  font-size: 13px;
-  font-weight: 600;
-}
-.hn-topbar .logout-button:hover {
-  background: var(--red);
-  color: var(--hnt-white);
-}
-.hn-topbar .logout-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-.hn-topbar .logout-button svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* ── responsive: giữ nguyên các mốc của demo ────────────────────────────── */
 @media (max-width: 1279px) {
   .hn-topbar {
@@ -680,7 +606,6 @@
     max-height: calc(100vh - 96px);
     overflow: auto;
   }
-  .hn-topbar .account-menu,
   .hn-topbar .compact-menu {
     width: auto;
   }
