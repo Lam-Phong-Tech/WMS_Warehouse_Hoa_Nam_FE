@@ -738,7 +738,9 @@ export function InboundLinesEditor({
                                           ? String(line.fixedPrice ?? "")
                                           : source === "LAST"
                                             ? String(line.lastPrice ?? "")
-                                            : line.unitPrice,
+                                            : source === "SALE"
+                                              ? String(line.salePrice ?? "")
+                                              : line.unitPrice,
                                     });
                                   }}
                                   options={[
@@ -759,6 +761,11 @@ export function InboundLinesEditor({
                                       value: "LAST",
                                       label: `Giá mua gần nhất · ${fmt(line.lastPrice) || "(trống)"}`,
                                       disabled: line.lastPrice === null,
+                                    },
+                                    {
+                                      value: "SALE",
+                                      label: `Đơn giá bán · ${fmt(line.salePrice) || "(trống)"}`,
+                                      disabled: line.salePrice === null,
                                     },
                                     { value: "MANUAL", label: "Nhập giá khác" },
                                   ]}

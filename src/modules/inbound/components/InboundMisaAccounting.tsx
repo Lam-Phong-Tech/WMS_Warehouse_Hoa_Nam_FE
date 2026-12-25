@@ -448,6 +448,7 @@ export function MisaLinesTable({
                 draftLine?.creditAccount ?? line.creditAccount ?? "";
               const fixedPrice = line.priceOptions?.fixed;
               const lastPrice = line.priceOptions?.last;
+              const salePrice = line.priceOptions?.sale;
               const priceOptions: UiSelectChoice[] = [
                 {
                   value: "",
@@ -470,6 +471,15 @@ export function MisaLinesTable({
                       : t("inbound.misa.table.priceEmpty")
                   }`,
                   disabled: lastPrice == null || !Number.isFinite(lastPrice),
+                },
+                {
+                  value: "SALE",
+                  label: `${t("inbound.misa.table.priceSourceSale")} · ${
+                    salePrice != null && Number.isFinite(salePrice)
+                      ? formatPriceText(salePrice)
+                      : t("inbound.misa.table.priceEmpty")
+                  }`,
+                  disabled: salePrice == null || !Number.isFinite(salePrice),
                 },
                 {
                   value: "MANUAL",
@@ -549,6 +559,8 @@ export function MisaLinesTable({
                               nextPrice = fixedPrice ?? null;
                             } else if (source === "LAST") {
                               nextPrice = lastPrice ?? null;
+                            } else if (source === "SALE") {
+                              nextPrice = salePrice ?? null;
                             } else if (source === "MANUAL") {
                               nextPrice = hasPrice ? unitPrice : null;
                             }

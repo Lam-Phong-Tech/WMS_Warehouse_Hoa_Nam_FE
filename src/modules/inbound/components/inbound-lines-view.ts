@@ -28,6 +28,8 @@ export function misaPriceSourceLabel(
       return t("inbound.misa.table.priceSourceFixed");
     case "LAST":
       return t("inbound.misa.table.priceSourceLast");
+    case "SALE":
+      return t("inbound.misa.table.priceSourceSale");
     case "MANUAL":
       return t("inbound.misa.table.priceSourceManual");
     default:

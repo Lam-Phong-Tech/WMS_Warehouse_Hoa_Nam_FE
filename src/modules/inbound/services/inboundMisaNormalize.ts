@@ -33,6 +33,7 @@ const ACTIONS: readonly InboundMisaAction[] = [
 const PRICE_SOURCES: readonly InboundMisaPriceSource[] = [
   "FIXED",
   "LAST",
+  "SALE",
   "MANUAL",
 ];
 
@@ -88,13 +89,15 @@ function normalizeHeader(
 
 function normalizePriceOptions(
   raw: unknown,
-): { fixed?: number; last?: number } | undefined {
+): { fixed?: number; last?: number; sale?: number } | undefined {
   if (!isRecord(raw)) return undefined;
-  const options: { fixed?: number; last?: number } = {};
+  const options: { fixed?: number; last?: number; sale?: number } = {};
   const fixed = finite(raw.fixed);
   if (fixed !== undefined) options.fixed = fixed;
   const last = finite(raw.last);
   if (last !== undefined) options.last = last;
+  const sale = finite(raw.sale);
+  if (sale !== undefined) options.sale = sale;
   return Object.keys(options).length > 0 ? options : undefined;
 }
 

@@ -17,6 +17,7 @@ export interface DraftLine {
   unitPrice: string;
   fixedPrice: number | null;
   lastPrice: number | null;
+  salePrice: number | null;
   /** Số đã quét — dòng đã quét không đổi mã, không giảm dưới số này, không xóa. */
   scanned: number;
   /** Người dùng đã rời ô Mã hàng mà chưa chọn mã. */
@@ -54,6 +55,7 @@ export function newDraftLine(warehouseId = ""): DraftLine {
     unitPrice: "",
     fixedPrice: null,
     lastPrice: null,
+    salePrice: null,
     scanned: 0,
   };
 }
@@ -73,7 +75,10 @@ export function isBlankLine(line: DraftLine): boolean {
   );
 }
 
-/** Giá mặc định theo SKU: giá mua cố định → trống thì giá mua gần nhất. */
+/**
+ * Giá mặc định theo SKU: giá mua cố định → trống thì giá mua gần nhất. Đơn giá bán
+ * chỉ dùng khi người lập tự chọn.
+ */
 export function applySku(line: DraftLine, sku: InboundSkuOption): DraftLine {
   const fixed = sku.fixedUnitPrice ?? null;
   const last = sku.lastUnitPrice ?? null;
@@ -89,6 +94,7 @@ export function applySku(line: DraftLine, sku: InboundSkuOption): DraftLine {
     touched: false,
     fixedPrice: fixed,
     lastPrice: last,
+    salePrice: sku.saleUnitPrice ?? null,
     priceSource: source,
     debitAccount: sku.inventoryAccount || line.debitAccount,
     unitPrice:

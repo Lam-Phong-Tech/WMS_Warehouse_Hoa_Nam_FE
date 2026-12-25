@@ -1698,6 +1698,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
         priceSourceNone: "— 选择单价来源 —",
         priceSourceFixed: "固定采购价",
         priceSourceLast: "最近采购价",
+        priceSourceSale: "销售单价",
         priceSourceManual: "输入其他价格",
         priceEmpty: "（空）",
         priceMissingHelp: "SKU 没有采购价",

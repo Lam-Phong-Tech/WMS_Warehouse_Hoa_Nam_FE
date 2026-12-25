@@ -1236,6 +1236,7 @@ export const MESSAGES_EN: MessageTree = {
         priceSourceNone: "— Select price source —",
         priceSourceFixed: "Fixed purchase price",
         priceSourceLast: "Latest purchase price",
+        priceSourceSale: "Sale price",
         priceSourceManual: "Enter another price",
         priceEmpty: "(empty)",
         priceMissingHelp: "SKU has no purchase price",

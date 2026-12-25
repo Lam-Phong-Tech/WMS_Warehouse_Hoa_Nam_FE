@@ -66,6 +66,7 @@ const sku = {
   stockQty: 4,
   fixedUnitPrice: 120000,
   lastUnitPrice: 115000,
+  saleUnitPrice: 150000,
 };
 const planned = [
   { product_id: "SKU-1", qty_document: 1, warehouse_id: "WH-1" },
@@ -885,9 +886,10 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
       name: "Nguồn đơn giá dòng 1",
     });
     expect(source).toHaveTextContent("Giá mua cố định · 120.000");
-    expect(
-      screen.getByRole("textbox", { name: "Đơn giá dòng 1" }),
-    ).toBeDisabled();
+    const unitPrice = screen.getByRole("textbox", { name: "Đơn giá dòng 1" });
+    expect(unitPrice).toBeDisabled();
+    await pick("Nguồn đơn giá dòng 1", "Đơn giá bán · 150.000");
+    expect(unitPrice).toHaveValue("150.000");
     await pick("Nguồn đơn giá dòng 1", "Nhập giá khác");
     const price = screen.getByRole("textbox", { name: "Đơn giá dòng 1" });
     fireEvent.change(price, { target: { value: "99000" } });

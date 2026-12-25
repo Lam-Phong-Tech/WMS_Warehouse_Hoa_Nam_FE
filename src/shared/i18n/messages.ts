@@ -1214,6 +1214,7 @@ export const MESSAGES_VI = {
         priceSourceNone: "— Chọn nguồn đơn giá —",
         priceSourceFixed: "Giá mua cố định",
         priceSourceLast: "Giá mua gần nhất",
+        priceSourceSale: "Đơn giá bán",
         priceSourceManual: "Nhập giá khác",
         priceEmpty: "(trống)",
         priceMissingHelp: "SKU chưa có giá mua",
