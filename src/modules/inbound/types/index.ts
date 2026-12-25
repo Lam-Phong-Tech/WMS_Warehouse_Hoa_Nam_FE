@@ -89,7 +89,7 @@ export interface InboundDocument {
 }
 
 export type InboundLineMode = "PLANNED" | "SCAN_DRIVEN";
-export type InboundPriceSource = "FIXED" | "LAST" | "MANUAL";
+export type InboundPriceSource = "FIXED" | "LAST" | "SALE" | "MANUAL";
 
 export interface InboundLine {
   id: string;

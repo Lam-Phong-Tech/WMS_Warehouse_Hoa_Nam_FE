@@ -366,6 +366,7 @@ function normalizeLine(
     priceSource:
       priceSource === "FIXED" ||
       priceSource === "LAST" ||
+      priceSource === "SALE" ||
       priceSource === "MANUAL"
         ? priceSource
         : null,

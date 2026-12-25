@@ -62,7 +62,7 @@ function fixture(
         qty: 60,
         unit: "Chiếc",
         priceSource: "FIXED",
-        priceOptions: { fixed: 1000, last: 950 },
+        priceOptions: { fixed: 1000, last: 950, sale: 1500 },
         unitPrice: 1000,
         amount: 60000,
       },
@@ -437,6 +437,16 @@ describe("InboundReceiptForm · bảng Hàng tiền", () => {
     expect(draft.lines["line-1"]).toMatchObject({
       priceSource: "LAST",
       unitPrice: 950,
+    });
+
+    fireEvent.mouseDown(
+      screen.getByRole("combobox", { name: "Nguồn đơn giá 1" }),
+    );
+    fireEvent.click(await screen.findByRole("option", { name: /Đơn giá bán/ }));
+    draft = onDraftChange.mock.calls.at(-1)?.[0];
+    expect(draft.lines["line-1"]).toMatchObject({
+      priceSource: "SALE",
+      unitPrice: 1500,
     });
   });
 

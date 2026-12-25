@@ -464,7 +464,7 @@ export function InboundDraftModal({
     // Phiếu cũ chỉ có đầu phiếu: để trống, người dùng tự Thêm dòng nếu muốn lập danh sách.
     setLines(withNotes(loaded, detail.document.lineNotes ?? []));
     setLineErrors({});
-    // Kế toán cần giá mua cố định / gần nhất của từng mã để đổi nguồn đơn giá.
+    // Kế toán cần giá mua cố định / gần nhất, đơn giá bán của từng mã để đổi nguồn đơn giá.
     if (detail.document.priceVisible && loaded.length) {
       void lookupInboundSkus({ ids: loaded.map((line) => line.productId) })
         .then((options) => {
@@ -477,6 +477,7 @@ export function InboundDraftModal({
                     ...line,
                     fixedPrice: option.fixedUnitPrice ?? null,
                     lastPrice: option.lastUnitPrice ?? null,
+                    salePrice: option.saleUnitPrice ?? null,
                   }
                 : line;
             }),

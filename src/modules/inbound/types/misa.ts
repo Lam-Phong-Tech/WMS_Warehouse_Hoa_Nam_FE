@@ -22,7 +22,7 @@ export type InboundMisaAction =
   | "RETRY_SYNC"
   | "REVERSE";
 
-export type InboundMisaPriceSource = "FIXED" | "LAST" | "MANUAL";
+export type InboundMisaPriceSource = "FIXED" | "LAST" | "SALE" | "MANUAL";
 
 export interface InboundMisaHeader {
   supplierId?: string;
@@ -51,7 +51,7 @@ export interface InboundMisaLine {
   qty: number;
   unit?: string;
   priceSource?: InboundMisaPriceSource;
-  priceOptions?: { fixed?: number; last?: number };
+  priceOptions?: { fixed?: number; last?: number; sale?: number };
   unitPrice?: number | null;
   amount?: number | null;
   priceError?: "MISSING_PURCHASE_PRICE";

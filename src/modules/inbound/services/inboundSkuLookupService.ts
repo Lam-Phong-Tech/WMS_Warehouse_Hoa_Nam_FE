@@ -13,6 +13,7 @@ export interface InboundSkuOption {
   /** Chỉ có khi người dùng có quyền xem giá (inbound.price.manage). */
   fixedUnitPrice?: number | null;
   lastUnitPrice?: number | null;
+  saleUnitPrice?: number | null;
   /** TK kho của SKU (TK Nợ mặc định) — chỉ có khi có quyền giá. */
   inventoryAccount?: string;
 }
@@ -26,6 +27,7 @@ interface RawSku {
   stock_qty: number | null;
   fixed_unit_price?: number | null;
   last_unit_price?: number | null;
+  sale_unit_price?: number | null;
   inventory_account?: string | null;
 }
 
@@ -41,6 +43,7 @@ function optionOf(row: RawSku): InboundSkuOption {
       ? {
           fixedUnitPrice: row.fixed_unit_price ?? null,
           lastUnitPrice: row.last_unit_price ?? null,
+          saleUnitPrice: row.sale_unit_price ?? null,
           inventoryAccount: row.inventory_account ?? undefined,
         }
       : {}),

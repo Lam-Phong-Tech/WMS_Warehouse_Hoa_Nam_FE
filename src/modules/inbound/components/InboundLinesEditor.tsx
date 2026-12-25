@@ -738,7 +738,9 @@ export function InboundLinesEditor({
                                           ? String(line.fixedPrice ?? "")
                                           : source === "LAST"
                                             ? String(line.lastPrice ?? "")
-                                            : line.unitPrice,
+                                            : source === "SALE"
+                                              ? String(line.salePrice ?? "")
+                                              : line.unitPrice,
                                     });
                                   }}
                                   options={[
@@ -759,6 +761,11 @@ export function InboundLinesEditor({
                                       value: "LAST",
                                       label: `Giá mua gần nhất · ${fmt(line.lastPrice) || "(trống)"}`,
                                       disabled: line.lastPrice === null,
+                                    },
+                                    {
+                                      value: "SALE",
+                                      label: `Đơn giá bán · ${fmt(line.salePrice) || "(trống)"}`,
+                                      disabled: line.salePrice === null,
                                     },
                                     { value: "MANUAL", label: "Nhập giá khác" },
                                   ]}
@@ -923,7 +930,7 @@ export function InboundLinesEditor({
       </div>
       <p className="hn-inbound-lines__help">
         {priceVisible
-          ? "Ô Mã hàng: gõ mã hoặc tên để lọc, ↑↓ Enter để chọn, F4 mở danh sách. Nguồn đơn giá mặc định: giá mua cố định → nếu trống thì giá mua gần nhất. Dòng để trống giá vẫn lưu được."
+          ? "Ô Mã hàng: gõ mã hoặc tên để lọc, ↑↓ Enter để chọn, F4 mở danh sách. Nguồn đơn giá mặc định: đơn giá bán, chưa có thì tự chọn. Dòng để trống giá vẫn lưu được."
           : "Ô Mã hàng: gõ mã hoặc tên để lọc, ↑↓ Enter để chọn, F4 mở danh sách. Đơn giá tự lấy theo mã hàng; kế toán xem lại sau."}
       </p>
       {scrollbar}
