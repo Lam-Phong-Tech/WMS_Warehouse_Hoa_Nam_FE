@@ -72,3 +72,78 @@ export function inboundHistory(
       (b.occurredAt ? Date.parse(b.occurredAt) : 0),
   );
 }
+
+/** Một mục trên dòng thời gian; các lượt quét (hoặc gỡ) liền nhau nằm chung một mục. */
+export interface InboundHistoryStep {
+  id: string;
+  action: string;
+  events: InboundOperationEvent[];
+}
+
+const isScanAction = (action: string) =>
+  action === "SCAN" || action === "REMOVE";
+
+export function groupInboundHistory(
+  events: InboundOperationEvent[],
+): InboundHistoryStep[] {
+  const steps: InboundHistoryStep[] = [];
+  for (const event of events) {
+    const last = steps.at(-1);
+    if (last && isScanAction(event.action) && last.action === event.action) {
+      last.events.push(event);
+      continue;
+    }
+    const step = { id: event.id, action: event.action, events: [event] };
+    // Lượt quét đầu tiên mới làm phiếu chuyển sang "Đang quét", nên BE ghi mốc
+    // bắt đầu ngay sau lượt đó. Đưa mốc lên trước để không xé lẻ nhóm quét.
+    if (event.action === "SCAN_START" && last?.action === "SCAN")
+      steps.splice(-1, 0, step);
+    else steps.push(step);
+  }
+  return steps;
+}
+
+export interface InboundScanRow {
+  id: string;
+  occurredAt?: string;
+  actorName: string;
+  sku: string;
+  unitCode: string;
+  cartonCode: string;
+  quantity: number;
+}
+
+/** Ghép lượt quét trong lịch sử với mã đã quét; BE chỉ gửi "SKU · SL n" ở ghi chú. */
+export function inboundScanRows(
+  events: InboundOperationEvent[],
+  entries: ReadonlyMap<string, InboundScanEntry>,
+): InboundScanRow[] {
+  return events.map((event) => {
+    const entry = entries.get(event.id.replace(/^(scan|remove)-/, ""));
+    const note = /^(.*?)\s*·\s*SL (\d+)$/.exec(event.note);
+    return {
+      id: event.id,
+      occurredAt: event.occurredAt,
+      actorName: event.actorName,
+      sku: entry?.sku || note?.[1] || "",
+      unitCode:
+        entry?.itemCode ||
+        entry?.candidateItemUnique ||
+        entry?.serialNumber ||
+        entry?.candidateSerialNumber ||
+        "",
+      cartonCode: entry?.containerCode ?? "",
+      quantity: entry?.quantity ?? (note ? Number(note[2]) : 1),
+    };
+  });
+}
+
+/** Tổng số lượng theo mã hàng, giữ thứ tự quét. */
+export function inboundScanTotals(
+  rows: InboundScanRow[],
+): Array<{ sku: string; quantity: number }> {
+  const totals = new Map<string, number>();
+  for (const row of rows)
+    totals.set(row.sku, (totals.get(row.sku) ?? 0) + row.quantity);
+  return [...totals].map(([sku, quantity]) => ({ sku, quantity }));
+}

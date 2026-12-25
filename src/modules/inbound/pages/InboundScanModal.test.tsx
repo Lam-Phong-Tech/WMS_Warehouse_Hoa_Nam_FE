@@ -384,8 +384,11 @@ describe("IN-03 · bảng mã đã quét và gỡ mã trước Post", () => {
     );
 
     fireEvent.click(await screen.findByRole("tab", { name: "Lịch sử (3)" }));
-    expect(await screen.findByText("An quét")).toBeInTheDocument();
-    expect(screen.getByText("Bình quét")).toBeInTheDocument();
+    // Lượt quét liền nhau gộp một mục, vẫn nêu đủ từng người; bảng ghi ai quét lượt nào.
+    expect(await screen.findByText("An quét, Bình quét")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xem từng lượt quét" }));
+    expect(screen.getByRole("cell", { name: "An quét" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Bình quét" })).toBeInTheDocument();
     expect(screen.getByText("Người ghi nhận")).toBeInTheDocument();
     expect(screen.queryByText("Người hủy")).not.toBeInTheDocument();
   });

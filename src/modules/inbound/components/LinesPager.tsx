@@ -8,6 +8,7 @@ export function LinesPager({
   page,
   pageCount,
   pageSize,
+  pageSizes = [20, 50, 100],
   onPage,
   onPageSize,
 }: {
@@ -15,6 +16,7 @@ export function LinesPager({
   page: number;
   pageCount: number;
   pageSize: number;
+  pageSizes?: number[];
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
 }) {
@@ -47,7 +49,7 @@ export function LinesPager({
               onPageSize(Number(value));
               onPage(1);
             }}
-            options={[20, 50, 100].map((size) => ({
+            options={pageSizes.map((size) => ({
               value: size,
               label: t("shared.table.perPage", { size }),
             }))}

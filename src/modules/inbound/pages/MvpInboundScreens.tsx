@@ -118,10 +118,10 @@ import { NUMBER_RULES, checkNumber } from "@/shared/validation/number-rules";
 import {
   InboundReceiptOverview,
   InboundReceiptMisaOverview,
-  InboundReceiptHistory,
   InboundReceiptStatus,
   InboundSectionHeading,
 } from "../components/InboundReceiptPresentation";
+import { InboundReceiptHistory } from "../components/InboundReceiptHistory";
 import { inboundHistory } from "../components/inbound-receipt-history";
 import {
   InboundReconcileTable,
@@ -2247,7 +2247,10 @@ export function InboundScanModal({
                   className="hn-inbound-tab-panel"
                   tabIndex={0}
                 >
-                  <InboundReceiptHistory events={operationHistory} />
+                  <InboundReceiptHistory
+                    events={operationHistory}
+                    entries={scanEntries}
+                  />
                   {scanLog.length ? (
                     <Box
                       sx={{

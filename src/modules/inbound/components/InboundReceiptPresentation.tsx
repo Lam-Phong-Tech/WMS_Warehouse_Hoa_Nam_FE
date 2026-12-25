@@ -7,19 +7,15 @@ import {
 } from "react";
 import { UiStatusBadge } from "@/shared/ui";
 import {
-  CheckOutlined,
   CloseCircleOutlined,
   FileTextOutlined,
-  HistoryOutlined,
-  ScanOutlined,
-  UserOutlined,
 } from "@/shared/components/icons";
 import {
   INBOUND_STATUS_LABELS,
   businessLabel,
 } from "@/shared/constants/business-labels";
 import { EMPTY_TEXT } from "@/shared/constants/display";
-import { useT, type TranslateFn } from "@/shared/i18n/useT";
+import { useT } from "@/shared/i18n/useT";
 import { inboundTime } from "./inbound-receipt-history";
 import { InboundReceiptForm, type InboundMisaView } from "./InboundReceiptForm";
 import type {
@@ -256,99 +252,6 @@ export function InboundReceiptMisaOverview({
       />
       <InboundCancelInfo detail={detail} events={events} />
     </>
-  );
-}
-
-function actionLabel(action: string, t: TranslateFn) {
-  switch (action) {
-    case "CREATE":
-      return t("inbound.detail.actionCreate");
-    case "SCAN_START":
-      return t("inbound.detail.actionScanStart");
-    case "SCAN":
-      return t("inbound.detail.actionScan");
-    case "REMOVE":
-      return t("inbound.detail.actionRemove");
-    case "EDIT":
-      return t("inbound.detail.actionEdit");
-    case "POST":
-      return t("inbound.detail.actionPost");
-    case "CANCEL":
-      return t("inbound.detail.actionCancel");
-    case "CARTON_COMPLETE":
-      return t("inbound.detail.actionCarton");
-    case "SKU_INFO":
-      return t("inbound.detail.actionSkuInfo");
-    default:
-      return t("inbound.detail.actionStatus");
-  }
-}
-
-export function InboundReceiptHistory({
-  events,
-}: {
-  events: InboundOperationEvent[];
-}) {
-  const t = useT();
-  const [limit, setLimit] = useState(20);
-  return (
-    <section className="hn-inbound-section">
-      <InboundSectionHeading icon={<HistoryOutlined />} count={events.length}>
-        {t("inbound.detail.historyTitle")}
-      </InboundSectionHeading>
-      <div className="hn-inbound-info-panel">
-        {!events.length ? (
-          <p className="hn-inbound-history-empty">
-            {t("inbound.detail.historyEmpty")}
-          </p>
-        ) : (
-          <ol className="hn-inbound-history">
-            {events.slice(0, limit).map((event) => (
-              <li key={event.id}>
-                <span
-                  className={`hn-inbound-history__marker ${event.action === "CANCEL" ? "is-cancelled" : event.action === "POST" ? "is-posted" : ""}`}
-                  aria-hidden="true"
-                >
-                  {event.action === "CANCEL" ? (
-                    <CloseCircleOutlined />
-                  ) : event.action === "SCAN" ? (
-                    <ScanOutlined />
-                  ) : event.action === "POST" ? (
-                    <CheckOutlined />
-                  ) : (
-                    <FileTextOutlined />
-                  )}
-                </span>
-                <div className="hn-inbound-history__entry">
-                  <div className="hn-inbound-history__title">
-                    <strong>{actionLabel(event.action, t)}</strong>
-                    <time dateTime={event.occurredAt}>
-                      {inboundTime(event.occurredAt)}
-                    </time>
-                  </div>
-                  <div className="hn-inbound-history__actor">
-                    <UserOutlined />
-                    {event.actorName || EMPTY_TEXT}
-                  </div>
-                  {event.note ? (
-                    <p className="hn-inbound-history-note">{event.note}</p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-        {events.length > limit ? (
-          <button
-            type="button"
-            className="hn-inbound-note__toggle"
-            onClick={() => setLimit((value) => value + 20)}
-          >
-            {t("inbound.detail.historyMore")}
-          </button>
-        ) : null}
-      </div>
-    </section>
   );
 }
 
