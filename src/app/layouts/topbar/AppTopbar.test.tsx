@@ -41,6 +41,7 @@ vi.mock("@/modules/auth/services/profile.service", () => ({
   },
 }));
 const markAllRead = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
+const markRead = vi.hoisted(() => ({ mutate: vi.fn() }));
 const notificationData = vi.hoisted(() => ({
   items: [] as NotificationItem[],
 }));
@@ -48,8 +49,16 @@ const notificationData = vi.hoisted(() => ({
 vi.mock("@/modules/notifications/hooks/useNotifications", () => ({
   useMarkAllNotificationsRead: () => markAllRead,
   useUnreadCountQuery: vi.fn(),
-  useNotificationsQuery: () => ({
-    data: { data: notificationData.items },
+  useMarkNotificationRead: () => markRead,
+  // Lọc như BE để thấy đúng danh sách của từng ô.
+  useNotificationsQuery: (params: { unread?: boolean; severity?: string }) => ({
+    data: {
+      data: notificationData.items.filter(
+        (item) =>
+          (!params.unread || !item.read_at) &&
+          (!params.severity || item.severity === params.severity),
+      ),
+    },
     isLoading: false,
     isError: false,
   }),
@@ -153,19 +162,135 @@ describe("AppTopbar", () => {
     expect(screen.getByText("Đã hoàn tất nhập kho")).toBeInTheDocument();
     act(() => useLanguageStore.setState({ language: "en" }));
     expect(screen.getByText("Inbound completed")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Inbound document PN-TEST-01 was successfully received into stock.",
-      ),
-    ).toBeInTheDocument();
+    const row = () => screen.getByText("PN-TEST-01").closest("button");
+    expect(row()).toHaveTextContent("Received into stock");
+    expect(row()).toHaveAttribute(
+      "title",
+      "Inbound document PN-TEST-01 was successfully received into stock.",
+    );
     expect(screen.queryByText("Đã hoàn tất nhập kho")).not.toBeInTheDocument();
     act(() => useLanguageStore.setState({ language: "zh" }));
     expect(screen.getByText("入库已完成")).toBeInTheDocument();
-    expect(
-      screen.getByText("入库单 PN-TEST-01 已成功登记入库。"),
-    ).toBeInTheDocument();
+    expect(row()).toHaveTextContent("已入库");
+    expect(row()).toHaveAttribute(
+      "title",
+      "入库单 PN-TEST-01 已成功登记入库。",
+    );
   });
-  it("không lặp tên và vai trò trong menu khi thanh trên đã hiển thị", () => {
+
+  describe("bảng thông báo", () => {
+    const make = (
+      id: string,
+      event_key: string,
+      extra: Partial<NotificationItem> = {},
+    ): NotificationItem => ({
+      id,
+      notification_id: `event-${id}`,
+      event_key,
+      source_module: "warehouse",
+      title: `Tiêu đề ${id}`,
+      body: `Nội dung ${id}`,
+      payload: { doc_no: `NK-${id}` },
+      subject_type: "stock_document",
+      subject_id: `doc-${id}`,
+      actor_id: null,
+      actor_name: null,
+      read_at: null,
+      severity: "info",
+      created_at: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+      ...extra,
+    });
+    const openMenu = () => {
+      renderTopbar();
+      fireEvent.click(screen.getByRole("button", { name: /^Thông báo/ }));
+      return screen.getByRole("menu", { name: "Thông báo" });
+    };
+    const rowTitles = (menu: HTMLElement) =>
+      [...menu.querySelectorAll(".notification-row strong")].map(
+        (node) => node.textContent,
+      );
+
+    beforeEach(() => {
+      notificationData.items = [
+        make("moi", "inbound.created"),
+        make("cu", "outbound.created", {
+          read_at: new Date().toISOString(),
+        }),
+        make("huy", "inbound.cancelled", { severity: "warning" }),
+        make("thieu", "inbound.sku_info_pending", { severity: "warning" }),
+      ];
+      useNotificationStore.getState().setUnreadCount(3);
+    });
+
+    it("đưa việc cần xử lý lên đầu, không tính phiếu đã hủy", () => {
+      const menu = openMenu();
+      expect(rowTitles(menu)).toEqual([
+        "Tiêu đề thieu",
+        "Tiêu đề moi",
+        "Tiêu đề cu",
+        "Tiêu đề huy",
+      ]);
+      expect(
+        within(menu).getByRole("menuitemradio", { name: "1 cần xử lý" }),
+      ).toBeInTheDocument();
+      expect(
+        within(menu).getByText("NK-moi").closest("button"),
+      ).toHaveTextContent(/NK-moi.*Nháp.*1 ngày/);
+    });
+
+    it("lọc bằng ba ô ở đầu bảng", () => {
+      const menu = openMenu();
+      const tile = (name: string) =>
+        within(menu).getByRole("menuitemradio", { name });
+      fireEvent.click(tile("3 chưa đọc"));
+      expect(rowTitles(menu)).toEqual([
+        "Tiêu đề thieu",
+        "Tiêu đề moi",
+        "Tiêu đề huy",
+      ]);
+      fireEvent.click(tile("1 cần xử lý"));
+      expect(tile("1 cần xử lý")).toHaveAttribute("aria-checked", "true");
+      expect(rowTitles(menu)).toEqual(["Tiêu đề thieu"]);
+    });
+
+    it("bấm vào dòng thì đánh dấu đã đọc và mở đúng phiếu", () => {
+      const menu = openMenu();
+      fireEvent.click(within(menu).getByText("NK-thieu"));
+      expect(markRead.mutate).toHaveBeenCalledWith("thieu");
+      expect(screen.getByTestId("current-path")).toHaveTextContent(
+        "/inbound?screen=IN-03&id=doc-thieu",
+      );
+      expect(menu).not.toBeInTheDocument();
+    });
+
+    it("rút gọn đổi trạng thái bảo hành thành từ → sang", () => {
+      notificationData.items = [
+        make("bh", "warranty.status_changed", {
+          payload: { from_status: "CHECKING", to_status: "COMPLETED" },
+        }),
+      ];
+      expect(
+        within(openMenu()).getByText("Đang kiểm tra → Hoàn tất"),
+      ).toBeInTheDocument();
+    });
+
+    it("loại không gắn với phiếu nào thì hiện nguyên câu và mở trang thông báo", () => {
+      notificationData.items = [
+        make("tk", "user.account_changed", {
+          payload: { action: "UPDATE" },
+          read_at: new Date().toISOString(),
+        }),
+      ];
+      const menu = openMenu();
+      fireEvent.click(within(menu).getByText("Nội dung tk"));
+      expect(markRead.mutate).not.toHaveBeenCalled();
+      expect(screen.getByTestId("current-path")).toHaveTextContent(
+        "/notifications",
+      );
+    });
+  });
+
+  it("menu tài khoản cho biết đang dùng tài khoản nào, chỉ có ba lựa chọn", () => {
     renderTopbar();
     const accountButton = screen.getByRole("button", {
       name: /Tài khoản Super Admin/,
@@ -174,7 +299,8 @@ describe("AppTopbar", () => {
     fireEvent.click(accountButton);
 
     const menu = screen.getByRole("menu", { name: "Tài khoản" });
-    expect(within(menu).queryByText("Super Admin")).not.toBeInTheDocument();
+    expect(within(menu).getByText("Super Admin")).toBeInTheDocument();
+    expect(within(menu).getByText("Quản trị hệ thống")).toBeInTheDocument();
     expect(
       within(menu)
         .getAllByRole("menuitem")

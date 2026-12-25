@@ -288,6 +288,18 @@ describe("MST-01 · định mức tồn theo SKU", () => {
     expect(maxInput.value.replace(/\D/g, "")).toBe(max);
   });
 
+  it("mục Định mức tồn kho mặc định đóng, tự mở khi có lỗi", async () => {
+    const dialog = openEditDialog("SKU-CO-DINH-MUC");
+    const section = within(dialog)
+      .getByLabelText("Tồn tối thiểu – Mức chung")
+      .closest("details");
+    expect(section).not.toHaveAttribute("open");
+    setThresholds(dialog, "10", "5");
+    await submitForm(dialog);
+    expect(updateSku).not.toHaveBeenCalled();
+    expect(section).toHaveAttribute("open");
+  });
+
   it("chỉ hiện lỗi trùng mã tại field khi đổi mã của SKU đang sửa", async () => {
     const errorToast = vi.spyOn(toast, "error").mockReturnValue("error-toast");
     updateSku.mockRejectedValueOnce({

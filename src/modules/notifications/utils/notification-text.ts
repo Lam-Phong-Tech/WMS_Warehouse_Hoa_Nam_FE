@@ -38,6 +38,13 @@ const states = {
   LOCKED: "locked",
 } as const;
 
+/** Tên trạng thái theo ngôn ngữ đang chọn; mã lạ thì trả nguyên. */
+export function notificationStateLabel(raw: string, t: TranslateFn): string {
+  return Object.hasOwn(states, raw)
+    ? t(`notifications.content.states.${states[raw as keyof typeof states]}`)
+    : raw;
+}
+
 /** Localize system templates at display time; never rewrite cached API data or custom messages. */
 export function localizeNotification(
   item: NotificationItem,
@@ -129,13 +136,7 @@ export function localizeNotification(
     }
     return "—";
   };
-  const status = (value: unknown) => {
-    const raw = text(value);
-    const key = Object.hasOwn(states, raw)
-      ? states[raw as keyof typeof states]
-      : undefined;
-    return key ? t(`notifications.content.states.${key}`) : raw;
-  };
+  const status = (value: unknown) => notificationStateLabel(text(value), t);
   let key: NotificationContentKey | undefined = Object.hasOwn(
     events,
     item.event_key,

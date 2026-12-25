@@ -2748,7 +2748,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                 <SkuFormSection
                   title={copy("Định mức tồn kho", "Stock levels")}
                   summary={stockSummary}
-                  defaultOpen
                   forceOpen={hasStockError}
                 >
                   <SkuStockLevelTable

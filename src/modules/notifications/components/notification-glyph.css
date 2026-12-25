@@ -1,0 +1,98 @@
+/* Biểu tượng hai sắc độ của thông báo, dùng ở bảng chuông và trang Thông báo.
+   Nơi dùng đặt --nt-row là nền của dòng để viền tách huy hiệu khớp nền. */
+.notification-glyph {
+  --nt-tone: var(--ops-link);
+  --nt-outbound: #0d8a7d;
+  --nt-warranty: #7a53c7;
+  --nt-reversal: #b4487f;
+
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+:root[data-theme="dark"] .notification-glyph {
+  --nt-outbound: #4fd0c0;
+  --nt-warranty: #b99af5;
+  --nt-reversal: #f09cc4;
+}
+.notification-glyph[data-tone="attention"] {
+  --nt-tone: var(--ops-warning);
+}
+.notification-glyph[data-tone="outbound"] {
+  --nt-tone: var(--nt-outbound);
+}
+.notification-glyph[data-tone="success"] {
+  --nt-tone: var(--ops-success);
+}
+.notification-glyph[data-tone="warranty"] {
+  --nt-tone: var(--nt-warranty);
+}
+.notification-glyph[data-tone="reversal"] {
+  --nt-tone: var(--nt-reversal);
+}
+.notification-glyph[data-tone="account"] {
+  --nt-tone: var(--ops-muted);
+}
+.notification-glyph[data-tone="danger"] {
+  --nt-tone: var(--ops-danger);
+}
+.notification-glyph svg {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.notification-glyph .l {
+  fill: color-mix(
+    in srgb,
+    var(--nt-tone) 30%,
+    var(--nt-surface, var(--ops-surface))
+  );
+}
+.notification-glyph .m {
+  fill: var(--nt-tone);
+}
+.notification-glyph .m.is-half {
+  opacity: 0.45;
+}
+.notification-glyph .cut {
+  fill: var(--nt-row, var(--ops-surface));
+}
+.notification-glyph .s {
+  stroke: var(--nt-tone);
+  stroke-width: 2.2;
+}
+.notification-glyph .s.is-soft {
+  stroke: color-mix(
+    in srgb,
+    var(--nt-tone) 45%,
+    var(--nt-surface, var(--ops-surface))
+  );
+}
+.notification-glyph .w {
+  stroke: var(--nt-surface, var(--ops-surface));
+  stroke-width: 1.8;
+}
+.notification-glyph .is-thin {
+  stroke-width: 1.8;
+}
+.notification-glyph .is-bold {
+  stroke-width: 3;
+}
+
+/* Hai dấu tích của nút "Đọc hết" (ReadAllIcon). */
+.read-all-icon {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.read-all-icon .is-back {
+  stroke: var(--read-all-back, var(--ops-muted));
+}

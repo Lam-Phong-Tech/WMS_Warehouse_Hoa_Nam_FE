@@ -1,4 +1,3 @@
-import { useNotificationText } from "@/modules/notifications/utils/notification-text";
 import { useInterfacePreferenceShortcut } from "@/modules/auth/hooks/use-interface-preference-shortcut";
 import { useProfileAvatarUrl } from "@/modules/auth/hooks/use-profile-avatar-url";
 /**
@@ -18,8 +17,7 @@ import { useProfileAvatarUrl } from "@/modules/auth/hooks/use-profile-avatar-url
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { UiIcon, VuexyDemoIcon, type VuexyDemoIconName } from "@/shared/ui";
-import { ROUTES } from "@/shared/constants/routes";
+import { UiIcon, VuexyDemoIcon } from "@/shared/ui";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { useLogout } from "@/modules/auth/hooks/use-logout";
 import {
@@ -38,12 +36,9 @@ import {
   getVisibleNavGroups,
 } from "@/app/layouts/nav-data";
 import { useNotificationStore } from "@/shared/store/notification.store";
-import {
-  useMarkAllNotificationsRead,
-  useNotificationsQuery,
-  useUnreadCountQuery,
-} from "@/modules/notifications/hooks/useNotifications";
-import type { NotificationItem } from "@/modules/notifications/types/notification.types";
+import { useUnreadCountQuery } from "@/modules/notifications/hooks/useNotifications";
+import { AccountMenu } from "./AccountMenu";
+import { NotificationMenu } from "./NotificationMenu";
 import "./app-topbar.css";
 
 type MenuId = "search" | "language" | "theme" | "notification" | "account";
@@ -61,29 +56,6 @@ function initialsOf(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase("vi");
 }
 
-/** "22′" / "9d" như demo: phút khi dưới 1 giờ, giờ trong ngày, còn lại là ngày. */
-function shortAge(iso: string): string {
-  const created = new Date(iso).getTime();
-  if (!Number.isFinite(created)) return "";
-  const minutes = Math.max(0, Math.round((Date.now() - created) / 60000));
-  if (minutes < 60) return `${minutes}′`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.round(hours / 24)}d`;
-}
-
-const SEVERITY_CLASS: Record<NotificationItem["severity"], string> = {
-  critical: "is-danger",
-  warning: "is-warning",
-  info: "is-info",
-};
-
-const SEVERITY_ICON: Record<NotificationItem["severity"], VuexyDemoIconName> = {
-  critical: "triangle-alert",
-  warning: "briefcase-medical",
-  info: "info",
-};
-
 export function AppTopbar({
   showMenuButton,
   onOpenMenu,
@@ -96,7 +68,6 @@ export function AppTopbar({
   const location = useLocation();
   const navigate = useNavigate();
   const t = useT();
-  const notificationText = useNotificationText();
   const navLabel = useNavLabel();
   const breadcrumbTrail = isDashboard
     ? []
@@ -123,17 +94,6 @@ export function AppTopbar({
   const rawUnread = useNotificationStore((state) => state.unreadCount);
   const unreadCount = Number.isFinite(rawUnread) ? rawUnread : 0;
   useUnreadCountQuery(isAuthenticated);
-  // Danh sách 5 thông báo chỉ được VẼ bên trong dropdown, nên chỉ gọi khi người
-  // dùng mở chuông — trước đây nó là một request trên MỌI lần F5 của MỌI màn,
-  // bắn cùng nhịp với các request dữ liệu của trang.
-  const notifications = useNotificationsQuery(
-    { per_page: 5 },
-    { enabled: openMenu === "notification" },
-  );
-  const markAllRead = useMarkAllNotificationsRead();
-  const notificationItems = Array.isArray(notifications.data?.data)
-    ? notifications.data.data
-    : [];
 
   const displayName =
     profile?.name ??
@@ -248,48 +208,6 @@ export function AppTopbar({
     logout.mutate(undefined, {
       onSuccess: () => toast.success(t("shared.user.logoutSuccess")),
     });
-  };
-
-  const renderNotificationBody = () => {
-    if (notifications.isLoading)
-      return (
-        <div className="notification-empty">
-          {t("topbar.notificationLoading")}
-        </div>
-      );
-    if (notifications.isError)
-      return (
-        <div className="notification-empty">
-          {t("topbar.notificationError")}
-        </div>
-      );
-    if (notificationItems.length === 0)
-      return (
-        <div className="notification-empty">
-          {t("topbar.notificationEmpty")}
-        </div>
-      );
-    return notificationItems.map((item) => (
-      <button
-        className="notification-row"
-        type="button"
-        role="menuitem"
-        key={item.id}
-        onClick={() => go(ROUTES.NOTIFICATIONS)}
-      >
-        <span
-          className={`notification-icon ${SEVERITY_CLASS[item.severity]}`}
-          aria-hidden="true"
-        >
-          <VuexyDemoIcon name={SEVERITY_ICON[item.severity]} />
-        </span>
-        <span>
-          <strong>{notificationText(item).title}</strong>
-          <small>{notificationText(item).body}</small>
-        </span>
-        <time dateTime={item.created_at}>{shortAge(item.created_at)}</time>
-      </button>
-    ));
   };
 
   return (
@@ -567,44 +485,7 @@ export function AppTopbar({
             ) : null}
           </button>
           {openMenu === "notification" ? (
-            <div
-              id="notification-menu"
-              className="header-menu notification-menu"
-              role="menu"
-            >
-              <div className="header-menu-heading header-menu-heading-row">
-                <div>
-                  <strong>{t("topbar.notificationTitle")}</strong>
-                  <span>{t("topbar.notificationHint")}</span>
-                </div>
-                <span className="notification-menu-actions">
-                  {unreadCount > 0 ? (
-                    <span className="chip chip-error">{unreadCount}</span>
-                  ) : null}
-                  <button
-                    className="notification-mark-read"
-                    type="button"
-                    role="menuitem"
-                    aria-label={t("notifications.page.markAll")}
-                    title={t("notifications.page.markAll")}
-                    aria-busy={markAllRead.isPending}
-                    disabled={unreadCount === 0 || markAllRead.isPending}
-                    onClick={() => markAllRead.mutate()}
-                  >
-                    <UiIcon name="check-double" />
-                  </button>
-                </span>
-              </div>
-              {renderNotificationBody()}
-              <button
-                className="header-menu-footer"
-                type="button"
-                onClick={() => go(ROUTES.NOTIFICATIONS)}
-              >
-                <span>{t("topbar.notificationAll")}</span>
-                <VuexyDemoIcon name="arrow-right" />
-              </button>
-            </div>
+            <NotificationMenu unreadCount={unreadCount} onNavigate={go} />
           ) : null}
         </div>
 
@@ -630,48 +511,15 @@ export function AppTopbar({
             </span>
           </button>
           {openMenu === "account" ? (
-            <div
-              id="account-menu"
-              className="header-menu account-menu"
-              role="menu"
-              aria-label={t("topbar.accountLabel")}
-            >
-              <div className="account-actions">
-                <button
-                  className="header-menu-item account-action"
-                  type="button"
-                  role="menuitem"
-                  onClick={() => go(ROUTES.PROFILE)}
-                >
-                  <span className="menu-item-icon" aria-hidden="true">
-                    <VuexyDemoIcon name="user-round" />
-                  </span>
-                  <span>{t("topbar.accountProfile")}</span>
-                </button>
-                <button
-                  className="header-menu-item account-action"
-                  type="button"
-                  role="menuitem"
-                  onClick={() => go(`${ROUTES.PROFILE}?section=security`)}
-                >
-                  <span className="menu-item-icon" aria-hidden="true">
-                    <VuexyDemoIcon name="lock" />
-                  </span>
-                  <span>{t("topbar.accountChangePassword")}</span>
-                </button>
-              </div>
-              <div className="account-footer">
-                <button
-                  className="logout-button"
-                  type="button"
-                  disabled={logout.isPending}
-                  onClick={handleLogout}
-                >
-                  <VuexyDemoIcon name="log-out" />
-                  <span>{t("topbar.accountLogout")}</span>
-                </button>
-              </div>
-            </div>
+            <AccountMenu
+              name={displayName}
+              role={roleLabel}
+              initials={initials}
+              avatarUrl={avatarUrl}
+              loggingOut={logout.isPending}
+              onNavigate={go}
+              onLogout={handleLogout}
+            />
           ) : null}
         </div>
       </div>

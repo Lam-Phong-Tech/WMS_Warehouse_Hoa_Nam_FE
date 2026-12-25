@@ -1,0 +1,282 @@
+/**
+ * Bảng thông báo ở chuông (bố cục B8): đầu bảng xanh đậm có ba ô lọc, danh sách
+ * hai dòng, biểu tượng hai sắc độ. Khung menu dùng chung ở app-topbar.css.
+ */
+/* Ba lớp cha để thắng khung `.header-menu` chung, không phụ thuộc thứ tự nạp CSS. */
+.hn-topbar .header-control .header-menu.notification-menu {
+  --nt-surface: var(--ops-surface);
+  --nt-head-from: #00395c;
+  --nt-head-to: #0a5f8c;
+  --nt-head-soft: #d6e8f3;
+  --read-all-back: #8fb9d2;
+  --nt-count: #ffd27a;
+  --nt-open: #004b74;
+
+  display: flex;
+  flex-direction: column;
+  width: 410px;
+  max-height: calc(100vh - 100px);
+  border-color: var(--ops-line);
+  border-radius: 14px;
+  background: var(--nt-surface);
+  color: var(--ops-text);
+  box-shadow: 0 14px 40px rgba(0, 42, 82, 0.18);
+}
+:root[data-theme="dark"]
+  .hn-topbar
+  .header-control
+  .header-menu.notification-menu {
+  --nt-open: #1d6f9c;
+}
+
+/* ── đầu bảng ── */
+.hn-topbar .notification-head {
+  flex: none;
+  padding: 8px 16px 14px;
+  background: linear-gradient(135deg, var(--nt-head-from), var(--nt-head-to));
+  color: var(--hnt-white);
+}
+.hn-topbar .notification-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+.hn-topbar .notification-head-row > strong {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.hn-topbar .notification-mark-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hn-topbar .notification-mark-read:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+.hn-topbar .notification-mark-read:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.hn-topbar .notification-tiles {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 8px;
+}
+.hn-topbar .notification-tiles button {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  text-align: left;
+}
+.hn-topbar .notification-tiles button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.hn-topbar .notification-tiles strong {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.hn-topbar .notification-tiles small {
+  overflow: hidden;
+  color: var(--nt-head-soft);
+  font-size: 12px;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hn-topbar .notification-tiles [data-filter="all"] strong {
+  font-size: 15px;
+}
+.hn-topbar .notification-tiles [data-waiting] strong {
+  color: var(--nt-count);
+}
+.hn-topbar .notification-tiles button[aria-checked="true"] {
+  background: var(--hnt-white);
+}
+.hn-topbar .notification-tiles button[aria-checked="true"] strong {
+  color: var(--nt-head-from);
+}
+.hn-topbar .notification-tiles button[aria-checked="true"] small {
+  color: #4d6a7d;
+}
+.hn-system-shell
+  .hn-topbar
+  .header-menu
+  .notification-head
+  button:focus-visible {
+  outline: 2px solid var(--hnt-white);
+  outline-offset: 1px;
+}
+
+/* ── danh sách ── */
+.hn-topbar .notification-list {
+  flex: 1 1 auto;
+  min-height: 120px;
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hn-topbar .notification-row {
+  --nt-row: var(--nt-surface);
+
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 16px;
+  border: 0;
+  background: var(--nt-row);
+  color: var(--ops-text);
+  text-align: left;
+}
+.hn-topbar .notification-row:hover {
+  --nt-row: var(--ops-pale);
+}
+.hn-topbar .notification-row[data-action] {
+  --nt-row: color-mix(in srgb, var(--ops-warning) 10%, var(--nt-surface));
+}
+.hn-topbar .notification-row[data-action]:hover {
+  --nt-row: color-mix(in srgb, var(--ops-warning) 17%, var(--nt-surface));
+}
+.hn-topbar .notification-copy {
+  min-width: 0;
+}
+.hn-topbar .notification-copy strong {
+  display: block;
+  overflow: hidden;
+  color: var(--ops-heading);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hn-topbar .notification-row[data-action] .notification-copy strong {
+  white-space: normal;
+}
+.hn-topbar .notification-row[data-unread] .notification-copy strong {
+  font-weight: 600;
+}
+.hn-topbar .notification-copy small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ops-text);
+  font-size: 13px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.hn-topbar .notification-copy small > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hn-topbar .notification-copy small b {
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+.hn-topbar .notification-copy small i {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ops-muted);
+}
+.hn-topbar .notification-copy small.is-sentence {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hn-topbar .notification-side {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 7px;
+  min-height: 20px;
+  color: var(--ops-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.hn-topbar .notification-row[data-action] .notification-side {
+  align-self: center;
+}
+.hn-topbar .notification-unread {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ops-link);
+}
+.hn-topbar .notification-open {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--nt-open);
+  color: var(--hnt-white);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.hn-topbar .notification-empty {
+  padding: 40px 16px;
+  color: var(--ops-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.hn-topbar .notification-all {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-top: 1px solid var(--ops-line);
+  background: var(--nt-surface);
+  color: var(--ops-link);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hn-topbar .notification-all:hover {
+  background: var(--ops-pale);
+}
+.hn-topbar .notification-all svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 767px) {
+  .hn-topbar .header-control .header-menu.notification-menu {
+    width: auto;
+    max-height: calc(100vh - 96px);
+    overflow: hidden;
+  }
+  .hn-topbar .notification-list {
+    max-height: none;
+  }
+}
