@@ -509,7 +509,6 @@ export type SalesMisaConnection = Record<SalesMisaAccountField, string> & {
   can_edit: boolean;
   version: number;
   enabled: boolean;
-  start_date: string | null;
   branch_id: string | null;
   branches: Array<{ id: string; name: string }>;
   accounts: Array<{ number: string; name: string }>;
@@ -528,7 +527,7 @@ export function saveSalesMisaSettings(
   connection: string,
   payload: Pick<
     SalesMisaConnection,
-    "version" | "enabled" | "start_date" | "branch_id" | SalesMisaAccountField
+    "version" | "enabled" | "branch_id" | SalesMisaAccountField
   >,
 ) {
   return http.put<SalesMisaConnection>(

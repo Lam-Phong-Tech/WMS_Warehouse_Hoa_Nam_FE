@@ -773,14 +773,22 @@ export const UI_TEXT_ZH: Record<string, string> = {
     "服务器尚未开放写入 MISA 的权限，暂时无法启用发送。",
   "Sales voucher settings saved.": "销售单据发送设置已保存。",
   "Send to MISA": "发送至 MISA",
-  "Send from": "起始发送日期",
+  "MISA company": "MISA 公司",
+  "Not read from MISA yet": "尚未从 MISA 读取",
+  "accounts to reselect": "个科目需重新选择",
+  Complete: "已齐全",
+  "Not connected": "未连接",
+  Branch: "分支机构",
+  Accounts: "科目",
+  "Accounts and branch": "科目与分支机构",
+  "Taken from MISA, change only if accounting asks":
+    "自动取自 MISA，仅在会计要求时修改",
+  "not usable in MISA, choose another": "在 MISA 中不可用，请重新选择",
+  "When on, every confirmed sales voucher is sent to MISA. The warehouse sees the issue slip only after MISA accepts.":
+    "启用后，所有已确认的销售单据都会发送至 MISA。MISA 接收后仓库才能看到出库单。",
   "MISA branch": "MISA 分支机构",
   Sending: "发送中",
   Off: "关闭",
-  "When on, the warehouse sees the issue slip only after MISA accepts.":
-    "启用后，MISA 接收后仓库才能看到出库单。",
-  "Vouchers posted before this date are not sent.":
-    "记账日期早于此日期的单据不发送。",
   "\u2014 Choose branch \u2014": "— 选择分支机构 —",
   "Could not save the settings": "无法保存设置",
   "Save settings": "保存设置",

@@ -1,19 +1,19 @@
 import { useState } from "react";
-import dayjs from "dayjs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Grid,
   Skeleton,
   Stack,
+  Switch,
   UiAlert,
-  UiCard,
+  UiDialog,
   UiFormField,
   UiSelect,
   UiStatusBadge,
-  UiVuexyDateField,
 } from "@/shared/ui";
-import { ActionButton } from "@/shared/components/actions";
+import { ActionButton, RowActionButton } from "@/shared/components/actions";
+import { EMPTY_TEXT } from "@/shared/constants/display";
 import { getApiErrorMessage } from "@/shared/api/api-error";
 import { MisaAccountInput } from "@/modules/inbound/components/MisaAccountInput";
 import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
@@ -36,6 +36,7 @@ export function SalesMisaSettingsPanel() {
     queryKey: SETTINGS_KEY,
     queryFn: getSalesMisaSettings,
   });
+  const [opened, setOpened] = useState<SalesMisaConnection | null>(null);
   return (
     <section aria-label={copy("Bán hàng", "Sales")}>
       <h2 className="hn-sales-misa-title">
@@ -63,28 +64,127 @@ export function SalesMisaSettingsPanel() {
               )}
             </UiAlert>
           )}
-          <Grid container spacing={2}>
-            {query.data.connections.map((connection) => (
-              <Grid key={connection.key} size={{ xs: 12, lg: 6 }}>
-                <ConnectionCard
-                  key={connection.version}
-                  connection={connection}
-                />
-              </Grid>
-            ))}
-          </Grid>
+          <ConnectionTable
+            connections={query.data.connections}
+            onOpen={setOpened}
+          />
         </Stack>
+      ) : null}
+      {opened ? (
+        <SettingsDialog
+          connection={opened}
+          writeEnabled={query.data?.write_enabled === true}
+          onClose={() => setOpened(null)}
+        />
       ) : null}
     </section>
   );
 }
 
-function ConnectionCard({ connection }: { connection: SalesMisaConnection }) {
+/** Tài khoản MISA không có (hoặc là tài khoản tổng hợp); chưa đọc được danh mục thì không kết luận. */
+function isUnusable(connection: SalesMisaConnection, number: string) {
+  return (
+    connection.accounts.length > 0 &&
+    !connection.accounts.some((row) => row.number === number)
+  );
+}
+
+function ConnectionTable({
+  connections,
+  onOpen,
+}: {
+  connections: SalesMisaConnection[];
+  onOpen: (connection: SalesMisaConnection) => void;
+}) {
+  const copy = usePromotionCopy();
+  const accountCell = (row: SalesMisaConnection) => {
+    if (row.accounts.length === 0)
+      return copy("Chưa đọc được từ MISA", "Not read from MISA yet");
+    const bad = SALES_MISA_ACCOUNT_FIELDS.filter((field) =>
+      isUnusable(row, row[field]),
+    ).length;
+    return bad ? (
+      <UiStatusBadge
+        tone="warning"
+        label={`${bad} ${copy("tài khoản cần chọn lại", "accounts to reselect")}`}
+      />
+    ) : (
+      <UiStatusBadge tone="success" label={copy("Đã đủ", "Complete")} />
+    );
+  };
+  return (
+    <div className="hn-sales-misa-table">
+      <table>
+        <thead>
+          <tr>
+            <th>{copy("Công ty MISA", "MISA company")}</th>
+            <th>{copy("Gửi sang MISA", "Send to MISA")}</th>
+            <th>{copy("Chi nhánh", "Branch")}</th>
+            <th>{copy("Tài khoản", "Accounts")}</th>
+            <th>{copy("Chức năng", "Actions")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {connections.map((row) => (
+            <tr key={row.key}>
+              <td>
+                <strong>{row.name}</strong>
+              </td>
+              <td>
+                <UiStatusBadge
+                  tone={row.configured && row.enabled ? "success" : "neutral"}
+                  label={
+                    !row.configured
+                      ? copy("Chưa kết nối", "Not connected")
+                      : row.enabled
+                        ? copy("Đang gửi", "Sending")
+                        : copy("Đang tắt", "Off")
+                  }
+                />
+              </td>
+              <td>
+                {(row.configured &&
+                  row.branches.find((branch) => branch.id === row.branch_id)
+                    ?.name) ||
+                  EMPTY_TEXT}
+              </td>
+              <td>{row.configured ? accountCell(row) : EMPTY_TEXT}</td>
+              <td>
+                {row.configured ? (
+                  <RowActionButton
+                    kind="edit"
+                    iconOnly={false}
+                    appearance="flat"
+                    aria-label={`${row.can_edit ? copy("Sửa", "Edit") : copy("Xem", "View")} ${row.name}`}
+                    onClick={() => onOpen(row)}
+                  >
+                    {row.can_edit ? copy("Sửa", "Edit") : copy("Xem", "View")}
+                  </RowActionButton>
+                ) : (
+                  EMPTY_TEXT
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SettingsDialog({
+  connection,
+  writeEnabled,
+  onClose,
+}: {
+  connection: SalesMisaConnection;
+  writeEnabled: boolean;
+  onClose: () => void;
+}) {
   const copy = usePromotionCopy();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(() => ({
     enabled: connection.enabled,
-    start_date: connection.start_date ?? "",
     // Chi nhánh không còn trong danh mục MISA thì phải chọn lại.
     branch_id: connection.branches.some(
       (row) => row.id === connection.branch_id,
@@ -110,7 +210,6 @@ function ConnectionCard({ connection }: { connection: SalesMisaConnection }) {
       saveSalesMisaSettings(connection.key, {
         ...form,
         version: connection.version,
-        start_date: form.start_date || null,
         branch_id: form.branch_id || null,
       }),
     onSuccess: async () => {
@@ -124,6 +223,7 @@ function ConnectionCard({ connection }: { connection: SalesMisaConnection }) {
         queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }),
         queryClient.invalidateQueries({ queryKey: ["sales-misa-accounts"] }),
       ]);
+      onClose();
     },
     // Lỗi hiện cạnh form.
     onError: () => {},
@@ -131,149 +231,140 @@ function ConnectionCard({ connection }: { connection: SalesMisaConnection }) {
   const disabled = save.isPending || !connection.can_edit;
   const id = (name: string) => `sales-misa-${connection.key}-${name}`;
   const sending = copy("Gửi sang MISA", "Send to MISA");
-  const startDate = copy("Gửi từ ngày", "Send from");
   const branch = copy("Chi nhánh MISA", "MISA branch");
 
+  const close = () => {
+    if (!save.isPending) onClose();
+  };
+
   return (
-    <UiCard
-      className="hn-settings-card"
-      title={connection.name}
-      action={
-        <UiStatusBadge
-          tone={connection.enabled ? "success" : "neutral"}
-          label={
-            connection.enabled
-              ? copy("Đang gửi", "Sending")
-              : copy("Chưa bật", "Off")
-          }
-        />
+    <UiDialog
+      open
+      contentReady
+      maxWidth="md"
+      className="hn-settings-dialog"
+      onClose={close}
+      closeButton={{
+        label: copy("Đóng", "Close"),
+        onClick: close,
+        disabled: save.isPending,
+      }}
+      title={`${copy("Gửi chứng từ bán hàng", "Send sales vouchers")} · ${connection.name}`}
+      actions={
+        <>
+          <ActionButton kind="cancel" disabled={save.isPending} onClick={close}>
+            {connection.can_edit
+              ? copy("Hủy", "Cancel")
+              : copy("Đóng", "Close")}
+          </ActionButton>
+          {connection.can_edit ? (
+            <ActionButton
+              kind="save"
+              loading={save.isPending}
+              disabled={save.isPending}
+              onClick={() => save.mutate()}
+            >
+              {copy("Lưu cấu hình", "Save settings")}
+            </ActionButton>
+          ) : null}
+        </>
       }
     >
-      {connection.configured ? (
-        <Stack spacing={2}>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <UiFormField
-                label={sending}
-                htmlFor={id("enabled")}
-                helperText={copy(
-                  "Khi bật, kho chỉ thấy phiếu xuất sau khi MISA nhận.",
-                  "When on, the warehouse sees the issue slip only after MISA accepts.",
-                )}
-              >
-                <UiSelect
-                  id={id("enabled")}
-                  fullWidth
-                  aria-label={sending}
-                  value={form.enabled ? "1" : "0"}
-                  disabled={disabled}
-                  options={[
-                    { value: "1", label: copy("Bật", "On") },
-                    { value: "0", label: copy("Tắt", "Off") },
-                  ]}
-                  onChange={(value) => patch({ enabled: value === "1" })}
-                />
-              </UiFormField>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <UiFormField
-                label={startDate}
-                htmlFor={id("start")}
-                required={form.enabled}
-                helperText={copy(
-                  "Chứng từ có ngày hạch toán trước ngày này không gửi.",
-                  "Vouchers posted before this date are not sent.",
-                )}
-              >
-                <UiVuexyDateField
-                  id={id("start")}
-                  field={id("start")}
-                  aria-label={startDate}
-                  value={form.start_date ? dayjs(form.start_date) : null}
-                  disabled={disabled}
-                  onChange={(next) =>
-                    patch({ start_date: next ? next.format("YYYY-MM-DD") : "" })
-                  }
-                  showToday
-                />
-              </UiFormField>
-            </Grid>
-            {SALES_MISA_ACCOUNT_FIELDS.map((field) => (
-              <Grid key={field} size={{ xs: 12, sm: 6 }}>
-                <UiFormField label={labels[field]} htmlFor={id(field)} required>
-                  <MisaAccountInput
-                    id={id(field)}
-                    label={labels[field]}
-                    accounts={connection.accounts}
-                    value={form[field]}
-                    disabled={disabled}
-                    onChange={(value) => patch({ [field]: value })}
-                  />
-                </UiFormField>
-              </Grid>
-            ))}
-          </Grid>
-          <UiFormField
-            label={branch}
-            htmlFor={id("branch")}
-            required={form.enabled}
-            helperText={
-              connection.branches.length
-                ? undefined
-                : copy(
-                    "Chưa có danh mục chi nhánh: bấm “Kiểm tra kết nối” ở phần phiếu nhập kho phía trên.",
-                    "No branches yet: use “Check connection” in the receipt section above.",
-                  )
-            }
-          >
-            <UiSelect
-              id={id("branch")}
-              fullWidth
-              aria-label={branch}
-              value={form.branch_id}
-              disabled={disabled}
-              options={[
-                {
-                  value: "",
-                  label: copy("— Chọn chi nhánh —", "— Choose branch —"),
-                },
-                ...connection.branches.map((row) => ({
-                  value: row.id,
-                  label: row.name,
-                })),
-              ]}
-              onChange={(value) => patch({ branch_id: value })}
-            />
-          </UiFormField>
-          {save.error ? (
-            <UiAlert tone="error">
-              {getApiErrorMessage(
-                save.error,
-                copy("Không lưu được cấu hình", "Could not save the settings"),
+      <Stack spacing={2}>
+        <div className="hn-sales-misa-switch">
+          <label htmlFor={id("enabled")}>
+            <strong>{sending}</strong>
+            <span>
+              {copy(
+                "Khi bật, mọi chứng từ bán hàng được chốt đều gửi sang MISA. MISA nhận xong thì kho mới thấy phiếu xuất.",
+                "When on, every confirmed sales voucher is sent to MISA. The warehouse sees the issue slip only after MISA accepts.",
               )}
-            </UiAlert>
-          ) : null}
-          {connection.can_edit ? (
-            <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
-              <ActionButton
-                kind="save"
-                loading={save.isPending}
-                disabled={save.isPending}
-                onClick={() => save.mutate()}
+            </span>
+          </label>
+          <Switch
+            id={id("enabled")}
+            checked={form.enabled}
+            // Máy chủ chưa mở quyền ghi: chỉ cho tắt.
+            disabled={disabled || (!writeEnabled && !form.enabled)}
+            onChange={(event) => patch({ enabled: event.target.checked })}
+          />
+        </div>
+        <h3 className="hn-sales-misa-subtitle">
+          {copy("Tài khoản và chi nhánh", "Accounts and branch")}
+          <span>
+            {copy(
+              "Tự lấy từ MISA, chỉ sửa khi kế toán yêu cầu",
+              "Taken from MISA, change only if accounting asks",
+            )}
+          </span>
+        </h3>
+        <Grid container spacing={2}>
+          {SALES_MISA_ACCOUNT_FIELDS.map((field) => (
+            <Grid key={field} size={{ xs: 12, sm: 6 }}>
+              <UiFormField
+                label={labels[field]}
+                htmlFor={id(field)}
+                required
+                error={isUnusable(connection, form[field])}
+                helperText={
+                  isUnusable(connection, form[field])
+                    ? `${form[field]}: ${copy("không dùng được trên MISA, chọn lại", "not usable in MISA, choose another")}`
+                    : undefined
+                }
               >
-                {copy("Lưu cấu hình", "Save settings")}
-              </ActionButton>
-            </Stack>
-          ) : null}
-        </Stack>
-      ) : (
-        <UiAlert tone="warning">
-          {copy(
-            "Chưa có thông tin kết nối MISA cho dữ liệu này.",
-            "MISA is not connected for this company yet.",
-          )}
-        </UiAlert>
-      )}
-    </UiCard>
+                <MisaAccountInput
+                  id={id(field)}
+                  label={labels[field]}
+                  accounts={connection.accounts}
+                  value={form[field]}
+                  disabled={disabled}
+                  onChange={(value) => patch({ [field]: value })}
+                />
+              </UiFormField>
+            </Grid>
+          ))}
+        </Grid>
+        <UiFormField
+          label={branch}
+          htmlFor={id("branch")}
+          required={form.enabled}
+          helperText={
+            connection.branches.length
+              ? undefined
+              : copy(
+                  "Chưa có danh mục chi nhánh: bấm “Kiểm tra kết nối” ở phần phiếu nhập kho phía trên.",
+                  "No branches yet: use “Check connection” in the receipt section above.",
+                )
+          }
+        >
+          <UiSelect
+            id={id("branch")}
+            fullWidth
+            aria-label={branch}
+            value={form.branch_id}
+            disabled={disabled}
+            options={[
+              {
+                value: "",
+                label: copy("— Chọn chi nhánh —", "— Choose branch —"),
+              },
+              ...connection.branches.map((row) => ({
+                value: row.id,
+                label: row.name,
+              })),
+            ]}
+            onChange={(value) => patch({ branch_id: value })}
+          />
+        </UiFormField>
+        {save.error ? (
+          <UiAlert tone="error">
+            {getApiErrorMessage(
+              save.error,
+              copy("Không lưu được cấu hình", "Could not save the settings"),
+            )}
+          </UiAlert>
+        ) : null}
+      </Stack>
+    </UiDialog>
   );
 }

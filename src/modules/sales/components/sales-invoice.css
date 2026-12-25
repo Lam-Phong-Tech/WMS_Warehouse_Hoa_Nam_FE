@@ -362,3 +362,75 @@
   font-size: 18px;
   font-weight: 700;
 }
+
+/* Bảng cấu hình gửi MISA: cùng quy tắc đầu bảng và viền với Phiếu nhập kho (IN-01). */
+.hn-sales-misa-table {
+  overflow-x: auto;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+}
+.hn-settings-screen .hn-sales-misa-table table {
+  min-width: 860px;
+  font-size: 15px;
+}
+.hn-settings-screen .hn-sales-misa-table :is(th, td) {
+  padding: 12px 18px;
+  border-bottom: 0;
+  text-align: left;
+}
+.hn-settings-screen .hn-sales-misa-table th {
+  border-bottom: 2px solid var(--ops-link);
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hn-settings-screen .hn-sales-misa-table th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-settings-screen .hn-sales-misa-table td {
+  height: 64px;
+}
+.hn-settings-screen .hn-sales-misa-table tr + tr td {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-settings-screen .hn-sales-misa-table td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.hn-settings-screen .hn-sales-misa-table :is(th, td):last-child {
+  text-align: center;
+}
+.hn-sales-misa-table strong {
+  color: var(--ops-heading);
+}
+.hn-sales-misa-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ops-line);
+}
+.hn-sales-misa-switch label {
+  cursor: pointer;
+}
+.hn-sales-misa-switch strong,
+.hn-sales-misa-subtitle {
+  color: var(--ops-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.hn-sales-misa-switch span:not([class]),
+.hn-sales-misa-subtitle span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ops-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.hn-sales-misa-subtitle {
+  margin: 0;
+}
