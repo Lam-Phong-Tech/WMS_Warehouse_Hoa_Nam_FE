@@ -1321,21 +1321,7 @@ export const MESSAGES_VI = {
       config: {
         tabWarehouse: "Kho",
         tab: "Kết nối MISA",
-        connected: "Đã kết nối",
-        notConfigured: "Chưa cấu hình",
-        meta: "Kho thuộc kết nối: {warehouses} · Lần đồng bộ danh mục gần nhất: {at}",
-        noAccess:
-          "Chưa có mã kết nối (access_code) của dữ liệu kế toán {name}. Phiếu nhập của kho này chưa gửi sang MISA.",
         writeOffTitle: "Máy chủ đang khóa ghi sang MISA",
-        writeOffBody:
-          "Bật gửi ở đây thì phiếu nhập vẫn không gửi được cho tới khi quản trị hệ thống mở quyền ghi MISA trên máy chủ.",
-        enabled:
-          "Gửi phiếu nhập kho sang MISA khi tạo phiếu (bắt buộc thành công)",
-        on: "Bật",
-        off: "Tắt",
-        startDate: "Ngày bắt đầu gửi",
-        startDateHelp:
-          "Phiếu tạo trước ngày này KHÔNG gửi (đã nhập tay trên MISA). Từ ngày này kế toán ngừng tạo phiếu nhập kho bằng tay trên MISA.",
         debit: "TK Nợ mặc định",
         accountsError: "Chưa đọc được danh mục tài khoản của MISA: {message}",
         debitHelp: "Dùng khi SKU chưa có TK kho.",
@@ -1347,7 +1333,6 @@ export const MESSAGES_VI = {
         branch: "Chi nhánh MISA",
         purpose: "Nhóm HHDV mua vào",
         choose: "— Chọn —",
-        mapTitle: "Ánh xạ kho WMS → kho MISA",
         mapMisa: "Kho MISA",
         mapHelp:
           "Mỗi kho WMS ứng với một kho MISA. Kế toán vẫn đổi được kho MISA trên từng phiếu tới khi MISA sinh chứng từ.",

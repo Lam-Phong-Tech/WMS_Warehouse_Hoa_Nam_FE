@@ -1,24 +1,18 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useInvalidateInboundMutation } from "@/modules/inbound/hooks/use-inbound";
 import type { UseInboundSupplierSearchResult } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import {
   fetchInboundMisaAccounts,
-  fetchInboundMisaSettings,
   fetchInboundMisaSummary,
   resolveInboundMisaDiff,
   saveInboundMisaAccounting,
-  saveInboundMisaSettings,
   searchInboundMisaVendors,
   selectInboundMisaVendor,
   submitInboundMisa,
-  syncInboundMisaCatalogs,
   type InboundMisaSelectedSupplier,
-  type InboundMisaSettingsPayload,
 } from "@/modules/inbound/services/inboundMisaService";
 import type { InboundMisaAccountingPayload } from "@/modules/inbound/utils/misaAccounting";
-
-const SETTINGS_KEY = ["inbound-misa", "settings"] as const;
 
 /** Kho nào đang gửi phiếu nhập sang MISA. Lỗi tải = coi như chưa bật, BE vẫn chặn đúng. */
 export function useInboundMisaSummary() {
@@ -109,46 +103,4 @@ export function useInboundMisaAccounts(warehouseId: string) {
     staleTime: 60_000,
     retry: false,
   });
-}
-
-export function useInboundMisaSettings(enabled: boolean) {
-  return useQuery({
-    queryKey: SETTINGS_KEY,
-    queryFn: fetchInboundMisaSettings,
-    enabled,
-  });
-}
-
-function useSettingsMutation<T>(
-  mutationFn: (variables: T) => Promise<unknown>,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }),
-        queryClient.invalidateQueries({ queryKey: ["inbound"] }),
-      ]),
-    // Màn cấu hình tự hiện lỗi cạnh form.
-    onError: () => {},
-  });
-}
-
-export function useSaveInboundMisaSettings() {
-  return useSettingsMutation(
-    ({
-      connection,
-      payload,
-    }: {
-      connection: string;
-      payload: InboundMisaSettingsPayload;
-    }) => saveInboundMisaSettings(connection, payload),
-  );
-}
-
-export function useSyncInboundMisaCatalogs() {
-  return useSettingsMutation((connection: string) =>
-    syncInboundMisaCatalogs(connection),
-  );
 }

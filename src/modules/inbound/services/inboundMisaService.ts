@@ -53,7 +53,6 @@ export interface InboundMisaConnectionSettings {
   last_synced_at: string | null;
   version: number;
   enabled: boolean;
-  start_date: string | null;
   debit_account: string;
   credit_account: string;
   vat_account: string;
@@ -84,7 +83,6 @@ export type InboundMisaSettingsPayload = Pick<
   InboundMisaConnectionSettings,
   | "version"
   | "enabled"
-  | "start_date"
   | "debit_account"
   | "credit_account"
   | "vat_account"

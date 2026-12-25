@@ -1,0 +1,38 @@
+/* Tab "Kết nối MISA" (Cấu hình kho): thẻ công ty với hai công tắc gửi. */
+.hn-misa-card {
+  display: grid;
+  gap: 14px;
+}
+.hn-misa-meta {
+  margin: 0;
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-misa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ops-line);
+}
+.hn-misa-row label {
+  cursor: pointer;
+}
+.hn-misa-row strong {
+  color: var(--ops-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.hn-misa-row > :first-child > span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-misa-row__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}

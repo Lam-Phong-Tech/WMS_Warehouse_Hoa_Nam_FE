@@ -1344,20 +1344,7 @@ export const MESSAGES_EN: MessageTree = {
       config: {
         tabWarehouse: "Warehouse",
         tab: "MISA connection",
-        connected: "Connected",
-        notConfigured: "Not configured",
-        meta: "Warehouses: {warehouses} · Last catalogue sync: {at}",
-        noAccess:
-          "No connection code (access_code) for the {name} accounting data. Receipts of this warehouse are not sent to MISA.",
         writeOffTitle: "Writing to MISA is locked on the server",
-        writeOffBody:
-          "Even when sending is on here, receipts cannot be sent until the system administrator enables MISA writing on the server.",
-        enabled: "Send warehouse receipts to MISA on creation (must succeed)",
-        on: "On",
-        off: "Off",
-        startDate: "Start sending from",
-        startDateHelp:
-          "Receipts created before this date are NOT sent (already entered in MISA by hand). From this date accountants stop entering warehouse receipts by hand in MISA.",
         debit: "Default debit account",
         accountsError: "Could not load the MISA chart of accounts: {message}",
         debitHelp: "Used when the SKU has no stock account.",
@@ -1369,7 +1356,6 @@ export const MESSAGES_EN: MessageTree = {
         branch: "MISA branch",
         purpose: "Purchase VAT group",
         choose: "— Select —",
-        mapTitle: "WMS warehouse → MISA warehouse",
         mapMisa: "MISA warehouse",
         mapHelp:
           "Each WMS warehouse maps to one MISA warehouse. Accountants can still change it per receipt until MISA creates the voucher.",

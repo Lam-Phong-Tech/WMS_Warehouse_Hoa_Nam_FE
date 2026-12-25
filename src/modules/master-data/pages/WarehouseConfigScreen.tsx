@@ -4,8 +4,7 @@ import "@/shared/ui/sku-aligned-settings.css";
 import "@/modules/inbound/pages/inbound-list.css";
 import "./directory-list.css";
 import "./warehouse-list.css";
-import { InboundMisaSettingsPanel } from "@/modules/inbound/components/InboundMisaSettingsPanel";
-import { SalesMisaSettingsPanel } from "@/modules/sales/components/SalesMisaSettingsPanel";
+import { MisaConnectionPanel } from "@/modules/master-data/components/MisaConnectionPanel";
 import { WarehouseCreateDialog } from "@/modules/master-data/components/WarehouseCreateDialog";
 import {
   WarehouseDetailDialog,
@@ -76,7 +75,7 @@ const SORT_ACCESSORS = {
 export function WarehouseConfigScreen() {
   const t = useT();
   const canManage = useCan(P.WAREHOUSE_MANAGE);
-  /** Kế toán, quản lý (quyền giá nhập) cấu hình gửi phiếu nhập sang MISA. */
+  /** Kế toán, quản lý (quyền giá nhập) cấu hình gửi phiếu nhập sang MISA; bán hàng có quyền riêng. */
   const canInboundMisa = useCan("inbound.price.manage");
   const canSalesMisa = useCan("sales_invoice.manage");
   const canMisa = canInboundMisa || canSalesMisa;
@@ -102,8 +101,10 @@ export function WarehouseConfigScreen() {
           showContextBadges={false}
         />
         {tabs}
-        {canInboundMisa ? <InboundMisaSettingsPanel /> : null}
-        {canSalesMisa ? <SalesMisaSettingsPanel /> : null}
+        <MisaConnectionPanel
+          canInbound={canInboundMisa}
+          canSales={canSalesMisa}
+        />
       </div>
     );
   }

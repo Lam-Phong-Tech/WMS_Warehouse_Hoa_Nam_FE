@@ -768,33 +768,36 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "No vouchers match the filters": "没有符合条件的单据",
   "No sales vouchers yet": "暂无销售单据",
   "Send sales vouchers": "发送销售单据",
-  "Could not load the sales voucher settings": "无法加载销售单据发送设置",
-  "The server is not allowed to write to MISA yet, so sending cannot be turned on.":
-    "服务器尚未开放写入 MISA 的权限，暂时无法启用发送。",
-  "Sales voucher settings saved.": "销售单据发送设置已保存。",
-  "Send to MISA": "发送至 MISA",
-  "MISA company": "MISA 公司",
-  "Not read from MISA yet": "尚未从 MISA 读取",
-  "accounts to reselect": "个科目需重新选择",
   Complete: "已齐全",
   "Not connected": "未连接",
-  Branch: "分支机构",
-  Accounts: "科目",
-  "Accounts and branch": "科目与分支机构",
-  "Taken from MISA, change only if accounting asks":
-    "自动取自 MISA，仅在会计要求时修改",
+  "Sending cannot be turned on until the system administrator allows writing to MISA on the server.":
+    "在系统管理员于服务器上开放 MISA 写入权限之前，无法启用发送。",
+  "Goods receipts are now sent to MISA.": "已启用将入库单发送至 MISA。",
+  "Goods receipts are no longer sent to MISA.": "已停止将入库单发送至 MISA。",
+  "Sales vouchers are now sent to MISA.": "已启用将销售单据发送至 MISA。",
+  "Sales vouchers are no longer sent to MISA.": "已停止将销售单据发送至 MISA。",
+  Connected: "已连接",
+  "Last synced": "最近同步",
+  "Send goods receipts": "发送入库单",
+  "A receipt can be scanned only after MISA accepts it.":
+    "MISA 接收后才能扫描入库单。",
+  "The warehouse sees the issue slip only after MISA accepts.":
+    "MISA 接收后仓库才能看到出库单。",
+  "Accounting settings": "会计设置",
+  "Branch, MISA warehouse, accounts": "分支机构、MISA 仓库、科目",
+  "to review": "项待确认",
+  "Accounts are taken from MISA. Change them only if accounting asks.":
+    "科目自动取自 MISA，仅在会计要求时修改。",
+  Shared: "通用",
+  "Goods receipts": "入库单",
+  "No branches yet: use “Check connection” on the company card.":
+    "尚无分支机构目录：请在公司卡片上点击“检查连接”。",
   "not usable in MISA, choose another": "在 MISA 中不可用，请重新选择",
-  "When on, every confirmed sales voucher is sent to MISA. The warehouse sees the issue slip only after MISA accepts.":
-    "启用后，所有已确认的销售单据都会发送至 MISA。MISA 接收后仓库才能看到出库单。",
-  "MISA branch": "MISA 分支机构",
   Sending: "发送中",
   Off: "关闭",
   "\u2014 Choose branch \u2014": "— 选择分支机构 —",
-  "Could not save the settings": "无法保存设置",
   "Save settings": "保存设置",
   "MISA is not connected for this company yet.": "此公司数据尚未连接 MISA。",
-  "No branches yet: use “Check connection” in the receipt section above.":
-    "尚无分支机构：请点击上方入库部分的“检查连接”。",
   "Waiting too long": "等待过久",
   "MISA has not created it after 30 minutes. Check on MISA, or open the SKU to send it again.":
     "超过 30 分钟 MISA 仍未创建。请在 MISA 检查，或打开 SKU 重新发送。",

@@ -1797,19 +1797,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
       config: {
         tabWarehouse: "仓库",
         tab: "MISA 连接",
-        connected: "已连接",
-        notConfigured: "未配置",
-        meta: "所属仓库：{warehouses} · 最近目录同步：{at}",
-        noAccess: "{name} 会计数据没有连接码。该仓库的入库单不会发送到 MISA。",
         writeOffTitle: "服务器已锁定写入 MISA",
-        writeOffBody:
-          "即使在此开启发送，在系统管理员于服务器开放 MISA 写入前仍无法发送。",
-        enabled: "创建单据时将入库单发送到 MISA（必须成功）",
-        on: "开启",
-        off: "关闭",
-        startDate: "开始发送日期",
-        startDateHelp:
-          "此日期之前创建的单据不发送（已在 MISA 手工录入）。自此日期起会计停止在 MISA 手工录入入库单。",
         debit: "默认借方科目",
         accountsError: "无法读取 MISA 会计科目表：{message}",
         debitHelp: "SKU 没有库存科目时使用。",
@@ -1821,7 +1809,6 @@ const MESSAGES_ZH_BASE: MessageTree = {
         branch: "MISA 分支机构",
         purpose: "进项货物服务组",
         choose: "— 请选择 —",
-        mapTitle: "WMS 仓库 → MISA 仓库",
         mapMisa: "MISA 仓库",
         mapHelp:
           "每个 WMS 仓库对应一个 MISA 仓库。在 MISA 生成凭证前会计仍可在单据上修改。",
