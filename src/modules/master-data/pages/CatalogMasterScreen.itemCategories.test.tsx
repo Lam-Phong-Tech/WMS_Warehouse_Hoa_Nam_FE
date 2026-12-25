@@ -105,7 +105,9 @@ describe("CatalogMasterScreen · Nhóm VTHH", () => {
       category({ id: "c3", category_code: "PIN", misa: [] }) as never,
     );
     const user = await openItemCategories();
-    await user.click(screen.getByRole("button", { name: /^Tạo .*nhóm VTHH$/i }));
+    await user.click(
+      screen.getByRole("button", { name: /^Tạo .*nhóm VTHH$/i }),
+    );
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByPlaceholderText("LK"), "PIN");
     await user.type(
