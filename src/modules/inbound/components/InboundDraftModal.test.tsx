@@ -885,12 +885,11 @@ describe("Danh sách hàng trên phiếu nhập (lập trước, kiểu MISA)", 
     const source = screen.getByRole("combobox", {
       name: "Nguồn đơn giá dòng 1",
     });
-    expect(source).toHaveTextContent("Đơn giá bán · 150.000");
+    expect(source).toHaveTextContent("Giá mua cố định · 120.000");
     const unitPrice = screen.getByRole("textbox", { name: "Đơn giá dòng 1" });
     expect(unitPrice).toBeDisabled();
+    await pick("Nguồn đơn giá dòng 1", "Đơn giá bán · 150.000");
     expect(unitPrice).toHaveValue("150.000");
-    await pick("Nguồn đơn giá dòng 1", "Giá mua cố định · 120.000");
-    expect(unitPrice).toHaveValue("120.000");
     await pick("Nguồn đơn giá dòng 1", "Nhập giá khác");
     const price = screen.getByRole("textbox", { name: "Đơn giá dòng 1" });
     fireEvent.change(price, { target: { value: "99000" } });

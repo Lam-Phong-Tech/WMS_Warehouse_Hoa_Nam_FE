@@ -12,17 +12,23 @@ const sku = {
   lastUnitPrice: 115000,
 };
 
-it("chọn mã hàng thì tự lấy đơn giá bán", () => {
+it("chọn mã hàng thì tự lấy giá mua cố định, trống thì giá mua gần nhất", () => {
+  expect(applySku(newDraftLine(), sku)).toMatchObject({
+    priceSource: "FIXED",
+    unitPrice: "120000",
+  });
   expect(
-    applySku(newDraftLine(), { ...sku, saleUnitPrice: 150000 }),
-  ).toMatchObject({ priceSource: "SALE", unitPrice: "150000" });
+    applySku(newDraftLine(), { ...sku, fixedUnitPrice: null }),
+  ).toMatchObject({ priceSource: "LAST", unitPrice: "115000" });
 });
 
-it("SKU chưa có giá bán thì để người lập chọn nguồn, không tự lấy giá mua", () => {
-  expect(applySku(newDraftLine(), sku)).toMatchObject({
-    priceSource: "",
-    unitPrice: "",
-    fixedPrice: 120000,
-    lastPrice: 115000,
-  });
+it("chỉ có đơn giá bán thì để người lập chọn, không tự lấy", () => {
+  expect(
+    applySku(newDraftLine(), {
+      ...sku,
+      fixedUnitPrice: null,
+      lastUnitPrice: null,
+      saleUnitPrice: 150000,
+    }),
+  ).toMatchObject({ priceSource: "", unitPrice: "", salePrice: 150000 });
 });

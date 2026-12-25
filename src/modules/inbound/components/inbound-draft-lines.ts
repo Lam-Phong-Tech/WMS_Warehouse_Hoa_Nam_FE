@@ -75,9 +75,15 @@ export function isBlankLine(line: DraftLine): boolean {
   );
 }
 
-/** Giá mặc định theo SKU: đơn giá bán; chưa có thì để người lập tự chọn nguồn. */
+/**
+ * Giá mặc định theo SKU: giá mua cố định → trống thì giá mua gần nhất. Đơn giá bán
+ * chỉ dùng khi người lập tự chọn.
+ */
 export function applySku(line: DraftLine, sku: InboundSkuOption): DraftLine {
-  const sale = sku.saleUnitPrice ?? null;
+  const fixed = sku.fixedUnitPrice ?? null;
+  const last = sku.lastUnitPrice ?? null;
+  const source: InboundPriceSource | "" =
+    fixed !== null ? "FIXED" : last !== null ? "LAST" : "";
   return {
     ...line,
     productId: sku.skuId,
@@ -86,12 +92,17 @@ export function applySku(line: DraftLine, sku: InboundSkuOption): DraftLine {
     unit: sku.unit,
     skuText: "",
     touched: false,
-    fixedPrice: sku.fixedUnitPrice ?? null,
-    lastPrice: sku.lastUnitPrice ?? null,
-    salePrice: sale,
-    priceSource: sale !== null ? "SALE" : "",
+    fixedPrice: fixed,
+    lastPrice: last,
+    salePrice: sku.saleUnitPrice ?? null,
+    priceSource: source,
     debitAccount: sku.inventoryAccount || line.debitAccount,
-    unitPrice: sale !== null ? String(sale) : "",
+    unitPrice:
+      source === "FIXED"
+        ? String(fixed)
+        : source === "LAST"
+          ? String(last)
+          : "",
   };
 }
 
