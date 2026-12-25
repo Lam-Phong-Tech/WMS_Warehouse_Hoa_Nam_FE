@@ -150,12 +150,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Lỗi khi lưu luôn nằm trong tầm mắt, kể cả khi form đã cuộn tới ô sai. */
-.hn-sales__alerts.has-error {
-  position: sticky;
-  z-index: 12;
-  top: 8px;
-}
 .hn-sales__alerts:empty {
   display: none;
 }

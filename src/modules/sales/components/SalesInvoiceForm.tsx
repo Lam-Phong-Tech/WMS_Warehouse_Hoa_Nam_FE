@@ -164,7 +164,6 @@ export function SalesInvoiceForm({
   const [lineErrors, setLineErrors] = useState<Record<string, SalesLineErrors>>(
     {},
   );
-  const [formError, setFormError] = useState("");
   const [files, setFiles] = useState<PendingDocumentAttachment[]>([]);
   const [saving, setSaving] = useState<"draft" | "send" | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
@@ -175,15 +174,20 @@ export function SalesInvoiceForm({
   const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const sendKey = useRef({ body: "", key: "" });
   const alertsRef = useRef<HTMLDivElement>(null);
+  /** Thông báo lỗi đang hiện ở góc phải; bấm lưu lần nữa thì thay, không chồng lên nhau. */
+  const errorToast = useRef<string | number | null>(null);
+  const hideErrorToast = () => {
+    if (errorToast.current !== null) toast.dismiss(errorToast.current);
+    errorToast.current = null;
+  };
   /** Tăng mỗi lần báo lỗi, để cuộn tới ô sai đầu tiên sau khi lỗi đã vẽ ra. */
   const [errorShown, setErrorShown] = useState(0);
   useEffect(() => {
     if (!errorShown) return;
     const body = alertsRef.current?.parentElement;
-    const target =
-      body?.querySelector(
-        '[aria-invalid="true"], .hn-inbound-lines__err, .Mui-error',
-      ) ?? alertsRef.current;
+    const target = body?.querySelector(
+      '[aria-invalid="true"], .hn-inbound-lines__err, .Mui-error',
+    );
     target?.scrollIntoView?.({ block: "center" });
   }, [errorShown]);
   const busy = saving !== null || actions.busy;
@@ -426,7 +430,8 @@ export function SalesInvoiceForm({
   ) => {
     setFieldErrors(fields);
     setLineErrors(byLine);
-    setFormError(message);
+    hideErrorToast();
+    errorToast.current = toast.error(message);
     // Mở đúng tab đang chứa ô sai đầu tiên.
     const first = Object.keys(fields)[0];
     if (first) setTab(tabOfField(first));
@@ -505,7 +510,7 @@ export function SalesInvoiceForm({
     )
       return;
     setSaving(action);
-    setFormError("");
+    hideErrorToast();
     setFieldErrors({});
     setLineErrors({});
     const input = buildSalesInput(
@@ -1307,11 +1312,7 @@ export function SalesInvoiceForm({
           </Stack>
         }
       >
-        <div
-          ref={alertsRef}
-          className={`hn-sales__alerts${formError ? " has-error" : ""}`}
-        >
-          {formError ? <UiAlert tone="error">{formError}</UiAlert> : null}
+        <div ref={alertsRef} className="hn-sales__alerts">
           {readOnly && invoice?.misa.error ? (
             <UiAlert
               tone="error"

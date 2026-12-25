@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLanguageStore } from "@/shared/i18n/language.store";
 import type {
@@ -282,6 +283,7 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
   });
 
   it("MISA từ chối thì báo lý do, lần gửi sau sửa đúng nháp đã lưu", async () => {
+    const error = vi.spyOn(toast, "error").mockReturnValue("loi-1");
     const { rerender: _ } = show(
       <SalesInvoiceForm invoice={draft} mode="edit" onClose={vi.fn()} />,
     );
@@ -299,11 +301,11 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
       }),
     );
     click("Lưu và gửi MISA");
-    expect(
-      await screen.findByText(
-        "MISA từ chối đề nghị: Kỳ kế toán đã khóa sổ Đã lưu nháp BH00001, kho chưa thấy phiếu xuất.",
-      ),
-    ).toBeInTheDocument();
+    // Báo ở pop up góc phải, không chiếm chỗ trong form.
+    const reason =
+      "MISA từ chối đề nghị: Kỳ kế toán đã khóa sổ Đã lưu nháp BH00001, kho chưa thấy phiếu xuất.";
+    await waitFor(() => expect(error).toHaveBeenCalledWith(reason));
+    expect(screen.queryByText(reason)).not.toBeInTheDocument();
     const [input, current, key] = mocks.saveSalesInvoice.mock.calls[0];
     expect(input).toMatchObject({
       action: "send",
@@ -354,10 +356,18 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
         },
       ],
     });
+    const error = vi.spyOn(toast, "error").mockReturnValue("loi-1");
+    const dismiss = vi.spyOn(toast, "dismiss").mockReturnValue("loi-1");
     show(<SalesInvoiceForm invoice={draft} mode="edit" onClose={vi.fn()} />);
     expect(await screen.findByText("Chưa chọn quà")).toBeInTheDocument();
     click("Lưu và gửi MISA");
     expect(await screen.findByText(/Chọn quà tặng, hoặc bấm/)).toBeVisible();
+    expect(error).toHaveBeenCalledWith("Kiểm tra lại các ô được báo đỏ.");
+    // Bấm lưu lần nữa thì đóng thông báo cũ, không chồng thêm.
+    expect(dismiss).not.toHaveBeenCalled();
+    click("Lưu và gửi MISA");
+    expect(dismiss).toHaveBeenCalledWith("loi-1");
+    expect(error).toHaveBeenCalledTimes(2);
     expect(mocks.saveSalesInvoice).not.toHaveBeenCalled();
   });
 
