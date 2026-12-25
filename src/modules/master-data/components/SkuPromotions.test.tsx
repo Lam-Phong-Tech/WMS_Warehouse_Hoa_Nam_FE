@@ -62,6 +62,7 @@ const promotion = {
   with_items: [],
   with_logic: "ALL",
   is_multiple: true,
+  discount_mode: "PARALLEL",
   rewards: [
     {
       id: 7,
@@ -275,6 +276,74 @@ describe("SkuPromotionsSection", () => {
       ],
       pay_now_value: 1500000,
     });
+  });
+
+  it("chọn trừ cùng lúc hoặc lần lượt, đảo thứ tự chiết khấu và gửi đúng thứ tự", async () => {
+    const [cash] = promotion.rewards;
+    mocks.listPromotions.mockResolvedValue([
+      {
+        ...promotion,
+        rewards: [
+          { ...cash, id: 8, type: "PCT", amount: null, percent: 2 },
+          { ...cash, id: 9, type: "GIFT_OTHER", qty: 1, gift_name: "Áo mưa" },
+          { ...cash, amount: 50000 },
+        ],
+      },
+    ]);
+    mocks.updatePromotion.mockResolvedValue(promotion);
+    renderSection();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sửa KM-2027-001" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const button = (name: string) =>
+      within(dialog).getByRole("button", { name });
+    await waitFor(() =>
+      expect(button("Trừ cùng lúc")).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(within(dialog).getByText("→ còn 97.000đ")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Thứ tự trừ")).not.toBeInTheDocument();
+
+    fireEvent.click(button("Trừ lần lượt"));
+    expect(within(dialog).getByText("Thứ tự trừ")).toBeInTheDocument();
+    expect(within(dialog).getByText("→ còn 97.000đ")).toBeInTheDocument();
+    fireEvent.click(button("Trừ khoản 1 sớm hơn"));
+    expect(within(dialog).getByText("→ còn 97.000đ")).toBeInTheDocument();
+    fireEvent.click(button("Trừ khoản 1 sau"));
+    expect(within(dialog).getByText("→ còn 98.000đ")).toBeInTheDocument();
+
+    fireEvent.click(button("Lưu chương trình"));
+    await waitFor(() => expect(mocks.updatePromotion).toHaveBeenCalledTimes(1));
+    expect(mocks.updatePromotion.mock.calls[0][2]).toMatchObject({
+      discount_mode: "SEQUENTIAL",
+      rewards: [
+        { type: "CASH", amount: 50000 },
+        { type: "GIFT_OTHER", gift_name: "Áo mưa" },
+        { type: "PCT", percent: 2 },
+      ],
+    });
+  });
+
+  it("chỉ còn một chiết khấu thì ẩn phần chọn cách tính và gửi trừ cùng lúc", async () => {
+    mocks.listPromotions.mockResolvedValue([
+      { ...promotion, discount_mode: "SEQUENTIAL" },
+    ]);
+    mocks.updatePromotion.mockResolvedValue(promotion);
+    renderSection();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sửa KM-2027-001" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).queryByRole("group", { name: "Cách tính chiết khấu" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Lưu chương trình" }),
+    );
+    await waitFor(() => expect(mocks.updatePromotion).toHaveBeenCalledTimes(1));
+    expect(mocks.updatePromotion.mock.calls[0][2].discount_mode).toBe(
+      "PARALLEL",
+    );
   });
 
   it("giữ nội dung đang nhập khi form SKU phía sau render lại, chọn kho theo bảng", async () => {

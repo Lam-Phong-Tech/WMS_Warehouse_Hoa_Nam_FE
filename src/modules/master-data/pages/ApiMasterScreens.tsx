@@ -2861,6 +2861,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                           code: editing.sku_code,
                           name: editing.sku_name,
                           unit: editing.unit ?? null,
+                          salePrice: Number(accounting.sale_price1) || null,
                         }
                       : null
                   }

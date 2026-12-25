@@ -10,6 +10,8 @@ export type PromotionPhase = "RUNNING" | "UPCOMING" | "ENDED" | "PAUSED";
 export type PromotionPeriodType = "RANGE" | "MONTH" | "QUARTER" | "NONE";
 export type PromotionRewardType = "GIFT_SKU" | "GIFT_OTHER" | "CASH" | "PCT";
 export type PromotionRewardTarget = "ITEM" | "ORDER" | "CONDITION_ITEMS";
+/** Nhiều chiết khấu: trừ cùng lúc trên giá gốc, hoặc lần lượt theo thứ tự ưu đãi. */
+export type PromotionDiscountMode = "PARALLEL" | "SEQUENTIAL";
 export type PromotionPayNowType = "NONE" | "PCT" | "AMOUNT";
 
 export interface PromotionSkuRef {
@@ -48,6 +50,7 @@ export interface Promotion {
   with_items: Array<PromotionSkuRef & { min_qty: number }>;
   with_logic: "ALL" | "ANY";
   is_multiple: boolean;
+  discount_mode: PromotionDiscountMode;
   rewards: PromotionReward[];
   pay_now_type: PromotionPayNowType;
   pay_now_value: number | null;
@@ -86,6 +89,7 @@ export interface PromotionInput {
   with_items: Array<{ sku_id: string; min_qty: number }>;
   with_logic: "ALL" | "ANY";
   is_multiple: boolean;
+  discount_mode: PromotionDiscountMode;
   rewards: PromotionRewardInput[];
   pay_now_type: PromotionPayNowType;
   pay_now_value?: number | null;

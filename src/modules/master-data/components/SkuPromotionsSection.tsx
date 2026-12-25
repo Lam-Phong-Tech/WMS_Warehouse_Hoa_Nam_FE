@@ -50,10 +50,11 @@ export function SkuPromotionsSection({
   const copy = usePromotionCopy();
   // Form cha dựng lại object này mỗi lần render; giữ nguyên tham chiếu để hộp
   // soạn không bị đặt lại, mất nội dung đang nhập.
-  const { id, code, name, unit } = skuProp ?? {};
+  const { id, code, name, unit, salePrice } = skuProp ?? {};
   const sku = useMemo<SkuRef | null>(
-    () => (id && code !== undefined ? { id, code, name, unit } : null),
-    [id, code, name, unit],
+    () =>
+      id && code !== undefined ? { id, code, name, unit, salePrice } : null,
+    [id, code, name, unit, salePrice],
   );
   const promotions = useSkuPromotions(sku?.id ?? "", Boolean(sku));
   const [editing, setEditing] = useState<Promotion | null | undefined>(
