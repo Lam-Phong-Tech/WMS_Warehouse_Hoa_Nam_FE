@@ -23,6 +23,7 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "On the current page": "当前页面",
   "No image": "无图片",
   "SKU list": "SKU 列表",
+  "Products and parts": "产品、配件列表",
   "Search SKU code, name, brand...": "搜索 SKU 代码、名称、品牌...",
   "Type: All": "类型：全部",
   "Type: Product": "类型：产品",

@@ -14,13 +14,13 @@ describe("supplier directory navigation", () => {
     ).toContainEqual(
       expect.objectContaining({
         path: ROUTES.SUPPLIERS,
-        label: "Danh sách NCC",
+        label: "Nhà cung cấp",
       }),
     );
     expect(
       getBreadcrumbTrail(ROUTES.SUPPLIERS).map((part) => part.label),
-    ).toEqual(["Trang chủ", "Danh mục", "Danh sách NCC"]);
-    expect(resolveScreenMeta(ROUTES.SUPPLIERS, "").title).toBe("Danh sách NCC");
+    ).toEqual(["Trang chủ", "Danh mục", "Nhà cung cấp"]);
+    expect(resolveScreenMeta(ROUTES.SUPPLIERS, "").title).toBe("Nhà cung cấp");
   });
   it("requires the directory read permission rather than just catalog write permission", () => {
     expect(canAccessPath(ROUTES.SUPPLIERS, ["supplier.view"], false)).toBe(

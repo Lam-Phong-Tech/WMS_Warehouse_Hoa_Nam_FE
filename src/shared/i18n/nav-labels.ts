@@ -34,8 +34,8 @@ export const NAV_LABELS_EN: Record<string, string> = {
 
   // Mục
   "MAP-01": "Operations overview",
-  "MST-01": "SKU list",
-  "NCC-01": "Supplier list",
+  "MST-01": "Goods & materials",
+  "NCC-01": "Suppliers",
   "MST-CAT-01": "Product catalog",
   "MST-PV-01": "PV App products",
   "PV-ORD-01": "PV App orders",
@@ -142,11 +142,11 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
     description: "Users, roles, data scopes and account status.",
   },
   "MST-01": {
-    title: "SKU list",
-    description: "SKU list and product data editing.",
+    title: "Goods & materials",
+    description: "Products, parts and product data editing.",
   },
   "NCC-01": {
-    title: "Supplier list",
+    title: "Suppliers",
     description: "Manage supplier details and status.",
   },
   "MST-CAT-01": {

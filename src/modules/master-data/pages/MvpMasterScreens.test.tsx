@@ -186,7 +186,6 @@ describe("API-backed MVP master screens", () => {
   beforeEach(() => {
     vi.mocked(getMvpSku).mockReset();
     useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
-    window.sessionStorage.removeItem("hn-sku-overview-open");
   });
 
   afterEach(() => {
@@ -329,41 +328,34 @@ describe("API-backed MVP master screens", () => {
     );
   });
 
-  it("giữ tìm kiếm SKU khi mở bộ lọc nâng cao và thống kê", () => {
+  it("giữ tìm kiếm SKU khi mở bộ lọc nâng cao", () => {
     render(
       <QueryMemoryRouter>
         <SkuMasterScreen />
       </QueryMemoryRouter>,
     );
 
-    const overviewToggle = screen.getByRole("button", { name: "Thống kê SKU" });
     const filtersToggle = screen.getByRole("button", { name: "Bộ lọc" });
-    const overview = document.getElementById(
-      "hn-sku-overview-content",
-    ) as HTMLElement;
     const search = document.getElementById(
       "sku-list-search",
     ) as HTMLInputElement;
 
+    expect(
+      screen.getByRole("heading", { name: "Danh sách sản phẩm, linh kiện" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Thống kê SKU" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Áp dụng" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Đặt lại" })).toBeNull();
-    expect(overviewToggle).toHaveAttribute("aria-expanded", "false");
     expect(filtersToggle).toHaveAttribute("aria-expanded", "false");
-    expect(overview).not.toBeVisible();
     fireEvent.change(search, { target: { value: "Máy khoan" } });
     expect(screen.getByRole("button", { name: "Xóa lọc" })).toBeInTheDocument();
-    fireEvent.click(overviewToggle);
-    expect(overviewToggle).toHaveAttribute("aria-expanded", "true");
-    expect(overview).toBeVisible();
     expect(search).toBeVisible();
 
     fireEvent.click(filtersToggle);
     expect(filtersToggle).toHaveAttribute("aria-expanded", "true");
     expect(search).toBeVisible();
 
-    fireEvent.click(overviewToggle);
     fireEvent.click(filtersToggle);
-    expect(overview).not.toBeVisible();
     expect(search).toBeVisible();
     expect(filtersToggle).toHaveAttribute("aria-expanded", "false");
     expect(search).toHaveValue("Máy khoan");

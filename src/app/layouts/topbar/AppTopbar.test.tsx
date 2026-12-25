@@ -368,7 +368,7 @@ describe("AppTopbar", () => {
     ).not.toBeInTheDocument();
     const breadcrumb = screen.getByRole("navigation", { name: "Đường dẫn" });
     expect(breadcrumb).toHaveTextContent("Danh mục");
-    expect(breadcrumb).toHaveTextContent("Danh sách SKU");
+    expect(breadcrumb).toHaveTextContent("Vật tư hàng hóa");
   });
 
   it("giữ kiểu thanh tổng quan riêng", () => {

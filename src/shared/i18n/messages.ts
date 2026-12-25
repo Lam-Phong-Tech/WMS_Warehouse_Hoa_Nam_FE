@@ -5927,7 +5927,7 @@ export const MESSAGES_VI = {
       updated: "Đã cập nhật sản phẩm trên App PV.",
       skuField: "SKU trong kho",
       skuHint:
-        "Gõ mã hoặc tên để tìm. Chưa có SKU thì tạo ở màn Danh sách SKU trước.",
+        "Gõ mã hoặc tên để tìm. Chưa có SKU thì tạo ở màn Vật tư hàng hóa trước.",
       skuNoOption: "Không tìm thấy SKU phù hợp.",
       errSku: "Chọn SKU cần đưa lên App PV",
       errSkuTaken:

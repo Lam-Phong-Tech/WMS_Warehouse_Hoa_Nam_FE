@@ -320,7 +320,7 @@ export function MisaItemPickerDialog({
       ) : neverSynced ? (
         <p className="hn-sku-misa-note">
           {copy(
-            "Chưa đồng bộ VTHH từ MISA. Bấm “Đồng bộ VTHH từ MISA” ở Danh sách SKU trước.",
+            "Chưa đồng bộ VTHH từ MISA. Bấm “Đồng bộ VTHH từ MISA” ở Vật tư hàng hóa trước.",
             "Items have not been synced from MISA yet.",
           )}
         </p>

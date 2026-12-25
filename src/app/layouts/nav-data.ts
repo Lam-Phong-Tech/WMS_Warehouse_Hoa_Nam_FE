@@ -71,13 +71,13 @@ export const NAV_GROUPS: NavGroupData[] = [
       {
         screen: "MST-01",
         path: ROUTES.MASTER_DATA,
-        label: "Danh sách SKU",
+        label: "Vật tư hàng hóa",
         icon: "id-card-clip-alt",
       },
       {
         screen: "NCC-01",
         path: ROUTES.SUPPLIERS,
-        label: "Danh sách NCC",
+        label: "Nhà cung cấp",
         icon: "truck-side",
       },
       {
@@ -478,7 +478,7 @@ export const SCREEN_META: Record<
   { title: string; description: string }
 > = {
   "NCC-01": {
-    title: "Danh sách NCC",
+    title: "Nhà cung cấp",
     description: "Quản lý thông tin và trạng thái nhà cung cấp.",
   },
   "MAP-01": {
@@ -492,8 +492,9 @@ export const SCREEN_META: Record<
       "Danh sách người dùng, vai trò, phạm vi dữ liệu và trạng thái.",
   },
   "MST-01": {
-    title: "Danh sách SKU",
-    description: "Danh sách SKU và thao tác chỉnh sửa dữ liệu sản phẩm.",
+    title: "Vật tư hàng hóa",
+    description:
+      "Danh sách sản phẩm, linh kiện và thao tác chỉnh sửa dữ liệu sản phẩm.",
   },
   "MST-CAT-01": {
     title: "Danh mục sản phẩm",

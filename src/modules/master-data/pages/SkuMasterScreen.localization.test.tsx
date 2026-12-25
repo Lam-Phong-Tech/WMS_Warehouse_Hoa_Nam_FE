@@ -100,7 +100,7 @@ afterEach(() => {
 describe.each([
   {
     language: "en" as const,
-    title: "SKU list",
+    title: "Products and parts",
     filters: "Filters",
     misa: "MISA: All",
     misaLinked: "MISA: Linked",
@@ -123,7 +123,7 @@ describe.each([
   },
   {
     language: "zh" as const,
-    title: "SKU 列表",
+    title: "产品、配件列表",
     filters: "筛选",
     misa: "MISA：全部",
     misaLinked: "MISA: 已关联",

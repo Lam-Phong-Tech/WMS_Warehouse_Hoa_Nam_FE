@@ -181,7 +181,7 @@ test("supplier directory: shell, responsive list, create and versioned update", 
       if ((await catalogMenu.getAttribute("aria-expanded")) === "false")
         await catalogMenu.click();
       await expect(
-        page.getByRole("button", { name: "Danh sách NCC", exact: true }),
+        page.getByRole("button", { name: "Nhà cung cấp", exact: true }),
       ).toHaveAttribute("aria-current", "page");
     }
     await expect(

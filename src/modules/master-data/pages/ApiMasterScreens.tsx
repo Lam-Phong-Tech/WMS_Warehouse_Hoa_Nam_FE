@@ -20,7 +20,6 @@ import {
 } from "@/shared/components/icons";
 import { useLanguageStore } from "@/shared/i18n/language.store";
 import { localizedEnglish } from "@/shared/i18n/localized-english";
-import { SkuListOverview } from "@/modules/master-data/components/SkuListOverview";
 import {
   SkuListNotice,
   SkuListEmptyState,
@@ -492,14 +491,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   );
   const informationInPanel = sidebarPinned || isTablet;
   const typeInPanel = isTablet;
-  const [overviewRefreshKey, setOverviewRefreshKey] = useState(0);
-  const [overviewOpen, setOverviewOpen] = useState(() => {
-    try {
-      return window.sessionStorage.getItem("hn-sku-overview-open") === "true";
-    } catch {
-      return false;
-    }
-  });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const language = useLanguageStore((state) => state.language);
   const copy = (vi: string, en: string) =>
@@ -1348,7 +1339,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   };
   const refreshList = () => {
     void query.refetch();
-    setOverviewRefreshKey((current) => current + 1);
   };
   const listUnavailable =
     !query.isLoading && rows.length === 0 && Boolean(query.error || offline);
@@ -1517,11 +1507,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const skuPageRef = useRef<HTMLDivElement>(null);
   const skuTableRef = useRef<HTMLTableElement>(null);
   usePinnedOffsets(skuTableRef, skuPins.pinned);
-  // Mở khung thống kê thì trang cuộn tự nhiên, không ép vừa màn hình.
-  useFitPageToViewport(
-    skuPageRef,
-    !overviewOpen && (showMisaTab || !listUnavailable),
-  );
+  useFitPageToViewport(skuPageRef, showMisaTab || !listUnavailable);
 
   return (
     <>
@@ -1554,31 +1540,11 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
         {confirmDialog}
         <header className="hn-sku-header">
           <div>
-            <h1>{copy("Danh sách SKU", "SKU list")}</h1>
+            <h1>
+              {copy("Danh sách sản phẩm, linh kiện", "Products and parts")}
+            </h1>
           </div>
           <div className="hn-sku-header-actions">
-            <button
-              type="button"
-              className="hn-sku-overview-toggle"
-              aria-label={copy("Thống kê SKU", "SKU summary")}
-              title={copy("Thống kê SKU", "SKU summary")}
-              aria-expanded={overviewOpen}
-              aria-controls="hn-sku-overview-content"
-              onClick={() => {
-                const nextOpen = !overviewOpen;
-                setOverviewOpen(nextOpen);
-                try {
-                  window.sessionStorage.setItem(
-                    "hn-sku-overview-open",
-                    String(nextOpen),
-                  );
-                } catch {
-                  // The toggle remains usable when browser storage is unavailable.
-                }
-              }}
-            >
-              <BarChartOutlined aria-hidden="true" />
-            </button>
             <SkuMisaSyncButton canManage={canManage} offline={offline} />
             {canManage ? (
               <>
@@ -1605,14 +1571,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             )}
           </div>
         </header>
-        <section className="hn-sku-panel" hidden={!overviewOpen}>
-          <div className="hn-sku-panel-heading">
-            {copy("Thống kê SKU", "SKU summary")}
-          </div>
-          <div id="hn-sku-overview-content">
-            <SkuListOverview refreshKey={overviewRefreshKey} />
-          </div>
-        </section>
         {misaTabEnabled ? (
           <div className="hn-sku-tabs">
             <UiTabs
