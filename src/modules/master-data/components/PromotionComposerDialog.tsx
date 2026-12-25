@@ -12,12 +12,17 @@ import { ActionButton } from "@/shared/components/actions";
 import {
   UiAutocomplete,
   UiDialog,
+  UiPriceField,
   UiSelect,
   UiTextField,
   UiVuexyDateField,
 } from "@/shared/ui";
 import { usePromotionCopy, type PromotionCopy as Copy } from "./promotion-copy";
 import { getMutationErrorMessage } from "@/shared/api/api-error";
+import {
+  normalizeNumberText,
+  type NumberRule,
+} from "@/shared/validation/number-rules";
 import { useActiveWarehouses } from "@/shared/data/reference-queries";
 import { getMvpSkus } from "@/modules/master-data/services/mvp-master.service";
 import { useSavePromotion } from "@/modules/master-data/hooks/use-promotions";
@@ -83,6 +88,13 @@ const num = (value: string): number | null => {
   const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : null;
 };
+/** Tiền và phần trăm: chuỗi số thuần, dấu chấm là phần lẻ ("2.5" là 2,5 chứ không phải 25). */
+const decimal = (value: string): number | null => {
+  const text = normalizeNumberText(value);
+  const parsed = Number(text);
+  return text !== "" && Number.isFinite(parsed) ? parsed : null;
+};
+const MONEY_RULE = { min: 0, decimals: 2 } satisfies NumberRule;
 const fmt = (value: number | null | undefined) =>
   value == null ? "" : String(value);
 const money = (value: number) => value.toLocaleString("vi-VN");
@@ -211,15 +223,18 @@ function validate(draft: Draft, copy: Copy): string | null {
       return copy("Chọn sản phẩm tặng.", "Choose the gift products.");
     if (reward.type === "GIFT_OTHER" && !reward.giftName.trim())
       return copy("Nhập tên quà tặng.", "Enter the gift name.");
-    if (reward.type === "CASH" && !((num(reward.amount) ?? 0) > 0))
+    if (reward.type === "CASH" && !((decimal(reward.amount) ?? 0) > 0))
       return copy("Nhập số tiền chiết khấu.", "Enter the discount amount.");
     if (
       reward.type === "PCT" &&
-      !((num(reward.percent) ?? 0) > 0 && (num(reward.percent) ?? 0) <= 100)
+      !(
+        (decimal(reward.percent) ?? 0) > 0 &&
+        (decimal(reward.percent) ?? 0) <= 100
+      )
     )
       return copy("Phần trăm phải từ 0 đến 100.", "Percent must be 0–100.");
   }
-  if (draft.payNowType !== "NONE" && !((num(draft.payNowValue) ?? 0) > 0))
+  if (draft.payNowType !== "NONE" && !((decimal(draft.payNowValue) ?? 0) > 0))
     return copy(
       "Nhập mức chiết khấu thanh toán ngay.",
       "Enter the pay-now discount.",
@@ -272,25 +287,26 @@ function toInput(draft: Draft): PromotionInput {
             qty: num(reward.qty) ?? 1,
             gift_name: reward.giftName.trim(),
             gift_unit: reward.giftUnit.trim() || null,
-            gift_value: num(reward.giftValue),
+            gift_value: decimal(reward.giftValue),
           };
         case "CASH":
           return {
             type: reward.type,
-            amount: num(reward.amount),
+            amount: decimal(reward.amount),
             target: reward.target,
           };
         default:
           return {
             type: reward.type,
-            percent: num(reward.percent),
-            max_amount: num(reward.maxAmount),
+            percent: decimal(reward.percent),
+            max_amount: decimal(reward.maxAmount),
             target: reward.target,
           };
       }
     }),
     pay_now_type: draft.payNowType,
-    pay_now_value: draft.payNowType === "NONE" ? null : num(draft.payNowValue),
+    pay_now_value:
+      draft.payNowType === "NONE" ? null : decimal(draft.payNowValue),
     stackable: draft.stackable,
     warehouse_ids: draft.warehouseIds,
     quota: num(draft.quota),
@@ -330,18 +346,18 @@ function promotionSummary(draft: Draft, copy: Copy): string {
           " ",
         );
       case "CASH":
-        return `${copy("giảm", "discount")} ${money(num(reward.amount) ?? 0)}đ ${target(reward.target)}`;
+        return `${copy("giảm", "discount")} ${money(decimal(reward.amount) ?? 0)}đ ${target(reward.target)}`;
       default:
         return `${copy("giảm", "discount")} ${reward.percent || 0}% ${target(reward.target)}${
-          num(reward.maxAmount)
-            ? ` (${copy("tối đa", "max")} ${money(num(reward.maxAmount)!)}đ)`
+          decimal(reward.maxAmount)
+            ? ` (${copy("tối đa", "max")} ${money(decimal(reward.maxAmount)!)}đ)`
             : ""
         }`;
     }
   });
   if (draft.payNowType !== "NONE") {
     rewards.push(
-      `CK ${draft.payNowType === "PCT" ? `${draft.payNowValue || 0}%` : `${money(num(draft.payNowValue) ?? 0)}đ`} ${copy(
+      `CK ${draft.payNowType === "PCT" ? `${draft.payNowValue || 0}%` : `${money(decimal(draft.payNowValue) ?? 0)}đ`} ${copy(
         "nếu thanh toán ngay",
         "if paid now",
       )}`,
@@ -460,6 +476,10 @@ export function PromotionComposerDialog({
     }
   }, [open, promotion, warehouseRows]);
 
+  const payNowLabel = copy(
+    "Mức chiết khấu thanh toán ngay",
+    "Pay-now discount value",
+  );
   const patch = (next: Partial<Draft>) =>
     setDraft((current) => ({ ...current, ...next }));
   const patchReward = (key: number, next: Partial<RewardDraft>) =>
@@ -977,7 +997,7 @@ export function PromotionComposerDialog({
                           <div className="promo-row">
                             {reward.type === "CASH" ? (
                               <>
-                                <UiTextField
+                                <UiPriceField
                                   size="small"
                                   className="promo-money"
                                   slotProps={{
@@ -988,12 +1008,10 @@ export function PromotionComposerDialog({
                                       ),
                                     },
                                   }}
-                                  inputMode="numeric"
+                                  rule={MONEY_RULE}
                                   value={reward.amount}
-                                  onChange={(e) =>
-                                    patchReward(reward.key, {
-                                      amount: e.target.value,
-                                    })
+                                  onChange={(next) =>
+                                    patchReward(reward.key, { amount: next })
                                   }
                                 />
                                 <span className="promo-lb">đ</span>
@@ -1024,7 +1042,7 @@ export function PromotionComposerDialog({
                                 <span className="promo-lb">
                                   {copy("tối đa", "max")}
                                 </span>
-                                <UiTextField
+                                <UiPriceField
                                   size="small"
                                   className="promo-money"
                                   slotProps={{
@@ -1039,12 +1057,10 @@ export function PromotionComposerDialog({
                                     "Không giới hạn",
                                     "No limit",
                                   )}
-                                  inputMode="numeric"
+                                  rule={MONEY_RULE}
                                   value={reward.maxAmount}
-                                  onChange={(e) =>
-                                    patchReward(reward.key, {
-                                      maxAmount: e.target.value,
-                                    })
+                                  onChange={(next) =>
+                                    patchReward(reward.key, { maxAmount: next })
                                   }
                                 />
                               </>
@@ -1149,19 +1165,17 @@ export function PromotionComposerDialog({
                                 })
                               }
                             />
-                            <UiTextField
+                            <UiPriceField
                               size="small"
                               className="promo-grow-1"
                               label={copy(
                                 "Giá trị ước tính (đ)",
                                 "Estimated value",
                               )}
-                              inputMode="numeric"
+                              rule={MONEY_RULE}
                               value={reward.giftValue}
-                              onChange={(e) =>
-                                patchReward(reward.key, {
-                                  giftValue: e.target.value,
-                                })
+                              onChange={(next) =>
+                                patchReward(reward.key, { giftValue: next })
                               }
                             />
                           </div>
@@ -1268,23 +1282,25 @@ export function PromotionComposerDialog({
             />
             {draft.payNowType !== "NONE" ? (
               <>
-                <UiTextField
-                  size="small"
-                  className={
-                    draft.payNowType === "PCT" ? "promo-num" : "promo-money"
-                  }
-                  slotProps={{
-                    htmlInput: {
-                      "aria-label": copy(
-                        "Mức chiết khấu thanh toán ngay",
-                        "Pay-now discount value",
-                      ),
-                    },
-                  }}
-                  inputMode="decimal"
-                  value={draft.payNowValue}
-                  onChange={(e) => patch({ payNowValue: e.target.value })}
-                />
+                {draft.payNowType === "PCT" ? (
+                  <UiTextField
+                    size="small"
+                    className="promo-num"
+                    slotProps={{ htmlInput: { "aria-label": payNowLabel } }}
+                    inputMode="decimal"
+                    value={draft.payNowValue}
+                    onChange={(e) => patch({ payNowValue: e.target.value })}
+                  />
+                ) : (
+                  <UiPriceField
+                    size="small"
+                    className="promo-money"
+                    slotProps={{ htmlInput: { "aria-label": payNowLabel } }}
+                    rule={MONEY_RULE}
+                    value={draft.payNowValue}
+                    onChange={(next) => patch({ payNowValue: next })}
+                  />
+                )}
                 <span className="promo-lb">
                   {draft.payNowType === "PCT" ? "%" : "đ"}
                 </span>

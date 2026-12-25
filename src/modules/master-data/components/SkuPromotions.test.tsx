@@ -232,6 +232,51 @@ describe("SkuPromotionsSection", () => {
     });
   });
 
+  it("ô tiền hiện dấu chấm hàng nghìn khi gõ và khi mở lại, gửi đi số thuần", async () => {
+    mocks.listPromotions.mockResolvedValue([
+      {
+        ...promotion,
+        rewards: [
+          ...promotion.rewards,
+          {
+            ...promotion.rewards[0],
+            id: 8,
+            type: "PCT",
+            amount: null,
+            percent: 2.5,
+            max_amount: 200000,
+          },
+        ],
+        pay_now_type: "AMOUNT",
+        pay_now_value: 1500000,
+      },
+    ]);
+    mocks.updatePromotion.mockResolvedValue(promotion);
+    renderSection();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sửa KM-2027-001" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const box = (name: string) => within(dialog).getByRole("textbox", { name });
+    await waitFor(() => expect(box("Số tiền giảm 1")).toHaveValue("100.000"));
+    expect(box("Mức giảm tối đa 2")).toHaveValue("200.000");
+    expect(box("Mức chiết khấu thanh toán ngay")).toHaveValue("1.500.000");
+
+    fireEvent.change(box("Số tiền giảm 1"), { target: { value: "50000" } });
+    expect(box("Số tiền giảm 1")).toHaveValue("50.000");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Lưu chương trình" }),
+    );
+    await waitFor(() => expect(mocks.updatePromotion).toHaveBeenCalledTimes(1));
+    expect(mocks.updatePromotion.mock.calls[0][2]).toMatchObject({
+      rewards: [
+        { type: "CASH", amount: 50000 },
+        { type: "PCT", percent: 2.5, max_amount: 200000 },
+      ],
+      pay_now_value: 1500000,
+    });
+  });
+
   it("giữ nội dung đang nhập khi form SKU phía sau render lại, chọn kho theo bảng", async () => {
     const client = new QueryClient();
     const ui = () => (
