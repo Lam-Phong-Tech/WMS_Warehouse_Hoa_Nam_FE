@@ -407,6 +407,9 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     expect(
       screen.getByText("MISA nhận đề nghị chứng từ bán hàng"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Kho quét hàng theo phiếu xuất."),
+    ).toBeInTheDocument();
     click("Sửa");
     expect(screen.getByLabelText("Diễn giải")).toBeEnabled();
   });

@@ -668,6 +668,22 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "Quantity in MISA differs from the issued quantity; correct it in MISA.":
     "MISA 数量与实际出库数量不同，请在 MISA 中更正。",
   Progress: "进度",
+  "Next step": "下一步",
+  "Needs attention": "需要注意",
+  "Check the voucher, then click “Save and send to MISA”.":
+    "请检查单据，然后点击“保存并发送至 MISA”。",
+  "Check the voucher, then click “Save and send to warehouse”.":
+    "请检查单据，然后点击“保存并发送至仓库”。",
+  "Fix the error MISA reported, then click “Resend to MISA”.":
+    "请修正 MISA 报告的错误，然后点击“重新发送至 MISA”。",
+  "All goods are scanned; the warehouse must confirm the issue.":
+    "商品已全部扫描，仓库需确认出库。",
+  "The warehouse scans the goods on the issue slip.": "仓库按出库单扫描商品。",
+  "The update is sent to MISA automatically; no action is needed.":
+    "系统会自动将更新发送至 MISA，无需操作。",
+  "The accountant creates the voucher from this request in MISA.":
+    "会计在 MISA 中根据此申请生成单据。",
+  "Completed. Nothing left to do.": "已完成，无需其他操作。",
   "Activity log": "日志",
   System: "系统",
   "No activity yet.": "暂无日志。",
