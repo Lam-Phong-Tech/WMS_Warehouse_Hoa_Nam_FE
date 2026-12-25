@@ -170,9 +170,15 @@ export function SkuMisaSyncButton({
         }
         toast.success(
           copy(
-            `MISA ${result.connection}: ${result.linked ?? 0} liên kết mới, ${result.diff ?? 0} lệch, ${result.missing ?? 0} MISA đã xoá, ${result.unmatched ?? 0} VTHH chưa có SKU`,
-            `MISA ${result.connection}: ${result.linked ?? 0} new links, ${result.diff ?? 0} differ, ${result.missing ?? 0} deleted on MISA, ${result.unmatched ?? 0} items without SKU`,
+            `Đã đồng bộ MISA ${result.connection}`,
+            `MISA ${result.connection} synced`,
           ),
+          {
+            description: copy(
+              `${result.linked ?? 0} liên kết mới, ${result.diff ?? 0} lệch, ${result.missing ?? 0} MISA đã xoá, ${result.unmatched ?? 0} VTHH chưa có SKU`,
+              `${result.linked ?? 0} new links, ${result.diff ?? 0} differ, ${result.missing ?? 0} deleted on MISA, ${result.unmatched ?? 0} items without SKU`,
+            ),
+          },
         );
       }
       void queryClient.invalidateQueries({ queryKey: skuMisaKeys.all });

@@ -14,6 +14,7 @@ import { registerPwa } from "./shared/pwa/register-pwa";
 import { watchIconFontHealth } from "./shared/ui/icons/icon-font-health";
 import { initializeLanguage } from "./shared/i18n/language.store";
 import { initializeTheme } from "./shared/ui/theme/theme.store";
+import { installToastDefaults } from "./shared/ui/toast-defaults";
 import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 // Bản sao @font-face trong repo — PHẢI đứng ngay sau CSS của package (là
 // khai báo sau cùng cho cùng họ font). Giữ icon sống khi node_modules dở
@@ -89,6 +90,7 @@ watchIconFontHealth();
 // khi mount, người dùng chọn "Tối" sẽ thấy một nhịp trắng loá lúc tải trang.
 initializeLanguage();
 initializeTheme();
+installToastDefaults();
 
 // Màn ĐẦU TIÊN sau khi tải trang không chạy hiệu ứng "chuyển trang": lúc F5
 // không có trang cũ nào để chuyển đi, mà hiệu ứng thì hoãn nội dung thêm ~0,3 s.

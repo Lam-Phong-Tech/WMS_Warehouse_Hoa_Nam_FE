@@ -750,9 +750,10 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
         if (result.error) {
           toast.warning(
             copy(
-              `Gửi sang MISA ${result.connection} chưa được: ${result.error.message}`,
-              `Could not send to MISA ${result.connection}: ${result.error.message}`,
+              `Gửi sang MISA ${result.connection} chưa được`,
+              `Could not send to MISA ${result.connection}`,
             ),
+            { description: result.error.message },
           );
         } else if (result.state === "LINKED") {
           toast.success(
@@ -773,9 +774,10 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     } catch (error) {
       toast.warning(
         copy(
-          `SKU đã lưu nhưng chưa gửi được sang MISA: ${getMutationErrorMessage(error)}`,
-          `The SKU was saved but not sent to MISA: ${getMutationErrorMessage(error)}`,
+          "SKU đã lưu nhưng chưa gửi được sang MISA",
+          "The SKU was saved but not sent to MISA",
         ),
+        { description: getMutationErrorMessage(error) },
       );
     }
   };
@@ -1139,9 +1141,15 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     if (!prefill.misa.unit_known && prefill.sku.unit) {
       toast.warning(
         copy(
-          `Đơn vị "${prefill.sku.unit}" của MISA chưa có trong danh mục Đơn vị tính — hãy đồng bộ Đơn vị tính hoặc chọn lại.`,
-          `MISA unit "${prefill.sku.unit}" is not in the unit catalog yet.`,
+          `Đơn vị "${prefill.sku.unit}" chưa có trong danh mục`,
+          `Unit "${prefill.sku.unit}" is not in the catalog yet`,
         ),
+        {
+          description: copy(
+            "Hãy đồng bộ Đơn vị tính từ MISA hoặc chọn đơn vị khác.",
+            "Sync units from MISA or pick another unit.",
+          ),
+        },
       );
     }
   };
