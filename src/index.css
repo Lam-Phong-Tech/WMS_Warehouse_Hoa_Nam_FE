@@ -230,9 +230,11 @@ body {
     --hn-toast-left: 0%;
   }
 }
+/* Máy tắt hiệu ứng chuyển động vẫn cần biết toast sắp tắt: giữ vòng đếm giờ,
+   thắng luật rút mọi animation về 1ms trong hn-motion.css. */
 @media (prefers-reduced-motion: reduce) {
   .app-toaster [data-sonner-toast] [data-icon]::before {
-    animation: none !important;
+    animation-duration: var(--hn-toast-duration, 3s) !important;
   }
 }
 
@@ -257,12 +259,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .app-toaster [data-sonner-toast][data-y-position="top"] {
     transition: none;
-  }
-  /* Sonner disables every animation with !important; preserve only the
-     reference's countdown bar while its slide transitions remain disabled. */
-  .app-toaster
-    [data-sonner-toast][data-styled="true"]:not([data-type="loading"]) {
-    animation: hn-toast-count 3s linear forwards !important;
   }
 }
 

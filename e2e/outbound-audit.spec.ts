@@ -240,9 +240,7 @@ test("filter dropdown menus render at the same width as their controls", async (
 }) => {
   await page.setViewportSize({ width: 1920, height: 1000 });
   await page.goto("/e2e/fixtures/outbound-audit.html?sidebar=300");
-  await expect(
-    page.getByText("PX-AUDIT-0001", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("PX-AUDIT-0001", { exact: true })).toBeVisible();
   const formControls = page.locator(
     ".hn-outbound-filters .MuiOutlinedInput-root:has(.MuiSelect-select)",
   );
@@ -260,30 +258,32 @@ test("filter dropdown menus render at the same width as their controls", async (
   }
 });
 
-test("reduced motion removes sliding but keeps the three-second countdown", async ({
+test("reduced motion removes sliding but keeps the countdown ring", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openFixture(page, 620);
   const toast = await showToast(page);
-  const first = await toast.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return {
-      transition: style.transitionDuration,
-      animation: style.animationName,
-      duration: style.animationDuration,
-      size: style.backgroundSize,
-    };
-  });
+  const read = () =>
+    toast.evaluate((node) => {
+      const ring = getComputedStyle(
+        node.querySelector("[data-icon]")!,
+        "::before",
+      );
+      return {
+        transition: getComputedStyle(node).transitionDuration,
+        animation: ring.animationName,
+        duration: parseFloat(ring.animationDuration),
+        left: parseFloat(ring.getPropertyValue("--hn-toast-left")),
+      };
+    });
+  const first = await read();
   expect(
     first.transition.split(",").every((duration) => parseFloat(duration) === 0),
   ).toBe(true);
-  expect(first.animation).toBe("hn-toast-count");
-  expect(first.duration).toBe("3s");
-  expect(first.size).toContain("3px");
+  expect(first.animation).toBe("hn-toast-countdown");
+  expect(first.duration).toBeGreaterThanOrEqual(3);
+  expect(first.left).toBeGreaterThan(0);
   await page.waitForTimeout(250);
-  const nextSize = await toast.evaluate(
-    (node) => getComputedStyle(node).backgroundSize,
-  );
-  expect(parseFloat(nextSize)).toBeLessThan(parseFloat(first.size));
+  expect((await read()).left).toBeLessThan(first.left);
 });
