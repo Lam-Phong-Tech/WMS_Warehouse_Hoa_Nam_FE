@@ -1,0 +1,106 @@
+/* Hộp chi tiết thông báo (mẫu 2A): đầu xanh đậm như menu tài khoản. */
+.notification-detail .MuiDialog-paper {
+  max-width: 520px;
+}
+.notification-detail .MuiDialogTitle-root {
+  padding-block: 16px;
+  border-bottom: 0;
+  background: linear-gradient(135deg, #00395c, #0a5f8c);
+  color: var(--ops-on-primary);
+}
+.notification-detail .MuiDialog-paper > .MuiIconButton-root {
+  background: transparent;
+  color: var(--ops-on-primary);
+}
+.notification-detail .MuiDialog-paper > .MuiIconButton-root:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.notification-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.notification-detail__head .notification-glyph {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--ops-surface);
+}
+.notification-detail__head > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notification-detail time {
+  display: block;
+  color: #d6e8f3;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.notification-detail__body {
+  margin: 4px 0 0;
+  color: var(--ops-text);
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.notification-detail__rows {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 22px;
+}
+.notification-detail__rows > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--ops-line);
+}
+.notification-detail__rows > div:last-child {
+  padding-bottom: 0;
+}
+.notification-detail__rows dt {
+  color: var(--ops-muted);
+}
+.notification-detail__rows dd {
+  margin: 0;
+  color: var(--ops-heading);
+  overflow-wrap: anywhere;
+}
+/* Nhãn trạng thái dài thì xuống dòng thay vì bị cắt. */
+.notification-detail .notification-detail__rows .MuiChip-root {
+  height: auto;
+  min-height: 24px;
+}
+.notification-detail .notification-detail__rows .MuiChip-label {
+  white-space: normal;
+}
+.notification-detail__rows strong {
+  font-weight: 600;
+}
+.notification-detail .MuiButton-endIcon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 599.95px) {
+  .notification-detail .MuiDialog-paper {
+    width: calc(100% - 32px);
+    margin: 16px;
+  }
+}
+@media (max-width: 420px) {
+  .notification-detail__rows > div {
+    grid-template-columns: 118px minmax(0, 1fr);
+  }
+}

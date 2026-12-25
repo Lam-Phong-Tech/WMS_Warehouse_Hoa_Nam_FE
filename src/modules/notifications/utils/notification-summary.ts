@@ -1,6 +1,7 @@
 import type { MessageKey } from "@/shared/i18n/messages";
 import type { TranslateFn } from "@/shared/i18n/useT";
 import type { NotificationItem } from "@/modules/notifications/types/notification.types";
+import { NOTIFICATION_CODE_LABELS } from "@/modules/notifications/constants/notification.constants";
 import { notificationStateLabel } from "@/modules/notifications/utils/notification-text";
 
 /**
@@ -61,22 +62,20 @@ const EVENT_STATUS: Readonly<
     "neutral",
   ],
 };
-const CODE_FIELDS = [
-  "doc_no",
-  "invoice_no",
-  "case_code",
-  "product_code",
-  "role_code",
-];
-
-/** Số phiếu / mã đối tượng của thông báo, nếu payload có gửi kèm. */
-export function notificationCode(item: NotificationItem): string | null {
+/** Số phiếu / mã đối tượng của thông báo kèm nhãn của nó, nếu payload có gửi. */
+export function notificationCodeEntry(
+  item: NotificationItem,
+): { label: MessageKey; code: string } | null {
   if (!item.payload || item.content_access === "DENIED") return null;
-  for (const field of CODE_FIELDS) {
+  for (const [field, label] of Object.entries(NOTIFICATION_CODE_LABELS)) {
     const code = item.payload[field];
-    if (typeof code === "string" && code.trim()) return code.trim();
+    if (typeof code === "string" && code.trim())
+      return { label, code: code.trim() };
   }
   return null;
+}
+export function notificationCode(item: NotificationItem): string | null {
+  return notificationCodeEntry(item)?.code ?? null;
 }
 
 /** Trạng thái của phiếu tại thời điểm phát thông báo. */

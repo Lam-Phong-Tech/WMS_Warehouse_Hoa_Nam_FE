@@ -504,9 +504,6 @@ export const ZH_TERMINOLOGY: Record<string, string> = {
     "此步骤将过账对应流水并更改库存，原始流水保持不变。如需继续调整，必须创建新的冲销单。",
   "notifications.page.subtitle":
     "与您相关的所有系统通知 - 入库/出库、保修、帐户、安全。",
-  "notifications.event.inboundCreated": "入库文档已创建",
-  "notifications.event.inboundScanStarted": "入库扫描已开始",
-  "notifications.event.outboundPosted": "出库已过账",
   "catalog.common.posted": "已过账",
   "catalog.forms.longNote": "长备注",
   "catalog.layout.navInbound": "入库",

@@ -1,52 +1,37 @@
-import { useNotificationText } from "@/modules/notifications/utils/notification-text";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Box,
-  UiDescriptions,
-  UiDialog,
-  UiStatusBadge,
-  type UiDescriptionsItem,
-  SEMANTIC_LIGHT as S,
-  RADIUS,
-  TYPOGRAPHY,
-} from "@/shared/ui";
-import { UserOutlined } from "@/shared/components/icons";
-import { StatusTag } from "@/shared/components/data-display/StatusTag";
-import { NOTIFICATION_SEVERITY_LABELS } from "@/shared/constants/business-labels";
-import {
-  NOTIFICATION_EVENT_LABELS,
-  NOTIFICATION_PAYLOAD_FIELD_LABELS,
-  NOTIFICATION_SEVERITY_COLOR,
-  NOTIFICATION_SOURCE_MODULE_LABELS,
-  NOTIFICATION_SUBJECT_TYPE_LABELS,
-} from "@/modules/notifications/constants/notification.constants";
-import { resolveNotificationLink } from "@/modules/notifications/utils/resolve-notification-link";
-import type { NotificationItem } from "@/modules/notifications/types/notification.types";
-import { formatDateTime } from "@/shared/utils/format-date";
-import { CopyableId } from "@/shared/components/data-display/CopyableId";
 import { ActionButton } from "@/shared/components/actions";
-import { EMPTY_TEXT } from "@/shared/constants/display";
 import { useT } from "@/shared/i18n/useT";
+import { UiButton, UiDialog, UiStatusBadge } from "@/shared/ui";
+import { formatDateTime } from "@/shared/utils/format-date";
+import { NotificationGlyph } from "@/modules/notifications/components/NotificationGlyph";
+import {
+  NOTIFICATION_AREA_LABELS,
+  NOTIFICATION_SOURCE_MODULE_LABELS,
+} from "@/modules/notifications/constants/notification.constants";
+import type { NotificationItem } from "@/modules/notifications/types/notification.types";
+import {
+  notificationCodeEntry,
+  notificationStatus,
+} from "@/modules/notifications/utils/notification-summary";
+import { useNotificationText } from "@/modules/notifications/utils/notification-text";
+import { resolveNotificationLink } from "@/modules/notifications/utils/resolve-notification-link";
+import "./notification-detail.css";
 
 interface NotificationDetailModalProps {
   item: NotificationItem | null;
   onClose: () => void;
-  /** Gọi trước khi điều hướng — vd để đóng dropdown chuông thông báo. */
+  /** Gọi trước khi điều hướng, vd để đóng bảng chuông thông báo. */
   onNavigate?: () => void;
 }
 
-/** Giá trị payload có thể là chuỗi/số/bool/null hoặc object lồng — in JSON gọn cho trường hợp lồng. */
-function formatPayloadValue(value: unknown): string {
-  if (value === null || value === undefined || value === "") return EMPTY_TEXT;
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
+/** Câu thông báo của BE chỉ nêu 5 mã SKU đầu (SendInboundSkuInfoPendingNotification). */
+const SKUS_IN_BODY = 5;
 
 /**
- * Modal chi tiết 1 thông báo — mở khi người dùng click vào 1 item trong
- * NotificationBell hoặc NotificationsPage. Hiển thị đầy đủ: ai thực hiện hành
- * động (actor_name), đối tượng nghiệp vụ liên quan, và toàn bộ payload kỹ
- * thuật đã được dịch sang nhãn tiếng Việt (NOTIFICATION_PAYLOAD_FIELD_LABELS).
+ * Hộp chi tiết một thông báo (mẫu 2A): đầu xanh đậm nêu chuyện gì, lúc nào; dưới
+ * là nội dung và vài dòng người dùng cần. Payload chỉ hiện trường có nghĩa với
+ * người dùng, không in UUID hay mã kỹ thuật.
  */
 export function NotificationDetailModal({
   item,
@@ -56,189 +41,92 @@ export function NotificationDetailModal({
   const t = useT();
   const notificationText = useNotificationText();
   const navigate = useNavigate();
-  const payloadEntries =
-    item?.content_access === "DENIED"
-      ? []
-      : Object.entries(item?.payload ?? {}).filter(
-          ([, value]) => value !== null && value !== undefined && value !== "",
-        );
-  const link = item ? resolveNotificationLink(item) : null;
+  // Giữ nội dung trong lúc hộp mờ dần, nếu không hộp trống trơn trước khi tắt.
+  const [shown, setShown] = useState(item);
+  if (item && item !== shown) setShown(item);
+  if (!shown) return null;
 
-  const handleViewDetail = () => {
-    if (!link) return;
-    onNavigate?.();
-    onClose();
-    navigate(link.path);
-  };
+  const copy = notificationText(shown);
+  const link = resolveNotificationLink(shown);
+  const code = notificationCodeEntry(shown);
+  const status = notificationStatus(shown, t);
+  const skus =
+    shown.content_access !== "DENIED" && Array.isArray(shown.payload?.sku_codes)
+      ? shown.payload.sku_codes
+      : [];
+  const area =
+    NOTIFICATION_AREA_LABELS[shown.event_key.split(".")[0]] ??
+    NOTIFICATION_SOURCE_MODULE_LABELS[shown.source_module];
 
-  const eventLabelKey = item
-    ? NOTIFICATION_EVENT_LABELS[item.event_key]
-    : undefined;
-  const sourceLabelKey = item
-    ? NOTIFICATION_SOURCE_MODULE_LABELS[item.source_module]
-    : undefined;
-  const subjectLabelKey = item?.subject_type
-    ? NOTIFICATION_SUBJECT_TYPE_LABELS[item.subject_type]
-    : undefined;
-
-  const detailItems: UiDescriptionsItem[] = item
-    ? [
-        {
-          label: t("notifications.detail.fieldActor"),
-          value: item.actor_name ? (
-            <Box
-              component="span"
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 0.75,
-              }}
-            >
-              <UserOutlined />
-              {item.actor_name}
-            </Box>
-          ) : (
-            <Box component="span" sx={{ color: S.textMedium }}>
-              {t("notifications.detail.actorSystem")}
-            </Box>
-          ),
-        },
-        {
-          label: t("notifications.detail.fieldEvent"),
-          value: eventLabelKey ? t(eventLabelKey) : item.event_key,
-        },
-        {
-          label: t("notifications.detail.fieldSource"),
-          value: sourceLabelKey ? t(sourceLabelKey) : item.source_module,
-        },
-        ...(item.subject_type
-          ? [
-              {
-                label: t("notifications.detail.fieldSubject"),
-                value: (
-                  <>
-                    {subjectLabelKey ? t(subjectLabelKey) : item.subject_type}
-                    {/* Thông báo chưa kèm mã nghiệp vụ của đối tượng (BE mới
-                      trả subject_type + subject_id) — rút gọn + cho sao chép
-                      thay vì in nguyên UUID. Khi BE bổ sung subject_code thì
-                      đổi sang hiện thẳng mã đó. */}
-                    {item.subject_id ? (
-                      <Box sx={{ mt: "2px" }}>
-                        <CopyableId value={item.subject_id} />
-                      </Box>
-                    ) : null}
-                  </>
-                ),
-              } satisfies UiDescriptionsItem,
-            ]
-          : []),
-        {
-          label: t("notifications.detail.fieldCreatedAt"),
-          value: formatDateTime(item.created_at),
-        },
-        {
-          label: t("notifications.detail.fieldReadStatus"),
-          value: item.read_at ? (
-            <UiStatusBadge
-              tone="neutral"
-              label={t("notifications.detail.readAt", {
-                time: formatDateTime(item.read_at),
-              })}
-            />
-          ) : (
-            <UiStatusBadge
-              tone="info"
-              label={t("notifications.detail.unread")}
-            />
-          ),
-        },
-      ]
-    : [];
+  const rows: Array<[string, ReactNode]> = [];
+  if (code) rows.push([t(code.label), <strong>{code.code}</strong>]);
+  if (status)
+    rows.push([
+      t("notifications.page.colStatus"),
+      <UiStatusBadge
+        tone={status.tone === "danger" ? "error" : status.tone}
+        label={status.label}
+      />,
+    ]);
+  if (skus.length > SKUS_IN_BODY)
+    rows.push([t("notifications.payload.skuCodes"), skus.join(", ")]);
+  rows.push([
+    t("notifications.detail.fieldActor"),
+    shown.actor_name || t("notifications.detail.actorSystem"),
+  ]);
+  if (area) rows.push([t("notifications.detail.fieldArea"), t(area)]);
 
   return (
     <UiDialog
       open={item !== null}
       onClose={onClose}
-      maxWidth="md"
+      className="notification-detail"
+      contentReady
+      closeButton={{ label: t("common.close"), onClick: onClose }}
       title={
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <span>{t("notifications.detail.title")}</span>
-          {item && (
-            <StatusTag
-              status={item.severity}
-              colorMap={NOTIFICATION_SEVERITY_COLOR}
-              labelMap={NOTIFICATION_SEVERITY_LABELS}
-            />
-          )}
-        </Box>
+        <span className="notification-detail__head">
+          <NotificationGlyph item={shown} />
+          <span>
+            {copy.title}
+            <time dateTime={shown.created_at}>
+              {formatDateTime(shown.created_at)}
+            </time>
+          </span>
+        </span>
       }
       actions={
         <>
           <ActionButton kind="close" onClick={onClose}>
             {t("common.close")}
           </ActionButton>
-          {link && (
-            <ActionButton kind="view" onClick={handleViewDetail}>
+          {link ? (
+            <UiButton
+              onClick={() => {
+                onNavigate?.();
+                onClose();
+                navigate(link.path);
+              }}
+              endIcon={
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3 8h10M9 4l4 4-4 4" />
+                </svg>
+              }
+            >
               {link.label}
-            </ActionButton>
-          )}
+            </UiButton>
+          ) : null}
         </>
       }
     >
-      {item && (
-        <>
-          <Box
-            component="h3"
-            sx={{
-              m: 0,
-              mb: 0.5,
-              fontSize: TYPOGRAPHY.cardTitle.fontSize,
-              fontWeight: TYPOGRAPHY.cardTitle.fontWeight,
-              lineHeight: TYPOGRAPHY.cardTitle.lineHeight,
-              color: S.textHigh,
-            }}
-          >
-            {notificationText(item).title}
-          </Box>
-          <Box component="p" sx={{ m: 0, mb: 2, color: S.textMedium }}>
-            {notificationText(item).body}
-          </Box>
-
-          <Box
-            sx={{
-              border: `1px solid ${S.border}`,
-              borderRadius: `${RADIUS.card}px`,
-              p: 2,
-            }}
-          >
-            <UiDescriptions items={detailItems} columns={2} />
-          </Box>
-
-          {payloadEntries.length > 0 && (
-            <Box
-              sx={{
-                maxHeight: 240,
-                overflowY: "auto",
-                mt: 1.5,
-                border: `1px solid ${S.border}`,
-                borderRadius: `${RADIUS.card}px`,
-                p: 2,
-              }}
-            >
-              <UiDescriptions
-                columns={2}
-                items={payloadEntries.map(([key, value]) => {
-                  const fieldKey = NOTIFICATION_PAYLOAD_FIELD_LABELS[key];
-                  return {
-                    label: fieldKey ? t(fieldKey) : key,
-                    value: formatPayloadValue(value),
-                  };
-                })}
-              />
-            </Box>
-          )}
-        </>
-      )}
+      <p className="notification-detail__body">{copy.body}</p>
+      <dl className="notification-detail__rows">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </UiDialog>
   );
 }
