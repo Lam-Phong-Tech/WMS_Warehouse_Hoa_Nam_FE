@@ -51,10 +51,7 @@ export const RECIPIENT_AGENCY_REPORT_CODE = "outbound-by-agency";
 export type RecipientAgencyProductType = "PRODUCT" | "COMPONENT";
 
 export type RecipientAgencyReversalState =
-  | "ALL"
-  | "NOT_REVERSED"
-  | "PARTIALLY_REVERSED"
-  | "FULLY_REVERSED";
+  "ALL" | "NOT_REVERSED" | "PARTIALLY_REVERSED" | "FULLY_REVERSED";
 
 export type RecipientAgencySortBy =
   | "RECIPIENT_NAME"
@@ -68,10 +65,6 @@ export type RecipientAgencyParty = {
   id: string;
   code: string | null;
   name: string | null;
-};
-
-export type RecipientAgencyRecipient = RecipientAgencyParty & {
-  type: string | null;
 };
 
 export type RecipientAgencySkuParty = RecipientAgencyParty & {
@@ -89,7 +82,7 @@ export type RecipientAgencyMetrics = {
 
 export type RecipientAgencySummaryRow = RecipientAgencyMetrics & {
   drill_key: string;
-  recipient: RecipientAgencyRecipient;
+  recipient: RecipientAgencyParty;
   agency: RecipientAgencyParty | null;
   requesting_department: RecipientAgencyParty | null;
   sku: RecipientAgencySkuParty;
@@ -119,7 +112,7 @@ export type RecipientAgencyDetailRow = RecipientAgencyMetrics & {
   source_request_no: string | null;
   reversal_of_event_id: string | null;
   reversal_state: Exclude<RecipientAgencyReversalState, "ALL">;
-  recipient: RecipientAgencyRecipient;
+  recipient: RecipientAgencyParty;
   agency: RecipientAgencyParty | null;
   requesting_department: RecipientAgencyParty | null;
   sku: RecipientAgencySkuParty;
@@ -170,7 +163,6 @@ export type RecipientAgencyFilters = {
   dateTo: string;
   timezone: string;
   recipientIds: string[];
-  recipientTypes: string[];
   agencyIds: string[];
   departmentIds: string[];
   skuIds: string[];
@@ -187,7 +179,6 @@ export const DEFAULT_RECIPIENT_AGENCY_FILTERS: RecipientAgencyFilters = {
   dateTo: "",
   timezone: RECIPIENT_AGENCY_TIMEZONE,
   recipientIds: [],
-  recipientTypes: [],
   agencyIds: [],
   departmentIds: [],
   skuIds: [],
@@ -224,7 +215,7 @@ type LedgerEvent = {
   /** Lượng hoàn tác đã phân bổ cho dòng gốc. */
   reversed_quantity: number;
   quantity: number;
-  recipient: RecipientAgencyRecipient;
+  recipient: RecipientAgencyParty;
   agency: RecipientAgencyParty | null;
   requesting_department: RecipientAgencyParty | null;
   sku: RecipientAgencySkuParty;
@@ -268,7 +259,6 @@ function snapshotIdOf(filters: RecipientAgencyFilters): string {
     filters.dateTo,
     filters.timezone,
     [...filters.recipientIds].sort().join(","),
-    [...filters.recipientTypes].sort().join(","),
     [...filters.agencyIds].sort().join(","),
     [...filters.departmentIds].sort().join(","),
     [...filters.skuIds].sort().join(","),
@@ -705,7 +695,6 @@ function matchesFilters(
 ): boolean {
   const checks: Array<[string[], string | null | undefined]> = [
     [filters.recipientIds, event.recipient.id],
-    [filters.recipientTypes, event.recipient.type],
     [filters.agencyIds, event.agency?.id],
     [filters.departmentIds, event.requesting_department?.id],
     [filters.skuIds, event.sku.id],
@@ -757,7 +746,6 @@ export function useRecipientAgencyFilterOptions(from: string, to: string) {
           id: event.recipient.id,
           code: event.recipient.code,
           name: event.recipient.name ?? "",
-          type: event.recipient.type,
         });
       }
       if (event.sku.id && !skus.has(event.sku.id)) {
@@ -913,9 +901,6 @@ function exportFiltersOf(filters: RecipientAgencyFilters): Raw {
   if (filters.recipientIds.length === 1) {
     params.recipient_id = filters.recipientIds[0];
   }
-  if (filters.recipientTypes.length === 1) {
-    params.recipient_type = filters.recipientTypes[0];
-  }
   return params;
 }
 
@@ -1027,11 +1012,10 @@ function buildLedger(
 
     const recipientId = text(row.recipient_id, "");
     const recipientName = text(row.recipient_name ?? row.agency_name, "");
-    const recipient: RecipientAgencyRecipient = {
+    const recipient: RecipientAgencyParty = {
       id: recipientId || recipientName,
       code: text(row.agency_code, "") || null,
       name: recipientName || null,
-      type: text(row.recipient_type, "") || null,
     };
     // Chỉ những phiếu có liên kết agency master mới có "tuyến đại lý"; phiếu
     // chỉ mang tên người nhận snapshot là xuất trực tiếp.

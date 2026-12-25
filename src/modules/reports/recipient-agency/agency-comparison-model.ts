@@ -66,7 +66,6 @@ export type ComparisonFilters = {
   /** Kỳ đang xem. */
   from: string;
   to: string;
-  recipientTypes: string[];
   markets: string[];
   regions: string[];
   /** Đối tượng nhận hàng đang so sánh. Rỗng ⇒ chưa chọn, màn hình gợi ý top. */
@@ -84,7 +83,6 @@ export const DEFAULT_COMPARISON_FILTERS: Omit<
   ComparisonFilters,
   "from" | "to"
 > = {
-  recipientTypes: [],
   markets: [],
   regions: [],
   partyIds: [],
@@ -99,7 +97,6 @@ export type ComparisonParty = {
   id: string;
   code: string | null;
   name: string;
-  type: string | null;
   market: string;
   region: string;
   /** Màu cố định của đối tượng này trên MỌI biểu đồ của tab. */
@@ -358,12 +355,6 @@ function matchesDimensionFilters(
   filters: ComparisonFilters,
   context: ComparisonContext,
 ): boolean {
-  if (
-    filters.recipientTypes.length > 0 &&
-    !filters.recipientTypes.includes(event.recipient.type ?? "")
-  ) {
-    return false;
-  }
   if (filters.markets.length > 0 || filters.regions.length > 0) {
     const place = context.marketOfParty(partyIdOf(event));
     if (filters.markets.length > 0 && !filters.markets.includes(place.market)) {
@@ -579,7 +570,6 @@ export function buildComparison(
       id,
       code: identity?.recipient.code ?? null,
       name: identity?.recipient.name ?? "",
-      type: identity?.recipient.type ?? null,
       market: place.market,
       region: place.region,
       color: context.palette[index % context.palette.length],

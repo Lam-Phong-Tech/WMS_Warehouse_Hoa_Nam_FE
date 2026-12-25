@@ -108,13 +108,6 @@ import {
   quantityText,
 } from "./agency-comparison-format";
 
-const RECIPIENT_TYPE_LABELS: Record<string, MessageKey> = {
-  DISTRIBUTOR: "reports.recipientAgency.typeDistributor",
-  AGENCY: "reports.recipientAgency.typeAgency",
-  PROJECT_CUSTOMER: "reports.recipientAgency.typeProjectCustomerFull",
-  RETAIL_CUSTOMER: "reports.recipientAgency.typeRetailCustomerFull",
-};
-
 const SLOW_REASON_LABELS: Record<SlowMoverReason, MessageKey> = {
   NO_MOVEMENT: "reports.agencyComparison.slowReasonStalled",
   DECLINED: "reports.agencyComparison.slowReasonDeclined",
@@ -197,7 +190,6 @@ export default function AgencyComparisonTab() {
     const today = businessToday().startOf("day");
     return [today.subtract(2, "month").startOf("month"), today];
   });
-  const [recipientTypes, setRecipientTypes] = useState<string[]>([]);
   const [markets, setMarkets] = useState<string[]>([]);
   const [regions, setRegions] = useState<string[]>([]);
   const [partyIds, setPartyIds] = useState<string[]>([]);
@@ -221,7 +213,6 @@ export default function AgencyComparisonTab() {
       ...DEFAULT_COMPARISON_FILTERS,
       from: invalidRange ? "" : range[0].format("YYYY-MM-DD"),
       to: invalidRange ? "" : range[1].format("YYYY-MM-DD"),
-      recipientTypes,
       markets,
       regions,
       partyIds,
@@ -234,7 +225,6 @@ export default function AgencyComparisonTab() {
     [
       invalidRange,
       range,
-      recipientTypes,
       markets,
       regions,
       partyIds,
@@ -282,7 +272,6 @@ export default function AgencyComparisonTab() {
     matrixView ?? comparisonDefaultView(comparedCount);
 
   const activeFilterCount =
-    recipientTypes.length +
     markets.length +
     regions.length +
     partyIds.length +
@@ -290,7 +279,6 @@ export default function AgencyComparisonTab() {
     skuIds.length;
 
   const resetFilters = useCallback(() => {
-    setRecipientTypes([]);
     setMarkets([]);
     setRegions([]);
     setPartyIds([]);
@@ -623,26 +611,11 @@ export default function AgencyComparisonTab() {
           </Box>
 
           {/*
-           * Ba bộ lọc PHẠM VI dưới đây chọn được NHIỀU giá trị. Trước đây mỗi ô
+           * Hai bộ lọc PHẠM VI dưới đây chọn được NHIỀU giá trị. Trước đây mỗi ô
            * chỉ giữ một giá trị (`value[0]`) dù mô hình và API vẫn nhận mảng —
            * nghĩa là không thể hỏi "gộp đại lý ở hai thị trường miền Bắc và
            * miền Trung", đúng câu hỏi mà một màn so sánh phải trả lời được.
            */}
-          <Box sx={{ minWidth: 0 }}>
-            <ComparisonPicker
-              label={t("reports.agencyComparison.fieldType")}
-              options={comparison.options.recipientTypes.map((type) => ({
-                value: type,
-                label: RECIPIENT_TYPE_LABELS[type]
-                  ? t(RECIPIENT_TYPE_LABELS[type])
-                  : type,
-              }))}
-              value={recipientTypes}
-              onChange={setRecipientTypes}
-              placeholder={t("reports.agencyComparison.anyType")}
-            />
-          </Box>
-
           <Box sx={{ minWidth: 0 }}>
             <ComparisonPicker
               label={t("reports.agencyComparison.fieldMarket")}

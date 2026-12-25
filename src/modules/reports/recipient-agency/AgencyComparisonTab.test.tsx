@@ -69,7 +69,6 @@ function row({ party, sku, date, qty, doc }: RowSpec) {
     agency_code: PARTY_META[party].code,
     agency_name: PARTY_META[party].name,
     recipient_name: PARTY_META[party].name,
-    recipient_type: "AGENCY",
     market: "Miền Nam",
     region: "TP.HCM",
     address: "Quận 1, TP. Hồ Chí Minh",
@@ -130,7 +129,6 @@ const PAGE_PAYLOAD: Record<string, unknown[]> = {
       agency_id: "ag-1",
       agency_code: "AG01",
       agency_name: "Đại lý An Phát",
-      recipient_type: "AGENCY",
       market: "Miền Nam",
       region: "TP.HCM",
     },
@@ -138,7 +136,6 @@ const PAGE_PAYLOAD: Record<string, unknown[]> = {
       agency_id: "ag-2",
       agency_code: "AG02",
       agency_name: "Đại lý Bình Minh",
-      recipient_type: "AGENCY",
       // Bộ seeder ghi hai cột này dạng mã ASCII; màn phải đọc ra tiếng Việt.
       market: "MIEN_NAM",
       region: "CAN_THO",

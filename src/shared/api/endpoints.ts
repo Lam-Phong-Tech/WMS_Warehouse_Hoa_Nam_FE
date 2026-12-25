@@ -250,6 +250,8 @@ export const API_ENDPOINTS = {
   CUSTOMERS_MISA: "/customers/misa",
   CUSTOMERS_MISA_SYNC: "/customers/misa/sync",
   CUSTOMERS_MISA_PARTNERS: "/customers/misa/partners",
+  CUSTOMERS_MISA_UNLINKED: "/customers/misa/unlinked",
+  CUSTOMERS_MISA_BULK_CREATE: "/customers/misa/bulk-create",
   PARTNER_GROUPS: "/partner-groups",
   PAYMENT_TERMS: "/payment-terms",
   // Annex C listDefects/createDefect/updateDefect — path chuẩn §8.1 Master.

@@ -15,11 +15,6 @@ import { UiIcon, UiPagination, UiSelect, UiTextField } from "@/shared/ui";
 import { usePageVisible } from "@/shared/ui/page-visibility";
 import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
 import { useT } from "@/shared/i18n/useT";
-import {
-  RECIPIENT_TYPES,
-  RECIPIENT_TYPE_LABELS,
-  recipientTypeLabel,
-} from "@/shared/constants/recipient-types";
 import { TABLE_PAGE_SIZE_OPTIONS } from "@/shared/constants/table-pagination";
 import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
 import { useAuthStore } from "@/shared/store/auth.store";
@@ -27,17 +22,27 @@ import {
   hasAnyWmsPermission,
   WMS_PERMISSION_CATALOG as P,
 } from "@/shared/constants/wms-permissions";
-import { useCustomers } from "@/modules/master-data/hooks/use-customers";
+import {
+  useCustomerMisaStatus,
+  useCustomers,
+  useUnlinkedCount,
+} from "@/modules/master-data/hooks/use-customers";
 import { CustomerFormDialog } from "@/modules/master-data/components/customer/CustomerFormDialog";
 import {
   CustomerMisaState,
   CustomerMisaSyncButton,
 } from "@/modules/master-data/components/customer/CustomerMisa";
+import { CustomerMisaUnlinked } from "@/modules/master-data/components/customer/CustomerMisaUnlinked";
+import {
+  contactOf,
+  useOnline,
+} from "@/modules/master-data/components/customer/customer-list-shared";
 import type {
   CustomerListParams,
   CustomerRow,
 } from "@/modules/master-data/services/customer.service";
 import { useCustomerCopy } from "./customer-copy";
+import { useCustomerMisaCopy } from "./customer-misa-copy";
 import "@/modules/inbound/pages/inbound-list.css";
 import "./directory-list.css";
 import "./customer-list.css";
@@ -46,70 +51,42 @@ const COLUMN_KEYS = [
   "index",
   "code",
   "name",
-  "type",
+  "group",
   "contact",
   "misa",
   "status",
 ] as const;
 const NO_ROWS: CustomerRow[] = [];
 const DEFAULT_PINNED = ["index", "code"] as const;
-const NO_FILTERS = { recipient_type: "", misa: "", status: "" } as const;
-type Filters = Pick<CustomerListParams, "misa" | "status"> & {
-  recipient_type: string;
-};
+const NO_FILTERS = { misa: "", status: "" } as const;
+type Filters = Pick<CustomerListParams, "misa" | "status">;
 
-/** Tổ chức: người liên hệ và số của họ, thiếu thì số cơ quan. Cá nhân: số của chính khách. */
-function contactOf(row: CustomerRow) {
-  const phone = row.phone || row.landline || "";
-  const name = row.kind === "ORGANIZATION" ? (row.contact_name ?? "") : "";
-  return { main: name || phone, sub: name ? phone : "" };
-}
 /** Sắp xếp các dòng của trang đang xem, như danh sách phiếu nhập. */
 const SORT_ACCESSORS = {
   code: (row: CustomerRow) => row.code,
   name: (row: CustomerRow) => row.name,
-  type: (row: CustomerRow) => recipientTypeLabel(row.recipient_type),
+  group: (row: CustomerRow) => row.group?.group_name ?? null,
   contact: (row: CustomerRow) => contactOf(row).main || null,
   misa: (row: CustomerRow) => row.misa[0]?.amis_code ?? null,
   status: (row: CustomerRow) => row.status,
 };
 
-function useOnline() {
-  const [online, setOnline] = useState(() => navigator.onLine);
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-  return online;
-}
-
-export default function CustomerListPage({
-  openCreateOnMount = false,
+function CustomerList({
+  canRead,
+  canManage,
+  online,
+  createRequested,
+  onOpenUnlinked,
 }: {
-  openCreateOnMount?: boolean;
+  canRead: boolean;
+  canManage: boolean;
+  online: boolean;
+  createRequested: boolean;
+  onOpenUnlinked: () => void;
 }) {
   const t = useT();
   const visible = usePageVisible();
   const { copy, locale } = useCustomerCopy();
-  const permissionCodes = useAuthStore((state) => state.permissionCodes);
-  const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
-  const canManage = hasAnyWmsPermission(
-    permissionCodes,
-    [P.AGENCY_MANAGE],
-    isSuperAdmin,
-  );
-  const canRead =
-    canManage ||
-    hasAnyWmsPermission(permissionCodes, [P.AGENCY_VIEW], isSuperAdmin);
-  const online = useOnline();
-  const [searchParams] = useSearchParams();
-  const createRequested =
-    openCreateOnMount || searchParams.get("screen") === "AGY-02";
   const [keyword, setKeyword] = useState("");
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -127,6 +104,11 @@ export default function CustomerListPage({
     visible && canRead && online,
   );
   const result = query.data;
+  const misa = useCustomerMisaCopy();
+  const hasMisa = Boolean(useCustomerMisaStatus().data?.connections.length);
+  const waiting = useUnlinkedCount(
+    visible && canManage && online && hasMisa,
+  ).data;
   useEffect(() => {
     if (result && page > result.lastPage) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- Reconcile an out-of-range page after server mutations.
@@ -227,17 +209,11 @@ export default function CustomerListPage({
       ),
     },
     {
-      key: "type",
-      label: copy.colType,
-      thClass: "hn-kh-col-type",
-      cell: (row) => (
-        <>
-          {recipientTypeLabel(row.recipient_type)}
-          {row.group ? (
-            <span className="hn-kh-sub">{row.group.group_name}</span>
-          ) : null}
-        </>
-      ),
+      key: "group",
+      label: copy.colGroup,
+      thClass: "hn-kh-col-group",
+      cell: (row) =>
+        row.group?.group_name ?? <span className="hn-kh-muted">—</span>,
     },
     {
       key: "contact",
@@ -293,6 +269,21 @@ export default function CustomerListPage({
         </div>
         {canManage ? (
           <div className="hn-inbound-header-actions">
+            {hasMisa ? (
+              <ActionButton
+                kind="import"
+                className="hn-kh-sync"
+                title={misa.openHint}
+                onClick={onOpenUnlinked}
+              >
+                {misa.open}
+                {waiting ? (
+                  <span className="hn-kh-count">
+                    {waiting.toLocaleString(locale)}
+                  </span>
+                ) : null}
+              </ActionButton>
+            ) : null}
             <CustomerMisaSyncButton online={online} />
             <ActionButton
               kind="create"
@@ -342,21 +333,6 @@ export default function CustomerListPage({
                 </button>
               ) : null}
             </div>
-          </div>
-          <div className="hn-inbound-filter">
-            <UiSelect
-              fullWidth
-              aria-label={copy.type}
-              filterLabel={copy.typeFilter}
-              placeholder={copy.all}
-              menuClassName="hn-inbound-menu"
-              value={filters.recipient_type}
-              onChange={(value) => setFilter({ recipient_type: value })}
-              options={RECIPIENT_TYPES.map((value) => ({
-                value,
-                label: RECIPIENT_TYPE_LABELS[value],
-              }))}
-            />
           </div>
           <div className="hn-inbound-filter">
             <UiSelect
@@ -568,5 +544,42 @@ export default function CustomerListPage({
         />
       ) : null}
     </div>
+  );
+}
+
+export default function CustomerListPage({
+  openCreateOnMount = false,
+}: {
+  openCreateOnMount?: boolean;
+}) {
+  const permissionCodes = useAuthStore((state) => state.permissionCodes);
+  const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
+  const allowed = (permission: string) =>
+    hasAnyWmsPermission(permissionCodes, [permission], isSuperAdmin);
+  const canManage = allowed(P.AGENCY_MANAGE);
+  const online = useOnline();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Danh sách chưa đồng bộ nằm trên URL để nút Quay lại của trình duyệt về đúng danh sách.
+  const openView = (view: string | null) =>
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (view) next.set("view", view);
+      else next.delete("view");
+      return next;
+    });
+  if (canManage && searchParams.get("view") === "misa")
+    return (
+      <CustomerMisaUnlinked online={online} onBack={() => openView(null)} />
+    );
+  return (
+    <CustomerList
+      canRead={canManage || allowed(P.AGENCY_VIEW)}
+      canManage={canManage}
+      online={online}
+      createRequested={
+        openCreateOnMount || searchParams.get("screen") === "AGY-02"
+      }
+      onOpenUnlinked={() => openView("misa")}
+    />
   );
 }

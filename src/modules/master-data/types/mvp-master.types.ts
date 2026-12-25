@@ -1,5 +1,3 @@
-import type { RecipientType } from "@/shared/constants/recipient-types";
-
 export type MasterStatus = "ACTIVE" | "INACTIVE";
 export type SkuType = "PRODUCT" | "COMPONENT";
 /** Bộ lọc MISA ở Danh sách SKU. DIFF = đã liên kết nhưng lệch dữ liệu. */
@@ -16,8 +14,6 @@ export interface MasterListParams {
   misa_state?: SkuMisaFilter | "";
   /** Exclude every SKU already assigned an App PV profile, before pagination. */
   without_pv_profile?: 0 | 1;
-  /** REQ-001 màn Nơi nhận — lọc GET /agencies theo loại nơi nhận. */
-  recipient_type?: RecipientType | "";
   page?: number;
   per_page?: number;
 }
@@ -174,11 +170,6 @@ export interface AgencyRecord {
   agency_id: string;
   agency_code: string;
   agency_name: string;
-  /**
-   * REQ-001: bắt buộc khi tạo mới (BE BaM1RecipientController validate),
-   * nhưng bản ghi cũ trước khi bổ sung cột có thể chưa có → nullable khi đọc.
-   */
-  recipient_type?: RecipientType | null;
   market?: string | null;
   region?: string | null;
   contact_name?: string | null;
@@ -192,8 +183,6 @@ export interface AgencyRecord {
 export interface AgencyPayload {
   agency_code: string;
   agency_name: string;
-  /** REQ-001: BE yêu cầu required khi POST; FE validate trước khi submit. */
-  recipient_type?: RecipientType;
   market?: string | null;
   region?: string | null;
   contact_name?: string | null;

@@ -16,6 +16,8 @@ export type PartnerGroupInput = Pick<
   "group_name" | "parent_id" | "description"
 >;
 
+export const partnerGroupKey = ["mvp-master", "partner-groups", "all"] as const;
+
 /** Lấy đủ mọi nhóm: cây cha con chỉ dựng đúng khi có cả danh mục. */
 export const listPartnerGroups = (signal?: AbortSignal) =>
   readAllApiPages<PartnerGroupRecord>(

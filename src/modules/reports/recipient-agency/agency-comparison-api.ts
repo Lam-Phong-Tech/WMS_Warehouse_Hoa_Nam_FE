@@ -48,7 +48,6 @@ export type ComparisonOption = {
 
 export type ComparisonOptions = {
   parties: ComparisonOption[];
-  recipientTypes: string[];
   markets: ComparisonOption[];
   regions: ComparisonOption[];
   categories: ComparisonOption[];
@@ -76,7 +75,6 @@ export type AgencyComparisonResult = {
 
 const EMPTY_OPTIONS: ComparisonOptions = {
   parties: [],
-  recipientTypes: [],
   markets: [],
   regions: [],
   categories: [],
@@ -161,7 +159,6 @@ export function useAgencyComparison(
     const period = { from: filters.from, to: filters.to };
     const parties = new Map<string, ComparisonOption>();
     const skus = new Map<string, ComparisonOption>();
-    const recipientTypes = new Set<string>();
     const markets = new Map<string, ComparisonOption>();
     const regions = new Map<string, ComparisonOption>();
     const usedCategories = new Set<string>();
@@ -185,8 +182,6 @@ export function useAgencyComparison(
       const inPeriod = day >= period.from && day <= period.to;
       const qty =
         event.event_type === "ISSUE_POSTED" ? event.quantity : -event.quantity;
-
-      if (event.recipient.type) recipientTypes.add(event.recipient.type);
 
       const partyId = event.recipient.id;
       if (partyId) {
@@ -241,7 +236,6 @@ export function useAgencyComparison(
 
     return {
       parties: [...parties.values()].sort(byQtyThenLabel),
-      recipientTypes: [...recipientTypes].sort(),
       markets: [...markets.values()].sort(byLabel),
       regions: [...regions.values()].sort(byLabel),
       // Nhóm hàng lấy từ master data nhưng CHỈ giữ nhóm có phát sinh trong cửa

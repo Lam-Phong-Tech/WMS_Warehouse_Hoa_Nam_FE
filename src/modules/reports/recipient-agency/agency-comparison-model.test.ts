@@ -60,7 +60,6 @@ function event({
       id: party,
       code: party.toUpperCase(),
       name: `Đại lý ${party.toUpperCase()}`,
-      type: "AGENCY",
     },
     agency: { id: party, code: party.toUpperCase(), name: `Đại lý ${party}` },
     requesting_department: null,
@@ -89,7 +88,6 @@ function filtersFor(
   return {
     from: "2026-08-01",
     to: "2026-09-30",
-    recipientTypes: [],
     markets: [],
     regions: [],
     partyIds: [],

@@ -3,7 +3,6 @@ import type { AxiosRequestConfig } from "axios";
 import { http } from "@/shared/api/http";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { requiredApiNumber } from "@/shared/api/api-read-values";
-import type { RecipientType } from "@/shared/constants/recipient-types";
 
 export type CustomerStatus = "ACTIVE" | "INACTIVE";
 export type CustomerKind = "ORGANIZATION" | "INDIVIDUAL";
@@ -32,7 +31,6 @@ export interface CustomerRow {
   id: string;
   code: string;
   name: string;
-  recipient_type: RecipientType | null;
   kind: CustomerKind;
   is_vendor: boolean;
   tax_code: string | null;
@@ -54,7 +52,6 @@ export interface CustomerBankAccount {
 export interface CustomerInput {
   code: string;
   name: string;
-  recipient_type: RecipientType;
   kind: CustomerKind;
   is_vendor: boolean;
   is_internal: boolean;
@@ -98,10 +95,9 @@ export interface CustomerInput {
 export interface CustomerPayload extends CustomerInput {
   misa_links: Array<{ connection: string; amis_id: string }>;
 }
-export interface Customer extends Omit<CustomerInput, "recipient_type"> {
+export interface Customer extends CustomerInput {
   id: string;
   version: number;
-  recipient_type: RecipientType | null;
   /** Mã đã nằm trên phiếu nên không đổi được nữa. */
   code_locked: boolean;
   group: PartnerGroup | null;
@@ -124,14 +120,13 @@ export interface CustomerFormOptions {
 }
 export interface CustomerListParams {
   keyword?: string;
-  recipient_type?: string;
   misa?: "LINKED" | "UNLINKED" | "";
   status?: CustomerStatus | "";
   page: number;
   per_page: number;
 }
-export interface CustomerPage {
-  rows: CustomerRow[];
+export interface Page<T> {
+  rows: T[];
   page: number;
   perPage: number;
   total: number;
@@ -172,6 +167,37 @@ export interface MisaPartner {
   customer: { id: string; code: string; name: string; linked: boolean } | null;
 }
 
+export interface MisaPartnerSource {
+  connection: string;
+  amis_id: string;
+  code: string;
+  name: string;
+}
+/** Khách MISA chưa liên kết, gộp theo mã; `invalid` là các ô sai định dạng, thêm hàng loạt thì để trống. */
+export interface UnlinkedPartner extends MisaPartner {
+  sources: MisaPartnerSource[];
+  invalid: string[];
+}
+export interface UnlinkedFilters {
+  q?: string;
+  /** id nhóm, hoặc NONE: khách không có nhóm. */
+  group?: string;
+  connection?: string;
+  status?: CustomerStatus | "";
+}
+/** Phần của một khách đủ để chọn và xác nhận thêm hàng loạt. */
+export type UnlinkedPick = Pick<
+  UnlinkedPartner,
+  "code" | "name" | "inactive" | "invalid"
+>;
+export interface MisaImportItem {
+  code: string;
+  name: string | null;
+  customer_id: string | null;
+  invalid: string[];
+  error: string | null;
+}
+
 /** Đồng bộ kéo cả danh mục của mọi kết nối nên chờ lâu hơn lệnh thường. */
 const MISA_TIMEOUT_MS = 120_000;
 
@@ -181,24 +207,31 @@ const customerPath = (id: string) =>
 export async function listCustomers(
   params: CustomerListParams,
   signal?: AbortSignal,
-): Promise<CustomerPage> {
+): Promise<Page<CustomerRow>> {
   const { data, meta } = await http.getPage<CustomerRow[]>(
     API_ENDPOINTS.CUSTOMERS,
     {
       params: {
         ...params,
         keyword: params.keyword?.trim() || undefined,
-        recipient_type: params.recipient_type || undefined,
         misa: params.misa || undefined,
         status: params.status || undefined,
       },
       signal,
     },
   );
-  const total = Number(meta.total ?? data.length);
+  return toPage(data, meta, params);
+}
+
+function toPage<T>(
+  rows: T[],
+  meta: { total?: unknown; per_page?: unknown; page?: unknown },
+  params: { page: number; per_page: number },
+): Page<T> {
+  const total = Number(meta.total ?? rows.length);
   const perPage = Number(meta.per_page ?? params.per_page);
   return {
-    rows: data,
+    rows,
     page: Number(meta.page ?? params.page),
     perPage,
     total,
@@ -251,3 +284,59 @@ export const searchMisaPartners = (
     params: { ...params, q: params.q?.trim() || undefined },
     signal,
   });
+
+const unlinkedQuery = (filters: UnlinkedFilters) => ({
+  q: filters.q?.trim() || undefined,
+  group: filters.group || undefined,
+  connection: filters.connection || undefined,
+  status: filters.status || undefined,
+});
+
+export async function listUnlinkedPartners(
+  params: UnlinkedFilters & { page: number; per_page: number },
+  signal?: AbortSignal,
+): Promise<Page<UnlinkedPartner>> {
+  const { data, meta } = await http.getPage<UnlinkedPartner[]>(
+    API_ENDPOINTS.CUSTOMERS_MISA_UNLINKED,
+    {
+      params: {
+        ...unlinkedQuery(params),
+        page: params.page,
+        per_page: params.per_page,
+      },
+      signal,
+    },
+  );
+  return toPage(data, meta, params);
+}
+
+/** Mọi khách khớp bộ lọc mà thêm được, cho "Chọn tất cả các trang". */
+export const listUnlinkedPicks = (filters: UnlinkedFilters) =>
+  http.get<UnlinkedPick[]>(API_ENDPOINTS.CUSTOMERS_MISA_UNLINKED, {
+    params: { ...unlinkedQuery(filters), compact: 1 },
+  });
+
+/** BE nhận tối đa 50 mã mỗi lần. */
+export const MISA_IMPORT_LIMIT = 50;
+
+export const importMisaPartners = (codes: string[]) =>
+  http.post<{ results: MisaImportItem[] }>(
+    API_ENDPOINTS.CUSTOMERS_MISA_BULK_CREATE,
+    { codes },
+    { timeout: MISA_TIMEOUT_MS },
+  );
+
+/** Chỉ đổi liên kết MISA của khách, các ô khác giữ nguyên. */
+export const saveCustomerLinks = (
+  customer: Pick<Customer, "id" | "version">,
+  misa_links: CustomerPayload["misa_links"],
+) =>
+  http.patch<Customer>(
+    customerPath(customer.id),
+    { misa_links },
+    {
+      headers: {
+        "If-Match": `"${requiredApiNumber(customer.version, "version")}"`,
+      },
+    },
+  );

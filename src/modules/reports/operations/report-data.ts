@@ -366,7 +366,6 @@ export function useAgencyOptions() {
     agency_id: text(row.agency_id ?? row.id, ""),
     agency_code: text(row.agency_code, ""),
     agency_name: text(row.agency_name, ""),
-    recipient_type: text(row.recipient_type, "AGENCY"),
     market: text(row.market, ""),
     region: text(row.region, ""),
   }));
@@ -772,7 +771,6 @@ export function useComponentUsage({
 export function useOutboundByRecipient({
   from,
   to,
-  recipientType,
   recipientId,
   market,
   region,
@@ -780,7 +778,6 @@ export function useOutboundByRecipient({
   maxPages = WARRANTY_MAX_PAGES,
   enabled = true,
 }: PeriodArgs & {
-  recipientType?: string;
   recipientId?: string;
   market?: string;
   region?: string;
@@ -800,7 +797,6 @@ export function useOutboundByRecipient({
   const baseParams = cleanParams({
     from_date: from,
     to_date: to,
-    recipient_type: recipientType,
     recipient_id: recipientId,
     market,
     region,

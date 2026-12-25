@@ -22,11 +22,6 @@ import {
   resolveFormErrors,
 } from "@/shared/api/api-error";
 import {
-  RECIPIENT_TYPES,
-  RECIPIENT_TYPE_LABELS,
-  type RecipientType,
-} from "@/shared/constants/recipient-types";
-import {
   stripDivisionPrefix,
   useVnProvinces,
   useVnWards,
@@ -59,6 +54,7 @@ import {
   type MisaPartner,
   type PartnerGroup,
   type PaymentTerm,
+  type UnlinkedPartner,
 } from "@/modules/master-data/services/customer.service";
 import {
   CREDIT_DAYS_RULE,
@@ -68,6 +64,7 @@ import {
   COUNTRIES,
   EMPTY_BANK,
   formFromCustomer,
+  formFromPartner,
   formToPayload,
   MARKETS,
   SALUTATIONS,
@@ -108,7 +105,6 @@ const FIELD_ORDER = [
   "name",
   "address",
   "website",
-  "recipient_type",
   "group_id",
   "sales_user_id",
   "contact_name",
@@ -235,7 +231,7 @@ function ChoiceCell({
   onAdd,
   addLabel,
 }: {
-  field: ChoiceField | "recipient_type" | "status";
+  field: ChoiceField | "status";
   label: string;
   options: UiAutocompleteOption[];
   columns?: readonly [string, string];
@@ -365,6 +361,8 @@ const asOptions = (values: readonly string[]): UiAutocompleteOption[] =>
 export interface CustomerFormDialogProps {
   /** null = thêm mới. */
   customerId: string | null;
+  /** Thêm mới từ một khách MISA chưa đồng bộ: điền sẵn và đã liên kết. */
+  partner?: UnlinkedPartner;
   online: boolean;
   onClose: () => void;
   /** `more`: vừa bấm "Lưu và thêm", form vẫn mở. */
@@ -373,6 +371,7 @@ export interface CustomerFormDialogProps {
 
 export function CustomerFormDialog({
   customerId,
+  partner: seed,
   online,
   onClose,
   onSaved,
@@ -414,7 +413,7 @@ export function CustomerFormDialog({
     setTab("contact");
     setFocus({
       id: inputId(
-        customer
+        customer || seed
           ? "name"
           : next.kind === "ORGANIZATION"
             ? "tax_code"
@@ -423,7 +422,13 @@ export function CustomerFormDialog({
     });
   };
   if (options && !form)
-    start(customer ? formFromCustomer(customer, options) : blankForm(options));
+    start(
+      customer
+        ? formFromCustomer(customer, options)
+        : seed
+          ? formFromPartner(options, seed)
+          : blankForm(options),
+    );
 
   useEffect(() => {
     if (!focus) return;
@@ -438,6 +443,8 @@ export function CustomerFormDialog({
   const pending = save.isPending || restarting;
   const locked = pending || blocked;
   const editing = customerId !== null;
+  /** Chỉ một nút lưu: sửa khách, hoặc thêm đúng khách MISA đã chọn. */
+  const single = editing || seed !== undefined;
   const connections = misaStatus.data?.connections ?? [];
   const set = (patch: Partial<CustomerForm>) => {
     setForm((current) => (current ? { ...current, ...patch } : current));
@@ -636,6 +643,7 @@ export function CustomerFormDialog({
   const groups = unique([
     ...(options?.groups ?? []),
     ...(customer?.group ? [customer.group] : []),
+    ...(seed?.group ? [seed.group] : []),
     ...added.groups,
   ]).sort((a, b) => a.group_code.localeCompare(b.group_code, "vi"));
   const terms = unique([
@@ -713,20 +721,8 @@ export function CustomerFormDialog({
     const classification = (
       <>
         <ChoiceCell
-          field="recipient_type"
-          label={copy.type}
-          s={5}
-          required
-          keep
-          options={RECIPIENT_TYPES.map((value) => ({
-            value,
-            label: RECIPIENT_TYPE_LABELS[value as RecipientType],
-          }))}
-        />
-        <ChoiceCell
           field="group_id"
           label={copy.group}
-          s={7}
           columns={[copy.groupCode, copy.groupName]}
           options={groups.map((group) => ({
             value: group.id,
@@ -1218,7 +1214,7 @@ export function CustomerFormDialog({
             m={6}
             options={asOptions(provinceNames)}
           />
-          {editing ? (
+          {editing || seed?.inactive ? (
             <ChoiceCell
               field="status"
               label={copy.status}
@@ -1463,9 +1459,9 @@ export function CustomerFormDialog({
           </ActionButton>
           <ActionButton
             kind="save"
-            className={editing ? "hn-kh-primary" : "hn-kh-outline"}
-            appearance={editing ? undefined : "flat"}
-            icon={editing ? undefined : null}
+            className={single ? "hn-kh-primary" : "hn-kh-outline"}
+            appearance={single ? undefined : "flat"}
+            icon={single ? undefined : null}
             type="submit"
             form={formId}
             loading={pending}
@@ -1473,7 +1469,7 @@ export function CustomerFormDialog({
           >
             {editing ? copy.saveChanges : copy.save}
           </ActionButton>
-          {editing ? null : (
+          {single ? null : (
             <ActionButton
               kind="save"
               className="hn-kh-primary"

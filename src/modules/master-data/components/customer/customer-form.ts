@@ -1,7 +1,6 @@
 /** Trạng thái, kiểm tra và đóng gói dữ liệu của form Khách hàng (CustomerFormDialog). */
 import { agencyPlaceLabel } from "@/shared/constants/agency-place-labels";
 import type { NumberRule } from "@/shared/validation/number-rules";
-import type { RecipientType } from "@/shared/constants/recipient-types";
 import type { CustomerCopy } from "@/modules/master-data/pages/customer-copy";
 import type {
   Customer,
@@ -11,6 +10,7 @@ import type {
   CustomerPayload,
   CustomerStatus,
   MisaPartner,
+  UnlinkedPartner,
 } from "@/modules/master-data/services/customer.service";
 
 export const CREDIT_DAYS_RULE = {
@@ -85,7 +85,6 @@ export interface CustomerForm extends Record<TextField | ChoiceField, string> {
   kind: CustomerKind;
   is_vendor: boolean;
   is_internal: boolean;
-  recipient_type: RecipientType | "";
   province_code: number | null;
   province_name: string;
   ward_code: number | null;
@@ -143,7 +142,6 @@ export function blankForm(
     is_internal: false,
     code: options.next_code,
     name: "",
-    recipient_type: "",
     tax_code: "",
     budget_code: "",
     website: "",
@@ -228,7 +226,6 @@ export function formFromCustomer(
     is_internal: customer.is_internal,
     code: customer.code,
     name: customer.name,
-    recipient_type: customer.recipient_type ?? "",
     tax_code: text(customer.tax_code),
     budget_code: text(customer.budget_code),
     website: text(customer.website),
@@ -298,7 +295,6 @@ export function validateForm(
   };
   if (!form.code.trim()) errors.code = copy.errCode;
   if (!form.name.trim()) errors.name = copy.errName;
-  if (!form.recipient_type) errors.recipient_type = copy.errType;
   check("tax_code", TAX, copy.errTax);
   check("phone", MOBILE, copy.errMobile);
   check("landline", PHONE, copy.errPhone);
@@ -335,7 +331,6 @@ export function formToPayload(
   return {
     code: form.code.trim(),
     name: form.name.trim(),
-    recipient_type: form.recipient_type as RecipientType,
     kind: form.kind,
     is_vendor: form.is_vendor,
     is_internal: form.is_internal,
@@ -440,6 +435,33 @@ export function applyPartner(
         amis_name: partner.name,
         amis_inactive: partner.inactive,
       },
+    ],
+  };
+}
+
+/** Form thêm mới từ một dòng "Chưa đồng bộ": điền theo MISA và nối mọi kết nối có mã này. */
+export function formFromPartner(
+  options: CustomerFormOptions,
+  partner: UnlinkedPartner,
+): CustomerForm {
+  const [first, ...others] = partner.sources;
+  const form = applyPartner(blankForm(options), first.connection, partner, {
+    editing: false,
+    codeLocked: false,
+  });
+  return {
+    ...form,
+    status: partner.inactive ? "INACTIVE" : "ACTIVE",
+    misa: [
+      ...form.misa,
+      ...others.map((source) => ({
+        connection: source.connection,
+        state: "LINKED" as const,
+        amis_id: source.amis_id,
+        amis_code: source.code,
+        amis_name: source.name,
+        amis_inactive: partner.inactive,
+      })),
     ],
   };
 }

@@ -379,6 +379,88 @@
   padding-top: 10px;
 }
 
+/* Hộp thêm hàng loạt và hộp liên kết từ danh sách khách MISA chưa đồng bộ. */
+.hn-kh-import {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  color: var(--ops-text);
+}
+.hn-kh-import :is(p, h3, ul) {
+  margin: 0;
+}
+.hn-kh-import h3 {
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+.hn-kh-import h3.is-danger {
+  color: var(--ops-danger);
+}
+.hn-kh-import b {
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+.hn-kh-import-warning {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-warning-soft);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.hn-kh-import-warning strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ops-warning-text);
+  font-weight: 600;
+}
+.hn-kh-import-warning ul {
+  max-height: 200px;
+  padding-left: 18px;
+  overflow: auto;
+}
+.hn-kh-import-list {
+  padding: 0;
+  list-style: none;
+}
+.hn-kh-import-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ops-line);
+  overflow-wrap: anywhere;
+}
+.hn-kh-import-list li:last-child {
+  border-bottom: 0;
+}
+.hn-kh-compare {
+  width: 100%;
+  border: 1px solid var(--ops-line);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.hn-kh-compare :is(th, td) {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--ops-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.hn-kh-compare thead th {
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+.hn-kh-compare th:first-child {
+  width: 28%;
+}
+.hn-kh-compare tbody th {
+  color: var(--ops-muted);
+  font-weight: 400;
+}
+
 /* Nút viền và nút chính trong form, dải MISA và đầu trang. */
 .MuiButton-root.hn-kh-outline,
 .MuiButton-root.hn-kh-sync {

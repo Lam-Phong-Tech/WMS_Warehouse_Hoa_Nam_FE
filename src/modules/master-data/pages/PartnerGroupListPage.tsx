@@ -23,6 +23,7 @@ import {
 } from "../components/partner-group/partner-group-tree";
 import {
   listPartnerGroups,
+  partnerGroupKey,
   type PartnerGroupRecord,
 } from "../services/partner-group.service";
 import { usePartnerGroupCopy } from "./partner-group-copy";
@@ -30,7 +31,6 @@ import "@/modules/inbound/pages/inbound-list.css";
 import "./directory-list.css";
 import "./partner-group-list.css";
 
-const partnerGroupKey = ["mvp-master", "partner-groups", "all"] as const;
 const NO_GROUPS: PartnerGroupRecord[] = [];
 /** Thụt mỗi cấp của cây. */
 const INDENT = 24;

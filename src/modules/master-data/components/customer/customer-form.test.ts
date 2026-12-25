@@ -50,12 +50,10 @@ describe("form khách hàng", () => {
     expect(validateForm({ ...form, code: " " }, copy)).toEqual({
       code: "errCode",
       name: "errName",
-      recipient_type: "errType",
     });
     const filled = {
       ...form,
       name: "A",
-      recipient_type: "AGENCY" as const,
       tax_code: "123",
       invoice_email: "a@b.vn; sai",
       id_number: "123",
@@ -76,7 +74,6 @@ describe("form khách hàng", () => {
     const form = {
       ...blankForm(options),
       name: " Khách A ",
-      recipient_type: "AGENCY" as const,
       website: "a.vn",
       id_number: "001099000001",
       credit_limit: "50000000",

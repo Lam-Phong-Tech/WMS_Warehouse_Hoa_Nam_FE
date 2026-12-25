@@ -1,12 +1,24 @@
 /* AGY-01: khung, bảng và phân trang theo IN-01 (inbound-list.css, directory-list.css). Ở đây khai
-   hàng lọc bốn ô, bề rộng cột và ô MISA. Lớp dùng chung với form nằm ở customer-form.css. */
+   hàng lọc, bề rộng cột và ô MISA. Lớp dùng chung với form nằm ở customer-form.css. */
 .hn-inbound-list.hn-customer-list .hn-inbound-filters {
-  grid-template-columns: minmax(220px, 1.7fr) repeat(3, minmax(160px, 1fr));
+  grid-template-columns: minmax(220px, 1.7fr) repeat(2, minmax(160px, 1fr));
 }
 .hn-inbound-list.hn-customer-list
   .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
   grid-template-columns:
-    minmax(220px, 1.7fr) repeat(3, minmax(160px, 1fr))
+    minmax(220px, 1.7fr) repeat(2, minmax(160px, 1fr))
+    max-content;
+}
+.hn-inbound-list.hn-customer-misa .hn-inbound-filters {
+  grid-template-columns:
+    minmax(200px, 1.5fr) minmax(150px, 1fr) minmax(130px, 0.8fr)
+    minmax(216px, 1.1fr);
+}
+.hn-inbound-list.hn-customer-misa
+  .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+  grid-template-columns:
+    minmax(200px, 1.5fr) minmax(150px, 1fr) minmax(130px, 0.8fr)
+    minmax(216px, 1.1fr)
     max-content;
 }
 .hn-customer-list .hn-inbound-create {
@@ -17,7 +29,7 @@
   min-height: var(--ops-control-height);
   padding: 9px 18px;
 }
-/* Tám cột: lề ô 12px để vừa màn 1440 khi menu đang mở, không phải cuộn ngang. */
+/* Tám, chín cột: lề ô 12px để vừa màn 1440 khi menu đang mở, không phải cuộn ngang. */
 @container hn-inbound (min-width: 561px) {
   .hn-inbound-list.hn-customer-list .hn-inbound-table :is(th, td) {
     padding-inline: 12px;
@@ -29,7 +41,7 @@
 .hn-customer-list .hn-kh-col-name {
   min-width: 196px;
 }
-.hn-customer-list .hn-kh-col-type {
+.hn-customer-list .hn-kh-col-group {
   min-width: 140px;
 }
 .hn-customer-list .hn-kh-col-contact {
@@ -79,12 +91,24 @@
   color: var(--ops-danger);
 }
 
-/* Bốn ô lọc không đủ một hàng: ô tìm lên hàng riêng, ba ô chọn chia đều hàng dưới. */
+/* Không đủ một hàng: ô tìm lên hàng riêng, các ô chọn chia đều hàng dưới. */
 @container hn-inbound (max-width: 1000px) {
-  .hn-inbound-list.hn-customer-list .hn-inbound-filters,
-  .hn-inbound-list.hn-customer-list
+  .hn-inbound-list.hn-customer-misa .hn-inbound-filters,
+  .hn-inbound-list.hn-customer-misa
     .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hn-inbound-list.hn-customer-misa
+    .hn-inbound-filters
+    > .hn-inbound-search:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+}
+@container hn-inbound (max-width: 700px) {
+  .hn-inbound-list.hn-customer-list:not(.hn-customer-misa) .hn-inbound-filters,
+  .hn-inbound-list.hn-customer-list:not(.hn-customer-misa)
+    .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .hn-inbound-list.hn-customer-list
     .hn-inbound-filters
@@ -93,8 +117,8 @@
   }
 }
 @container hn-inbound (max-width: 560px) {
-  .hn-inbound-list.hn-customer-list .hn-inbound-filters,
-  .hn-inbound-list.hn-customer-list
+  .hn-inbound-list.hn-directory-list.hn-customer-list .hn-inbound-filters,
+  .hn-inbound-list.hn-directory-list.hn-customer-list
     .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -105,5 +129,134 @@
     flex: 1 1 max-content;
     padding-inline: 10px;
     white-space: nowrap;
+  }
+}
+
+.hn-kh-count {
+  min-width: 22px;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: var(--ops-pale);
+  color: var(--ops-link);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* Danh sách khách MISA chưa đồng bộ: thêm cột chọn ở đầu và phần đang chọn ở chân bảng. */
+.hn-customer-misa .hn-inbound-table .hn-kh-col-select {
+  width: 48px;
+  min-width: 48px;
+  padding-inline: 4px;
+  text-align: center;
+}
+.hn-customer-misa .hn-kh-col-select .MuiCheckbox-root {
+  padding: 4px;
+}
+.hn-customer-misa .hn-kh-col-sources {
+  min-width: 96px;
+}
+.hn-kh-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hn-kh-sources .hn-kh-tag {
+  margin: 0;
+}
+.hn-kh-sub.is-warning {
+  color: var(--ops-warning-text);
+}
+.hn-inbound-list.hn-customer-misa .hn-inbound-table tbody tr.is-selected > td {
+  background: var(--ops-pale);
+}
+.hn-customer-misa tr.is-selected .hn-kh-tag {
+  background: var(--ops-surface);
+}
+.hn-customer-misa .hn-inbound-table td.hn-inbound-index {
+  text-align: center;
+}
+.hn-customer-misa .MuiButton-root.hn-inbound-create.Mui-disabled {
+  border-color: var(--ops-line);
+  background: var(--ops-canvas);
+  color: var(--ops-muted);
+}
+.hn-kh-selection {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.hn-kh-selection strong {
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+.hn-kh-selection button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ops-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hn-kh-selection button:hover:not(:disabled) {
+  background: var(--ops-pale);
+}
+.hn-kh-selection button:disabled {
+  color: var(--ops-muted);
+  cursor: default;
+}
+@container hn-inbound (max-width: 560px) {
+  .hn-inbound-list.hn-customer-misa .hn-inbound-table tbody tr {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+  .hn-inbound-list.hn-customer-misa .hn-inbound-table tbody tr > td {
+    grid-column: 2 / -1;
+  }
+  .hn-inbound-list.hn-customer-misa
+    .hn-inbound-table
+    tbody
+    tr
+    > td.hn-kh-col-select {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .hn-inbound-list.hn-customer-misa
+    .hn-inbound-table
+    tbody
+    tr
+    > td.hn-inbound-code {
+    grid-column: 2;
+  }
+  .hn-inbound-list.hn-customer-misa
+    .hn-inbound-table
+    tbody
+    tr
+    > td.hn-inbound-actions-cell {
+    grid-column: 3;
+  }
+  .hn-inbound-list.hn-customer-misa .hn-inbound-table tbody tr.is-selected {
+    background: var(--ops-pale);
+  }
+  .hn-kh-sources {
+    display: inline-flex;
+  }
+  /* Đang chọn khách thì nút thêm nổi ở đáy màn hình, không phải cuộn ngược lên đầu trang. */
+  .hn-customer-misa .hn-inbound-create.is-floating {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    z-index: 5;
+    box-shadow: var(--ops-shadow-floating);
+  }
+  .hn-inbound-list.hn-customer-misa:has(.is-floating) {
+    padding-bottom: 72px;
   }
 }

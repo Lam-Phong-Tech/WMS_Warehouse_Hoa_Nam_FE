@@ -18,11 +18,6 @@ import {
   getMutationErrorMessage,
   resolveFormErrors,
 } from "@/shared/api/api-error";
-import {
-  RECIPIENT_TYPES,
-  RECIPIENT_TYPE_LABELS,
-  type RecipientType,
-} from "@/shared/constants/recipient-types";
 import { useCreateMvpAgency } from "@/modules/master-data/hooks/use-mvp-master";
 import type {
   AgencyPayload,
@@ -36,14 +31,9 @@ import type {
  * trang Khách hàng (CustomerFormDialog); hai nơi cùng ghi vào một danh mục.
  */
 
-type AgencyFormState = Omit<AgencyPayload, "recipient_type"> & {
-  recipient_type: RecipientType | "";
-};
-
-const EMPTY_AGENCY_FORM: AgencyFormState = {
+const EMPTY_AGENCY_FORM: AgencyPayload = {
   agency_code: "",
   agency_name: "",
-  recipient_type: "",
   market: "",
   region: "",
   contact_name: "",
@@ -68,13 +58,12 @@ const AGENCY_TEXT_MAX = {
 const AGENCY_FORM_FIELDS = {
   agencyCode: "agency_code",
   agencyName: "agency_name",
-  recipientType: "recipient_type",
   market: "market",
   region: "region",
   contactName: "contact_name",
   phone: "phone",
   address: "address",
-} as const satisfies Record<string, keyof AgencyFormState>;
+} as const satisfies Record<string, keyof AgencyPayload>;
 
 const statusOptions = (
   t: TranslateFn,
@@ -100,7 +89,7 @@ export function RecipientCreateDialog({
   const t = useT();
   const createMutation = useCreateMvpAgency();
   const isSaving = createMutation.isPending;
-  const [form, setForm] = useState<AgencyFormState>(EMPTY_AGENCY_FORM);
+  const [form, setForm] = useState<AgencyPayload>(EMPTY_AGENCY_FORM);
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -122,9 +111,6 @@ export function RecipientCreateDialog({
 
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
-    if (!form.recipient_type) {
-      errors.recipient_type = t("masterData.recipient.errType");
-    }
     if (!form.agency_code.trim()) {
       errors.agency_code = t("masterData.recipient.errCode");
     } else {
@@ -164,7 +150,6 @@ export function RecipientCreateDialog({
     const payload: AgencyPayload = {
       agency_code: form.agency_code.trim(),
       agency_name: form.agency_name.trim(),
-      recipient_type: form.recipient_type as RecipientType,
       market: form.market?.trim() || null,
       region: form.region?.trim() || null,
       contact_name: form.contact_name?.trim() || null,
@@ -286,40 +271,6 @@ export function RecipientCreateDialog({
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <UiTextField
-              select
-              label={t("masterData.recipient.colType")}
-              required
-              fullWidth
-              disabled={isSaving}
-              value={form.recipient_type}
-              onChange={(event) => {
-                const value = event.target.value as RecipientType | "";
-                setForm((current) => ({ ...current, recipient_type: value }));
-                setFieldErrors((current) =>
-                  current.recipient_type
-                    ? { ...current, recipient_type: "" }
-                    : current,
-                );
-              }}
-              error={Boolean(fieldErrors.recipient_type)}
-              helperText={fieldErrors.recipient_type}
-              slotProps={{
-                select: { displayEmpty: true },
-                inputLabel: { shrink: true },
-              }}
-            >
-              <MenuItem value="">
-                {t("masterData.recipient.chooseType")}
-              </MenuItem>
-              {RECIPIENT_TYPES.map((value) => (
-                <MenuItem key={value} value={value}>
-                  {RECIPIENT_TYPE_LABELS[value]}
-                </MenuItem>
-              ))}
-            </UiTextField>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <UiTextField
               label={t("masterData.recipient.colMarket")}
               slotProps={{
                 htmlInput: { maxLength: AGENCY_TEXT_MAX.market },
@@ -400,7 +351,7 @@ export function RecipientCreateDialog({
               slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 10 } }}
             />
           </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
+          <Grid size={12}>
             <UiTextField
               select
               label={t("masterData.status.label")}
