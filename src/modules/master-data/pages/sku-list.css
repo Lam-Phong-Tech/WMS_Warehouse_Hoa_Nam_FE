@@ -596,7 +596,8 @@
     line-height: 38px;
   }
   .hn-sku-header-actions .MuiButton-root {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: max-content;
     padding-inline: 10px;
   }
   .hn-sku-filters {
@@ -624,11 +625,12 @@
 }
 
 .hn-sku-header-actions > .MuiButton-root:not(.hn-sku-primary) {
-  background: var(--sku-pale);
+  border: 1px solid var(--sku-line);
+  background: var(--sku-surface);
   color: var(--sku-ink);
 }
-.hn-sku-header-actions > .hn-sku-import-button.MuiButton-root {
-  border: 1px solid var(--sku-line);
+.hn-sku-header-actions > .MuiButton-root:not(.hn-sku-primary):hover {
+  background: var(--sku-pale);
 }
 .hn-sku-screen .sku-table:has(.hn-sku-feedback-empty),
 .hn-sku-screen .sku-table:has(.hn-sku-feedback-skeleton) {

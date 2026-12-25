@@ -1,5 +1,5 @@
 /**
- * Tab "Có trên MISA, chưa có SKU" của Danh sách SKU (GĐ5 kế hoạch MISA ở BE).
+ * Danh sách hàng hóa MISA chưa đồng bộ của trang Vật tư hàng hóa (GĐ5 kế hoạch MISA ở BE).
  * Mỗi dòng là một mã VTHH gộp qua HN/HCM. "Tạo SKU" mở drawer Thêm SKU đã điền
  * sẵn; chọn nhiều dòng thì tạo SKU nháp, người dùng bổ sung Hãng/Dòng SP sau.
  */
@@ -288,7 +288,7 @@ export function SkuMisaUnlinkedPanel({
   return (
     <section
       className="hn-sku-misa-unlinked"
-      aria-label={copy("Có trên MISA, chưa có SKU", "On MISA, no SKU yet")}
+      aria-label={copy("Hàng hóa MISA chưa đồng bộ", "MISA items not synced")}
     >
       {confirmDialog}
       <div className="hn-sku-misa-unlinked-bar">
@@ -466,7 +466,7 @@ export function SkuMisaUnlinkedPanel({
                             "No items match the keyword.",
                           )
                         : copy(
-                            "Mọi VTHH trên MISA đều đã có SKU. Bấm Đồng bộ VTHH từ MISA để cập nhật.",
+                            "Mọi VTHH trên MISA đều đã có SKU. Bấm “Nhập dữ liệu” rồi chọn “Đồng bộ từ MISA” để cập nhật.",
                             "Every MISA item already has a SKU. Sync items from MISA to refresh.",
                           )}
                   </td>

@@ -84,7 +84,7 @@ import {
   MisaCodeSuggestion,
   MisaItemPickerDialog,
   SkuMisaBadges,
-  SkuMisaSyncButton,
+  SkuDataMenu,
 } from "@/modules/master-data/components/SkuMisa";
 import {
   skuMisaFilterOptions,
@@ -155,7 +155,6 @@ import {
   UiAlert,
   UiAutocomplete,
   type UiAutocompleteOption,
-  UiTabs,
   UiDialog,
   Drawer,
   UiPagination,
@@ -541,8 +540,6 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const [misaPushTargets, setMisaPushTargets] = useState<string[]>([]);
   // Nút "Mở rộng" ở mép trái drawer (mockup phương án C).
   const [formExpanded, setFormExpanded] = useState(false);
-  // GĐ5: tab "Danh sách SKU" | "Có trên MISA, chưa có SKU".
-  const [skuTab, setSkuTab] = useState<"skus" | "misa">("skus");
   const refreshSkuMisa = useRefreshSkuMisa();
   const pushMutation = usePushSkuToMisa();
   // Hồ sơ kế toán MISA (GĐ3). Khi sửa, chỉ gửi đi sau khi đã đọc được hồ sơ
@@ -601,14 +598,24 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   // Cột "Khuyến mại": số chương trình đang/sắp chạy của các SKU trên trang.
   const promotionCountsQuery = usePromotionCounts(pageSkuIds);
   const misaStatusQuery = useSkuMisaStatus(canManage);
-  const misaTabEnabled =
+  const hasMisa =
     canManage && (misaStatusQuery.data?.connections.length ?? 0) > 0;
-  // Cùng khóa với trang đầu của tab nên con số trên tab dùng chung bộ đệm.
+  // Cùng khóa với trang đầu của danh sách chưa đồng bộ nên dùng chung bộ đệm.
   const misaUnlinkedCount = useMisaUnlinkedItems(
     { q: "", page: 1, perPage: 20 },
-    misaTabEnabled,
+    hasMisa,
   ).data?.total;
-  const showMisaTab = misaTabEnabled && skuTab === "misa";
+  // Danh sách chưa đồng bộ nằm trên URL để nút Quay lại của trình duyệt về đúng danh sách.
+  const showMisaView =
+    canManage &&
+    skuSearchParams.get("view") === "misa" &&
+    (hasMisa || misaStatusQuery.isLoading);
+  const openView = (view: "misa" | null) => {
+    const next = new URLSearchParams(skuSearchParams);
+    if (view) next.set("view", view);
+    else next.delete("view");
+    setSkuSearchParams(next);
+  };
   const createFromMisa = async (source: {
     connection: string;
     amis_id: string;
@@ -1507,7 +1514,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const skuPageRef = useRef<HTMLDivElement>(null);
   const skuTableRef = useRef<HTMLTableElement>(null);
   usePinnedOffsets(skuTableRef, skuPins.pinned);
-  useFitPageToViewport(skuPageRef, showMisaTab || !listUnavailable);
+  useFitPageToViewport(skuPageRef, showMisaView || !listUnavailable);
 
   return (
     <>
@@ -1541,28 +1548,51 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
         <header className="hn-sku-header">
           <div>
             <h1>
-              {copy("Danh sách sản phẩm, linh kiện", "Products and parts")}
+              {showMisaView
+                ? copy("Hàng hóa MISA chưa đồng bộ", "MISA items not synced")
+                : copy("Danh sách sản phẩm, linh kiện", "Products and parts")}
             </h1>
           </div>
           <div className="hn-sku-header-actions">
-            <SkuMisaSyncButton canManage={canManage} offline={offline} />
+            {showMisaView ? (
+              <ActionButton kind="back" onClick={() => openView(null)}>
+                {copy("Danh sách sản phẩm, linh kiện", "Products and parts")}
+              </ActionButton>
+            ) : hasMisa ? (
+              <ActionButton
+                kind="import"
+                title={copy(
+                  "Hàng hóa có trên MISA nhưng chưa có trên WMS",
+                  "Items on MISA that are not in WMS yet",
+                )}
+                onClick={() => openView("misa")}
+              >
+                {copy("Chưa đồng bộ", "Not synced")}
+                {misaUnlinkedCount ? (
+                  <span className="hn-sku-count">
+                    {misaUnlinkedCount.toLocaleString(
+                      language === "vi" ? "vi-VN" : "en-US",
+                    )}
+                  </span>
+                ) : null}
+              </ActionButton>
+            ) : null}
             {canManage ? (
               <>
-                <ActionButton
-                  kind="import"
-                  className="hn-sku-import-button"
-                  onClick={() => setImportModalOpen(true)}
-                >
-                  {t("masterData.sku.importExcel")}
-                </ActionButton>
-                <ActionButton
-                  kind="create"
-                  className="hn-sku-primary"
-                  onClick={openCreate}
-                  disabled={offline || query.isLoading}
-                >
-                  {t("masterData.sku.create")}
-                </ActionButton>
+                <SkuDataMenu
+                  offline={offline}
+                  onImport={() => setImportModalOpen(true)}
+                />
+                {showMisaView ? null : (
+                  <ActionButton
+                    kind="create"
+                    className="hn-sku-primary"
+                    onClick={openCreate}
+                    disabled={offline || query.isLoading}
+                  >
+                    {t("masterData.sku.create")}
+                  </ActionButton>
+                )}
               </>
             ) : (
               <span className="hn-sku-readonly">
@@ -1571,34 +1601,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             )}
           </div>
         </header>
-        {misaTabEnabled ? (
-          <div className="hn-sku-tabs">
-            <UiTabs
-              value={skuTab}
-              onChange={(key) => setSkuTab(key as "skus" | "misa")}
-              aria-label={copy("Nguồn danh sách", "List source")}
-              items={[
-                {
-                  key: "skus",
-                  label: `${copy("Danh sách SKU", "SKU list")} (${pagination.total.toLocaleString(
-                    language === "vi" ? "vi-VN" : "en-US",
-                  )})`,
-                },
-                {
-                  key: "misa",
-                  label: `${copy("Có trên MISA, chưa có SKU", "On MISA, no SKU yet")}${
-                    misaUnlinkedCount === undefined
-                      ? ""
-                      : ` (${misaUnlinkedCount.toLocaleString(
-                          language === "vi" ? "vi-VN" : "en-US",
-                        )})`
-                  }`,
-                },
-              ]}
-            />
-          </div>
-        ) : null}
-        {showMisaTab ? (
+        {showMisaView ? (
           <SkuMisaUnlinkedPanel
             offline={offline}
             onCreateFrom={(source) => void createFromMisa(source)}
@@ -1607,7 +1610,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
         ) : null}
         <section
           className="hn-sku-search-panel"
-          hidden={showMisaTab}
+          hidden={showMisaView}
           aria-label={copy("Tìm kiếm và lọc SKU", "Search and filter SKUs")}
         >
           <div
@@ -1719,7 +1722,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             setMutationNotice(null);
           }}
         />
-        {showMisaTab ? null : (
+        {showMisaView ? null : (
           <SkuListNotice
             error={query.error}
             loading={query.isLoading}
@@ -1746,7 +1749,7 @@ export function SkuMasterScreen({ openCreateOnMount = false }: ScreenProps) {
 
         <section
           className="hn-sku-list-card"
-          hidden={showMisaTab}
+          hidden={showMisaView}
           aria-label={copy("Bảng danh sách SKU", "SKU list table")}
         >
           <div

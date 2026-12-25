@@ -1,4 +1,4 @@
-/** MST-01 · tab "Có trên MISA, chưa có SKU" (GĐ5 kế hoạch MISA ở BE). */
+/** MST-01 · Hàng hóa MISA chưa đồng bộ (GĐ5 kế hoạch MISA ở BE). */
 import {
   fireEvent,
   render,
@@ -131,15 +131,15 @@ function renderScreen() {
   );
 }
 
-async function openMisaTab() {
+async function openMisaView() {
   renderScreen();
   fireEvent.click(
-    await screen.findByRole("tab", { name: /Có trên MISA, chưa có SKU \(2\)/ }),
+    await screen.findByRole("button", { name: /Chưa đồng bộ\s*2/ }),
   );
   return screen.findByRole("region", { name: /Bảng VTHH chưa có SKU/ });
 }
 
-describe("MST-01 · Có trên MISA, chưa có SKU", { timeout: 60_000 }, () => {
+describe("MST-01 · Hàng hóa MISA chưa đồng bộ", { timeout: 60_000 }, () => {
   beforeEach(() => {
     useLanguageStore.setState({ language: "vi" });
     useAuthStore.setState({ isSuperAdmin: true, permissionCodes: [] });
@@ -149,8 +149,8 @@ describe("MST-01 · Có trên MISA, chưa có SKU", { timeout: 60_000 }, () => {
     mocks.prefill.mockReset();
   });
 
-  it("đếm VTHH chưa có SKU trên tab và liệt kê kèm kết nối", async () => {
-    const table = await openMisaTab();
+  it("nút Chưa đồng bộ hiện số hàng đang chờ, mở danh sách và quay lại được", async () => {
+    const table = await openMisaView();
     const pin = (await within(table).findByText("PIN-A")).closest(
       "tr",
     ) as HTMLElement;
@@ -159,10 +159,23 @@ describe("MST-01 · Có trên MISA, chưa có SKU", { timeout: 60_000 }, () => {
     expect(
       screen.queryByRole("region", { name: /Bảng danh sách SKU/ }),
     ).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Hàng hóa MISA chưa đồng bộ" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Thêm SKU" })).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Danh sách sản phẩm, linh kiện" }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        name: "Danh sách sản phẩm, linh kiện",
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Thêm SKU" })).toBeVisible();
   });
 
   it("cùng khung bảng Phiếu nhập kho: cột #, Chức năng và sắp xếp từ tiêu đề", async () => {
-    const table = await openMisaTab();
+    const table = await openMisaView();
     await within(table).findByText("PIN-A");
     expect(
       within(table)
@@ -213,7 +226,7 @@ describe("MST-01 · Có trên MISA, chưa có SKU", { timeout: 60_000 }, () => {
         },
       ],
     });
-    const table = await openMisaTab();
+    const table = await openMisaView();
     await within(table).findByText("PIN-A");
     fireEvent.click(
       within(table).getByRole("checkbox", { name: "Chọn tất cả trên trang" }),
@@ -262,7 +275,7 @@ describe("MST-01 · Có trên MISA, chưa có SKU", { timeout: 60_000 }, () => {
         existing_sku_id: null,
       },
     });
-    const table = await openMisaTab();
+    const table = await openMisaView();
     const pin = (await within(table).findByText("PIN-A")).closest(
       "tr",
     ) as HTMLElement;

@@ -190,10 +190,19 @@ describe("MST-01 · MISA AMIS", { timeout: 60_000 }, () => {
       'Tên: WMS "Máy khoan" · MISA "Máy khoan 2"',
     );
     expect(mocks.getSkuMisaLinks).toHaveBeenCalledWith(["sku-1"]);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Nhập dữ liệu" }),
+    );
+    const menu = await screen.findByRole("menu", { name: "Nhập dữ liệu" });
     expect(
-      await screen.findByRole("button", { name: /Đồng bộ VTHH từ MISA/ }),
+      within(menu).getByRole("menuitem", {
+        name: /Đồng bộ từ MISA.*Gần nhất HN: /,
+      }),
     ).toBeEnabled();
-    expect(screen.getByText(/Đồng bộ gần nhất — HN:/)).toBeInTheDocument();
+    fireEvent.click(
+      within(menu).getByRole("menuitem", { name: "Nhập từ Excel" }),
+    );
+    expect(await screen.findByRole("dialog")).toHaveTextContent(/Excel/);
   });
 
   it("Lấy từ MISA điền form, khóa Mã SKU và gửi liên kết khi tạo", async () => {

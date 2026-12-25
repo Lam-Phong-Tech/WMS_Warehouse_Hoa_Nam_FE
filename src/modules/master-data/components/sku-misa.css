@@ -18,19 +18,45 @@
   margin-right: 6px;
 }
 
-.hn-sku-misa-sync {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+.hn-sku-count {
+  min-width: 22px;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: var(--ops-pale);
+  color: var(--ops-link);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
 }
-.hn-sku-misa-sync-summary {
+.hn-sku-data-menu__caret {
+  display: inline-flex;
+  margin-left: 8px;
+  font-size: 12px;
+  line-height: 1;
+}
+.hn-sku-data-menu {
+  min-width: 240px;
+  margin-top: 6px;
+}
+.hn-sku-data-menu .MuiMenuItem-root {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 9px 16px;
+  color: var(--ops-heading);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: normal;
+}
+.hn-sku-data-menu strong {
+  font-weight: 600;
+}
+.hn-sku-data-menu small {
   color: var(--ops-muted);
   font-size: 12px;
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 18px;
 }
 
 .hn-sku-misa-dialog-bar {
@@ -517,10 +543,6 @@
 }
 
 /* GĐ5 · tab "Có trên MISA, chưa có SKU". */
-.hn-sku-tabs {
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--ops-line);
-}
 .hn-sku-misa-unlinked {
   display: flex;
   flex-direction: column;

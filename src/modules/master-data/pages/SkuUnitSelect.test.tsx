@@ -66,7 +66,7 @@ vi.mock("@/modules/master-data/components/SkuAccountingSection", () => ({
 }));
 vi.mock("@/modules/master-data/components/SkuMisa", () => ({
   SkuMisaBadges: () => null,
-  SkuMisaSyncButton: () => null,
+  SkuDataMenu: () => null,
   MisaItemPickerDialog: () => null,
   MisaCodeSuggestion: () => null,
 }));

@@ -1,14 +1,17 @@
 /**
  * Phần MISA AMIS của màn Danh sách SKU (GĐ2, chiều về — xem
- * docs/MISA_AMIS_SKU_Link_Plan.md ở BE): nhãn trạng thái theo dòng, nút đồng
- * bộ VTHH, hộp chọn VTHH "Lấy từ MISA" và gợi ý khi gõ Mã SKU.
+ * docs/MISA_AMIS_SKU_Link_Plan.md ở BE): nhãn trạng thái theo dòng, menu
+ * "Nhập dữ liệu", hộp chọn VTHH "Lấy từ MISA" và gợi ý khi gõ Mã SKU.
  * Không ghi gì sang MISA.
  */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ActionButton } from "@/shared/components/actions";
+import { DownOutlined } from "@/shared/components/icons";
 import {
+  Menu,
+  MenuItem,
   UiDialog,
   UiSelect,
   UiStatusBadge,
@@ -16,6 +19,7 @@ import {
   type UiStatusTone,
 } from "@/shared/ui";
 import { useLanguageStore } from "@/shared/i18n/language.store";
+import { useT } from "@/shared/i18n/useT";
 import { localizedEnglish } from "@/shared/i18n/localized-english";
 import { getMutationErrorMessage } from "@/shared/api/api-error";
 import {
@@ -149,14 +153,16 @@ function formatTime(value: string | null, copy: Copy): string {
       });
 }
 
-/** "Đồng bộ VTHH từ MISA" kèm dòng tóm tắt lần đồng bộ gần nhất. */
-export function SkuMisaSyncButton({
-  canManage,
+/** Nút "Nhập dữ liệu": đồng bộ từ MISA (kèm giờ gần nhất) hoặc nhập từ Excel. */
+export function SkuDataMenu({
   offline = false,
+  onImport,
 }: {
-  canManage: boolean;
   offline?: boolean;
+  onImport: () => void;
 }) {
+  const t = useT();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const copy = useCopy();
   const queryClient = useQueryClient();
   const status = useSkuMisaStatus();
@@ -187,8 +193,13 @@ export function SkuMisaSyncButton({
     onError: (error) => toast.error(getMutationErrorMessage(error)),
   });
   const connections = status.data?.connections ?? [];
+  // Chưa nối MISA thì chỉ còn một việc, không cần menu.
   if (status.isError || (status.isSuccess && connections.length === 0)) {
-    return null;
+    return (
+      <ActionButton kind="import" onClick={onImport}>
+        {t("masterData.sku.importExcel")}
+      </ActionButton>
+    );
   }
   const summary = connections
     .map(
@@ -196,25 +207,51 @@ export function SkuMisaSyncButton({
         `${connection.key}: ${formatTime(connection.last_success_at, copy)}${connection.last_failed ? ` (${copy("lần gần nhất lỗi", "last run failed")})` : ""}`,
     )
     .join(" · ");
+  const pick = (run: () => void) => () => {
+    setAnchor(null);
+    run();
+  };
   return (
-    <span className="hn-sku-misa-sync">
-      {canManage ? (
-        <ActionButton
-          kind="sync"
-          className="hn-sku-misa-sync-button"
-          loading={sync.isPending}
-          disabled={sync.isPending || offline || status.isLoading}
-          onClick={() => sync.mutate()}
+    <>
+      <ActionButton
+        kind="import"
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchor)}
+        loading={sync.isPending}
+        onClick={(event) => setAnchor(event.currentTarget)}
+      >
+        {sync.isPending
+          ? copy("Đang đồng bộ MISA", "Syncing MISA")
+          : copy("Nhập dữ liệu", "Import data")}
+        <DownOutlined className="hn-sku-data-menu__caret" aria-hidden="true" />
+      </ActionButton>
+      <Menu
+        anchorEl={anchor}
+        open={Boolean(anchor)}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+        slotProps={{
+          paper: { className: "hn-sku-data-menu" },
+          list: { "aria-label": copy("Nhập dữ liệu", "Import data") },
+        }}
+      >
+        <MenuItem
+          disabled={offline || status.isLoading}
+          onClick={pick(() => sync.mutate())}
         >
-          {copy("Đồng bộ VTHH từ MISA", "Sync items from MISA")}
-        </ActionButton>
-      ) : null}
-      {summary ? (
-        <span className="hn-sku-misa-sync-summary" title={summary}>
-          {copy("Đồng bộ gần nhất", "Last sync")} — {summary}
-        </span>
-      ) : null}
-    </span>
+          <strong>{copy("Đồng bộ từ MISA", "Sync from MISA")}</strong>
+          {summary ? (
+            <small>
+              {copy("Gần nhất", "Last sync")} {summary}
+            </small>
+          ) : null}
+        </MenuItem>
+        <MenuItem onClick={pick(onImport)}>
+          <strong>{t("masterData.sku.importExcel")}</strong>
+        </MenuItem>
+      </Menu>
+    </>
   );
 }
 
@@ -320,7 +357,7 @@ export function MisaItemPickerDialog({
       ) : neverSynced ? (
         <p className="hn-sku-misa-note">
           {copy(
-            "Chưa đồng bộ VTHH từ MISA. Bấm “Đồng bộ VTHH từ MISA” ở Vật tư hàng hóa trước.",
+            "Chưa đồng bộ VTHH từ MISA. Vào Vật tư hàng hóa, bấm “Nhập dữ liệu” rồi chọn “Đồng bộ từ MISA” trước.",
             "Items have not been synced from MISA yet.",
           )}
         </p>
