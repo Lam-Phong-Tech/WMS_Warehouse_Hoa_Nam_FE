@@ -73,8 +73,8 @@ describe("CatalogMasterScreen · Danh mục sản phẩm", () => {
     await waitFor(() =>
       expect(screen.getByText("NHOM-PT")).toBeInTheDocument(),
     );
-    const firstRow = screen.getByText("NHOM-PT").closest('[role="row"]');
-    const secondRow = screen.getByText("NHOM-MG").closest('[role="row"]');
+    const firstRow = screen.getByText("NHOM-PT").closest("tr");
+    const secondRow = screen.getByText("NHOM-MG").closest("tr");
     expect(
       within(firstRow as HTMLElement).getAllByRole("cell")[0],
     ).toHaveTextContent("1");

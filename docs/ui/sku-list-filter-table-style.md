@@ -73,7 +73,7 @@ Các cột của mỗi bảng phải có kế hoạch chiều rộng đầy đ�
 - Nút sắp xếp bên trong `th` phải kế thừa `color`, `font`, `text-transform` và `letter-spacing`. CSS `thead th` đơn thuần không ghi đè được style trực tiếp của ô sắp xếp.
 - Đối chiếu ô thường, ô sắp xếp và đầu bảng khi cuộn: nền phải liên tục, nhãn cùng màu và độ đậm ở cả hai theme.
 
-Chỉ áp dụng màu và khoảng cách trên cho phần danh sách. Mỗi tab Danh mục sản phẩm vẫn giữ cột Hãng khi cần, mô tả, sắp xếp và nút Sửa hiện có.
+Danh mục sản phẩm (25/12/2026): bảng của cả 7 tab dùng nguyên khung bảng Phiếu nhập kho (`inbound-list.css`, `CatalogMasterTable.tsx`): menu tiêu đề cột, ghim cột (nhớ riêng từng tab, mặc định ghim `#` và mã), cột `Chức năng` ghim phải, danh sách vừa một màn hình. Mỗi tab vẫn giữ cột Hãng, MISA khi cần.
 
 ## Phân trang
 

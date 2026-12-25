@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { invalidateMasterDerived } from "@/shared/cache/invalidation";
 import { useLanguageStore } from "@/shared/i18n/language.store";
 import { localizedEnglish } from "@/shared/i18n/localized-english";
 import { CatalogFeedback, CatalogNotice } from "../components/CatalogFeedback";
+import { CatalogMasterTable } from "../components/CatalogMasterTable";
+import "@/modules/inbound/pages/inbound-list.css";
+import "./directory-list.css";
 import "./catalog-master.css";
 import {
   AppstoreOutlined,
@@ -16,10 +19,8 @@ import {
   TagOutlined,
   ThunderboltOutlined,
 } from "@/shared/components/icons";
-import { TruncatedText } from "@/shared/components/data-display/TruncatedText";
-import { mvpRowNumber } from "@/shared/components/mvp/MvpSelectionCell";
-import { ResponsiveDataTable } from "@/shared/components";
-import type { ResponsiveTableColumn } from "@/shared/components";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
+import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
 import {
   catalogMasterSupportsBrand,
   createCatalogMaster,
@@ -59,10 +60,6 @@ import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions"
 import { formatDateTime } from "@/shared/utils/format-date";
 import { guardBackdropClose } from "@/shared/utils/dialogGuard";
 import {
-  MASTER_STATUS_LABELS,
-  businessLabel,
-} from "@/shared/constants/business-labels";
-import {
   ActionButton,
   ActionIconButton,
   RowActionButton,
@@ -73,7 +70,6 @@ import {
   MenuItem,
   UiAlert,
   UiAutocomplete,
-  UiCard,
   UiDialog,
   UiPagination,
   UiSelect,
@@ -84,7 +80,6 @@ import {
 } from "@/shared/ui";
 import { NUMBER_RULES, checkNumber } from "@/shared/validation/number-rules";
 import { codeFormatError } from "@/shared/validation/text-rules";
-import { rowIndexOf } from "@/shared/components/data-display/row-index";
 
 interface CatalogTabMeta {
   kind: CatalogMasterKind;
@@ -170,12 +165,6 @@ const catalogTabs = (t: TranslateFn): CatalogTabMeta[] => [
   },
 ];
 
-const MISA_STATE_LABELS = {
-  LINKED: "masterData.catalog.misaLinked",
-  PENDING: "masterData.catalog.misaPending",
-  MISSING: "masterData.catalog.misaMissing",
-} as const;
-
 const statusOptions = (
   t: TranslateFn,
 ): Array<{ value: MasterStatus; label: string }> => [
@@ -242,20 +231,6 @@ function saveErrorMessage(error: unknown, t: TranslateFn): string {
     return t("masterData.catalog.errBrandInactive");
   }
   return getApiErrorMessage(error, t("masterData.catalog.errSave"));
-}
-
-/**
- * Tiêu đề cột gọn: "sản phẩm" viết tắt "SP" để không bị cắt "…"; rê chuột
- * hiện tên đầy đủ, trình đọc màn hình vẫn đọc tên đầy đủ.
- */
-function ShortHeader({ label }: { label: string }) {
-  const short = label.replace(/sản phẩm/gi, "SP");
-  if (short === label) return <>{label}</>;
-  return (
-    <span title={label} aria-label={label}>
-      {short}
-    </span>
-  );
 }
 
 export function CatalogMasterScreen() {
@@ -697,177 +672,33 @@ export function CatalogMasterScreen() {
     }
   };
 
-  const columns: ResponsiveTableColumn<CatalogMasterRecord>[] = [
-    {
-      key: "stt",
-      header: "#",
-      align: "center",
-      width: 64,
-      hideOnMobile: true,
-      // Số lấy theo VỊ TRÍ GỐC trong trang (trước khi bảng tự sắp xếp) nên nó
-      // đi theo dòng khi bấm sắp xếp cột, không thành thang 1..n đứng yên.
-      render: (record) => mvpRowNumber(page, perPage, rowIndexOf(rows, record)),
-    },
-    {
-      key: "code",
-      header: <ShortHeader label={activeTab.codeLabel} />,
-      width: isUnit ? 240 : 200,
-      render: (record) => (
-        <span className="hn-catalog-code">
-          <strong>{record.code}</strong>
-        </span>
-      ),
-    },
-    ...(isUnit
-      ? []
-      : [
-          {
-            key: "name",
-            header: <ShortHeader label={activeTab.nameLabel} />,
-            width: 240,
-            render: (record) => record.name,
-          } satisfies ResponsiveTableColumn<CatalogMasterRecord>,
-        ]),
-    ...(supportsBrand
-      ? [
-          {
-            key: "brand",
-            header: t("masterData.catalog.brand"),
-            width: 180,
-            // KHÔNG rơi xuống brand_id (UUID) khi chưa tra ra tên hãng.
-            render: (record) => {
-              const brandName = record.brand_id
-                ? brandNameById.get(record.brand_id)
-                : undefined;
-              return brandName ? (
-                brandName
-              ) : (
-                <Box component="span" sx={{ color: "text.secondary" }}>
-                  —
-                </Box>
-              );
-            },
-          } satisfies ResponsiveTableColumn<CatalogMasterRecord>,
-        ]
-      : []),
-    {
-      key: "description",
-      header: t("masterData.common.description"),
-      // Cột co giãn: nhận phần rộng còn lại, cuộn ngang khi màn hình hẹp.
-      width: "auto",
-      // Mô tả được phép xuống tối đa hai dòng; phần dư cắt "…" và xem đủ ở
-      // tooltip, tránh hàng cao vô hạn như trước.
-      render: (record) =>
-        record.description ? (
-          <TruncatedText lines={2} maxWidth={280}>
-            {record.description}
-          </TruncatedText>
-        ) : (
-          <Box component="span" sx={{ color: "text.secondary" }}>
-            —
-          </Box>
-        ),
-    },
-    ...(hasMisa
-      ? [
-          {
-            key: "misa",
-            header: t("masterData.catalog.misaColumn"),
-            width: 220,
-            render: (record) =>
-              record.misa?.length ? (
-                <span className="hn-catalog-misa">
-                  {record.misa.map((link) => (
-                    <span
-                      key={link.connection}
-                      className="hn-catalog-status"
-                      data-active={link.state === "LINKED"}
-                      title={
-                        isMisaPendingOverdue(link)
-                          ? t("masterData.catalog.misaOverdueHint")
-                          : undefined
-                      }
-                    >
-                      <span aria-hidden="true" />
-                      {link.connection} ·{" "}
-                      {t(
-                        isMisaPendingOverdue(link)
-                          ? "masterData.catalog.misaOverdue"
-                          : MISA_STATE_LABELS[link.state],
-                      )}
-                    </span>
-                  ))}
-                </span>
-              ) : (
-                <Box component="span" sx={{ color: "text.secondary" }}>
-                  {t("masterData.catalog.misaNone")}
-                </Box>
-              ),
-          } satisfies ResponsiveTableColumn<CatalogMasterRecord>,
-        ]
-      : []),
-    {
-      key: "status",
-      header: t("masterData.status.label"),
-      width: 180,
-      render: (record) => (
-        <span
-          className="hn-catalog-status"
-          data-active={record.status === "ACTIVE"}
+  /** Gửi sang MISA (theo từng kết nối còn thiếu) và Sửa. */
+  const rowActions = (record: CatalogMasterRecord) => (
+    <>
+      {hasMisa &&
+        pushTargets(record).map(({ key }) => (
+          <RowActionButton
+            key={key}
+            kind="send"
+            disabled={pushMutation.isPending}
+            aria-label={t("masterData.catalog.misaPushAria", {
+              name: record.name,
+              connection: key,
+            })}
+            onClick={() => void requestPush(record, key)}
+          />
+        ))}
+      {canEdit && (
+        <button
+          type="button"
+          aria-label={t("masterData.catalog.editAria", { code: record.code })}
+          onClick={() => openEdit(record)}
         >
-          <span aria-hidden="true" />
-          {businessLabel(
-            MASTER_STATUS_LABELS,
-            record.status,
-            t("masterData.status.other"),
-          )}
-        </span>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      isAction: true,
-      width: isUnit ? 140 : 96,
-      // Cột nút: không bọc lớp cắt chữ, tránh xén mất nút.
-      truncate: 0,
-      render: (record) =>
-        canManage ? (
-          <span className="hn-catalog-row-actions">
-            {hasMisa &&
-              pushTargets(record).map(({ key }) => (
-                <RowActionButton
-                  key={key}
-                  kind="send"
-                  disabled={pushMutation.isPending}
-                  aria-label={t("masterData.catalog.misaPushAria", {
-                    name: record.name,
-                    connection: key,
-                  })}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void requestPush(record, key);
-                  }}
-                />
-              ))}
-            {canEdit && (
-              <RowActionButton
-                kind="edit"
-                aria-label={t("masterData.catalog.editAria", {
-                  code: record.code,
-                })}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  openEdit(record);
-                }}
-              >
-                {t("masterData.common.edit")}
-              </RowActionButton>
-            )}
-          </span>
-        ) : null,
-    },
-  ];
+          {t("masterData.common.edit")}
+        </button>
+      )}
+    </>
+  );
 
   const hasFilters = Boolean(keyword.trim() || statusFilter);
   const resetFilters = () => {
@@ -875,9 +706,10 @@ export function CatalogMasterScreen() {
     setStatusFilter("");
     setPage(1);
   };
+  const loading = listQuery.isLoading && !offline;
   const feedback = {
     error: listQuery.error,
-    loading: listQuery.isLoading && !offline,
+    loading,
     refreshing: listQuery.isFetching && !listQuery.isLoading,
     hasRows: rows.length > 0,
     hasFilters,
@@ -889,13 +721,19 @@ export function CatalogMasterScreen() {
     updatedAt: listQuery.dataUpdatedAt,
   };
   const blockingError = !rows.length && (Boolean(listQuery.error) || offline);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useFitPageToViewport(pageRef, !blockingError);
   const displayedFrom = rows.length
     ? (pagination.current - 1) * perPage + 1
     : 0;
   const displayedTo = rows.length ? displayedFrom + rows.length - 1 : 0;
 
   return (
-    <div className="hn-catalog-screen" data-screen="MST-CAT-01">
+    <div
+      ref={pageRef}
+      className="hn-catalog-screen hn-inbound-list hn-directory-list"
+      data-screen="MST-CAT-01"
+    >
       <header className="hn-catalog-header">
         <div>
           <h1>{text("Danh mục sản phẩm", "Product catalog")}</h1>
@@ -1057,61 +895,42 @@ export function CatalogMasterScreen() {
       {blockingError ? (
         <CatalogFeedback {...feedback} />
       ) : (
-        <UiCard disablePadding className="hn-catalog-table-card">
+        <section
+          className="hn-inbound-list-card"
+          aria-label={text("Danh mục sản phẩm", "Product catalog")}
+        >
           <div
-            className="hn-catalog-table-wrap"
-            data-sticky-name={isUnit ? undefined : ""}
-            data-sticky-brand={supportsBrand ? "" : undefined}
+            className={`hn-inbound-table-region${loading ? " is-loading" : ""}`}
+            aria-busy={loading}
           >
-            {listQuery.isLoading && !offline ? (
+            {loading ? (
               <div
-                className="hn-catalog-skeleton"
+                className="hn-inbound-loading"
                 role="status"
-                aria-label={text(
-                  "Đang tải danh mục sản phẩm",
-                  "Loading product catalog",
-                )}
+                {...uiStateProps(UI_STATE.LOADING, "ui-state-loading-table")}
               >
-                {Array.from({ length: 7 }, (_, index) => (
-                  <div key={index}>
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                ))}
+                {text("Đang tải danh mục sản phẩm", "Loading product catalog")}
               </div>
-            ) : rows.length ? (
-              <ResponsiveDataTable<CatalogMasterRecord>
-                columns={columns}
-                rows={rows}
-                rowKey={(record) => record.id}
-                onRowClick={canEdit ? openEdit : undefined}
-                headerCellStyle={{
-                  backgroundColor: "var(--ops-table-header)",
-                  backgroundImage: "none",
-                  color: "var(--ops-heading)",
-                  fontSize: 16,
-                  lineHeight: "24px",
-                  fontWeight: 800,
-                  letterSpacing: "0.02em",
-                  textTransform: "uppercase",
-                  padding: "12px 18px",
-                  borderBottom: "1px solid var(--catalog-line)",
-                }}
-                loading={false}
-                emptyText={t("masterData.catalog.empty", {
-                  item: activeTab.itemLabel,
-                })}
-              />
-            ) : (
-              <CatalogFeedback {...feedback} />
-            )}
+            ) : null}
+            <CatalogMasterTable
+              key={activeKind}
+              kind={activeKind}
+              codeLabel={activeTab.codeLabel}
+              nameLabel={activeTab.nameLabel}
+              rows={rows}
+              offset={(pagination.current - 1) * perPage}
+              brandNames={brandNameById}
+              onEdit={canEdit ? openEdit : undefined}
+              renderActions={
+                canEdit || (canManage && hasMisa) ? rowActions : undefined
+              }
+            />
+            {loading || rows.length ? null : <CatalogFeedback {...feedback} />}
           </div>
-          <div className="hn-catalog-pagination">
-            <div className="hn-catalog-page-info">
-              <span>
-                {text("Hiển thị", "Showing")} {displayedFrom}–{displayedTo} /{" "}
+          <footer className="hn-inbound-pagination">
+            <div className="hn-inbound-page-info">
+              <span aria-live="polite">
+                {text("Hiển thị", "Showing")} {displayedFrom} – {displayedTo} /{" "}
                 {t("masterData.catalog.total", {
                   count: pagination.total,
                   item: activeTab.itemLabel,
@@ -1121,7 +940,7 @@ export function CatalogMasterScreen() {
                 kind="page-size"
                 aria-label={t("masterData.common.pageSizeAria")}
                 value={perPage}
-                menuClassName="hn-catalog-menu"
+                menuClassName="hn-inbound-menu"
                 onChange={(value) => {
                   setPerPage(Number(value));
                   setPage(1);
@@ -1132,15 +951,17 @@ export function CatalogMasterScreen() {
                 }))}
               />
             </div>
-            <UiPagination
-              page={pagination.current}
-              pageSize={perPage}
-              total={pagination.total}
-              showTotal={false}
-              onPageChange={setPage}
-            />
-          </div>
-        </UiCard>
+            <div className="hn-inbound-pagination-controls">
+              <UiPagination
+                page={pagination.current}
+                pageSize={perPage}
+                total={pagination.total}
+                showTotal={false}
+                onPageChange={setPage}
+              />
+            </div>
+          </footer>
+        </section>
       )}
 
       <UiDialog

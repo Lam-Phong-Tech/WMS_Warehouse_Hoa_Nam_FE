@@ -33,7 +33,8 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
 }
 
 .hn-catalog-screen {
-  container: hn-catalog / inline-size;
+  /* Hai tên: file này và inbound-list.css cùng đo bề rộng trang. */
+  container: hn-catalog hn-inbound / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--ops-gap);
@@ -204,8 +205,7 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
   outline: none;
 }
 
-.hn-catalog-screen .hn-catalog-tabs,
-.hn-catalog-screen .hn-catalog-table-card {
+.hn-catalog-screen .hn-catalog-tabs {
   border: 1px solid var(--catalog-line);
   border-radius: var(--ops-radius-card);
   background: var(--catalog-surface);
@@ -265,9 +265,16 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
 
 .hn-catalog-filter-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 2fr) minmax(190px, 1fr) auto;
+  grid-template-columns: minmax(260px, 2fr) minmax(190px, 1fr);
   align-items: center;
   gap: 12px;
+}
+.hn-catalog-filter-grid:has(> .hn-catalog-reset-filters) {
+  grid-template-columns: minmax(260px, 2fr) minmax(190px, 1fr) auto;
+}
+/* Biểu tượng tìm kiếm nằm trong ô nên bỏ lề trái IN-01 đặt cho ô nhập. */
+.hn-catalog-screen .hn-catalog-search .MuiInputBase-input {
+  padding-left: 0;
 }
 
 .hn-catalog-search,
@@ -397,134 +404,32 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
   color: var(--wms-error);
 }
 
-.hn-catalog-table-card > .MuiBox-root {
-  padding: 0;
+/* Khung, bảng và phân trang theo IN-01 (inbound-list.css, directory-list.css);
+   ở đây chỉ khai bề rộng cột. */
+.hn-catalog-screen .hn-catalog-col-code {
+  min-width: 190px;
 }
-
-.hn-catalog-table-wrap {
-  min-width: 0;
-  max-width: 100%;
-  padding-top: 0;
+.hn-catalog-screen .hn-catalog-col-name {
+  min-width: 230px;
 }
-
-.hn-catalog-table-wrap > .MuiBox-root:has(> table) {
-  min-width: 0;
-  max-width: 100%;
-  border: 0;
-  border-radius: 6px 6px 0 0;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--catalog-line) transparent;
-  overscroll-behavior-inline: contain;
+.hn-catalog-screen .hn-catalog-col-brand {
+  min-width: 150px;
 }
-
-.hn-catalog-table-wrap table {
-  /* Đủ chỗ cho các cột cố định + cột Mô tả; hẹp hơn thì khung cuộn ngang. */
-  min-width: 1180px;
-  width: 100%;
-  border-collapse: collapse;
-  color: var(--catalog-text);
-  font-size: 14px;
-  line-height: 22px;
+.hn-catalog-screen .hn-catalog-col-description {
+  min-width: 260px;
 }
-
-.hn-catalog-table-wrap table :is(th, td) {
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--catalog-line);
-  vertical-align: middle;
+.hn-catalog-screen .hn-catalog-col-misa {
+  min-width: 210px;
 }
-
-.hn-catalog-table-wrap table th {
-  background: var(--ops-table-header);
+.hn-catalog-screen .hn-catalog-col-status {
+  min-width: 160px;
+}
+.hn-catalog-screen .hn-catalog-name {
   color: var(--ops-heading);
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
-
-.hn-catalog-table-wrap table th button {
-  color: inherit;
-  font: inherit;
-}
-
-.hn-catalog-table-wrap table tbody tr {
-  height: 68px;
-  transition: background-color 0.14s ease;
-}
-
-.hn-catalog-table-wrap table tbody tr:hover {
-  background: color-mix(
-    in srgb,
-    var(--catalog-pale) 55%,
-    var(--catalog-surface)
-  );
-}
-
-.hn-catalog-code {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  max-width: 100%;
-  color: var(--catalog-ink);
-}
-
-.hn-catalog-code > .fi,
-.hn-catalog-code > span:first-child:not(:last-child) {
-  display: inline-flex;
-  flex: 0 0 44px;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 6px;
-  background: var(--catalog-pale);
-  color: var(--catalog-link);
-  font-size: 18px;
-}
-
-.hn-catalog-code strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 700;
-}
-
-.hn-catalog-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  max-width: 100%;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 20px;
-  background: var(--catalog-inactive-soft);
-  color: var(--catalog-inactive);
-  font-size: 11px;
-  line-height: 18px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.hn-catalog-status > span:first-child {
-  flex: 0 0 7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.hn-catalog-status[data-active="true"] > span:first-child {
-  background: var(--catalog-success-dot);
-}
-
-.hn-catalog-status[data-active="true"] {
-  color: var(--catalog-success);
-  background: var(--catalog-success-soft);
+.hn-catalog-muted {
+  color: var(--ops-muted);
 }
 
 .hn-catalog-misa {
@@ -537,72 +442,6 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
   color: var(--catalog-muted);
   font-size: 12px;
   line-height: 20px;
-}
-
-.hn-catalog-row-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.hn-catalog-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--catalog-line);
-  color: var(--catalog-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.hn-catalog-page-info {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
-.hn-catalog-pagination .MuiTypography-root {
-  color: var(--catalog-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.hn-catalog-pagination .MuiInputBase-root {
-  min-height: 32px;
-  height: 32px;
-  font-size: 12px;
-}
-
-.hn-catalog-pagination .MuiPagination-ul {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
-.hn-catalog-screen .MuiPaginationItem-root {
-  width: 30px;
-  min-width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--catalog-ink);
-  font-size: 12px;
-}
-
-.hn-catalog-screen .MuiPaginationItem-root:hover {
-  background: var(--catalog-pale);
-}
-
-.hn-catalog-screen .MuiPaginationItem-root.Mui-selected {
-  background: var(--catalog-cta);
-  color: var(--wms-on-primary);
-}
-
-.hn-catalog-screen .MuiPaginationItem-root.Mui-selected:hover {
-  background: color-mix(in srgb, var(--catalog-cta) 85%, var(--catalog-ink));
 }
 
 .hn-catalog-readonly {
@@ -715,7 +554,8 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
 }
 
 @container hn-catalog (max-width: 900px) {
-  .hn-catalog-filter-grid {
+  .hn-catalog-filter-grid,
+  .hn-catalog-filter-grid:has(> .hn-catalog-reset-filters) {
     grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr);
   }
 }
@@ -738,61 +578,9 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
     font-size: 14px;
   }
 
-  .hn-catalog-filter-grid {
+  .hn-catalog-filter-grid,
+  .hn-catalog-filter-grid:has(> .hn-catalog-reset-filters) {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .hn-catalog-pagination {
-    justify-content: flex-start;
-  }
-
-  .hn-catalog-pagination > nav {
-    margin-left: auto;
-  }
-}
-
-@media (max-width: 767px) {
-  .hn-catalog-table-wrap .MuiCard-root {
-    border-color: var(--catalog-line);
-    border-radius: var(--ops-radius-card);
-    background: var(--catalog-surface);
-    color: var(--catalog-text);
-    box-shadow: none;
-  }
-
-  .hn-catalog-table-wrap .MuiCardContent-root {
-    padding: 12px;
-    gap: 10px;
-  }
-
-  .hn-catalog-table-wrap .MuiCardContent-root:last-child {
-    padding-bottom: 12px;
-  }
-
-  .hn-catalog-table-wrap .MuiCardContent-root > .MuiBox-root {
-    gap: 12px;
-  }
-
-  .hn-catalog-table-wrap
-    .MuiCardContent-root
-    > .MuiBox-root
-    > .MuiTypography-root {
-    flex: 0 1 38%;
-    color: var(--catalog-muted);
-    font-size: 12px;
-    line-height: 18px;
-  }
-
-  .hn-catalog-table-wrap .MuiCardContent-root > .MuiBox-root > .MuiBox-root {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: 14px;
-    line-height: 22px;
-  }
-
-  .hn-catalog-table-wrap .hn-catalog-code strong {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 }
 
@@ -823,8 +611,7 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
   .hn-catalog-dialog .MuiButton-root:not(.hn-row-action),
   .hn-catalog-screen .MuiInputBase-root,
   .hn-catalog-dialog .MuiInputBase-root,
-  .hn-catalog-tabs .MuiTab-root,
-  .hn-catalog-table-wrap table tbody tr {
+  .hn-catalog-tabs .MuiTab-root {
     transition: none;
   }
 }
@@ -840,78 +627,6 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
 .hn-catalog-input-icon {
   margin-right: 10px;
   font-size: 20px;
-}
-
-.hn-catalog-table-wrap table th {
-  box-shadow: none;
-}
-
-.hn-catalog-table-wrap table .hn-sortable-th {
-  color: inherit;
-  font-size: 16px;
-}
-
-.hn-catalog-table-wrap table .hn-sortable-th[aria-sort="ascending"],
-.hn-catalog-table-wrap table .hn-sortable-th[aria-sort="descending"] {
-  color: var(--catalog-link);
-}
-
-.hn-catalog-skeleton {
-  display: flex;
-  flex-direction: column;
-  padding-top: 8px;
-}
-
-.hn-catalog-skeleton > div {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1.6fr 0.8fr;
-  align-items: center;
-  gap: 24px;
-  min-height: 52px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--catalog-line);
-}
-
-.hn-catalog-skeleton span {
-  display: block;
-  height: 14px;
-  max-width: 180px;
-  border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    var(--catalog-pale) 20%,
-    var(--catalog-line) 45%,
-    var(--catalog-pale) 70%
-  );
-  background-size: 300% 100%;
-  animation: hn-catalog-loading 1.8s ease-in-out infinite;
-}
-
-.hn-catalog-skeleton span:last-child {
-  max-width: 100px;
-}
-
-@keyframes hn-catalog-loading {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: 0 0;
-  }
-}
-
-@container hn-catalog (max-width: 600px) {
-  .hn-catalog-skeleton > div {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    min-height: 100px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hn-catalog-skeleton span {
-    animation: none;
-  }
 }
 
 body:has(.hn-catalog-dialog) .MuiAutocomplete-popper .MuiAutocomplete-paper {
@@ -946,84 +661,4 @@ body:has(.hn-catalog-dialog)
   :is(.MuiAutocomplete-loading, .MuiAutocomplete-noOptions) {
   color: var(--catalog-muted);
   font-size: 14px;
-}
-
-.hn-catalog-table-wrap table .hn-sortable-th:hover,
-.hn-catalog-table-wrap table .hn-sortable-th__icon--active {
-  color: var(--catalog-link);
-}
-
-.hn-catalog-table-wrap
-  table
-  .hn-sortable-th__icon:not(.hn-sortable-th__icon--active) {
-  color: var(--catalog-muted);
-}
-
-/*
- * Ghim cột: bên trái #, Mã, Tên (tab Đơn vị tính không có cột Tên); bên phải
- * cột nút Sửa. Các cột giữa (Mô tả, Hãng, MISA, Trạng thái) cuộn ngang khi
- * màn hình không đủ rộng. Vị trí `left` khớp bề rộng px khai ở các cột.
- */
-.hn-catalog-table-wrap table :is(th, td):is(:first-child, :nth-child(2), :last-child) {
-  position: sticky;
-  z-index: 1;
-  background: var(--catalog-surface);
-}
-
-.hn-catalog-table-wrap[data-sticky-name] table :is(th, td):nth-child(3) {
-  position: sticky;
-  z-index: 1;
-  left: 264px;
-  background: var(--catalog-surface);
-}
-
-.hn-catalog-table-wrap table :is(th, td):first-child {
-  left: 0;
-}
-
-.hn-catalog-table-wrap table :is(th, td):nth-child(2) {
-  left: 64px;
-}
-
-.hn-catalog-table-wrap table :is(th, td):last-child {
-  right: 0;
-}
-
-
-.hn-catalog-table-wrap table thead th:is(:first-child, :nth-child(2), :last-child),
-.hn-catalog-table-wrap[data-sticky-name] table thead th:nth-child(3) {
-  z-index: 3;
-  background: var(--ops-table-header);
-}
-
-.hn-catalog-table-wrap table tbody tr:hover > td:is(:first-child, :nth-child(2), :last-child),
-.hn-catalog-table-wrap[data-sticky-name] table tbody tr:hover > td:nth-child(3) {
-  background: color-mix(in srgb, var(--catalog-pale) 55%, var(--catalog-surface));
-}
-
-/* Tab Dòng sản phẩm: ghim thêm cột Hãng (cột thứ 4), ngay sau Tên (240px). */
-.hn-catalog-table-wrap[data-sticky-brand] table :is(th, td):nth-child(4) {
-  position: sticky;
-  z-index: 1;
-  left: 504px;
-  background: var(--catalog-surface);
-}
-
-.hn-catalog-table-wrap[data-sticky-brand] table thead th:nth-child(4) {
-  z-index: 3;
-  background: var(--ops-table-header);
-}
-
-.hn-catalog-table-wrap[data-sticky-brand] table tbody tr:hover > td:nth-child(4) {
-  background: color-mix(in srgb, var(--catalog-pale) 55%, var(--catalog-surface));
-}
-
-/* Nút Sửa nằm giữa ô cột cuối. */
-.hn-catalog-table-wrap table :is(th, td):last-child {
-  text-align: center;
-}
-
-.hn-catalog-table-wrap table td:last-child .hn-catalog-row-actions {
-  display: flex;
-  justify-content: center;
 }
