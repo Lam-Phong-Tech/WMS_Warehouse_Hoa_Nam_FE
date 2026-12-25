@@ -94,6 +94,12 @@ export const NAV_GROUPS: NavGroupData[] = [
         icon: "shop",
       },
       {
+        screen: "GRP-01",
+        path: ROUTES.PARTNER_GROUPS,
+        label: "Nhóm KH, NCC",
+        icon: "folder-tree",
+      },
+      {
         screen: "DEF-01",
         path: ROUTES.DEFECTS,
         label: "Danh mục bệnh / lỗi",
@@ -346,6 +352,7 @@ export const DEFAULT_SCREEN_BY_PATH: Record<string, string> = {
   [ROUTES.PV_FULFILLMENT]: "PV-STO-01",
   [ROUTES.WAREHOUSE_CONFIG]: "WH-01",
   [ROUTES.AGENCIES]: "AGY-01",
+  [ROUTES.PARTNER_GROUPS]: "GRP-01",
   [ROUTES.DEFECTS]: "DEF-01",
   [ROUTES.INBOUND]: "IN-01",
   [ROUTES.PUTAWAY]: "PTW-00",
@@ -525,6 +532,10 @@ export const SCREEN_META: Record<
   "AGY-01": {
     title: "Khách hàng",
     description: "Danh mục khách hàng và liên kết với MISA.",
+  },
+  "GRP-01": {
+    title: "Nhóm khách hàng, nhà cung cấp",
+    description: "Cây nhóm dùng để phân loại khách hàng và nhà cung cấp.",
   },
   "DEF-01": {
     title: "Danh mục bệnh / lỗi",

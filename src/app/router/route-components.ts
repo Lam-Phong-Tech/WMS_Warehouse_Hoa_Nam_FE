@@ -88,6 +88,9 @@ export const SkuMasterScreen = lazyRoute(() =>
     default: m.SkuMasterScreen,
   })),
 );
+export const PartnerGroupListPage = lazyRoute(
+  () => import("@/modules/master-data/pages/PartnerGroupListPage"),
+);
 export const CustomerListPage = lazyRoute(
   () => import("@/modules/master-data/pages/CustomerListPage"),
 );

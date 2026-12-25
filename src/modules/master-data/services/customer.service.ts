@@ -225,13 +225,6 @@ export const updateCustomer = (
     headers: { "If-Match": `"${requiredApiNumber(version, "version")}"` },
   });
 
-export const createPartnerGroup = (payload: {
-  group_code: string;
-  group_name: string;
-  parent_id: string | null;
-  description: string | null;
-}) => http.post<PartnerGroup>(API_ENDPOINTS.PARTNER_GROUPS, payload);
-
 export const createPaymentTerm = (payload: {
   term_code: string;
   term_name: string;

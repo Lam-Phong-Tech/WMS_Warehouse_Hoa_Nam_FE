@@ -1,4 +1,4 @@
-/** Thêm nhanh nhóm khách hàng và điều khoản thanh toán ngay trong form Khách hàng. */
+/** Thêm nhanh điều khoản thanh toán ngay trong form Khách hàng. */
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -6,12 +6,9 @@ import { ActionButton } from "@/shared/components/actions";
 import { resolveFormErrors } from "@/shared/api/api-error";
 import { UiDialog, UiNumberField, UiTextField } from "@/shared/ui";
 import { CREDIT_DAYS_RULE } from "./customer-form";
-import { UiAutocomplete } from "@/shared/ui/forms";
 import { useCustomerCopy } from "@/modules/master-data/pages/customer-copy";
 import {
-  createPartnerGroup,
   createPaymentTerm,
-  type PartnerGroup,
   type PaymentTerm,
 } from "@/modules/master-data/services/customer.service";
 
@@ -146,99 +143,6 @@ function useQuickAdd<T>(
       disabled: mutation.isPending,
     },
   };
-}
-
-export function PartnerGroupQuickAdd({
-  groups,
-  onClose,
-  onAdded,
-}: {
-  groups: PartnerGroup[];
-  onClose: () => void;
-  onAdded: (group: PartnerGroup) => void;
-}) {
-  const { copy } = useCustomerCopy();
-  const [parent, setParent] = useState("");
-  const [description, setDescription] = useState("");
-  const quick = useQuickAdd(
-    ["group_code", "group_name", "parent_id", "description"],
-    "group_code",
-    "group_name",
-    (group_code, group_name) =>
-      createPartnerGroup({
-        group_code,
-        group_name,
-        parent_id: parent || null,
-        description: description.trim() || null,
-      }),
-    (group) => {
-      toast.success(copy.groupAdded, {
-        description: `${group.group_code} · ${group.group_name}`,
-      });
-      onAdded(group);
-    },
-  );
-  return (
-    <QuickDialog
-      id="hn-kh-group-form"
-      title={copy.groupTitle}
-      pending={quick.pending}
-      message={quick.message}
-      onClose={onClose}
-      onSubmit={quick.submit}
-    >
-      <div data-s="4">
-        <UiTextField
-          autoFocus
-          required
-          fullWidth
-          label={copy.termCode}
-          {...quick.codeProps}
-          slotProps={{ ...shrink, htmlInput: { maxLength: 50 } }}
-        />
-      </div>
-      <div data-s="8">
-        <UiTextField
-          required
-          fullWidth
-          label={copy.termName}
-          {...quick.nameProps}
-          slotProps={{ ...shrink, htmlInput: { maxLength: 255 } }}
-        />
-      </div>
-      <div>
-        <UiAutocomplete
-          shrinkLabel
-          label={copy.parentGroup}
-          columns={[copy.groupCode, copy.groupName]}
-          value={parent || null}
-          onChange={(value) => setParent(String(value ?? ""))}
-          options={groups.map((group) => ({
-            value: group.id,
-            label: group.group_code,
-            description: group.group_name,
-          }))}
-          disabled={quick.pending}
-          error={Boolean(quick.errors.parent_id)}
-          helperText={quick.errors.parent_id}
-        />
-      </div>
-      <div>
-        <UiTextField
-          fullWidth
-          multiline
-          rows={3}
-          label={copy.description}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          disabled={quick.pending}
-          error={Boolean(quick.errors.description)}
-          helperText={quick.errors.description}
-          slotProps={{ ...shrink, htmlInput: { maxLength: 500 } }}
-        />
-      </div>
-    </QuickDialog>
-  );
 }
 
 export function PaymentTermQuickAdd({

@@ -19,6 +19,7 @@ export const NAV_LABELS_ZH = {
   "PV-QUO-01": "咨询请求",
   "PV-STO-01": "自提点与配送",
   "AGY-01": "客户",
+  "GRP-01": "客户、供应商分组",
   "DEF-01": "缺陷目录",
   "IN-01": "入库",
   "PTW-00": "上架",
@@ -101,6 +102,10 @@ export const SCREEN_META_ZH = {
   "AGY-01": {
     title: "客户",
     description: "客户目录及其与 MISA 的关联。",
+  },
+  "GRP-01": {
+    title: "客户、供应商分组",
+    description: "用于对客户和供应商分类的分组树。",
   },
   "DEF-01": {
     title: "缺陷目录",

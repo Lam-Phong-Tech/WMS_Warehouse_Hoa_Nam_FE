@@ -186,10 +186,6 @@ const vi = {
   taxNotOnMisa: "MISA chưa có khách dùng mã số thuế này.",
   taxUsed: (code: string) => `Đã có khách ${code} dùng mã số thuế này.`,
 
-  groupTitle: "Thêm nhóm khách hàng, nhà cung cấp",
-  parentGroup: "Thuộc",
-  description: "Diễn giải",
-  groupAdded: "Đã thêm nhóm",
   termAdded: "Đã thêm điều khoản thanh toán",
   needCode: "Nhập mã.",
   needName: "Nhập tên.",
@@ -394,10 +390,6 @@ const en: CustomerCopy = {
   taxNotOnMisa: "No MISA customer uses this tax code.",
   taxUsed: (code) => `Customer ${code} already uses this tax code.`,
 
-  groupTitle: "Add customer or supplier group",
-  parentGroup: "Belongs to",
-  description: "Description",
-  groupAdded: "Group added",
   termAdded: "Payment term added",
   needCode: "Enter a code.",
   needName: "Enter a name.",
@@ -596,10 +588,6 @@ const zh: CustomerCopy = {
   taxNotOnMisa: "MISA 中没有使用此税号的客户。",
   taxUsed: (code) => `客户 ${code} 已使用此税号。`,
 
-  groupTitle: "添加客户、供应商分组",
-  parentGroup: "所属分组",
-  description: "说明",
-  groupAdded: "已添加分组",
   termAdded: "已添加付款条款",
   needCode: "请输入编码。",
   needName: "请输入名称。",

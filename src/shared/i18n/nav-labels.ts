@@ -43,6 +43,7 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "PV-QUO-01": "Consultation requests",
   "PV-STO-01": "Pickup & delivery",
   "AGY-01": "Customers",
+  "GRP-01": "Customer & supplier groups",
   "DEF-01": "Defect catalog",
   "IN-01": "Inbound",
   "PTW-00": "Putaway",
@@ -186,6 +187,10 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
   "AGY-01": {
     title: "Customers",
     description: "Customer catalog and its links to MISA.",
+  },
+  "GRP-01": {
+    title: "Customer and supplier groups",
+    description: "Group tree used to classify customers and suppliers.",
   },
   "DEF-01": {
     title: "Defect catalog",

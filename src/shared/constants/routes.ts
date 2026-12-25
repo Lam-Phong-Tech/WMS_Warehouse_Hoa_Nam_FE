@@ -36,6 +36,7 @@ export const ROUTES = {
   WAREHOUSE_CONFIG: "/master-data/warehouse",
   AGENCIES: "/master-data/agencies",
   AGENCY_CREATE: "/master-data/agencies/new",
+  PARTNER_GROUPS: "/master-data/partner-groups",
   DEFECTS: "/master-data/defects",
   DEFECT_CREATE: "/master-data/defects/new",
   SCAN: "/scan",

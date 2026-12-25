@@ -1,0 +1,105 @@
+/* GRP-01: khung, bảng, bộ lọc và phân trang theo IN-01 (inbound-list.css, directory-list.css).
+   Ở đây chỉ khai bề rộng cột, cây nhóm và dòng vừa lưu. */
+.hn-group-list .hn-grp-col-code {
+  min-width: 130px;
+}
+.hn-group-list .hn-grp-col-name {
+  min-width: 250px;
+}
+.hn-group-list .hn-grp-col-parent {
+  min-width: 170px;
+}
+.hn-group-list .hn-grp-col-description {
+  min-width: 180px;
+}
+.hn-group-list .hn-grp-col-status {
+  min-width: 150px;
+}
+.hn-grp-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.hn-grp-name[data-root] {
+  color: var(--ops-heading);
+}
+.hn-grp-name > span:last-child {
+  overflow-wrap: anywhere;
+}
+.hn-grp-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ops-heading);
+  cursor: pointer;
+}
+span.hn-grp-toggle {
+  cursor: inherit;
+}
+button.hn-grp-toggle:hover {
+  background: var(--ops-pale);
+}
+.hn-grp-toggle > * {
+  transition: transform 0.15s;
+}
+.hn-grp-toggle[aria-expanded="false"] > * {
+  transform: rotate(-90deg);
+}
+.hn-grp-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.hn-inbound-list.hn-group-list .hn-inbound-table tbody tr[data-saved] > td {
+  background: var(--wms-success-soft);
+}
+.hn-grp-notice {
+  padding: 16px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+  color: var(--ops-text);
+}
+
+@container hn-inbound (max-width: 560px) {
+  /* Thẻ: mã và trạng thái ở hàng đầu, nút Sửa ở cuối. */
+  .hn-inbound-list.hn-group-list .hn-inbound-table tbody tr[data-saved] {
+    background: var(--wms-success-soft);
+  }
+  .hn-inbound-list.hn-group-list
+    .hn-inbound-table
+    tbody
+    tr
+    > td.hn-grp-status-cell {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .hn-inbound-list.hn-group-list
+    .hn-inbound-table
+    tbody
+    tr
+    > td.hn-inbound-actions-cell {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+    margin-left: -6px;
+  }
+  .hn-grp-name {
+    padding-left: 0 !important;
+  }
+  span.hn-grp-toggle {
+    display: none;
+  }
+  .hn-grp-description {
+    display: inline;
+  }
+}

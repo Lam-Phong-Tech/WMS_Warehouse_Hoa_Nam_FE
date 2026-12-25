@@ -84,7 +84,8 @@ import {
   type TextField,
 } from "./customer-form";
 import { CustomerMisaPicker, CustomerMisaStrip } from "./CustomerMisa";
-import { PartnerGroupQuickAdd, PaymentTermQuickAdd } from "./CustomerQuickAdd";
+import { PartnerGroupDialog } from "@/modules/master-data/components/partner-group/PartnerGroupDialog";
+import { PaymentTermQuickAdd } from "./CustomerQuickAdd";
 import "./customer-form.css";
 
 const CREDIT_LIMIT_RULE = {
@@ -1369,16 +1370,15 @@ export function CustomerFormDialog({
           />
         ) : null}
         {quick === "group" ? (
-          <PartnerGroupQuickAdd
+          <PartnerGroupDialog
             groups={groups}
             onClose={() => setQuick(null)}
-            onAdded={(group) => {
+            onSaved={(group) => {
               setAdded((current) => ({
                 ...current,
                 groups: [...current.groups, group],
               }));
               set({ group_id: group.id });
-              setQuick(null);
             }}
           />
         ) : null}
@@ -1464,6 +1464,7 @@ export function CustomerFormDialog({
           <ActionButton
             kind="save"
             className={editing ? "hn-kh-primary" : "hn-kh-outline"}
+            appearance={editing ? undefined : "flat"}
             icon={editing ? undefined : null}
             type="submit"
             form={formId}

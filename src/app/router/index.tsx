@@ -18,6 +18,7 @@ import { ROUTES } from "@/shared/constants/routes";
 // để biết vì sao điều đó cắt ~300 ms khỏi mỗi lần F5.
 import {
   CustomerListPage,
+  PartnerGroupListPage,
   AuditLogsPage,
   CatalogMasterScreen,
   ChangePasswordPage,
@@ -252,6 +253,15 @@ export const router = createBrowserRouter([
               ROUTES.AGENCY_CREATE,
               <div className="hn-mvp-source-screen">
                 <CustomerListPage openCreateOnMount />
+              </div>,
+            ),
+          },
+          {
+            path: ROUTES.PARTNER_GROUPS,
+            element: routeEl(
+              ROUTES.PARTNER_GROUPS,
+              <div className="hn-mvp-source-screen">
+                <PartnerGroupListPage />
               </div>,
             ),
           },

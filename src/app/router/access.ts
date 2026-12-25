@@ -31,6 +31,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[] | undefined> =
     [ROUTES.WAREHOUSE_CONFIG]: [P.WAREHOUSE_VIEW, P.WAREHOUSE_MANAGE],
     [ROUTES.AGENCIES]: [P.AGENCY_VIEW, P.AGENCY_MANAGE],
     [ROUTES.AGENCY_CREATE]: [P.AGENCY_MANAGE],
+    [ROUTES.PARTNER_GROUPS]: [P.AGENCY_VIEW, P.AGENCY_MANAGE],
     [ROUTES.DEFECTS]: [P.DEFECT_VIEW, P.DEFECT_MANAGE],
     [ROUTES.DEFECT_CREATE]: [P.DEFECT_MANAGE],
     // Gate theo đúng API mà màn hình thực sự gọi, không theo tên màn.

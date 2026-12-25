@@ -346,7 +346,9 @@ export function UiAutocomplete({
               style={{ ...COLUMN_GRID, padding: "8px 16px" }}
             >
               <strong>{option.label}</strong>
-              <span>{option.description}</span>
+              <span style={{ paddingLeft: (option.depth ?? 0) * 18 }}>
+                {option.description}
+              </span>
             </li>
           );
         }
