@@ -265,7 +265,8 @@ describe("MST-01 · tạo SKU trên MISA", { timeout: 60_000 }, () => {
     await fillAndSubmit(dialog);
     await waitFor(() =>
       expect(mocks.toast.warning).toHaveBeenCalledWith(
-        "Gửi sang MISA HN chưa được: Mã đã tồn tại",
+        "Gửi sang MISA HN chưa được",
+        { description: "Mã đã tồn tại" },
       ),
     );
     expect(mocks.createSku).toHaveBeenCalledTimes(1);

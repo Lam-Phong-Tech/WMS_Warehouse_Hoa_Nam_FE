@@ -40,144 +40,155 @@ body {
   color: var(--wms-text-high);
 }
 
-/* Phản hồi thao tác chung: mọi trang dùng cùng Sonner ở góc trên bên phải. */
+/* Phản hồi thao tác chung: mọi trang dùng cùng Sonner ở góc trên bên phải.
+   Thẻ bo tròn, màu loang nhẹ theo loại; vòng quanh biểu tượng vơi dần tới lúc
+   toast tắt (thời gian do toast-defaults.ts đặt qua --hn-toast-duration). */
+@property --hn-toast-left {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
 .app-toaster[data-sonner-toaster][data-sonner-theme] {
   width: min(390px, calc(100vw - 24px));
   font-family: var(--wms-font-family);
-  --border-radius: 13px;
-  --hn-toast-heading: var(--wms-auth-navy);
-  --hn-toast-description: #64748b;
-  --normal-bg: var(--wms-bg-surface);
-  --normal-border: #e2e8f0;
-  --normal-text: var(--hn-toast-heading);
-  --success-bg: var(--wms-bg-surface);
-  --success-border: var(--normal-border);
-  --success-text: var(--hn-toast-heading);
-  --error-bg: var(--wms-bg-surface);
-  --error-border: var(--normal-border);
-  --error-text: var(--hn-toast-heading);
-  --warning-bg: var(--wms-bg-surface);
-  --warning-border: var(--normal-border);
-  --warning-text: var(--hn-toast-heading);
-  --info-bg: var(--wms-bg-surface);
-  --info-border: var(--normal-border);
-  --info-text: var(--hn-toast-heading);
+  --border-radius: 18px;
   --toast-close-button-start: unset;
-  --toast-close-button-end: 10px;
+  --toast-close-button-end: 12px;
   --toast-close-button-transform: none;
 }
 
-:root[data-theme="dark"] .app-toaster[data-sonner-toaster] {
-  --hn-toast-heading: var(--wms-text-strong);
-  --hn-toast-description: var(--wms-text-medium);
-  --normal-border: var(--wms-border);
-}
-
-.app-toaster [data-sonner-toast][data-styled="true"] {
+/* Hai thuộc tính trên toaster + hai trên toast: phải thắng luật rich-colors mà
+   Sonner tự chèn vào <head> sau CSS của app. */
+.app-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  --toast-accent: var(--ops-link);
+  --toast-disc: #086590;
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 7.4v5M8 3.6v.01'/%3E%3C/svg%3E");
   width: 100%;
-  min-height: 64px;
-  padding: 14px 44px 17px 15px;
-  align-items: flex-start;
-  gap: 12px;
-  border-radius: 13px;
-  border-width: 1px;
+  min-height: 66px;
+  padding: 13px 46px 13px 14px;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid color-mix(in srgb, var(--toast-accent) 22%, var(--ops-line));
+  border-radius: 18px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--toast-accent) 16%, var(--ops-surface)),
+    var(--ops-surface) 58%
+  );
   box-shadow: 0 12px 30px #0f172a18;
+  color: var(--ops-text);
   font-size: 13px;
-  --toast-accent: #2563eb;
-  background-image: linear-gradient(var(--toast-accent), var(--toast-accent));
-  background-repeat: no-repeat;
-  background-position: left bottom;
-  background-size: 100% 3px;
-  animation: hn-toast-count 3s linear forwards;
 }
-
-.app-toaster [data-sonner-toast][data-rich-colors="true"][data-type="success"] {
-  --toast-accent: #16a34a;
+.app-toaster[data-sonner-toaster] [data-sonner-toast][data-type="success"] {
+  --toast-accent: var(--ops-success);
+  --toast-disc: #13734d;
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.4 8.6l3 3 6.2-6.8'/%3E%3C/svg%3E");
 }
-.app-toaster [data-sonner-toast][data-rich-colors="true"][data-type="error"] {
-  --toast-accent: #dc2626;
+.app-toaster[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+  --toast-accent: var(--ops-danger);
+  --toast-disc: #b3322c;
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6'/%3E%3C/svg%3E");
 }
-.app-toaster [data-sonner-toast][data-rich-colors="true"][data-type="warning"] {
-  --toast-accent: #d97706;
-}
-.app-toaster [data-sonner-toast][data-rich-colors="true"][data-type="info"] {
-  --toast-accent: #2563eb;
-}
-.app-toaster [data-sonner-toast][data-type="loading"] {
-  animation: none;
+.app-toaster[data-sonner-toaster] [data-sonner-toast][data-type="warning"] {
+  --toast-accent: var(--ops-warning);
+  --toast-disc: #8f5b00;
+  --toast-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3.4v5M8 12.4v.01'/%3E%3C/svg%3E");
 }
 
 .app-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
-  width: 30px;
-  height: 30px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   margin: 0;
-  justify-content: center;
+  color: var(--toast-accent);
+}
+.app-toaster
+  [data-sonner-toast][data-styled="true"]:not([data-type="loading"])
+  [data-icon]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--toast-accent) 10%, transparent);
-  color: var(--toast-accent);
-  font-size: 16px;
+  background: conic-gradient(
+    var(--toast-accent) var(--hn-toast-left),
+    color-mix(in srgb, var(--toast-accent) 24%, transparent) 0
+  );
+  mask: radial-gradient(
+    closest-side,
+    transparent calc(100% - 4px),
+    #000 calc(100% - 3.5px)
+  );
+  animation: var(--hn-toast-countdown, hn-toast-countdown)
+    var(--hn-toast-duration, 3s) linear forwards;
 }
-
-.app-toaster [data-sonner-toast][data-type="success"] [data-icon] {
-  color: var(--toast-accent);
+/* Đĩa màu và ký hiệu nét đậm vẽ bằng CSS: glyph Flaticon quá mảnh ở cỡ này. */
+.app-toaster
+  [data-sonner-toast][data-styled="true"]:not([data-type="loading"])
+  [data-icon]::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--toast-glyph) center / 16px 16px no-repeat var(--toast-disc);
 }
-.app-toaster [data-sonner-toast][data-type="error"] [data-icon] {
-  color: var(--toast-accent);
+.app-toaster
+  [data-sonner-toast][data-styled="true"]:not([data-type="loading"])
+  [data-icon]
+  > * {
+  display: none !important; /* icon đặt display inline */
 }
-.app-toaster [data-sonner-toast][data-type="warning"] [data-icon] {
-  color: var(--toast-accent);
-}
-.app-toaster [data-sonner-toast][data-type="info"] [data-icon] {
-  color: var(--toast-accent);
-}
-.app-toaster [data-sonner-toast][data-type="loading"] [data-icon] {
-  color: var(--wms-auth-link);
+/* Rê chuột vào thì Sonner ngừng đếm, vòng đếm giờ ngừng theo. */
+.app-toaster[data-sonner-toaster]:hover
+  [data-sonner-toast][data-styled="true"]
+  [data-icon]::before {
+  animation-play-state: paused;
 }
 
 .app-toaster [data-sonner-toast][data-styled="true"] [data-content] {
-  min-height: 32px;
-  justify-content: center;
-  gap: 4px;
+  min-width: 0;
+  gap: 2px;
 }
 
 .app-toaster [data-sonner-toast][data-styled="true"] [data-title] {
-  color: var(--hn-toast-heading);
+  color: var(--ops-heading);
   font-size: 14px;
-  font-weight: 700;
-  line-height: 1.45;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
-.app-toaster [data-sonner-toast][data-styled="true"] [data-description],
 .app-toaster
   [data-sonner-toast][data-styled="true"][data-rich-colors="true"]
   [data-description] {
-  color: var(--hn-toast-description);
+  color: var(--ops-text);
   font-size: 13px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-.app-toaster [data-sonner-toast][data-styled="true"] [data-close-button],
 .app-toaster
   [data-sonner-toast][data-styled="true"][data-rich-colors="true"]
   [data-close-button] {
-  top: 10px;
+  top: 50%;
   left: auto;
-  right: 10px;
+  right: 12px;
   width: 26px;
   height: 26px;
-  transform: none;
+  transform: translateY(-50%);
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #94a3b8;
+  color: var(--ops-muted);
 }
 
-.app-toaster [data-sonner-toast][data-styled="true"] [data-close-button]:hover,
 .app-toaster
   [data-sonner-toast][data-styled="true"][data-rich-colors="true"]
   [data-close-button]:hover {
-  background: color-mix(in srgb, var(--hn-toast-heading) 8%, transparent);
-  color: var(--hn-toast-heading);
+  background: color-mix(in srgb, var(--ops-heading) 8%, transparent);
+  color: var(--ops-heading);
 }
 
 .app-toaster
@@ -211,12 +222,17 @@ body {
     transform 300ms ease,
     opacity 300ms ease;
 }
-@keyframes hn-toast-count {
+@keyframes hn-toast-countdown {
   from {
-    background-size: 100% 3px;
+    --hn-toast-left: 100%;
   }
   to {
-    background-size: 0 3px;
+    --hn-toast-left: 0%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-toaster [data-sonner-toast] [data-icon]::before {
+    animation: none !important;
   }
 }
 
