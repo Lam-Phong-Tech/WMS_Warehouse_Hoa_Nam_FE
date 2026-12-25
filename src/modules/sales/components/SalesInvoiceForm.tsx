@@ -1022,16 +1022,16 @@ export function SalesInvoiceForm({
           <dd>{money(discountTotal, true)}</dd>
         </div>
       )}
-      <div>
-        <dt>{copy("Thuế GTGT", "VAT")}</dt>
-        <dd>{money(totals?.vat_amount)}</dd>
-      </div>
       {totals?.promo_order_amount ? (
         <div>
           <dt>{copy("KM trên tổng đơn", "Order promotion")}</dt>
           <dd>{money(totals.promo_order_amount, true)}</dd>
         </div>
       ) : null}
+      <div>
+        <dt>{copy("Thuế GTGT", "VAT")}</dt>
+        <dd>{money(totals?.vat_amount)}</dd>
+      </div>
       {totals?.promo_pay_now_amount ? (
         <div>
           <dt>{copy("KM thanh toán ngay", "Pay-now promotion")}</dt>

@@ -351,3 +351,9 @@
     text-align: center;
   }
 }
+
+/* Mã kho như KHO-TONG-HN luôn nằm trên một dòng. */
+.hn-sales-lines.is-view .wh-code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

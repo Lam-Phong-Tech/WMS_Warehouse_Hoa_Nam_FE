@@ -317,6 +317,7 @@ export function SalesLinesEditor({
     },
     {
       key: "warehouse",
+      className: "wh-code",
       head: (
         <>
           {copy("Kho", "Warehouse")}
@@ -478,6 +479,24 @@ export function SalesLinesEditor({
             view: (calc) => fmt(slip ? calc?.amount : calc?.gross_amount),
             foot: sum((line) => (slip ? line.amount : line.gross_amount)),
           },
+          slip &&
+            all.some((line) => Number(line.invoice_discount_amount) > 0) && {
+              key: "orderPromo",
+              head: (
+                <span
+                  title={copy(
+                    "Phần khuyến mại trên tổng đơn chia về dòng này, trừ trước khi tính thuế. Gửi MISA gộp chung với KM và CK của dòng.",
+                    "This line's share of the order promotion, deducted before VAT. Sent to MISA together with the line's other discounts.",
+                  )}
+                >
+                  {copy("KM tổng đơn", "Order promo share")}
+                </span>
+              ),
+              className: "num",
+              view: (calc: SalesInvoiceLine | undefined) =>
+                fmt(calc?.invoice_discount_amount),
+              foot: sum((line) => line.invoice_discount_amount),
+            },
           byItem && {
             key: "discountRate",
             head: copy("% chiết khấu", "Discount %"),
