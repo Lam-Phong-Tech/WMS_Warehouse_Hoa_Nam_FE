@@ -45,6 +45,16 @@ describe("resolveNotificationLink", () => {
     });
   });
 
+  it("mở đúng SKU vừa liên kết MISA; báo gộp nhiều SKU thì không có nút", () => {
+    const linked = { event_key: "sku.misa_linked", subject_type: "sku" };
+    expect(
+      resolveNotificationLink(makeItem({ ...linked, subject_id: "sku-1" })),
+    ).toEqual({ path: "/master-data/skus?sku_id=sku-1", label: "Xem SKU" });
+    expect(
+      resolveNotificationLink(makeItem({ ...linked, subject_id: null })),
+    ).toBeNull();
+  });
+
   it("mở chứng từ bán hàng; đề nghị thừa không còn chứng từ thì không có nút", () => {
     const sales = { event_key: "sales.misa_attention" };
     expect(

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const toast = vi.hoisted(() => ({
   info: vi.fn(),
+  success: vi.fn(),
   warning: vi.fn(),
   error: vi.fn(),
 }));
@@ -88,6 +89,32 @@ describe("in-app notification toast batching", () => {
 
     expect(first.map((entry) => entry.id)).toEqual(["duplicate", "unique"]);
     expect(second).toEqual([]);
+  });
+
+  it("báo liên kết MISA thành công bằng hộp màu xanh, dịch được sang tiếng Anh", async () => {
+    const linked = item("misa-linked", {
+      event_key: "sku.misa_linked",
+      title: "SKU đã liên kết MISA",
+      body: "AC405 đã được tạo và liên kết trên MISA HN.",
+      source_module: "warehouse",
+      payload: { connection: "HN", count: 7, items: "A, B, C, D, E" },
+    });
+    showNotificationToasts([linked]);
+    expect(toast.success).toHaveBeenLastCalledWith(
+      "SKU đã liên kết MISA",
+      expect.objectContaining({ description: linked.body }),
+    );
+
+    await ensureEnglishMessages();
+    useLanguageStore.setState({ language: "en" });
+    showNotificationToasts([linked]);
+    expect(toast.success).toHaveBeenLastCalledWith(
+      "SKU linked with MISA",
+      expect.objectContaining({
+        description: "A, B, C, D, E (+2) created and linked on MISA HN.",
+      }),
+    );
+    expect(toast.info).not.toHaveBeenCalled();
   });
 
   it("uses the current locale for toast text", async () => {

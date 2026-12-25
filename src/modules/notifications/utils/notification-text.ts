@@ -22,6 +22,8 @@ const events: Readonly<Record<string, NotificationContentKey>> = {
   "warranty.case_created": "warrantyCreated",
   "warranty.status_changed": "warrantyStatus",
 };
+/** Khớp LABEL_LIMIT ở Modules/Warehouse/app/Events/MisaCatalogLinked.php. */
+const MISA_LINKED_NAMED = 5;
 const states = {
   RECEIVED: "received",
   CHECKING: "checking",
@@ -149,6 +151,10 @@ export function localizeNotification(
           : payload.action === "AUTO_LOCK"
             ? "userLocked"
             : undefined;
+  if (item.event_key === "sku.misa_linked") key = "skuMisaLinked";
+  if (item.event_key === "catalog.misa_linked")
+    key =
+      item.subject_type === "unit" ? "unitMisaLinked" : "categoryMisaLinked";
   if (item.event_key === "security.alert_raised") {
     key =
       payload.reason_code === "LOGIN_THROTTLED"
@@ -189,6 +195,13 @@ export function localizeNotification(
     ),
     from: status(payload.from_status ?? legacyStatus?.[1]),
     to: status(payload.to_status ?? payload.status ?? legacyStatus?.[2]),
+    connection: text(payload.connection),
+    // BE chỉ nêu tên vài mục đầu, phần còn lại hiện dạng "+N".
+    items: text(payload.items),
+    more:
+      Number(payload.count) > MISA_LINKED_NAMED
+        ? ` (+${Number(payload.count) - MISA_LINKED_NAMED})`
+        : "",
     account: text(payload.username, legacyAccount?.[1], payload.user_id),
     status: status(payload.status ?? legacyAccount?.[2]),
   };

@@ -18,6 +18,7 @@ const {
   disconnectMock,
   incrementByMock,
   toastInfoMock,
+  toastSuccessMock,
   toastWarningMock,
   toastErrorMock,
   dismissMock,
@@ -30,6 +31,7 @@ const {
   disconnectMock: vi.fn(),
   incrementByMock: vi.fn(),
   toastInfoMock: vi.fn(),
+  toastSuccessMock: vi.fn(),
   toastWarningMock: vi.fn(),
   toastErrorMock: vi.fn(),
   dismissMock: vi.fn(),
@@ -42,6 +44,7 @@ const {
 vi.mock("sonner", () => ({
   toast: {
     info: toastInfoMock,
+    success: toastSuccessMock,
     warning: toastWarningMock,
     error: toastErrorMock,
     dismiss: dismissMock,
@@ -183,6 +186,33 @@ describe("session replacement realtime listener", () => {
     expect(invalidate).toHaveBeenNthCalledWith(2, {
       queryKey: ["notifications"],
     });
+    unmount();
+  });
+
+  it("đọc lại trạng thái MISA ngay khi có tin đã liên kết", async () => {
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(QueryClientProvider, { client }, children),
+      );
+    const { unmount } = renderHook(() => useNotificationSocket(), { wrapper });
+    await waitFor(() => expect(listenMock).toHaveBeenCalled());
+    const listener = listenMock.mock.calls.find(
+      ([name]) => name === ".notification.created",
+    )?.[1] as (payload: NotificationItem) => void;
+    act(() =>
+      listener({
+        ...notification("misa-linked"),
+        event_key: "sku.misa_linked",
+      }),
+    );
+
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledTimes(1));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["sku-misa"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["catalog-master"] });
     unmount();
   });
 

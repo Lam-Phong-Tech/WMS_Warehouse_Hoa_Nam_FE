@@ -41,10 +41,16 @@ export function isNotificationEnabled(
 
 export function notificationToastType(
   item: NotificationItem,
-): "info" | "warning" | "error" {
+): "info" | "success" | "warning" | "error" {
   if (item.severity === "critical") return "error";
   if (item.severity === "warning") return "warning";
+  if (isMisaLinkedNotification(item)) return "success";
   return "info";
+}
+
+/** MISA đã tạo xong mục vừa gửi: tin vui nên hiện hộp báo màu xanh. */
+export function isMisaLinkedNotification(item: NotificationItem): boolean {
+  return item.event_key.endsWith(".misa_linked");
 }
 
 /** Claims belong to one account/socket lifetime. Overflow falls back to canonical DB counts. */
@@ -116,6 +122,7 @@ export function showIndividualNotificationToasts(
     const type = notificationToastType(item);
     if (type === "error") toast.error(copy.title, options);
     else if (type === "warning") toast.warning(copy.title, options);
+    else if (type === "success") toast.success(copy.title, options);
     else toast.info(copy.title, options);
   }
 

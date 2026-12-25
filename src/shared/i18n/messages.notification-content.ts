@@ -75,6 +75,18 @@ export const NOTIFICATION_CONTENT_VI = {
     title: "Ca bảo hành đổi trạng thái",
     body: "Ca bảo hành chuyển từ {from} sang {to}.",
   },
+  skuMisaLinked: {
+    title: "SKU đã liên kết MISA",
+    body: "{items}{more} đã được tạo và liên kết trên MISA {connection}.",
+  },
+  unitMisaLinked: {
+    title: "Đơn vị tính đã liên kết MISA",
+    body: "{items}{more} đã được tạo và liên kết trên MISA {connection}.",
+  },
+  categoryMisaLinked: {
+    title: "Nhóm VTHH đã liên kết MISA",
+    body: "{items}{more} đã được tạo và liên kết trên MISA {connection}.",
+  },
   securityThrottled: {
     title: "Cảnh báo bảo mật đăng nhập",
     body: "Phát hiện nhiều lần đăng nhập sai liên tiếp; một định danh đã bị tạm khóa thử đăng nhập.",
@@ -174,6 +186,18 @@ export const NOTIFICATION_CONTENT_EN = {
     title: "Warranty case status changed",
     body: "The warranty case changed from {from} to {to}.",
   },
+  skuMisaLinked: {
+    title: "SKU linked with MISA",
+    body: "{items}{more} created and linked on MISA {connection}.",
+  },
+  unitMisaLinked: {
+    title: "Unit linked with MISA",
+    body: "{items}{more} created and linked on MISA {connection}.",
+  },
+  categoryMisaLinked: {
+    title: "Item category linked with MISA",
+    body: "{items}{more} created and linked on MISA {connection}.",
+  },
   securityThrottled: {
     title: "Sign-in security alert",
     body: "Repeated failed sign-in attempts were detected; sign-in attempts for an identifier have been temporarily blocked.",
@@ -263,6 +287,18 @@ export const NOTIFICATION_CONTENT_ZH = {
   warrantyStatus: {
     title: "保修工单状态已更改",
     body: "保修工单状态已从 {from} 更改为 {to}。",
+  },
+  skuMisaLinked: {
+    title: "SKU 已关联 MISA",
+    body: "{items}{more} 已在 MISA {connection} 创建并关联。",
+  },
+  unitMisaLinked: {
+    title: "计量单位已关联 MISA",
+    body: "{items}{more} 已在 MISA {connection} 创建并关联。",
+  },
+  categoryMisaLinked: {
+    title: "物料类别已关联 MISA",
+    body: "{items}{more} 已在 MISA {connection} 创建并关联。",
   },
   securityThrottled: {
     title: "登录安全警报",

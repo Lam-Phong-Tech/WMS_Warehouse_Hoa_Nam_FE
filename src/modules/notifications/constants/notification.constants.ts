@@ -34,6 +34,8 @@ export const NOTIFICATION_EVENT_LABELS: Record<string, MessageKey> = {
   "outbound.posted": "notifications.event.outboundPosted",
   "outbound.cancelled": "notifications.event.outboundCancelled",
   "sales.misa_attention": "notifications.event.salesMisaAttention",
+  "sku.misa_linked": "notifications.event.skuMisaLinked",
+  "catalog.misa_linked": "notifications.event.catalogMisaLinked",
   "reversal.created": "notifications.event.reversalCreated",
   "reversal.posted": "notifications.event.reversalPosted",
   "reversal.cancelled": "notifications.event.reversalCancelled",
@@ -56,6 +58,9 @@ export const NOTIFICATION_SOURCE_MODULE_LABELS: Record<string, MessageKey> = {
 export const NOTIFICATION_SUBJECT_TYPE_LABELS: Record<string, MessageKey> = {
   stock_document: "notifications.subject.stockDocument",
   sales_invoice: "notifications.subject.salesInvoice",
+  sku: "notifications.subject.sku",
+  unit: "notifications.subject.unit",
+  item_category: "notifications.subject.itemCategory",
   reversal_document: "notifications.subject.reversalDocument",
   role: "notifications.subject.role",
   user: "notifications.subject.user",
@@ -85,6 +90,9 @@ export const NOTIFICATION_PAYLOAD_FIELD_LABELS: Record<string, MessageKey> = {
   action: "notifications.payload.action",
   from_status: "notifications.payload.fromStatus",
   to_status: "notifications.payload.toStatus",
+  connection: "notifications.payload.connection",
+  count: "notifications.payload.count",
+  items: "notifications.payload.items",
 };
 
 /** Query-key roots. The unread-count key is intentionally separate from the list. */

@@ -39,6 +39,12 @@ export function resolveNotificationLink(
       label: tStatic("notifications.link.viewSales"),
     };
   }
+  if (item.event_key === "sku.misa_linked") {
+    return {
+      path: `${ROUTES.MASTER_DATA}?sku_id=${item.subject_id}`,
+      label: tStatic("notifications.link.viewSku"),
+    };
+  }
   if (item.event_key.startsWith("reversal.")) {
     return {
       path: `${ROUTES.REVERSE}?screen=REV-02&id=${item.subject_id}`,

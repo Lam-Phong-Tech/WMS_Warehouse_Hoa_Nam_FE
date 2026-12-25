@@ -5,6 +5,7 @@ import {
 } from "../utils/notification-tab-leader";
 import {
   createNotificationClaims,
+  isMisaLinkedNotification,
   isNotificationEnabled,
 } from "../utils/notification-toast";
 import {
@@ -95,6 +96,11 @@ export function useNotificationSocket(): void {
         refetchType: hidden ? "none" : "active",
       });
       if (hidden) reconcileOnVisible = true;
+      // Nhãn "Chờ MISA tạo" trên màn SKU/danh mục đổi cùng lúc với hộp báo.
+      if (fresh.some(isMisaLinkedNotification)) {
+        for (const queryKey of [["sku-misa"], ["catalog-master"]])
+          void queryClient.invalidateQueries({ queryKey });
+      }
 
       const preferences = queryClient.getQueryData<ProfilePreferences>(
         profileKeys.preferences(userId),
