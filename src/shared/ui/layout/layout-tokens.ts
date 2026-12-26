@@ -9,7 +9,7 @@ export const LAYOUT = {
   /**
    * [ĐO] bề rộng sidebar mở rộng = 340px — CHỦ ĐỘNG LỆCH demo 260px (yêu cầu
    * người dùng 2026-08-31, sau khi demo 260px làm ellipsis cắt mất chữ mục
-   * con: "Danh sách nhân viên và phân quyền" ~249px, "Nhập dữ liệu / đối
+   * con: "Danh sách nhân viên & phân quyền" ~249px, "Nhập dữ liệu / đối
    * chiếu & lỗi dữ liệu" ~246px — đo bằng canvas 400 15px Public Sans). Ở
    * childPaddingLeft(43) + itemPaddingX(12) + nav paddingX(10×2) thì 340px
    * chừa dư khoảng 15px cho nhãn dài nhất, đủ margin cho biến thiên font

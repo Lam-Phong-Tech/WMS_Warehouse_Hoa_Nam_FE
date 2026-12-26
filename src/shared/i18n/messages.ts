@@ -119,7 +119,7 @@ export const MESSAGES_VI = {
     accountLabel: "Tài khoản",
     accountProfile: "Thông tin tài khoản",
     accountChangePassword: "Đổi mật khẩu",
-    accountUsers: "Nhân viên và phân quyền",
+    accountUsers: "Nhân viên & phân quyền",
     accountWarehouse: "Cấu hình kho",
     accountAudit: "Nhật ký hoạt động",
     accountLogout: "Đăng xuất",
@@ -2502,7 +2502,7 @@ export const MESSAGES_VI = {
       createButton: "Thêm kho",
       createTitle: "Thêm kho mới",
       createBody:
-        "Sau khi tạo, vào Nhân viên và phân quyền → Phân quyền kho để gán nhân viên vào kho.",
+        "Sau khi tạo, vào Nhân viên & phân quyền → Phân quyền kho để gán nhân viên vào kho.",
       createStatusLocked:
         "Kho mới luôn ở trạng thái Đang hoạt động. Chỉ Super Admin được chọn khác.",
       createSubmit: "Tạo kho",
@@ -4932,7 +4932,7 @@ export const MESSAGES_VI = {
     userUi: RBAC_VI.userUi,
     warehouseAccess: RBAC_VI.warehouseAccess,
     tab: {
-      users: "Nhân viên và phân quyền",
+      users: "Nhân viên & phân quyền",
       roles: "Vai trò & ma trận quyền",
     },
     toast: {
@@ -4972,7 +4972,7 @@ export const MESSAGES_VI = {
       loadError: "Không tải được danh sách phòng ban.",
     },
     permissionModule: {
-      iam: "Nhân viên và phân quyền",
+      iam: "Nhân viên & phân quyền",
       sku: "SKU & sản phẩm",
       catalog: "Danh mục",
       supplier: "Nhà cung cấp (NCC)",

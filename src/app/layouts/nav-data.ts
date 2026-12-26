@@ -312,7 +312,7 @@ export const NAV_GROUPS: NavGroupData[] = [
       {
         screen: "IAM-01",
         path: ROUTES.IAM_USERS,
-        label: "Danh sách nhân viên và phân quyền",
+        label: "Danh sách nhân viên & phân quyền",
         icon: "users",
       },
       // {
@@ -487,7 +487,7 @@ export const SCREEN_META: Record<
       "Tổng quan phạm vi giao diện, không bao gồm ứng dụng phân vùng.",
   },
   "IAM-01": {
-    title: "Danh sách nhân viên và phân quyền",
+    title: "Danh sách nhân viên & phân quyền",
     description: "Danh sách nhân viên, vai trò, phạm vi dữ liệu và trạng thái.",
   },
   "MST-01": {
