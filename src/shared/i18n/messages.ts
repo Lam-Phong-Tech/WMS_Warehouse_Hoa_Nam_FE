@@ -9,6 +9,7 @@ import { UI_AUDIT_VI } from "./messages.ui-audit";
 import { DASHBOARD_AUDIT_VI } from "./messages.dashboard-audit";
 import { GOODS_TRACE_AUDIT_VI } from "./messages.goods-trace-audit";
 import { IMPORT_RESULT_VI } from "./messages.import-result";
+import { RPT_VI } from "./rpt";
 /**
  * BẢNG CHUỖI GIAO DIỆN — nguồn duy nhất cho mọi text người dùng nhìn thấy.
  *
@@ -24,6 +25,7 @@ import { IMPORT_RESULT_VI } from "./messages.import-result";
  */
 
 export const MESSAGES_VI = {
+  rpt: RPT_VI,
   importResult: IMPORT_RESULT_VI,
   uiAudit: UI_AUDIT_VI,
   dashboardAudit: DASHBOARD_AUDIT_VI,
