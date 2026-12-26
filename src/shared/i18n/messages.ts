@@ -119,7 +119,7 @@ export const MESSAGES_VI = {
     accountLabel: "Tài khoản",
     accountProfile: "Thông tin tài khoản",
     accountChangePassword: "Đổi mật khẩu",
-    accountUsers: "Người dùng & phân quyền",
+    accountUsers: "Nhân viên và phân quyền",
     accountWarehouse: "Cấu hình kho",
     accountAudit: "Nhật ký hoạt động",
     accountLogout: "Đăng xuất",
@@ -4933,7 +4933,7 @@ export const MESSAGES_VI = {
     effectiveUi: RBAC_VI.effectiveUi,
     warehouseAccess: RBAC_VI.warehouseAccess,
     tab: {
-      users: "Người dùng & phân quyền",
+      users: "Nhân viên và phân quyền",
       roles: "Vai trò & ma trận quyền",
     },
     toast: {
@@ -4972,7 +4972,7 @@ export const MESSAGES_VI = {
       errNameRequired: "Vui lòng nhập tên phòng ban.",
     },
     permissionModule: {
-      iam: "Người dùng & phân quyền",
+      iam: "Nhân viên và phân quyền",
       sku: "SKU & sản phẩm",
       catalog: "Danh mục",
       supplier: "Nhà cung cấp (NCC)",

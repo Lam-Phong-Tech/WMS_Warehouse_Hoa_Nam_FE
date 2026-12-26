@@ -131,7 +131,7 @@ export const MESSAGES_EN: MessageTree = {
     accountLabel: "Account",
     accountProfile: "Account details",
     accountChangePassword: "Change password",
-    accountUsers: "Users & permissions",
+    accountUsers: "Employees & permissions",
     accountWarehouse: "Warehouse settings",
     accountAudit: "Activity log",
     accountLogout: "Sign out",
@@ -4958,7 +4958,7 @@ export const MESSAGES_EN: MessageTree = {
     effectiveUi: RBAC_EN.effectiveUi,
     warehouseAccess: RBAC_EN.warehouseAccess,
     tab: {
-      users: "Users & permissions",
+      users: "Employees & permissions",
       roles: "Roles & permission matrix",
     },
     toast: {
@@ -4997,7 +4997,7 @@ export const MESSAGES_EN: MessageTree = {
       errNameRequired: "Please enter the department name.",
     },
     permissionModule: {
-      iam: "Users & permissions",
+      iam: "Employees & permissions",
       sku: "SKU & products",
       catalog: "Catalogues",
       supplier: "Suppliers",

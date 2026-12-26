@@ -39,7 +39,7 @@ export const NAV_LABELS_ZH = {
   "RPT-06": "保修与配件",
   "RPT-07": "按收货方/代理商统计出库",
   "RPT-08": "入库—出库历史",
-  "IAM-01": "用户和权限",
+  "IAM-01": "员工和权限",
   "PV-ADM-01": "PV 应用管理",
   "WH-01": "仓库设置",
   "AUDIT-01": "系统审计日志",
@@ -60,7 +60,7 @@ export const SCREEN_META_ZH = {
     description: "本管理界面的业务范围概览，不包含 PV 分区应用。",
   },
   "IAM-01": {
-    title: "用户和权限",
+    title: "员工和权限",
     description: "用户、角色、数据范围和帐户状态。",
   },
   "MST-01": {

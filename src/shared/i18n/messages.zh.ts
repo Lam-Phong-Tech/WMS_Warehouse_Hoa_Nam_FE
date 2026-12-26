@@ -647,7 +647,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
     accountLabel: "帐户",
     accountProfile: "帐户详细信息",
     accountChangePassword: "修改密码",
-    accountUsers: "用户和权限",
+    accountUsers: "员工和权限",
     accountWarehouse: "仓库设置",
     accountAudit: "活动日志",
     accountLogout: "退出",
@@ -5165,7 +5165,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
   },
   iam: {
     tab: {
-      users: "用户和权限",
+      users: "员工和权限",
       roles: "角色和权限矩阵",
     },
     toast: {
@@ -5204,7 +5204,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
       errNameRequired: "请输入部门名称。",
     },
     permissionModule: {
-      iam: "用户和权限",
+      iam: "员工和权限",
       sku: "SKU 和产品",
       catalog: "目录",
       supplier: "供应商",
