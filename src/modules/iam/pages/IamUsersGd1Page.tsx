@@ -3,13 +3,7 @@ import "./iam-reference.css";
 import { useT } from "@/shared/i18n/useT";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import {
-  Box,
-  UiTabs,
-  UiTabPanel,
-  type UiTabItem,
-  useUiConfirm,
-} from "@/shared/ui";
+import { Box, UiTabs, UiTabPanel, type UiTabItem } from "@/shared/ui";
 import { IamRolePermissionScreen } from "@/modules/iam/pages/IamRolePermissionScreen";
 import { IamUserScreen } from "@/modules/iam/pages/IamUserScreen";
 import { useCan } from "@/shared/components/permission";
@@ -29,9 +23,6 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
   const canManageRoles = useCan(P.IAM_ROLE_MANAGE);
   const showRolesTab = canViewRoles || canManageRoles;
   const [tab, setTab] = useState<"users" | "roles">("users");
-  const [selectedRole, setSelectedRole] = useState("");
-  const [roleDirty, setRoleDirty] = useState(false);
-  const { confirm, confirmDialog } = useUiConfirm();
   const activeTab = tab === "roles" && !showRolesTab ? "users" : tab;
 
   const tabItems: UiTabItem[] = [
@@ -45,23 +36,7 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
       <UiTabs
         items={tabItems}
         value={activeTab}
-        onChange={async (key) => {
-          if (key === activeTab) return;
-          if (
-            activeTab === "roles" &&
-            roleDirty &&
-            !(await confirm({
-              title: t("iam.roleUi.discardTitle"),
-              content: t("iam.roleUi.discardBody"),
-              confirmText: t("iam.roleUi.discard"),
-              cancelText: t("iam.roleUi.keepEditing"),
-              tone: "danger",
-            }))
-          )
-            return;
-          setRoleDirty(false);
-          setTab(key as "users" | "roles");
-        }}
+        onChange={(key) => setTab(key as "users" | "roles")}
       />
     </Box>
   ) : null;
@@ -69,25 +44,14 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
     <div className="hn-iam-page">
       <UiTabPanel value={activeTab} sx={{ minWidth: 0 }}>
         {activeTab === "roles" ? (
-          <IamRolePermissionScreen
-            navigation={navigation}
-            onDirtyChange={setRoleDirty}
-            onViewUsers={(roleId) => {
-              setRoleDirty(false);
-              setSelectedRole(roleId);
-              setTab("users");
-            }}
-          />
+          <IamRolePermissionScreen navigation={navigation} />
         ) : (
           <IamUserScreen
-            key={selectedRole}
-            initialRoleFilter={selectedRole}
             navigation={navigation}
             openCreateOnMount={openCreateOnMount || openCreateFromScreen}
           />
         )}
       </UiTabPanel>
-      {confirmDialog}
     </div>
   );
 }

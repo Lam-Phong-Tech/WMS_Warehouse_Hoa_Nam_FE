@@ -28,15 +28,9 @@ vi.mock("@/modules/iam/hooks/use-iam", () => ({
     isLoading: false,
     isError: false,
   }),
-  useIamRolesPage: () => ({
-    data: {
-      data: [fixtures.role],
-      meta: { total: 1, current_page: 1, per_page: 10, last_page: 1 },
-    },
-    isLoading: false,
-    isError: false,
-  }),
-  useIamUsers: () => ({ data: { data: [], meta: {} }, isLoading: false }),
+  useIamRoles: () => ({ data: [fixtures.role], isError: false }),
+  useAllIamUsers: () => ({ data: [], isError: false }),
+  useChangeIamUserRoles: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateIamRole: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCreateIamRole: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteIamRole: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -59,12 +53,13 @@ describe("supplier permissions in the role matrix", () => {
         <IamRolePermissionScreen />
       </QueryClientProvider>,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Sửa Nhân viên NCC" }));
     expect(
       await screen.findByText("Nhà cung cấp (NCC)", { exact: true }),
     ).toBeInTheDocument();
-    const view = screen.getByRole("checkbox", { name: /supplier\.view/ });
-    const create = screen.getByRole("checkbox", { name: /supplier\.create/ });
-    const update = screen.getByRole("checkbox", { name: /supplier\.update/ });
+    const view = screen.getByRole("checkbox", { name: "Xem nhà cung cấp" });
+    const create = screen.getByRole("checkbox", { name: "Thêm nhà cung cấp" });
+    const update = screen.getByRole("checkbox", { name: "Sửa nhà cung cấp" });
     expect(view).toBeEnabled();
     expect(create).toBeEnabled();
     expect(update).toBeEnabled();

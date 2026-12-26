@@ -1,0 +1,620 @@
+/* Vai trò & quyền: danh sách, trang của từng vai trò và trang tạo. Khung, đầu bảng và
+   phân trang dùng lại IN-01 (inbound-list.css); ở đây chỉ khai phần riêng. */
+.hn-iam-roles p {
+  margin: 0;
+}
+.hn-iam-roles input:is([type="checkbox"], [type="radio"]),
+.hn-iam-role-dialog input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ops-primary);
+  cursor: pointer;
+}
+.hn-iam-roles input:disabled,
+.hn-iam-role-dialog input:disabled {
+  cursor: default;
+}
+.hn-iam-roles small,
+.hn-iam-role-dialog small {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.hn-iam-roles .MuiButton-root:not(.hn-iam-primary),
+.hn-iam-role-dialog .MuiButton-root:not(.hn-iam-primary, .hn-iam-role-danger) {
+  flex: none;
+  border: 1px solid var(--ops-line);
+  background: var(--ops-surface);
+}
+.hn-iam-roles .MuiButton-root:not(.hn-iam-primary, .Mui-disabled):hover,
+.hn-iam-role-dialog
+  .MuiButton-root:not(
+    .hn-iam-primary,
+    .hn-iam-role-danger,
+    .Mui-disabled
+  ):hover {
+  background: var(--ops-pale);
+}
+
+/* Hàng tìm kiếm và lọc nhanh. */
+.hn-iam-role-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.hn-iam-role-toolbar > .hn-inbound-search-field {
+  flex: 1 1 240px;
+}
+.hn-iam-role-segments {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--ops-line);
+  border-radius: 6px;
+  background: var(--ops-surface);
+}
+.hn-iam-role-segments button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ops-muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hn-iam-role-segments button + button {
+  border-left: 1px solid var(--ops-line);
+}
+.hn-iam-role-segments button:hover {
+  color: var(--ops-heading);
+}
+.hn-iam-role-segments button[aria-pressed="true"] {
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+}
+.hn-iam-role-segments button:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: -2px;
+}
+
+/* Bảng danh sách vai trò. */
+.hn-iam-role-list .hn-iam-role-col-name {
+  min-width: 220px;
+}
+.hn-iam-role-list .hn-iam-role-col-grants {
+  min-width: 180px;
+}
+.hn-iam-role-grants {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.hn-iam-role-grants progress {
+  width: 80px;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ops-line);
+  appearance: none;
+}
+.hn-iam-role-grants progress::-webkit-progress-bar {
+  background: var(--ops-line);
+}
+.hn-iam-role-grants progress::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--ops-link);
+}
+.hn-iam-role-grants progress::-moz-progress-bar {
+  background: var(--ops-link);
+}
+
+/* Đầu trang của một vai trò. */
+.hn-iam-role-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 2px 6px 2px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ops-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hn-iam-role-back:hover {
+  color: var(--ops-heading);
+}
+.hn-iam-role-back:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 1px;
+}
+.hn-iam-role-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.hn-iam-role-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--ops-pale);
+  color: var(--ops-link);
+}
+.hn-iam-role-title > div {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.hn-iam-role-header h1 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+.hn-iam-role-header p {
+  color: var(--ops-muted);
+  overflow-wrap: anywhere;
+}
+.hn-iam-role-tabs {
+  min-width: 0;
+}
+
+/* Bảng chọn quyền: mỗi nhóm một hàng. */
+.hn-iam-role-group {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.hn-iam-role-group + .hn-iam-role-group {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-iam-role-group > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border-right: 1px solid var(--ops-line);
+  background: var(--ops-canvas);
+  cursor: pointer;
+}
+.hn-iam-role-group strong {
+  display: block;
+  color: var(--ops-heading);
+  font-weight: 600;
+  line-height: 20px;
+}
+.hn-iam-role-group > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 2px 6px;
+  padding: 7px 10px;
+}
+.hn-iam-role-permission {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.hn-iam-role-permission:hover {
+  background: var(--ops-pale);
+}
+.hn-iam-role-permission:has(input:disabled) {
+  cursor: default;
+}
+.hn-iam-role-permission > span {
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.hn-iam-role-permission em,
+.hn-iam-role-options em,
+.hn-iam-role-pill {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.hn-iam-role-pill {
+  background: var(--wms-warning-soft);
+  color: var(--wms-warning-text);
+}
+.hn-iam-role-permission[data-change="add"] {
+  background: color-mix(in srgb, var(--wms-success-soft) 55%, transparent);
+}
+.hn-iam-role-permission[data-change="remove"] {
+  background: color-mix(in srgb, var(--wms-error-soft) 55%, transparent);
+}
+[data-change="add"] > em,
+.hn-iam-role-options em[data-change="add"] {
+  background: var(--wms-success-soft);
+  color: var(--wms-success-text);
+}
+[data-change="remove"] > em,
+.hn-iam-role-options em[data-change="remove"] {
+  background: var(--wms-error-soft);
+  color: var(--wms-error-text);
+}
+
+/* Thanh dưới thẻ: thay đổi chưa lưu, nút của form. */
+.hn-iam-role-savebar,
+.hn-iam-role-actions,
+.hn-iam-role-zone {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 11px 16px;
+  border-top: 1px solid var(--ops-line);
+}
+.hn-iam-role-savebar {
+  border-top-color: color-mix(
+    in srgb,
+    var(--wms-warning-text) 25%,
+    transparent
+  );
+  background: var(--wms-warning-soft);
+}
+:is(.hn-iam-role-savebar, .hn-iam-role-actions, .hn-iam-role-zone) > p {
+  flex: 1 1 220px;
+}
+.hn-iam-role-savebar :is(strong, small) {
+  color: var(--wms-warning-text);
+}
+.hn-iam-role-zone strong {
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+.hn-iam-role-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 11px 16px;
+  border-top: 1px solid var(--ops-line);
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-iam-roles .hn-iam-role-empty,
+.hn-iam-role-dialog .hn-iam-role-empty {
+  padding: 28px 16px;
+  color: var(--ops-muted);
+  text-align: center;
+}
+
+/* Thông tin vai trò. */
+.hn-iam-role-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 20px;
+}
+.hn-inbound-list.is-fit-viewport > .hn-iam-role-info.hn-inbound-list-card {
+  flex: 0 1 auto;
+  overflow: auto;
+}
+.hn-iam-role-info {
+  width: min(860px, 100%);
+}
+.hn-iam-role-info > .hn-iam-role-fields {
+  padding: 20px;
+}
+.hn-iam-role-create-info {
+  padding: 14px 16px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+}
+.hn-iam-role-create-info > .hn-iam-role-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Nhân viên giữ vai trò và lịch sử. */
+.hn-iam-roles .hn-iam-avatar,
+.hn-iam-role-dialog .hn-iam-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+.hn-iam-role-members :is(th, td).hn-iam-role-check {
+  width: 48px;
+  text-align: center;
+}
+.hn-iam-roles .hn-iam-role-check input {
+  display: block;
+  margin: 0 auto;
+}
+.hn-iam-role-members .hn-iam-role-remove {
+  color: var(--ops-danger);
+}
+.hn-iam-role-members .hn-iam-role-remove:disabled {
+  color: var(--ops-muted);
+  opacity: 0.6;
+  cursor: default;
+}
+.hn-inbound-list
+  .hn-inbound-table.hn-iam-role-history
+  :is(th, td):is(:first-child, :last-child) {
+  padding-inline: 18px;
+  text-align: left;
+}
+.hn-inbound-table.hn-iam-role-history td {
+  vertical-align: top;
+}
+.hn-iam-role-history time {
+  white-space: nowrap;
+}
+.hn-iam-role-history-content {
+  min-width: 260px;
+}
+.hn-iam-role-history-content > span {
+  display: block;
+}
+.hn-iam-role-history-content strong {
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+
+/* Hộp thoại. */
+.hn-iam-role-dialog .MuiDialog-paper {
+  width: min(640px, calc(100% - 40px));
+  max-height: calc(100dvh - 40px);
+  margin: 20px;
+}
+.hn-iam-role-dialog.hn-iam-dialog .MuiDialogTitle-root {
+  flex: none;
+  padding: 14px 64px 14px 24px;
+  border-bottom: 1px solid var(--ops-line);
+  color: var(--ops-heading);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+.hn-iam-role-dialog .MuiDialogTitle-root + .MuiDialogContent-root {
+  padding: 18px 24px;
+}
+.hn-iam-role-dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.hn-iam-role-dialog p {
+  margin: 0;
+}
+.hn-iam-role-dialog .MuiDialogActions-root {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--ops-line);
+}
+.hn-iam-role-dialog .MuiDialogActions-root > * {
+  margin: 0;
+}
+.hn-iam-role-dialog .hn-iam-role-danger,
+.hn-iam-role-dialog .hn-iam-role-danger:hover {
+  background: var(--ops-danger);
+  color: var(--ops-surface);
+}
+.hn-iam-role-dialog .hn-iam-role-danger:hover {
+  background: color-mix(in srgb, var(--ops-danger) 86%, #000);
+}
+:is(.hn-iam-roles, .hn-iam-role-dialog) .hn-iam-primary.Mui-disabled {
+  color: #fff;
+}
+.hn-iam-role-dialog .hn-iam-role-danger i {
+  color: inherit;
+}
+.hn-iam-role-options {
+  max-height: 330px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  list-style: none;
+}
+.hn-iam-role-options > li + li {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-iam-role-options > li:not(:has(> label)),
+.hn-iam-role-options > li > label {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 14px;
+}
+.hn-iam-role-options > li > label {
+  cursor: pointer;
+}
+.hn-iam-role-options > li > label:hover {
+  background: var(--ops-pale);
+}
+.hn-iam-role-options :is(li, label) > span:not(.hn-iam-avatar) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hn-iam-role-options strong {
+  display: block;
+  color: var(--ops-heading);
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.hn-iam-role-options label > small {
+  flex: 0 1 38%;
+  text-align: right;
+}
+.hn-iam-role-options .MuiFormControl-root {
+  flex: 0 0 240px;
+}
+.hn-iam-roles .hn-iam-role-error,
+.hn-iam-role-dialog .hn-iam-role-error {
+  margin-top: 4px;
+  color: var(--ops-danger);
+}
+
+@container hn-inbound (max-width: 900px) {
+  .hn-iam-role-group {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .hn-iam-role-group > div,
+  .hn-iam-role-create-info > .hn-iam-role-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Bảng vừa khung tablet, không phải kéo ngang mới thấy cột Chức năng. */
+@container hn-inbound (min-width: 560.02px) and (max-width: 900px) {
+  .hn-iam-roles .hn-iam-role-col-optional {
+    display: none;
+  }
+  .hn-iam-role-list .hn-inbound-table :is(th, td) {
+    padding-inline: 10px;
+  }
+  .hn-iam-role-list .hn-iam-role-col-name {
+    min-width: 150px;
+  }
+  .hn-iam-role-list .hn-iam-role-col-grants {
+    min-width: 0;
+  }
+  .hn-iam-role-grants progress {
+    width: 48px;
+  }
+}
+@container hn-inbound (max-width: 560px) {
+  .hn-iam-role-group,
+  .hn-iam-role-group > div,
+  .hn-iam-role-fields,
+  .hn-iam-role-create-info > .hn-iam-role-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hn-iam-role-group > label {
+    border-right: 0;
+    border-bottom: 1px solid var(--ops-line);
+  }
+  .hn-iam-role-toolbar > *,
+  .hn-iam-role-segments button {
+    flex: 1 1 auto;
+  }
+  .hn-iam-role-segments button {
+    padding-inline: 8px;
+  }
+  .hn-iam-role-toolbar > .hn-inbound-search-field {
+    flex-basis: 100%;
+  }
+  .hn-iam-role-list .hn-iam-user-sub,
+  .hn-iam-role-members .hn-iam-user-sub {
+    display: block;
+  }
+  .hn-inbound-list.hn-directory-list
+    .hn-inbound-table.hn-iam-role-members
+    tbody
+    tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .hn-inbound-list.hn-directory-list
+    .hn-inbound-table.hn-iam-role-members
+    tbody
+    tr
+    > td {
+    grid-column: 1 / -1;
+  }
+  .hn-inbound-list.hn-directory-list
+    .hn-inbound-table.hn-iam-role-members
+    tbody
+    tr
+    > .hn-iam-role-check {
+    grid-area: 1 / 1;
+    width: 28px;
+  }
+  .hn-inbound-list.hn-directory-list
+    .hn-inbound-table.hn-iam-role-members
+    tbody
+    tr
+    > .hn-inbound-code {
+    grid-area: 1 / 2;
+  }
+  .hn-inbound-list.hn-directory-list
+    .hn-inbound-table.hn-iam-role-members
+    tbody
+    tr
+    > .hn-inbound-actions-cell {
+    grid-area: 1 / 3;
+    align-self: center;
+  }
+  .hn-iam-role-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+}
+@container hn-inbound (max-width: 300px) {
+  .hn-iam-role-segments button {
+    flex: 1 1 0;
+    padding-inline: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: normal;
+  }
+}
+@container hn-iam (max-width: 560px) {
+  .hn-iam-page .hn-iam-role-tabs.hn-iam-tabs .MuiTabs-list {
+    display: flex;
+  }
+  .hn-iam-page .hn-iam-role-tabs.hn-iam-tabs .MuiTab-root {
+    flex: none;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 560px) {
+  .hn-iam-role-dialog .MuiDialog-paper {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 20px);
+    margin: 10px;
+  }
+  .hn-iam-role-options > li:not(:has(> label)) {
+    flex-wrap: wrap;
+  }
+  .hn-iam-role-options .MuiFormControl-root {
+    flex: 1 1 100%;
+  }
+  .hn-iam-role-options > li > label {
+    flex-wrap: wrap;
+  }
+  .hn-iam-role-options label > .hn-iam-avatar + span {
+    flex: 1 1 calc(100% - 90px);
+  }
+  .hn-iam-role-options label > .hn-iam-avatar ~ small {
+    flex: 1 1 100%;
+    padding-left: 75px;
+    text-align: left;
+  }
+}

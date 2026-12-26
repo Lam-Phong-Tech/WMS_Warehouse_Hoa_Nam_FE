@@ -176,13 +176,11 @@ function formatLastLogin(value: string | null | undefined, t: TranslateFn) {
 export interface IamUserScreenProps {
   /** Deep-link IAM-02 mở cửa sổ tạo người dùng trên IAM-01. */
   openCreateOnMount?: boolean;
-  initialRoleFilter?: string;
   navigation?: ReactNode;
 }
 
 export function IamUserScreen({
   openCreateOnMount = false,
-  initialRoleFilter = "",
   navigation,
 }: IamUserScreenProps) {
   const t = useT();
@@ -197,7 +195,7 @@ export function IamUserScreen({
   useFitPageToViewport(pageRef);
 
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState(initialRoleFilter);
+  const [roleFilter, setRoleFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [departmentManagerOpen, setDepartmentManagerOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<IamUserStatus | "">("");

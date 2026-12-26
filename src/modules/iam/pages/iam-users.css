@@ -534,8 +534,7 @@
 .hn-iam-dialog table.hn-iam-dialog-table td {
   overflow-wrap: anywhere;
 }
-.hn-iam-dialog .MuiChip-root,
-.hn-iam-roles .MuiChip-root {
+.hn-iam-dialog .MuiChip-root {
   height: auto;
   min-height: 24px;
   max-width: 100%;
@@ -544,71 +543,11 @@
   line-height: 18px;
   font-weight: 500;
 }
-.hn-iam-dialog .MuiChip-label,
-.hn-iam-roles .MuiChip-label {
+.hn-iam-dialog .MuiChip-label {
   white-space: normal;
   overflow-wrap: anywhere;
   padding-block: 3px;
 }
-.hn-iam-roles .MuiPaper-root {
-  border: 1px solid var(--iam-line);
-  border-radius: var(--ops-radius-card);
-  background: var(--iam-surface);
-  box-shadow: none;
-}
-.hn-iam-roles .MuiPaper-root > .MuiBox-root:first-child {
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 16px 0;
-}
-.hn-iam-roles .MuiPaper-root > .MuiBox-root:last-child {
-  padding: 16px;
-}
-.hn-iam-roles h2.MuiTypography-root {
-  color: var(--iam-ink);
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 600;
-}
-.hn-iam-roles h2 > .MuiStack-root {
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-.hn-iam-roles .hn-iam-role-card {
-  border-radius: 8px;
-  border-color: var(--iam-line);
-  background: var(--iam-surface);
-  color: var(--iam-text);
-  transition:
-    background-color 0.14s ease,
-    border-color 0.14s ease;
-}
-.hn-iam-roles .hn-iam-role-card[aria-pressed="true"],
-.hn-iam-roles .hn-iam-role-card:hover {
-  border-color: var(--iam-link);
-  background: var(--iam-pale);
-}
-.hn-iam-roles .hn-iam-permission-group {
-  border-color: var(--iam-line);
-  border-radius: var(--ops-radius-card);
-}
-.hn-iam-roles .hn-iam-permission-group-header {
-  border-color: var(--iam-line);
-  background: var(--iam-pale);
-  color: var(--iam-ink);
-}
-.hn-iam-roles .hn-iam-permission-cell {
-  min-width: 0;
-  border-radius: 6px;
-  overflow-wrap: anywhere;
-}
-.hn-iam-roles .hn-iam-permission-cell input[type="checkbox"] {
-  accent-color: var(--iam-link);
-}
-.hn-iam-roles .hn-iam-permission-cell .MuiIconButton-root {
-  flex: none;
-}
-
 /* The date picker keeps its existing dayjs and keyboard behavior. */
 .hn-iam-date-field {
   display: flex;
@@ -761,12 +700,6 @@
   .hn-iam-screen .mvp-pagination-footer > nav {
     margin-left: auto;
   }
-  .hn-iam-roles .MuiPaper-root > .MuiBox-root {
-    min-width: 0;
-  }
-  .hn-iam-roles .hn-iam-permission-group-header {
-    flex-wrap: wrap;
-  }
 }
 @container hn-iam (max-width: 440px) {
   .hn-iam-screen .hn-iam-toolbar {
@@ -829,8 +762,7 @@
   .hn-iam-page .MuiButton-root:not(.hn-row-action),
   .hn-iam-page .MuiTab-root,
   .hn-iam-dialog .MuiButton-root:not(.hn-row-action),
-  .hn-iam-screen .hn-iam-table-scroll tbody tr,
-  .hn-iam-roles .hn-iam-role-card {
+  .hn-iam-screen .hn-iam-table-scroll tbody tr {
     transition: none;
   }
 }
@@ -841,10 +773,6 @@
 }
 .hn-iam-screen .hn-iam-table-scroll table:has(td[colspan]) {
   min-width: 0;
-}
-.hn-iam-roles .hn-iam-permission-cell[data-checked="true"] {
-  border-color: var(--iam-link);
-  background: var(--iam-pale);
 }
 .hn-iam-date-popover.ant-picker-dropdown
   :is(

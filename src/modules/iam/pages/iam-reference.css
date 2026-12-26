@@ -20,16 +20,14 @@
     padding-top: 12px;
   }
 }
-/* Nút phụ ở tiêu đề của cả ba tab: nền trắng, có viền. */
-.hn-iam-page
-  :is(.hn-inbound-header-actions, .hn-iam-role-page-actions)
-  > .MuiButton-root:not(.hn-iam-primary) {
+/* Nút phụ ở tiêu đề của cả hai tab: nền trắng, có viền. */
+.hn-iam-page .hn-inbound-header-actions > .MuiButton-root:not(.hn-iam-primary) {
   align-self: center;
   border: 1px solid var(--ops-line);
   background: var(--ops-surface);
 }
 .hn-iam-page
-  :is(.hn-inbound-header-actions, .hn-iam-role-page-actions)
+  .hn-inbound-header-actions
   > .MuiButton-root:not(.hn-iam-primary):hover {
   border-color: var(--ops-link);
   background: var(--ops-pale);

@@ -9,7 +9,8 @@ import { useWarehouseDirectory } from "@/shared/data/reference-queries";
 import { toast } from "sonner";
 import {
   createIamDepartment,
-  createIamRole,
+  changeIamUserRoles,
+  createIamRoleWithPermissions,
   createIamUserWithRole,
   deleteIamRole,
   getAllIamDepartments,
@@ -17,8 +18,8 @@ import {
   type IamDepartmentPayload,
   getAllIamPermissions,
   getIamRole,
-  getIamRoles,
   getAllIamRoles,
+  getAllIamUsers,
   getIamUserPermissionOverrides,
   getIamUserWarehouseAccess,
   replaceIamUserWarehouseAccess,
@@ -90,11 +91,43 @@ export function useIamRoles(params: IamRoleListParams = {}) {
   });
 }
 
-/** Use when a screen needs the role list together with API pagination metadata. */
-export function useIamRolesPage(params: IamRoleListParams = {}) {
+export function useAllIamUsers() {
   return useQuery({
-    queryKey: iamKeys.roles(params),
-    queryFn: () => getIamRoles(params),
+    queryKey: [...iamKeys.all, "users", "all"],
+    queryFn: getAllIamUsers,
+  });
+}
+
+export interface IamUserRoleChange {
+  userId: string;
+  change: Parameters<typeof changeIamUserRoles>[1];
+}
+
+/**
+ * Đổi vai trò lần lượt từng người. Một người lỗi không chặn những người sau;
+ * danh sách lỗi trả về để hộp thoại báo đúng dòng nên hook không toast.
+ */
+export function useChangeIamUserRoles() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      changes,
+      reason,
+    }: {
+      changes: IamUserRoleChange[];
+      reason: string;
+    }) => {
+      const failed = new Map<string, unknown>();
+      for (const { userId, change } of changes) {
+        try {
+          await changeIamUserRoles(userId, change, reason);
+        } catch (error) {
+          failed.set(userId, error);
+        }
+      }
+      return failed;
+    },
+    onSettled: () => invalidateIam(queryClient),
   });
 }
 
@@ -138,12 +171,25 @@ function invalidateIam(queryClient: ReturnType<typeof useQueryClient>) {
 export function useCreateIamRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: IamRolePayload) => createIamRole(payload),
-    onSuccess: () => {
-      toast.success(tStatic("iam.toast.roleCreated"));
-      void invalidateIam(queryClient);
+    mutationFn: ({
+      payload,
+      permissionIds,
+      reason,
+    }: {
+      payload: IamRolePayload;
+      permissionIds: string[];
+      reason: string;
+    }) => createIamRoleWithPermissions(payload, permissionIds, reason),
+    onSuccess: ({ permissionsError }) => {
+      if (permissionsError)
+        toast.error(
+          tStatic("iam.roleUi.createdWithoutPermissions", {
+            message: getMutationErrorMessage(permissionsError),
+          }),
+        );
+      else toast.success(tStatic("iam.toast.roleCreated"));
+      return invalidateIam(queryClient);
     },
-    onError: (error) => toast.error(getMutationErrorMessage(error)),
   });
 }
 

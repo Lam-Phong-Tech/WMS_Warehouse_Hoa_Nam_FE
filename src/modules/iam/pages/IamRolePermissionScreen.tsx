@@ -1,1370 +1,312 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Box,
-  Stack,
-  SEMANTIC_LIGHT as S,
-  UiCard,
-  UiSpinner,
-  UiStateSurface,
-  UiText,
-  MenuItem,
-  UiAlert,
-  UiDrawer,
-  UiPagination,
-  UiStatusBadge,
-  UiTextField,
-  useUiConfirm,
-} from "@/shared/ui";
-import { useT } from "@/shared/i18n/useT";
-import { useLanguageStore } from "@/shared/i18n/language.store";
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
-  IAM_ROLE_STATUS_LABELS,
-  businessLabel,
-} from "@/shared/constants/business-labels";
-import { mvpRowNumber } from "@/shared/components/mvp/MvpSelectionCell";
+  isSystemRole,
+  membersOf,
+  usablePermissions,
+  type IamRoleTab,
+} from "@/modules/iam/components/role/iam-role";
+import { IamRoleCreatePage } from "@/modules/iam/components/role/IamRoleCreatePage";
+import { IamRoleDetailPage } from "@/modules/iam/components/role/IamRoleDetailPage";
+import { IamRoleHistoryTab } from "@/modules/iam/components/role/IamRoleHistoryTab";
+import { IamRoleInfoTab } from "@/modules/iam/components/role/IamRoleInfoTab";
+import { IamRoleMembersTab } from "@/modules/iam/components/role/IamRoleMembersTab";
+import { IamRolePermissionsTab } from "@/modules/iam/components/role/IamRolePermissionsTab";
 import {
-  ActionButton,
-  ActionIconButton,
-  RowActionButton,
-  RowActionGroup,
-} from "@/shared/components/actions";
-import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
-import { normalizeError } from "@/shared/api/api-error";
-import { useCan } from "@/shared/components/permission";
-import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions";
-import { useAuthStore } from "@/shared/store/auth.store";
-import { resolveApiPagination } from "@/shared/components/mvp/mvp-pagination";
-import { MvpPageSizeSelector } from "@/shared/components/mvp/MvpListPagination";
+  IamRoleTable,
+  type IamRoleFilters,
+} from "@/modules/iam/components/role/IamRoleTable";
 import {
-  useCreateIamRole,
+  useAllIamUsers,
   useDeleteIamRole,
   useIamPermissions,
-  useIamRolesPage,
-  useIamUsers,
-  useSyncIamRolePermissions,
+  useIamRoles,
   useUpdateIamRole,
-} from "../hooks/use-iam";
-import { getIamRole } from "../services/iam.service";
-import type {
-  IamPermission,
-  IamRole,
-  IamRolePayload,
-  IamRoleScopeType,
-  IamRoleStatus,
-} from "../types/iam.types";
-import {
-  canChangePermission,
-  changedPermissionIds,
-  changeGroupPermissions,
-} from "./iam-role-matrix";
-import { permissionGroup, permissionLabel } from "./iam-permission-label";
-import { IamRoleHistoryDrawer } from "./IamRoleHistoryDrawer";
+} from "@/modules/iam/hooks/use-iam";
+import type { IamPermission, IamRole } from "@/modules/iam/types/iam.types";
+import { ActionButton } from "@/shared/components/actions";
+import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
+import { useCan } from "@/shared/components/permission";
+import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
+import { useT } from "@/shared/i18n/useT";
+import { useAuthStore } from "@/shared/store/auth.store";
+import { UiIcon, useUiConfirm } from "@/shared/ui";
+import { canChangePermission } from "./iam-role-matrix";
+import "@/modules/inbound/pages/inbound-list.css";
+import "@/modules/master-data/pages/directory-list.css";
+import "@/modules/iam/components/iam-label-above.css";
 import "./iam-users.css";
-import "./iam-role-permission.css";
+import "./iam-user-list.css";
+import "./iam-role.css";
 
-/** Kiểu chữ "mã" (thay antd Typography.Text code) — viền + nền nhẹ từ token. */
-const CODE_SX = {
-  fontFamily: "var(--wms-font-family)",
-  fontSize: "0.85em",
-  border: `1px solid ${S.border}`,
-  borderRadius: "4px",
-  backgroundColor: S.bgSubtle,
-  padding: "0 4px",
-} as const;
+type View =
+  | { kind: "list" }
+  | { kind: "create"; source?: IamRole }
+  | {
+      kind: "role";
+      /** Bản lúc mở, dùng khi danh sách chưa tải lại kịp sau khi tạo. */
+      role: IamRole;
+      tab: IamRoleTab;
+      unsavedIds?: string[];
+    };
 
-interface RoleForm {
-  role_code: string;
-  role_name: string;
-  scope_type: IamRoleScopeType;
-  status: IamRoleStatus;
-}
-interface PermissionDraft {
-  roleId: string;
-  originalIds: string[];
-  checkedIds: string[];
-}
-const EMPTY_FORM: RoleForm = {
-  role_code: "",
-  role_name: "",
-  scope_type: "FUNCTION",
-  status: "ACTIVE",
-};
-const idsOf = (role?: IamRole) =>
-  role?.permissions?.map((permission) => permission.permission_id) ?? [];
-const isSystemRole = (role?: IamRole) => role?.role_code === "SUPER_ADMIN";
-export interface IamRolePermissionScreenProps {
-  onViewUsers?: (roleId: string) => void;
-  navigation?: ReactNode;
-  onDirtyChange?: (dirty: boolean) => void;
-}
+const LIST: View = { kind: "list" };
 
 export function IamRolePermissionScreen({
-  onViewUsers,
   navigation,
-  onDirtyChange,
-}: IamRolePermissionScreenProps = {}) {
+}: {
+  navigation?: ReactNode;
+}) {
   const t = useT();
-  const language = useLanguageStore((state) => state.language);
   const canManage = useCan(P.IAM_ROLE_MANAGE);
+  const canManageUsers = useCan(P.IAM_USER_MANAGE);
   const canViewPermissions = useCan(P.IAM_PERMISSION_VIEW);
   const canViewAudit = useCan(P.AUDIT_LOG_VIEW);
   const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
   const ownPermissions = useAuthStore((state) => state.permissionCodes);
+  const currentUserId = useAuthStore((state) => state.profile?.user_id);
   const { confirm, confirmDialog } = useUiConfirm();
-  const [keyword, setKeyword] = useState("");
-  const [rolePage, setRolePage] = useState(1);
-  const [rolePerPage, setRolePerPage] = useState(10);
-  const [selectedRoleId, setSelectedRoleId] = useState<string>();
-  const [draft, setDraft] = useState<PermissionDraft>();
-  const [permissionSearch, setPermissionSearch] = useState("");
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [showAllMembers, setShowAllMembers] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [roleFormOpen, setRoleFormOpen] = useState(false);
-  const [editingRole, setEditingRole] = useState<IamRole>();
-  const [roleForm, setRoleForm] = useState<RoleForm>(EMPTY_FORM);
-  const [formErrors, setFormErrors] = useState<{
-    code?: string;
-    name?: string;
-  }>({});
-  const [metadataError, setMetadataError] = useState<unknown>();
-  const [permissionReason, setPermissionReason] = useState("");
-  const [reasonError, setReasonError] = useState("");
-  const [saveError, setSaveError] = useState<unknown>();
-  const [conflict, setConflict] = useState(false);
-  const [freshRole, setFreshRole] = useState<IamRole>();
-  const [loadingLatest, setLoadingLatest] = useState(false);
-  const rolesQuery = useIamRolesPage({
-    keyword: keyword || undefined,
-    page: rolePage,
-    per_page: rolePerPage,
-  });
+  const rolesQuery = useIamRoles();
   const permissionsQuery = useIamPermissions({ per_page: 100 });
-  const usersQuery = useIamUsers({ per_page: 100 });
-  const createRole = useCreateIamRole();
+  const usersQuery = useAllIamUsers();
   const updateRole = useUpdateIamRole();
   const deleteRole = useDeleteIamRole();
-  const syncPermissions = useSyncIamRolePermissions();
-  const roles = rolesQuery.data?.data ?? [];
+  const [view, setView] = useState<View>(LIST);
+  const [dirty, setDirty] = useState(false);
+  const [filters, setFilters] = useState<IamRoleFilters>({
+    keyword: "",
+    status: "",
+    page: 1,
+    perPage: 20,
+  });
+  const listRef = useRef<HTMLDivElement>(null);
+  useFitPageToViewport(listRef, view.kind === "list");
+
+  const roles = rolesQuery.data;
+  const users = usersQuery.data;
   const permissions = useMemo(
-    () => permissionsQuery.data ?? [],
+    () => usablePermissions(permissionsQuery.data ?? []),
     [permissionsQuery.data],
   );
-  const selectedRole =
-    roles.find((role) => role.role_id === selectedRoleId) ?? roles[0];
-  const currentDraft =
-    selectedRole && draft?.roleId === selectedRole.role_id ? draft : undefined;
-  const originalIds = currentDraft?.originalIds ?? idsOf(selectedRole);
-  const checkedIds = currentDraft?.checkedIds ?? idsOf(selectedRole);
-  const changedIds = changedPermissionIds(originalIds, checkedIds);
-  const dirty = changedIds.length > 0;
-  useEffect(() => {
-    onDirtyChange?.(dirty);
-  }, [dirty, onDirtyChange]);
-  const rolePagination = resolveApiPagination(rolesQuery.data?.meta, {
-    page: rolePage,
-    pageSize: rolePerPage,
-    rowCount: roles.length,
-  });
-  const allUsers = usersQuery.data?.data ?? [];
-  const usersTotal = Number(usersQuery.data?.meta?.total);
-  const usersComplete =
-    Number.isFinite(usersTotal) && usersTotal <= allUsers.length;
-  const members = allUsers.filter((user) =>
-    user.roles?.some((role) => role.role_id === selectedRole?.role_id),
+  const canChange = useCallback(
+    (permission: IamPermission) =>
+      canChangePermission(permission, isSuperAdmin, ownPermissions),
+    [isSuperAdmin, ownPermissions],
   );
   const memberCount = (role: IamRole) =>
-    allUsers.filter((user) =>
-      user.roles?.some((assigned) => assigned.role_id === role.role_id),
-    ).length;
-  const membersLabel = (role: IamRole) =>
-    usersQuery.isLoading ||
-    usersQuery.isError ||
-    (!usersComplete && !memberCount(role))
-      ? t("iam.roleUi.membersUnknown")
-      : t(usersComplete ? "iam.roleUi.members" : "iam.roleUi.membersPartial", {
-          count: memberCount(role),
-        });
-  const canChange = (permission: IamPermission) =>
-    canChangePermission(permission, isSuperAdmin, ownPermissions);
-  const matrixEditable =
-    canManage &&
-    canViewPermissions &&
-    Boolean(selectedRole) &&
-    !isSystemRole(selectedRole) &&
-    !permissionsQuery.isError &&
-    !rolesQuery.isError &&
-    !syncPermissions.isPending;
-  const remoteChanged = Boolean(
-    currentDraft &&
-    changedPermissionIds(currentDraft.originalIds, idsOf(selectedRole)).length,
-  );
-  const visiblePermissions = useMemo(
-    () =>
-      permissions.filter(
-        (permission) =>
-          permission.is_enforced !== false &&
-          (!permissionSearch.trim() ||
-            [permission.permission_name, permission.permission_key]
-              .join(" ")
-              .toLocaleLowerCase()
-              .includes(permissionSearch.trim().toLocaleLowerCase())),
-      ),
-    [permissionSearch, permissions],
-  );
-  const groupedPermissions = useMemo(() => {
-    const groups = new Map<string, IamPermission[]>();
-    visiblePermissions
-      .filter((permission) => permission.status === "ACTIVE")
-      .forEach((permission) => {
-        const group = permissionGroup(permission, t);
-        groups.set(group, [...(groups.get(group) ?? []), permission]);
-      });
-    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, "vi"));
-  }, [visiblePermissions, t]);
-  const permissionName = (id: string) =>
-    permissions.find((permission) => permission.permission_id === id)
-      ?.permission_name ??
-    selectedRole?.permissions?.find(
-      (permission) => permission.permission_id === id,
-    )?.permission_name ??
-    t("iam.role.fallbackModule");
+    users && membersOf(users, role.role_id).length;
+  const refetchRoles = () => rolesQuery.refetch();
 
-  async function discardBefore(action: () => void) {
-    if (syncPermissions.isPending) return;
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const go = (next: View) => {
+    setDirty(false);
+    setView(next);
+  };
+  const leave = async (next: View) => {
     if (
       dirty &&
       !(await confirm({
-        title: t("iam.roleUi.discardTitle"),
-        content: t("iam.roleUi.discardBody"),
-        confirmText: t("iam.roleUi.discard"),
-        cancelText: t("iam.roleUi.keepEditing"),
+        title: t("iam.roleUi.leaveTitle"),
+        content: t("iam.roleUi.leaveBody"),
+        confirmText: t("iam.roleUi.leave"),
+        cancelText: t("iam.roleUi.stay"),
         tone: "danger",
       }))
     )
       return;
-    setDraft(undefined);
-    setConflict(false);
-    setFreshRole(undefined);
-    setSaveError(undefined);
-    action();
-  }
-  function changeChecked(next: string[]) {
-    if (!selectedRole || !matrixEditable) return;
-    setDraft({
-      roleId: selectedRole.role_id,
-      originalIds: currentDraft?.originalIds ?? idsOf(selectedRole),
-      checkedIds: next,
-    });
-  }
-  function openRoleForm(role?: IamRole) {
-    setEditingRole(role);
-    setRoleForm(
-      role
-        ? {
-            role_code: role.role_code,
-            role_name: role.role_name,
-            scope_type: role.scope_type ?? "FUNCTION",
-            status: role.status,
-          }
-        : EMPTY_FORM,
-    );
-    setFormErrors({});
-    setMetadataError(undefined);
-    setRoleFormOpen(true);
-  }
-  async function saveRole() {
-    if (
-      !canManage ||
-      isSystemRole(editingRole) ||
-      createRole.isPending ||
-      updateRole.isPending
-    )
-      return;
-    const roleCode = roleForm.role_code.trim();
-    const errors = {
-      code: !roleCode
-        ? t("iam.role.errCode")
-        : !/^[A-Za-z0-9_.-]+$/.test(roleCode)
-          ? t("iam.role.errCodeFormat")
-          : undefined,
-      name: !roleForm.role_name.trim() ? t("iam.role.errName") : undefined,
-    };
-    setFormErrors(errors);
-    if (errors.code || errors.name) return;
-    const payload: IamRolePayload = {
-      role_code: roleCode.toUpperCase(),
-      role_name: roleForm.role_name.trim(),
-      scope_type: roleForm.scope_type,
-      status: roleForm.status,
-    };
-    try {
-      if (editingRole)
-        await updateRole.mutateAsync({ roleId: editingRole.role_id, payload });
-      else {
-        const created = await createRole.mutateAsync(payload);
-        if (created?.role_id) {
-          setKeyword(created.role_code);
-          setRolePage(1);
-          setSelectedRoleId(created.role_id);
-        }
-      }
-      setRoleFormOpen(false);
-    } catch (error) {
-      setMetadataError(error);
-    }
-  }
-  async function toggleRoleStatus(role: IamRole) {
+    go(next);
+  };
+
+  const toggleStatus = async (role: IamRole) => {
     if (!canManage || isSystemRole(role) || updateRole.isPending) return;
     const active = role.status === "ACTIVE";
-    if (
-      !(await confirm({
-        title: active
-          ? t("iam.role.confirmDisableTitle")
-          : t("iam.role.confirmEnableTitle"),
-        content: active
-          ? t("iam.role.confirmDisableBody")
-          : t("iam.role.confirmEnableBody"),
-        confirmText: active
-          ? t("iam.role.confirmDisable")
-          : t("iam.role.confirmEnable"),
-        cancelText: t("iam.role.cancel"),
-        tone: active ? "danger" : "primary",
-      }))
-    )
-      return;
-    try {
-      await updateRole.mutateAsync({
-        roleId: role.role_id,
-        payload: {
-          role_code: role.role_code,
-          role_name: role.role_name,
-          scope_type: role.scope_type ?? "FUNCTION",
-          status: active ? "INACTIVE" : "ACTIVE",
-        },
-      });
-      setRoleFormOpen(false);
-    } catch (error) {
-      setMetadataError(error);
-    }
-  }
-  async function removeRole(role: IamRole) {
-    if (!canManage || isSystemRole(role) || deleteRole.isPending) return;
-    if (
-      !(await confirm({
-        title: t("iam.role.deleteTitle"),
-        content: t("iam.role.deleteBody"),
-        confirmText: t("iam.role.deleteConfirm"),
-        cancelText: t("iam.role.cancel"),
-        tone: "danger",
-      }))
-    )
-      return;
-    try {
-      await deleteRole.mutateAsync(role.role_id);
-      setDraft(undefined);
-      setRoleFormOpen(false);
-    } catch (error) {
-      setMetadataError(error);
-    }
-  }
-  async function savePermissions() {
-    if (
-      !selectedRole ||
-      !matrixEditable ||
-      !dirty ||
-      syncPermissions.isPending ||
-      conflict ||
-      remoteChanged
-    )
-      return;
-    if (
-      permissionReason.trim().length < 5 ||
-      permissionReason.trim().length > 2000
-    ) {
-      setReasonError(
-        t(
-          permissionReason.trim().length > 2000
-            ? "iam.roleUi.reasonTooLong"
-            : "iam.role.errReason",
-        ),
-      );
-      return;
-    }
-    if (
-      changedIds.some((id) => {
-        const permission = permissions.find(
-          (item) => item.permission_id === id,
-        );
-        return !permission || !canChange(permission);
-      })
-    ) {
-      setReasonError(t("iam.roleUi.cannotChange"));
-      return;
-    }
-    try {
-      await syncPermissions.mutateAsync({
-        roleId: selectedRole.role_id,
-        permissionIds: [...new Set(checkedIds)].sort(),
-        reason: permissionReason.trim(),
-      });
-      await rolesQuery.refetch();
-      setDraft(undefined);
-      setReviewOpen(false);
-      setSaveError(undefined);
-    } catch (error) {
-      setSaveError(error);
-      if ([409, 412, 428].includes(normalizeError(error).status ?? 0))
-        setConflict(true);
-    }
-  }
-  async function loadLatest() {
-    if (!selectedRole || loadingLatest) return;
-    setLoadingLatest(true);
-    try {
-      setFreshRole(await getIamRole(selectedRole.role_id));
-    } catch (error) {
-      setSaveError(error);
-    } finally {
-      setLoadingLatest(false);
-    }
-  }
-  async function adoptLatest() {
-    if (!freshRole) return;
-    await rolesQuery.refetch();
-    setDraft({
-      roleId: freshRole.role_id,
-      originalIds: idsOf(freshRole),
-      checkedIds: idsOf(freshRole),
+    const count = memberCount(role) ?? 0;
+    const accepted = await confirm({
+      title: t(
+        active ? "iam.roleUi.deactivateTitle" : "iam.roleUi.activateTitle",
+      ),
+      content: t(
+        active ? "iam.roleUi.deactivateBody" : "iam.roleUi.activateBody",
+        { count, name: role.role_name },
+      ),
+      confirmText: t(active ? "iam.roleUi.deactivate" : "iam.roleUi.activate"),
+      cancelText: t("iam.role.cancel"),
+      tone: active ? "danger" : "primary",
     });
-    setConflict(false);
-    setFreshRole(undefined);
-    setReviewOpen(false);
-    setSaveError(undefined);
-  }
-  const metadataBusy = createRole.isPending || updateRole.isPending;
-  const metadataReadonly = !canManage || isSystemRole(editingRole);
-  const drawerTitle = (label: string, close: () => void, busy: boolean) => (
-    <span className="hn-iam-role-drawer-title">
-      <span>{label}</span>
-      <ActionIconButton
-        kind="close"
-        disabled={busy}
-        label={t("common.close")}
-        onClick={close}
-      />
-    </span>
-  );
-  const renderRoleCard = (role: IamRole, index: number) => {
-    const selected = role.role_id === selectedRole?.role_id;
-    const active = role.status === "ACTIVE";
-    // STT theo trang hiện tại — giúp đối chiếu vị trí vai trò khi danh sách dài/phân trang.
-    const stt = mvpRowNumber(rolePage, rolePerPage, index);
-    return (
-      <Box
-        key={role.role_id}
-        className="hn-iam-role-card"
-        role="button"
-        tabIndex={0}
-        aria-pressed={selected}
-        onClick={() => {
-          if (!selected)
-            void discardBefore(() => setSelectedRoleId(role.role_id));
-        }}
-        onKeyDown={(event) => {
-          if (
-            event.target === event.currentTarget &&
-            (event.key === "Enter" || event.key === " ")
-          ) {
-            event.preventDefault();
-            if (!selected)
-              void discardBefore(() => setSelectedRoleId(role.role_id));
-          }
-        }}
-        sx={{
-          border: `1px solid ${selected ? S.primary : S.border}`,
-          backgroundColor: selected ? S.primarySoft : S.bgSurface,
-          borderRadius: "var(--ops-radius-card)",
-          padding: "10px 12px",
-          marginBottom: 1,
-          cursor: "pointer",
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 1,
-        }}
-      >
-        <Stack
-          spacing={0.25}
-          sx={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}
-        >
-          <Box component="span" sx={{ fontWeight: 600, color: S.textHigh }}>
-            <Box
-              component="span"
-              sx={{ color: S.textMedium, marginRight: "6px" }}
-            >
-              {stt}.
-            </Box>
-            {role.role_name}
-          </Box>
-          <UiStatusBadge
-            tone={active ? "success" : "warning"}
-            label={businessLabel(
-              IAM_ROLE_STATUS_LABELS,
-              role.status,
-              t("iam.role.statusOther"),
-            )}
-          />
-          <Box
-            component="span"
-            sx={{
-              width: "100%",
-              fontSize: 12,
-              color: S.textMedium,
-              overflowWrap: "anywhere",
-            }}
-          >
-            <Box
-              component="code"
-              sx={{ ...CODE_SX, fontSize: 11, overflowWrap: "anywhere" }}
-            >
-              {role.role_code}
-            </Box>{" "}
-            {membersLabel(role)}
-          </Box>
-        </Stack>
-        {canManage && !isSystemRole(role) && (
-          <RowActionGroup sx={{ flexShrink: 0, alignItems: "flex-start" }}>
-            <RowActionButton
-              kind="edit"
-              disabled={
-                metadataBusy ||
-                deleteRole.isPending ||
-                syncPermissions.isPending
-              }
-              label={t("iam.role.editAria", { name: role.role_name })}
-              onClick={(event) => {
-                event.stopPropagation();
-                openRoleForm(role);
-              }}
-            />
-            <RowActionButton
-              kind={active ? "deactivate" : "activate"}
-              disabled={
-                metadataBusy ||
-                deleteRole.isPending ||
-                syncPermissions.isPending
-              }
-              label={
-                active
-                  ? t("iam.role.disableAria", { name: role.role_name })
-                  : t("iam.role.enableAria", { name: role.role_name })
-              }
-              onClick={(event) => {
-                event.stopPropagation();
-                void toggleRoleStatus(role);
-              }}
-            />
-            <RowActionButton
-              kind="delete"
-              disabled={
-                metadataBusy ||
-                deleteRole.isPending ||
-                syncPermissions.isPending
-              }
-              label={t("iam.role.deleteAria", { name: role.role_name })}
-              onClick={(event) => {
-                event.stopPropagation();
-                void discardBefore(() => void removeRole(role));
-              }}
-            />
-          </RowActionGroup>
-        )}
-      </Box>
-    );
+    if (!accepted) return;
+    updateRole.mutate({
+      roleId: role.role_id,
+      payload: { status: active ? "INACTIVE" : "ACTIVE" },
+    });
+  };
+  const removeRole = async (role: IamRole) => {
+    if (!canManage || isSystemRole(role) || deleteRole.isPending) return;
+    const accepted = await confirm({
+      title: t("iam.role.deleteTitle"),
+      content: t("iam.roleUi.deleteBody", { name: role.role_name }),
+      confirmText: t("iam.roleUi.deleteRole"),
+      cancelText: t("iam.role.cancel"),
+      tone: "danger",
+    });
+    if (!accepted) return;
+    deleteRole.mutate(role.role_id, { onSuccess: () => go(LIST) });
   };
 
-  const renderPermissionCell = (permission: IamPermission) => {
-    const checked = checkedIds.includes(permission.permission_id);
-    const delegatable = canChange(permission);
-    // `is_enforced` do BE tính từ chính bảng route lúc chạy
-    // (PermissionEnforcementMap). Khi thiếu trường này — BE cũ hơn — coi như
-    // còn hiệu lực để không bôi đỏ oan.
-    const retired = permission.is_enforced === false;
-    const disabled =
-      !matrixEditable || !delegatable || retired || conflict || remoteChanged;
-    const tooltip = retired
-      ? t("iam.role.legacyHint")
-      : !delegatable
-        ? t("iam.role.noSelfGrantHint")
-        : undefined;
+  const permissionsProblem = permissionsQuery.isError ? (
+    <ApiErrorAlert
+      error={permissionsQuery.error}
+      title={t("iam.roleUi.loadError")}
+      onRetry={() => void permissionsQuery.refetch()}
+    />
+  ) : permissionsQuery.isPending ? (
+    <p className="hn-iam-role-empty" role="status">
+      {t("common.loadingData")}
+    </p>
+  ) : null;
+
+  if (view.kind === "create")
     return (
-      <Box
-        key={permission.permission_id}
-        className="hn-iam-permission-cell"
-        data-checked={checked}
-        sx={{
-          border: `1px solid ${checked ? S.primaryLight : S.border}`,
-          backgroundColor: checked ? S.primarySoft : S.bgSurface,
-          borderRadius: "var(--ops-radius-card)",
-          padding: "8px 10px",
-          height: "100%",
-        }}
-      >
-        <Box
-          component="label"
-          title={tooltip}
-          sx={{
-            display: "flex",
-            alignItems: "flex-start",
-            gap: 1,
-            cursor: disabled ? "not-allowed" : "pointer",
-          }}
-        >
-          <Box
-            component="input"
-            type="checkbox"
-            checked={checked}
-            aria-label={t("iam.roleUi.selectPermission", {
-              name: permission.permission_name,
-              key: permission.permission_key,
-            })}
-            disabled={disabled}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-              changeChecked(
-                changeGroupPermissions(
-                  checkedIds,
-                  [permission],
-                  event.target.checked,
-                  canChange,
-                ),
-              );
-            }}
-            sx={{ marginTop: "3px", accentColor: S.primary, flexShrink: 0 }}
-          />
-          <Stack spacing={0} sx={{ minWidth: 0 }}>
-            <Box
-              component="span"
-              sx={{
-                textDecoration: retired ? "line-through" : "none",
-                color: retired ? S.textMedium : S.textHigh,
-              }}
-            >
-              {permissionLabel(permission, t, language)}
-            </Box>
-            {retired ? (
-              <Box component="span" sx={{ fontSize: 11, color: S.warningText }}>
-                {permission.replaced_by
-                  ? t("iam.role.deprecatedWith", {
-                      replacement: permission.replaced_by,
-                    })
-                  : t("iam.role.deprecated")}
-              </Box>
-            ) : null}
-          </Stack>
-        </Box>
-      </Box>
+      <>
+        <IamRoleCreatePage
+          roles={roles ?? []}
+          permissions={permissions}
+          source={view.source}
+          canChange={canChange}
+          onBack={() => void leave(LIST)}
+          onDirtyChange={setDirty}
+          onCreated={(role, unsavedIds) =>
+            go({
+              kind: "role",
+              role,
+              tab: unsavedIds ? "permissions" : "members",
+              unsavedIds,
+            })
+          }
+        />
+        {confirmDialog}
+      </>
     );
-  };
+
+  if (view.kind === "role") {
+    const role =
+      roles?.find((item) => item.role_id === view.role.role_id) ?? view.role;
+    const count = memberCount(role);
+    return (
+      <>
+        <IamRoleDetailPage
+          role={role}
+          permissions={permissions}
+          memberCount={count}
+          tab={view.tab}
+          onTabChange={(tab) => void leave({ kind: "role", role, tab })}
+          onBack={() => void leave(LIST)}
+        >
+          {view.tab === "permissions" ? (
+            (permissionsProblem ?? (
+              <IamRolePermissionsTab
+                key={role.role_id}
+                role={role}
+                roles={roles ?? []}
+                permissions={permissions}
+                memberCount={count}
+                canEdit={canManage && canViewPermissions}
+                canChange={canChange}
+                initialIds={view.unsavedIds}
+                onDirtyChange={setDirty}
+                refetchRoles={refetchRoles}
+              />
+            ))
+          ) : view.tab === "members" ? (
+            <IamRoleMembersTab
+              role={role}
+              roles={roles ?? []}
+              users={usersQuery}
+              canManage={canManageUsers}
+              currentUserId={currentUserId}
+              isSuperAdmin={isSuperAdmin}
+            />
+          ) : view.tab === "info" ? (
+            <IamRoleInfoTab
+              role={role}
+              roles={roles ?? []}
+              memberCount={count}
+              canManage={canManage}
+              deleting={deleteRole.isPending}
+              onDelete={() => void removeRole(role)}
+              onDirtyChange={setDirty}
+              refetchRoles={refetchRoles}
+            />
+          ) : (
+            <IamRoleHistoryTab
+              role={role}
+              permissions={permissionsQuery.data ?? []}
+              allowed={canViewAudit}
+            />
+          )}
+        </IamRoleDetailPage>
+        {confirmDialog}
+      </>
+    );
+  }
 
   return (
-    <div className="hn-iam-roles">
-      <header className="hn-iam-role-page-header">
+    <div
+      ref={listRef}
+      className="hn-mvp-source-screen hn-inbound-list hn-directory-list hn-iam-roles hn-iam-role-list"
+      data-mvp-screen="IAM-01-ROLES"
+    >
+      <header className="hn-inbound-header">
         <div>
           <h1>{t("iam.roleUi.title")}</h1>
         </div>
-        <div className="hn-iam-role-page-actions">
-          <ActionButton
-            kind="history"
-            disabled={!selectedRole}
-            onClick={() => setHistoryOpen(true)}
-          >
-            {t("iam.roleUi.history")}
-          </ActionButton>
-          {canManage ? (
+        {canManage ? (
+          <div className="hn-inbound-header-actions">
             <ActionButton
               kind="create"
-              className="hn-iam-primary"
-              onClick={() => void discardBefore(() => openRoleForm())}
+              icon={<UiIcon name="plus" />}
+              className="hn-iam-primary hn-inbound-create"
+              disabled={!roles || !permissionsQuery.data}
+              onClick={() => go({ kind: "create" })}
             >
               {t("iam.roleUi.create")}
             </ActionButton>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </header>
       {navigation}
-      <Box
-        sx={{
-          display: "grid",
-          gap: 2,
-          alignItems: "stretch",
-          gridTemplateColumns: {
-            xs: "1fr",
-            xl: "minmax(0, 9fr) minmax(0, 15fr)",
-          },
-        }}
-      >
-        <UiCard title={t("iam.role.listTitle")}>
-          <Stack spacing={1.5} sx={{ width: "100%" }}>
-            <UiTextField
-              type="search"
-              fullWidth
-              placeholder={t("iam.role.searchPlaceholder")}
-              slotProps={{
-                htmlInput: { "aria-label": t("iam.role.searchAria") },
-              }}
-              value={keyword}
-              onChange={(event) => {
-                const value = event.target.value;
-                void discardBefore(() => {
-                  setKeyword(value);
-                  setRolePage(1);
-                });
-              }}
-            />
-            {/* Một hàng duy nhất dưới ô tìm kiếm: số dòng mỗi trang · tổng số ·
-             * điều hướng trang (thay vì tách rời thành nhiều hàng). */}
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 1,
-              }}
-            >
-              <MvpPageSizeSelector
-                menuClassName="hn-iam-menu"
-                value={rolePerPage}
-                onChange={(value) => {
-                  void discardBefore(() => {
-                    setRolePerPage(value);
-                    setRolePage(1);
-                  });
-                }}
-              />
-              <UiText variant="secondary">
-                {t("iam.role.total", { count: rolePagination.total })}
-              </UiText>
-              <Box sx={{ marginLeft: "auto" }}>
-                <UiPagination
-                  page={rolePagination.current}
-                  pageSize={rolePerPage}
-                  total={rolePagination.total}
-                  showTotal={false}
-                  onPageChange={(page) =>
-                    void discardBefore(() => setRolePage(page))
-                  }
-                />
-              </Box>
-            </Box>
-            {rolesQuery.isError ? (
-              <ApiErrorAlert
-                error={rolesQuery.error}
-                title={t("iam.roleUi.listLoadError")}
-                onRetry={() => void rolesQuery.refetch()}
-              />
-            ) : rolesQuery.isLoading ? (
-              <Box sx={{ textAlign: "center", padding: 4 }}>
-                <UiSpinner size={28} />
-              </Box>
-            ) : roles.length === 0 ? (
-              <UiStateSurface kind="empty" title={t("iam.role.listEmpty")} />
-            ) : (
-              <div>
-                {roles.map((role, index) => renderRoleCard(role, index))}
-              </div>
-            )}
-          </Stack>
-        </UiCard>
-
-        <UiCard
-          title={
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <span>{t("iam.role.matrixTitle")}</span>
-              <UiStatusBadge
-                tone="info"
-                label={t("iam.role.matrixCount", {
-                  checked: checkedIds.length,
-                  total: permissions.length,
-                })}
-              />
-            </Stack>
-          }
-          action={
-            canManage &&
-            canViewPermissions &&
-            selectedRole &&
-            !isSystemRole(selectedRole) ? (
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{ flexWrap: "wrap", rowGap: 1 }}
-              >
-                <ActionButton
-                  kind="undo"
-                  disabled={
-                    !dirty || !matrixEditable || syncPermissions.isPending
-                  }
-                  onClick={() => void discardBefore(() => undefined)}
-                >
-                  {t("iam.roleUi.reset")}
-                </ActionButton>
-                <ActionButton
-                  kind="save"
-                  className="hn-iam-primary"
-                  disabled={
-                    !dirty || !matrixEditable || syncPermissions.isPending
-                  }
-                  loading={syncPermissions.isPending}
-                  onClick={() => {
-                    setPermissionReason("");
-                    setReasonError("");
-                    setShowAllMembers(false);
-                    setReviewOpen(true);
-                  }}
-                >
-                  {t("iam.roleUi.review")}
-                </ActionButton>
-              </Stack>
-            ) : null
-          }
-        >
-          <Stack spacing={2} sx={{ width: "100%" }}>
-            {selectedRole ? (
-              <header className="hn-iam-role-selected-header">
-                <div>
-                  <h2>{selectedRole.role_name}</h2>
-                  {isSystemRole(selectedRole) ? (
-                    <UiStatusBadge
-                      tone="neutral"
-                      label={t("iam.roleUi.roleTypeSystem")}
-                    />
-                  ) : null}
-                  <button
-                    className="hn-iam-role-member-link"
-                    type="button"
-                    disabled={!onViewUsers}
-                    title={
-                      !usersComplete
-                        ? t("iam.roleUi.membersPartialHint")
-                        : undefined
-                    }
-                    onClick={() =>
-                      void discardBefore(() =>
-                        onViewUsers?.(selectedRole.role_id),
-                      )
-                    }
-                  >
-                    {membersLabel(selectedRole)}
-                  </button>
-                </div>
-                <RowActionButton
-                  kind="view"
-                  label={t("iam.roleUi.roleInfo")}
-                  onClick={() => openRoleForm(selectedRole)}
-                />
-              </header>
-            ) : null}
-            {saveError && !reviewOpen ? (
-              <ApiErrorAlert error={saveError} />
-            ) : null}
-            {!canViewPermissions ? (
-              <UiAlert tone="warning">{t("iam.role.noViewPermission")}</UiAlert>
-            ) : permissionsQuery.isError || rolesQuery.isError ? (
-              <ApiErrorAlert
-                error={permissionsQuery.error || rolesQuery.error}
-                title={t("iam.roleUi.loadError")}
-                onRetry={() => {
-                  void rolesQuery.refetch();
-                  void permissionsQuery.refetch();
-                }}
-              />
-            ) : permissionsQuery.isLoading ? (
-              <Box sx={{ textAlign: "center", padding: 6 }}>
-                <UiSpinner size={28} />
-              </Box>
-            ) : !selectedRole ? (
-              <UiStateSurface kind="empty" title={t("iam.role.pickRole")} />
-            ) : (
-              <Stack spacing={2} sx={{ width: "100%" }}>
-                {isSystemRole(selectedRole) ? (
-                  <UiAlert tone="warning" title={t("iam.role.superAdminTitle")}>
-                    {t("iam.role.superAdminBody")}
-                  </UiAlert>
-                ) : null}
-                {dirty ? (
-                  <span className="hn-iam-role-dirty" role="status">
-                    {t("iam.roleUi.changes", { count: changedIds.length })}
-                  </span>
-                ) : null}
-                {remoteChanged || conflict ? (
-                  <UiAlert tone="warning" title={t("iam.roleUi.conflictTitle")}>
-                    {t("iam.roleUi.conflictBody")}
-                  </UiAlert>
-                ) : null}
-                <UiTextField
-                  type="search"
-                  className="hn-iam-permission-search"
-                  fullWidth
-                  value={permissionSearch}
-                  onChange={(event) => setPermissionSearch(event.target.value)}
-                  placeholder={t("iam.roleUi.searchPermission")}
-                  slotProps={{
-                    htmlInput: {
-                      "aria-label": t("iam.roleUi.searchPermission"),
-                    },
-                  }}
-                />
-                {groupedPermissions.map(([group, items]) => {
-                  const ids = items.map(
-                    (permission) => permission.permission_id,
-                  );
-                  const checkedCount = ids.filter((id) =>
-                    checkedIds.includes(id),
-                  ).length;
-                  const editableItems = items.filter(canChange);
-                  const editableCheckedCount = editableItems.filter(
-                    (permission) =>
-                      checkedIds.includes(permission.permission_id),
-                  ).length;
-                  const allChecked =
-                    editableItems.length > 0 &&
-                    editableCheckedCount === editableItems.length;
-                  const indeterminate = editableCheckedCount > 0 && !allChecked;
-                  return (
-                    <Box
-                      key={group}
-                      className="hn-iam-permission-group"
-                      sx={{
-                        border: `1px solid ${S.border}`,
-                        borderRadius: "var(--ops-radius-card)",
-                        overflow: "hidden",
-                      }}
-                    >
-                      <Box
-                        className="hn-iam-permission-group-header"
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 1,
-                          px: 1.5,
-                          py: 1,
-                          borderBottom: `1px solid ${S.border}`,
-                          backgroundColor: S.bgSubtle,
-                        }}
-                      >
-                        <Stack
-                          direction="row"
-                          spacing={1}
-                          sx={{ alignItems: "center" }}
-                        >
-                          {matrixEditable ? (
-                            <input
-                              type="checkbox"
-                              style={{
-                                width: 18,
-                                height: 18,
-                                margin: 4,
-                                accentColor: S.primary,
-                              }}
-                              checked={allChecked}
-                              ref={(element) => {
-                                if (element)
-                                  element.indeterminate = indeterminate;
-                              }}
-                              aria-label={t("iam.role.selectGroupAria", {
-                                group,
-                              })}
-                              aria-checked={
-                                indeterminate ? "mixed" : allChecked
-                              }
-                              disabled={
-                                !editableItems.length ||
-                                conflict ||
-                                remoteChanged
-                              }
-                              onChange={(event) =>
-                                changeChecked(
-                                  changeGroupPermissions(
-                                    checkedIds,
-                                    items,
-                                    event.target.checked,
-                                    canChange,
-                                  ),
-                                )
-                              }
-                            />
-                          ) : null}
-                          <Box component="span" sx={{ fontWeight: 600 }}>
-                            {group}
-                          </Box>
-                        </Stack>
-                        <UiStatusBadge
-                          tone={checkedCount > 0 ? "info" : "neutral"}
-                          label={t("iam.role.groupCount", {
-                            checked: checkedCount,
-                            total: items.length,
-                          })}
-                        />
-                      </Box>
-                      <Box
-                        sx={{
-                          display: "grid",
-                          gap: "10px",
-                          p: 1.5,
-                          gridTemplateColumns: {
-                            xs: "1fr",
-                            md: "repeat(2, minmax(0, 1fr))",
-                            xl: "repeat(3, minmax(0, 1fr))",
-                          },
-                        }}
-                      >
-                        {items.map((permission) =>
-                          renderPermissionCell(permission),
-                        )}
-                      </Box>
-                    </Box>
-                  );
-                })}
-              </Stack>
-            )}
-          </Stack>
-        </UiCard>
-      </Box>
-
-      <UiDrawer
-        open={roleFormOpen}
-        width={640}
-        className="hn-iam-dialog hn-iam-role-drawer"
-        onClose={() => {
-          if (!metadataBusy) setRoleFormOpen(false);
-        }}
-        title={drawerTitle(
-          editingRole ? t("iam.role.editTitle") : t("iam.roleUi.create"),
-          () => setRoleFormOpen(false),
-          metadataBusy,
-        )}
-        actions={
-          <div className="hn-iam-role-drawer-actions">
-            <ActionButton
-              kind="cancel"
-              disabled={metadataBusy}
-              onClick={() => setRoleFormOpen(false)}
-            >
-              {t("iam.role.cancel")}
-            </ActionButton>
-            {!metadataReadonly ? (
-              <ActionButton
-                kind="save"
-                className="hn-iam-primary"
-                loading={metadataBusy}
-                onClick={() => void saveRole()}
-              >
-                {editingRole ? t("iam.role.saveRole") : t("iam.roleUi.create")}
-              </ActionButton>
-            ) : null}
-          </div>
+      <IamRoleTable
+        roles={roles}
+        error={rolesQuery.isError ? rolesQuery.error : undefined}
+        fetching={rolesQuery.isFetching}
+        onRetry={() => void rolesQuery.refetch()}
+        permissions={permissions}
+        memberCount={memberCount}
+        canManage={canManage}
+        filters={filters}
+        onFiltersChange={(patch) =>
+          setFilters((current) => ({ ...current, ...patch }))
         }
-      >
-        <div className="hn-iam-role-drawer-body">
-          <p>
-            {t(
-              editingRole ? "iam.roleUi.metadataHint" : "iam.roleUi.createHint",
-            )}
-          </p>
-          {metadataReadonly && isSystemRole(editingRole) ? (
-            <UiAlert tone="info">{t("iam.role.superAdminBody")}</UiAlert>
-          ) : null}
-          {metadataError ? (
-            <ApiErrorAlert
-              error={metadataError}
-              title={t("iam.roleUi.metadataError")}
-            />
-          ) : null}
-          <UiTextField
-            required
-            fullWidth
-            label={t("iam.role.fieldCode")}
-            value={roleForm.role_code}
-            disabled={metadataReadonly || metadataBusy}
-            onChange={(event) =>
-              setRoleForm((form) => ({
-                ...form,
-                role_code: event.target.value,
-              }))
-            }
-            error={Boolean(formErrors.code)}
-            helperText={formErrors.code}
-            autoFocus
-          />
-          <UiTextField
-            required
-            fullWidth
-            label={t("iam.role.fieldName")}
-            value={roleForm.role_name}
-            disabled={metadataReadonly || metadataBusy}
-            onChange={(event) =>
-              setRoleForm((form) => ({
-                ...form,
-                role_name: event.target.value,
-              }))
-            }
-            error={Boolean(formErrors.name)}
-            helperText={formErrors.name}
-          />
-          <div className="hn-iam-role-form-grid">
-            <UiTextField
-              select
-              fullWidth
-              label={t("iam.role.fieldScope")}
-              value={roleForm.scope_type}
-              disabled={metadataReadonly || metadataBusy}
-              onChange={(event) =>
-                setRoleForm((form) => ({
-                  ...form,
-                  scope_type: event.target.value as IamRoleScopeType,
-                }))
-              }
-            >
-              <MenuItem value="SYSTEM">{t("iam.role.scopeSystem")}</MenuItem>
-              <MenuItem value="WAREHOUSE">
-                {t("iam.permissionModule.warehouse")}
-              </MenuItem>
-              <MenuItem value="FUNCTION">
-                {t("iam.role.scopeFunction")}
-              </MenuItem>
-            </UiTextField>
-            <UiTextField
-              select
-              fullWidth
-              label={t("iam.role.fieldStatus")}
-              value={roleForm.status}
-              disabled={metadataReadonly || metadataBusy}
-              onChange={(event) =>
-                setRoleForm((form) => ({
-                  ...form,
-                  status: event.target.value as IamRoleStatus,
-                }))
-              }
-            >
-              <MenuItem value="ACTIVE">{t("iam.role.statusActive")}</MenuItem>
-              <MenuItem value="INACTIVE">
-                {t("iam.role.statusInactive")}
-              </MenuItem>
-            </UiTextField>
-          </div>
-          {editingRole && canManage && !isSystemRole(editingRole) ? (
-            <div className="hn-iam-role-metadata-actions">
-              <ActionButton
-                kind={
-                  editingRole.status === "ACTIVE" ? "deactivate" : "activate"
-                }
-                disabled={metadataBusy}
-                onClick={() => void toggleRoleStatus(editingRole)}
-              >
-                {t(
-                  editingRole.status === "ACTIVE"
-                    ? "iam.role.confirmDisable"
-                    : "iam.role.confirmEnable",
-                )}
-              </ActionButton>
-              <ActionButton
-                kind="delete"
-                disabled={metadataBusy || deleteRole.isPending}
-                onClick={() => void removeRole(editingRole)}
-              >
-                {t("iam.role.deleteConfirm")}
-              </ActionButton>
-            </div>
-          ) : null}
-        </div>
-      </UiDrawer>
-      {selectedRole ? (
-        <UiDrawer
-          open={reviewOpen}
-          width={800}
-          className="hn-iam-dialog hn-iam-role-drawer"
-          onClose={() => {
-            if (!syncPermissions.isPending) setReviewOpen(false);
-          }}
-          title={drawerTitle(
-            t("iam.roleUi.reviewTitle"),
-            () => setReviewOpen(false),
-            syncPermissions.isPending,
-          )}
-          actions={
-            <div className="hn-iam-role-drawer-actions">
-              <ActionButton
-                kind="cancel"
-                disabled={syncPermissions.isPending}
-                onClick={() => setReviewOpen(false)}
-              >
-                {t("iam.roleUi.backEdit")}
-              </ActionButton>
-              {freshRole ? (
-                <ActionButton
-                  kind="refresh"
-                  className="hn-iam-primary"
-                  onClick={() => void adoptLatest()}
-                >
-                  {t("iam.roleUi.useLatest")}
-                </ActionButton>
-              ) : (
-                <ActionButton
-                  kind="save"
-                  className="hn-iam-primary"
-                  loading={syncPermissions.isPending}
-                  disabled={
-                    conflict || remoteChanged || !matrixEditable || !dirty
-                  }
-                  onClick={() => void savePermissions()}
-                >
-                  {t("iam.roleUi.confirmSave")}
-                </ActionButton>
-              )}
-            </div>
-          }
-        >
-          <div className="hn-iam-role-drawer-body">
-            <div className="hn-iam-role-context">
-              <strong>{selectedRole.role_name}</strong>
-              <span>{membersLabel(selectedRole)}</span>
-            </div>
-            {conflict || remoteChanged ? (
-              <UiAlert tone="warning" title={t("iam.roleUi.conflictTitle")}>
-                {t("iam.roleUi.conflictBody")}
-                <ActionButton
-                  kind="refresh"
-                  loading={loadingLatest}
-                  onClick={() => void loadLatest()}
-                >
-                  {t("iam.roleUi.loadLatest")}
-                </ActionButton>
-              </UiAlert>
-            ) : null}
-            {saveError ? <ApiErrorAlert error={saveError} /> : null}
-            <div className="hn-iam-role-review-table">
-              <div className="hn-iam-role-review-head">
-                <span>{t("iam.roleUi.function")}</span>
-                <span>{t("iam.roleUi.before")}</span>
-                <span>{t("iam.roleUi.after")}</span>
-              </div>
-              {changedIds.map((id) => (
-                <div className="hn-iam-role-review-row" key={id}>
-                  <strong>{permissionName(id)}</strong>
-                  <span>
-                    {t(
-                      originalIds.includes(id)
-                        ? "iam.roleUi.granted"
-                        : "iam.roleUi.notGranted",
-                    )}
-                  </span>
-                  <span
-                    className={
-                      checkedIds.includes(id) ? "is-granted" : "is-revoked"
-                    }
-                  >
-                    {t(
-                      checkedIds.includes(id)
-                        ? "iam.roleUi.granted"
-                        : "iam.roleUi.notGranted",
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
-            {freshRole ? (
-              <section>
-                <h3>{t("iam.roleUi.latest")}</h3>
-                <ul className="hn-iam-role-latest">
-                  {changedIds.map((id) => (
-                    <li key={id}>
-                      <span>{permissionName(id)}</span>
-                      <strong>
-                        {t(
-                          idsOf(freshRole).includes(id)
-                            ? "iam.roleUi.granted"
-                            : "iam.roleUi.notGranted",
-                        )}
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            <UiAlert tone="warning">{t("iam.roleUi.impact")}</UiAlert>
-            <section>
-              <h3>{t("iam.roleUi.affectedUsers")}</h3>
-              {usersQuery.isError ? (
-                <ApiErrorAlert
-                  error={usersQuery.error}
-                  title={t("iam.roleUi.loadMembersError")}
-                  onRetry={() => void usersQuery.refetch()}
-                />
-              ) : usersQuery.isLoading ? (
-                <p role="status">{t("common.loadingData")}</p>
-              ) : (
-                <ul className="hn-iam-role-members">
-                  {(showAllMembers ? members : members.slice(0, 3)).map(
-                    (user) => (
-                      <li key={user.user_id}>
-                        <span className="hn-iam-role-avatar" aria-hidden="true">
-                          {user.display_name
-                            .split(/\s+/)
-                            .slice(-2)
-                            .map((part) => part[0])
-                            .join("")}
-                        </span>
-                        <span>
-                          {user.display_name}
-                          <small>{user.username}</small>
-                        </span>
-                      </li>
-                    ),
-                  )}
-                </ul>
-              )}
-              {!usersComplete ? (
-                <p className="hn-iam-role-muted">
-                  {t("iam.roleUi.membersPartialHint")}
-                </p>
-              ) : null}
-              {members.length > 3 && !showAllMembers ? (
-                <ActionButton
-                  kind="view"
-                  onClick={() => setShowAllMembers(true)}
-                >
-                  {t("iam.roleUi.viewAllUsers")}
-                </ActionButton>
-              ) : null}
-            </section>
-            <UiTextField
-              required
-              fullWidth
-              multiline
-              minRows={3}
-              label={t("iam.roleUi.reason")}
-              value={permissionReason}
-              disabled={syncPermissions.isPending || conflict || remoteChanged}
-              onChange={(event) => {
-                setPermissionReason(event.target.value);
-                setReasonError("");
-              }}
-              error={Boolean(reasonError)}
-              helperText={reasonError || t("iam.role.errReason")}
-              slotProps={{ htmlInput: { maxLength: 2000 } }}
-            />
-          </div>
-        </UiDrawer>
-      ) : null}
-      {historyOpen && selectedRole ? (
-        <IamRoleHistoryDrawer
-          role={selectedRole}
-          permissions={permissions}
-          allowed={canViewAudit}
-          onClose={() => setHistoryOpen(false)}
-        />
-      ) : null}
+        onOpen={(role, tab) => go({ kind: "role", role, tab })}
+        onDuplicate={(source) => go({ kind: "create", source })}
+        onToggleStatus={(role) => void toggleStatus(role)}
+        onDelete={(role) => void removeRole(role)}
+      />
       {confirmDialog}
     </div>
   );
