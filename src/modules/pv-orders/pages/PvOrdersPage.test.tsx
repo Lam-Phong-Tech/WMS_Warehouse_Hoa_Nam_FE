@@ -10,20 +10,20 @@ import type {
 
 const mocks = vi.hoisted(() => ({
   listPvOrders: vi.fn(),
-  getPvOrdersSummary: vi.fn(),
   getPvOrder: vi.fn(),
   transitionPvOrder: vi.fn(),
   listPvPickupPoints: vi.fn(),
+  addPvOrderNote: vi.fn(),
+  cancelPvOrder: vi.fn(),
 }));
 
 vi.mock("@/modules/pv-orders/services/pv-orders.service", () => ({
   listPvOrders: mocks.listPvOrders,
-  getPvOrdersSummary: mocks.getPvOrdersSummary,
   getPvOrder: mocks.getPvOrder,
   transitionPvOrder: mocks.transitionPvOrder,
   listPvPickupPoints: mocks.listPvPickupPoints,
-  cancelPvOrder: vi.fn(),
-  addPvOrderNote: vi.fn(),
+  cancelPvOrder: mocks.cancelPvOrder,
+  addPvOrderNote: mocks.addPvOrderNote,
   listPvCustomers: vi.fn(),
   getPvCustomer: vi.fn(),
   listPvQuoteRequests: vi.fn(),
@@ -113,25 +113,10 @@ function signInWith(codes: string[]) {
 describe("PvOrdersPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     mocks.listPvOrders.mockResolvedValue({
       data: [ROW],
       meta: { current_page: 1, per_page: 20, total: 1, last_page: 1 },
-    });
-    mocks.getPvOrdersSummary.mockResolvedValue({
-      by_status: {
-        NEW: 1,
-        CONFIRMED: 0,
-        PREPARING: 0,
-        SHIPPING: 0,
-        READY: 0,
-        DONE: 0,
-        CANCELLED: 0,
-      },
-      total: 1,
-      today_new: 1,
-      today_revenue: 2100000,
-      pending_action: 1,
-      due_today: 0,
     });
     mocks.listPvPickupPoints.mockResolvedValue([]);
     mocks.getPvOrder.mockResolvedValue(DETAIL);
@@ -143,31 +128,109 @@ describe("PvOrdersPage", () => {
     });
   });
 
-  it("lists orders with pinned code/customer columns and status counts", async () => {
+  it("lists orders with the status in its own column", async () => {
     signInWith(["pv.order.view"]);
     renderWithProviders(<PvOrdersPage />);
 
     const table = await screen.findByTestId("pvo-orders-table");
-    expect(await within(table).findByText("PV-2612-00001")).toBeInTheDocument();
-    expect(within(table).getByText("Nguyễn Văn A")).toBeInTheDocument();
-    expect(within(table).getByText("Cửa hàng Cầu Giấy")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Mới/ })).toBeInTheDocument();
+    const row = (await within(table).findByText("PV-2612-00001")).closest(
+      "tr",
+    )!;
+    expect(within(row).getByText("Nguyễn Văn A")).toBeInTheDocument();
+    expect(within(row).getByText("0912345678")).toBeInTheDocument();
+    expect(
+      within(row).getByText("Cửa hàng Cầu Giấy · Kho Hà Nội"),
+    ).toBeInTheDocument();
+
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((cell) => cell.textContent);
+    expect(headers).toEqual([
+      "#",
+      "Mã đơn",
+      "Trạng thái",
+      "Khách hàng",
+      "Sản phẩm",
+      "Tổng tiền",
+      "Nhận hàng",
+      "Ngày nhận",
+      "Đặt lúc",
+      "Chức năng",
+    ]);
+    const statusCell = within(row).getAllByRole("cell")[2];
+    expect(statusCell).toHaveTextContent(/^Mới$/);
     expect(mocks.listPvOrders).toHaveBeenCalledWith(
       expect.objectContaining({ page: 1, status: "" }),
     );
   });
 
-  it("filters by status tab", async () => {
+  it("has no refresh button, overview button, KPI cards or status tabs", async () => {
     signInWith(["pv.order.view"]);
     renderWithProviders(<PvOrdersPage />);
     await screen.findByText("PV-2612-00001");
 
-    await userEvent.click(screen.getByRole("tab", { name: /Hoàn tất/ }));
+    expect(
+      screen.queryByRole("button", { name: /Làm mới|Tổng quan/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Đơn mới chờ xác nhận/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+  });
+
+  it("filters by status and clears back to all orders", async () => {
+    signInWith(["pv.order.view"]);
+    renderWithProviders(<PvOrdersPage />);
+    await screen.findByText("PV-2612-00001");
+    expect(
+      screen.queryByRole("button", { name: "Xóa lọc" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("combobox", { name: /Trạng thái/ }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Hoàn tất/ }),
+    );
     await waitFor(() =>
       expect(mocks.listPvOrders).toHaveBeenLastCalledWith(
         expect.objectContaining({ status: "DONE", page: 1 }),
       ),
     );
+
+    await userEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
+    await waitFor(() =>
+      expect(mocks.listPvOrders).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: "", page: 1 }),
+      ),
+    );
+  });
+
+  it("offers processing only when the role can and the order has a next step", async () => {
+    mocks.listPvOrders.mockResolvedValue({
+      data: [
+        ROW,
+        {
+          ...ROW,
+          id: "done",
+          code: "PV-2612-00002",
+          status: "DONE",
+          next_status: null,
+        },
+      ],
+      meta: { current_page: 1, per_page: 20, total: 2, last_page: 1 },
+    });
+    signInWith(["pv.order.view", "pv.order.process"]);
+    const { unmount } = renderWithProviders(<PvOrdersPage />);
+    expect(
+      await screen.findByRole("button", { name: "Xử lý PV-2612-00001" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Xem PV-2612-00002" }),
+    ).toBeInTheDocument();
+    unmount();
+
+    signInWith(["pv.order.view"]);
+    renderWithProviders(<PvOrdersPage />);
+    expect(
+      await screen.findByRole("button", { name: "Xem PV-2612-00001" }),
+    ).toBeInTheDocument();
   });
 
   it("enables the next-step button only after every task is ticked", async () => {
@@ -192,11 +255,193 @@ describe("PvOrdersPage", () => {
     );
   });
 
+  it("starts the task list over when the order moves to the next step", async () => {
+    signInWith(["pv.order.view", "pv.order.process"]);
+    renderWithProviders(<PvOrdersPage />);
+    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await screen.findByText("Việc cần làm · bước 1/5");
+
+    mocks.getPvOrder.mockResolvedValue({
+      ...DETAIL,
+      status: "CONFIRMED",
+      next_status: "PREPARING",
+      version: 2,
+    });
+    for (const box of screen.getAllByRole("checkbox")) {
+      await userEvent.click(box);
+    }
+    await userEvent.click(screen.getByTestId("pvo-next"));
+
+    expect(
+      await screen.findByText("Việc cần làm · bước 2/5"),
+    ).toBeInTheDocument();
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box).not.toBeChecked();
+    }
+    expect(screen.getByTestId("pvo-next")).toBeDisabled();
+  });
+
+  it("splits the order into overview, products and history tabs", async () => {
+    mocks.getPvOrder.mockResolvedValue({
+      ...DETAIL,
+      has_unpriced_items: true,
+      items: [
+        DETAIL.items[0],
+        {
+          ...DETAIL.items[0],
+          id: "i2",
+          line_no: 2,
+          product_name: "Bộ đầu tuýp",
+          unit_price: null,
+          line_total: null,
+        },
+      ],
+      events: [
+        {
+          id: "e1",
+          type: "CREATED",
+          from_status: null,
+          to_status: "NEW",
+          note: null,
+          actor_name: null,
+          created_at: "2026-12-17T02:00:00Z",
+        },
+        {
+          id: "e2",
+          type: "NOTE",
+          from_status: null,
+          to_status: null,
+          note: "Khách hẹn chiều",
+          actor_name: "Quản lý kho",
+          created_at: "2026-12-17T03:00:00Z",
+        },
+      ],
+    });
+    signInWith(["pv.order.view", "pv.order.process"]);
+    renderWithProviders(<PvOrdersPage />);
+    await userEvent.click(await screen.findByText("PV-2612-00001"));
+
+    const drawer = await screen.findByRole("dialog", {
+      name: "Đơn PV-2612-00001",
+    });
+    expect(
+      await within(drawer).findByText("Khách hàng và giao nhận"),
+    ).toBeInTheDocument();
+    expect(within(drawer).getByText("1 Cầu Giấy")).toBeInTheDocument();
+    expect(within(drawer).getByText("Gọi trước")).toBeInTheDocument();
+    expect(within(drawer).getByText("Khách hẹn chiều")).toBeInTheDocument();
+
+    await userEvent.click(
+      within(drawer).getByRole("tab", { name: "Sản phẩm (2)" }),
+    );
+    const lines = await within(drawer).findByTestId("pvo-order-items");
+    expect(within(lines).getByText("Bộ đầu tuýp")).toBeInTheDocument();
+    expect(within(lines).getAllByText("Chưa có giá")).toHaveLength(2);
+    expect(
+      within(drawer).getByText("Tổng cộng chưa gồm 1 sản phẩm chưa có giá."),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      within(drawer).getByRole("tab", { name: "Lịch sử (2)" }),
+    );
+    await within(drawer).findByText("Khách đặt đơn trên App PV");
+    const entries = within(drawer)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent)
+      .filter((text) => /Ghi chú|Khách đặt/.test(text ?? ""));
+    expect(entries[0]).toContain("Khách hẹn chiều");
+    expect(entries[1]).toContain("Khách đặt đơn trên App PV");
+  });
+
+  it("keeps a note being typed and the ticked tasks while switching tabs", async () => {
+    mocks.addPvOrderNote.mockResolvedValue(DETAIL);
+    signInWith(["pv.order.view", "pv.order.process"]);
+    renderWithProviders(<PvOrdersPage />);
+    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: "Ghi chú nội bộ" }),
+      "Giao sau 17h",
+    );
+    await userEvent.click(screen.getAllByRole("checkbox")[0]);
+
+    await userEvent.click(screen.getByRole("tab", { name: /Sản phẩm/ }));
+    await screen.findByTestId("pvo-order-items");
+    await userEvent.click(screen.getByRole("tab", { name: "Tổng quan" }));
+
+    expect(
+      await screen.findByRole("textbox", { name: "Ghi chú nội bộ" }),
+    ).toHaveValue("Giao sau 17h");
+    expect(screen.getAllByRole("checkbox")[0]).toBeChecked();
+
+    await userEvent.click(screen.getByRole("button", { name: "Thêm ghi chú" }));
+    await waitFor(() =>
+      expect(mocks.addPvOrderNote).toHaveBeenCalledWith(ROW.id, "Giao sau 17h"),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Ghi chú nội bộ" }),
+      ).toHaveValue(""),
+    );
+  });
+
+  it("cancels an order only after a reason is chosen", async () => {
+    mocks.cancelPvOrder.mockResolvedValue(DETAIL);
+    signInWith(["pv.order.view", "pv.order.cancel"]);
+    renderWithProviders(<PvOrdersPage />);
+    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Hủy đơn" }),
+    );
+
+    const confirm = await screen.findByRole("button", {
+      name: "Xác nhận hủy đơn",
+    });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(
+      await screen.findByRole("combobox", { name: /Lý do hủy/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Hết hàng" }),
+    );
+    await userEvent.click(confirm);
+    await waitFor(() =>
+      expect(mocks.cancelPvOrder).toHaveBeenCalledWith(
+        ROW.id,
+        1,
+        "OUT_OF_STOCK",
+        undefined,
+      ),
+    );
+  });
+
+  it("shows an error with a retry when the order cannot be loaded", async () => {
+    mocks.getPvOrder.mockRejectedValue(new Error("offline"));
+    signInWith(["pv.order.view"]);
+    renderWithProviders(<PvOrdersPage />);
+    await userEvent.click(await screen.findByText("PV-2612-00001"));
+
+    const drawer = await screen.findByRole("dialog");
+    const retry = await within(drawer).findByRole("button", {
+      name: /Thử lại/,
+    });
+    mocks.getPvOrder.mockResolvedValue(DETAIL);
+    await userEvent.click(retry);
+    expect(
+      await within(drawer).findByText("Khách hàng và giao nhận"),
+    ).toBeInTheDocument();
+  });
+
   it("hides processing actions from read-only roles", async () => {
     signInWith(["pv.order.view"]);
     renderWithProviders(<PvOrdersPage />);
     await userEvent.click(await screen.findByText("PV-2612-00001"));
-    await screen.findByText("Máy khoan pin", { selector: "td" });
+    await screen.findByText("Khách hàng và giao nhận");
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box).toBeDisabled();
+    }
+    expect(
+      screen.queryByRole("textbox", { name: "Ghi chú nội bộ" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId("pvo-next")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Hủy đơn" }),

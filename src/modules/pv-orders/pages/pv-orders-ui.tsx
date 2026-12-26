@@ -75,7 +75,7 @@ export function StatusTabs({
 
 /**
  * Vỏ drawer: tab mở rộng bên trái (mở rộng = 100vw như form Thêm SKU), header,
- * thân cuộn, footer. `dmode` bật bố cục 2 cột (timeline + nội dung).
+ * thân cuộn, footer.
  */
 export function PvDrawer({
   open,
@@ -83,7 +83,6 @@ export function PvDrawer({
   title,
   meta,
   footer,
-  dmode = false,
   children,
   ariaLabel,
 }: {
@@ -92,7 +91,6 @@ export function PvDrawer({
   title: ReactNode;
   meta?: ReactNode;
   footer?: ReactNode;
-  dmode?: boolean;
   children: ReactNode;
   ariaLabel: string;
 }) {
@@ -136,9 +134,7 @@ export function PvDrawer({
             onClick={onClose}
           />
         </header>
-        <div className={`pvo-drawer-body${dmode ? " is-dmode" : ""}`}>
-          {children}
-        </div>
+        <div className="pvo-drawer-body">{children}</div>
         {footer ? <footer className="pvo-drawer-foot">{footer}</footer> : null}
       </div>
     </Drawer>

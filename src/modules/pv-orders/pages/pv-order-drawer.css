@@ -1,0 +1,404 @@
+/*
+ * Drawer chi tiết đơn App PV — phần riêng trên khung drawer phiếu nhập
+ * (inbound-scan-drawer.css): tiến trình ngang, việc cần làm, bảng sản phẩm.
+ */
+.hn-pvo-drawer {
+  --in-ink: var(--ops-heading);
+  --in-muted: var(--ops-muted);
+  --in-pale: var(--ops-pale);
+  color: var(--ops-text);
+  font-size: 14px;
+  line-height: 22px;
+}
+.hn-pvo-drawer:not(.is-expanded) .MuiDrawer-paper.MuiDrawer-paper {
+  width: min(860px, calc(100vw - 48px));
+}
+.hn-pvo-drawer .hn-inbound-scan-header {
+  padding: 14px 24px;
+}
+.hn-pvo-drawer .hn-inbound-scan-header small {
+  margin-left: 12px;
+  color: var(--ops-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.hn-pvo-drawer .hn-inbound-status {
+  padding: 3px 11px;
+  font-size: 12px;
+}
+.hn-pvo-drawer .hn-inbound-receipt-navigation {
+  padding: 0 24px;
+}
+.hn-pvo-drawer .hn-inbound-tab-panel {
+  padding: 18px 24px;
+}
+/* --ops-primary ở nền tối quá sẫm để làm màu chữ nút viền. */
+html[data-theme="dark"]
+  .hn-pvo-drawer
+  .MuiButton-outlined.MuiButton-colorPrimary:not(.Mui-disabled) {
+  border-color: var(--ops-link);
+  color: var(--ops-link);
+}
+.hn-pvo-drawer .hn-inbound-scan-footer {
+  padding: 12px 24px;
+}
+.hn-pvo-drawer .hn-inbound-section {
+  margin-bottom: 20px;
+}
+.hn-pvo-drawer .hn-inbound-section-heading {
+  margin-bottom: 10px;
+}
+.hn-pvo-drawer .hn-inbound-info-panel {
+  padding: 16px 18px;
+}
+.hn-pvo-drawer .hn-inbound-info-grid {
+  gap: 16px 24px;
+}
+.hn-pvo-drawer .hn-inbound-field dt {
+  margin-bottom: 2px;
+}
+.hn-pvo-drawer .hn-inbound-note {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.hn-pvo-drawer .hn-scan-notice {
+  margin-bottom: 16px;
+}
+.hn-pvo-customer-note {
+  color: var(--ops-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.hn-pvo-heading-aside {
+  margin-left: auto;
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-pvo-field-sub {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+/* Tiến trình ngang */
+.hn-pvo-steps {
+  display: flex;
+  margin: 0;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--ops-line);
+  list-style: none;
+}
+.hn-pvo-steps li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  color: var(--ops-muted);
+  white-space: nowrap;
+}
+.hn-pvo-steps li:last-child {
+  flex: none;
+}
+.hn-pvo-steps li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  min-width: 8px;
+  height: 2px;
+  margin-right: 10px;
+  background: var(--ops-line);
+}
+.hn-pvo-steps__dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ops-line);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+.hn-pvo-steps__label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.hn-pvo-steps li[data-state="done"] {
+  color: var(--ops-text);
+}
+.hn-pvo-steps li[data-state="done"]::after {
+  background: var(--ops-success);
+}
+.hn-pvo-steps li[data-state="done"] .hn-pvo-steps__dot {
+  border-color: var(--ops-success);
+  background: var(--ops-success);
+}
+.hn-pvo-steps li[data-state="done"] .hn-pvo-steps__dot i {
+  color: var(--ops-surface);
+  font-size: 11px;
+}
+.hn-pvo-steps li[data-state="current"] {
+  color: var(--ops-heading);
+}
+.hn-pvo-steps li[data-state="current"] .hn-pvo-steps__dot {
+  border-color: var(--ops-primary);
+  background: var(--ops-primary);
+  color: var(--wms-on-primary);
+}
+.hn-pvo-steps li[data-state="current"] .hn-pvo-steps__label {
+  font-weight: 700;
+}
+
+/* Việc cần làm */
+.hn-pvo-tasks {
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--ops-link) 40%, var(--ops-line));
+  border-radius: var(--ops-radius-card);
+  background: color-mix(in srgb, var(--ops-pale) 70%, transparent);
+}
+.hn-pvo-tasks label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.hn-pvo-tasks label:has(input:disabled) {
+  cursor: default;
+}
+.hn-pvo-tasks input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ops-link);
+}
+
+/* Ghi chú nội bộ */
+.hn-pvo-notes {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.hn-pvo-notes li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ops-line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.hn-pvo-notes li:first-child {
+  padding-top: 0;
+}
+.hn-pvo-note-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.hn-pvo-note-form textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 62px;
+  padding: 8px 12px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-surface);
+  color: var(--ops-text);
+  font: inherit;
+  resize: vertical;
+}
+.hn-pvo-note-form textarea::placeholder {
+  color: var(--ops-muted);
+  opacity: 1;
+}
+.hn-pvo-note-form textarea:focus-visible {
+  border-color: var(--ops-link);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ops-link) 13%, transparent);
+}
+
+/* Bảng sản phẩm */
+.hn-pvo-lines {
+  overflow: hidden;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+}
+.hn-pvo-lines table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.hn-pvo-lines th {
+  padding: 9px 14px;
+  border-bottom: 2px solid var(--ops-link);
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+.hn-pvo-lines th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-pvo-lines td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--ops-line);
+}
+.hn-pvo-lines td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.hn-pvo-lines :is(th, td).is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hn-pvo-lines__no {
+  width: 44px;
+}
+.hn-pvo-lines__product {
+  overflow-wrap: anywhere;
+}
+.hn-pvo-no-price {
+  color: var(--wms-warning-text);
+}
+.hn-pvo-lines__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--ops-pale) 60%, var(--ops-surface));
+}
+.hn-pvo-lines__foot p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--wms-warning-text);
+  font-size: 13px;
+}
+.hn-pvo-lines__foot p i {
+  color: inherit;
+}
+.hn-pvo-lines__foot dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 22px;
+  margin: 0 0 0 auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hn-pvo-lines__foot dd {
+  margin: 0;
+}
+.hn-pvo-lines__foot .is-grand {
+  color: var(--ops-heading);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Lịch sử */
+.hn-pvo-drawer .hn-inbound-history > li {
+  padding-bottom: 16px;
+}
+.hn-pvo-drawer .hn-inbound-history-note {
+  margin-top: 1px;
+  color: var(--ops-text);
+}
+
+@media (min-width: 601px) {
+  /* Chừa chỗ cho tab Thu nhỏ nằm đè mép trái khi mở toàn màn hình. */
+  .hn-pvo-drawer.is-expanded
+    :is(
+      .hn-inbound-scan-header,
+      .hn-pvo-steps,
+      .hn-inbound-receipt-navigation,
+      .hn-inbound-tab-panel,
+      .hn-inbound-scan-footer
+    ) {
+    padding-inline: 44px;
+  }
+}
+@media (max-width: 600px) {
+  .hn-pvo-drawer.hn-pvo-drawer .MuiDrawer-paper.MuiDrawer-paper {
+    width: 100vw;
+  }
+  .hn-pvo-drawer .hn-inbound-scan-expand {
+    display: none;
+  }
+  .hn-pvo-drawer
+    :is(
+      .hn-inbound-scan-header,
+      .hn-inbound-tab-panel,
+      .hn-inbound-scan-footer
+    ),
+  .hn-pvo-steps {
+    padding-inline: 16px;
+  }
+  .hn-pvo-drawer .hn-inbound-receipt-navigation {
+    padding: 0 4px;
+  }
+  .hn-pvo-drawer .hn-inbound-scan-header small {
+    display: block;
+    margin-left: 0;
+    line-height: 20px;
+  }
+  .hn-pvo-drawer .hn-inbound-scan-footer__note {
+    flex-basis: 100%;
+  }
+  .hn-pvo-steps li {
+    gap: 4px;
+  }
+  .hn-pvo-steps li:not(:last-child)::after {
+    min-width: 4px;
+    margin-right: 4px;
+  }
+  /* Chỉ hiện tên bước đang đứng; các bước khác vẫn đọc được bằng trình đọc. */
+  .hn-pvo-steps li:not([data-state="current"]) .hn-pvo-steps__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .hn-pvo-note-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  /* Bảng sản phẩm thành từng khối dọc, không kéo ngang trong drawer. */
+  .hn-pvo-lines thead {
+    display: none;
+  }
+  .hn-pvo-lines :is(table, tbody) {
+    display: block;
+  }
+  .hn-pvo-lines tr {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: 6px 14px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--ops-line);
+  }
+  .hn-pvo-lines td.hn-pvo-lines__no {
+    display: none;
+  }
+  .hn-pvo-lines td.hn-pvo-lines__product {
+    grid-column: 1 / -1;
+  }
+  .hn-pvo-lines tr > td {
+    padding: 0;
+    border: 0;
+  }
+  .hn-pvo-lines td.is-num:nth-child(3) {
+    text-align: left;
+  }
+  .hn-pvo-lines td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ops-muted);
+    font-size: 12px;
+    line-height: 18px;
+  }
+}

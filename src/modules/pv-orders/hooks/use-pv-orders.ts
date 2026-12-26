@@ -11,7 +11,6 @@ import {
   getPvCustomer,
   getPvFulfillmentSettings,
   getPvOrder,
-  getPvOrdersSummary,
   getPvQuoteSummary,
   listPvCustomers,
   listPvOrders,
@@ -35,8 +34,6 @@ export const pvOrderKeys = {
   all: ["pv-orders"] as const,
   orders: (filters: PvOrderFilters) =>
     [...pvOrderKeys.all, "orders", filters] as const,
-  summary: (filters: object) =>
-    [...pvOrderKeys.all, "summary", filters] as const,
   order: (id: string) => [...pvOrderKeys.all, "order", id] as const,
   customers: (params: object) =>
     [...pvOrderKeys.all, "customers", params] as const,
@@ -54,17 +51,6 @@ export function usePvOrders(filters: PvOrderFilters) {
   return useQuery({
     queryKey: pvOrderKeys.orders(filters),
     queryFn: () => listPvOrders(filters),
-    placeholderData: keepPreviousData,
-    refetchInterval: LIVE_REFRESH_MS,
-  });
-}
-
-export function usePvOrdersSummary(
-  filters: Omit<PvOrderFilters, "status" | "page" | "per_page">,
-) {
-  return useQuery({
-    queryKey: pvOrderKeys.summary(filters),
-    queryFn: () => getPvOrdersSummary(filters),
     placeholderData: keepPreviousData,
     refetchInterval: LIVE_REFRESH_MS,
   });

@@ -1,116 +1,138 @@
 /**
  * PV-ORD-01 — Đơn hàng App PV (Zalo mini app PV).
  *
- * Bám mockup quan_ly_zalo_miniapp_PV.html: KPI, bộ lọc (UiSelect tùy biến,
- * không dùng select mặc định), tab trạng thái có số đếm, bảng ghim cột trái
- * (#, mã đơn, khách hàng) và cột nút mở chi tiết bên phải, phần giữa cuộn ngang.
+ * Dùng nguyên khung danh sách của Phiếu nhập kho IN-01 (inbound-list.css): bộ lọc
+ * một hàng, menu tiêu đề cột, ghim cột, cột Chức năng ghim phải, danh sách vừa một
+ * màn hình. Trạng thái đơn là cột riêng. Danh sách tự làm mới mỗi phút (usePvOrders).
  */
-import { useMemo, useState } from "react";
-import { UiButton, UiPagination, UiSelect, UiTextField } from "@/shared/ui";
-import { SearchInput } from "@/shared/components";
-import { EditOutlined, ReloadOutlined } from "@/shared/components/icons";
+import { useRef, useState, type ReactNode } from "react";
+import type { Dayjs } from "dayjs";
+import {
+  UiIcon,
+  UiPagination,
+  UiSelect,
+  UiTextField,
+  UiVuexyDateField,
+} from "@/shared/ui";
+import { ActionButton } from "@/shared/components/actions";
+import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
+import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
+import {
+  pinnedCellProps,
+  usePinnedColumns,
+  usePinnedOffsets,
+} from "@/shared/components/data-display/usePinnedColumns";
+import { rowActivationProps } from "@/shared/components/data-display/row-activation";
+import { useClientSort } from "@/shared/components/data-display/useClientSort";
+import { FilterOutlined } from "@/shared/components/icons";
 import { MVP_PAGE_SIZE_OPTIONS } from "@/shared/components/mvp/mvp-pagination";
-import { useT } from "@/shared/i18n/useT";
 import { EMPTY_TEXT } from "@/shared/constants/display";
+import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
+import { useT } from "@/shared/i18n/useT";
+import { businessToday } from "@/shared/utils/date-time";
 import {
   usePvOrders,
-  usePvOrdersSummary,
   usePvPickupPoints,
 } from "@/modules/pv-orders/hooks/use-pv-orders";
 import type {
   PvFulfillmentMethod,
-  PvOrderFilters,
   PvOrderRow,
   PvOrderStatus,
 } from "@/modules/pv-orders/types/pv-orders.types";
 import { PvOrderDrawer } from "./PvOrderDrawer";
-import { StatusChip, StatusTabs, Chip } from "./pv-orders-ui";
 import {
   ORDER_STATUSES,
+  STATUS_TONE,
   key,
   useDebounced,
   useFormatters,
+  usePvOrderPermissions,
 } from "./pv-orders-utils";
-import "./pv-orders.css";
+import "@/modules/inbound/pages/inbound-list.css";
+import "./pv-orders-list.css";
 
-const ALL = "ALL";
+/** Thứ tự gốc các cột (cột Chức năng luôn ghim phải, không nằm trong danh sách). */
+const COLUMN_KEYS = [
+  "index",
+  "code",
+  "status",
+  "customer",
+  "items",
+  "total",
+  "receive",
+  "requested",
+  "created",
+] as const;
+type ColumnKey = (typeof COLUMN_KEYS)[number];
+const DEFAULT_PINNED: readonly ColumnKey[] = ["index", "code"];
+
+const SORT_ACCESSORS = {
+  code: (row: PvOrderRow) => row.code,
+  status: (row: PvOrderRow) => ORDER_STATUSES.indexOf(row.status),
+  customer: (row: PvOrderRow) => row.customer_name ?? "",
+  total: (row: PvOrderRow) => row.total,
+  requested: (row: PvOrderRow) => row.requested_date ?? "",
+  created: (row: PvOrderRow) => row.created_at ?? "",
+};
+
+const METHODS: PvFulfillmentMethod[] = ["DELIVERY", "PICKUP"];
 
 export function PvOrdersPage() {
   const t = useT();
   const fmt = useFormatters();
+  const perms = usePvOrderPermissions();
   const [search, setSearch] = useState("");
   const q = useDebounced(search.trim());
   const [status, setStatus] = useState<PvOrderStatus | "">("");
-  const [method, setMethod] = useState<string>(ALL);
-  const [pickupPoint, setPickupPoint] = useState<string>(ALL);
-  const [createdFrom, setCreatedFrom] = useState("");
-  const [createdTo, setCreatedTo] = useState("");
+  const [method, setMethod] = useState<PvFulfillmentMethod | "">("");
+  const [pickupPoint, setPickupPoint] = useState("");
+  const [createdFrom, setCreatedFrom] = useState<Dayjs | null>(null);
+  const [createdTo, setCreatedTo] = useState<Dayjs | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(MVP_PAGE_SIZE_OPTIONS[0]);
+  const [perPage, setPerPage] = useState<number>(MVP_PAGE_SIZE_OPTIONS[0]);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const baseFilters = useMemo(
-    (): Omit<PvOrderFilters, "status" | "page" | "per_page"> => ({
-      q,
-      fulfillment_method: method === ALL ? "" : (method as PvFulfillmentMethod),
-      pickup_point_id: pickupPoint === ALL ? "" : pickupPoint,
-      created_from: createdFrom,
-      created_to: createdTo,
-    }),
-    [q, method, pickupPoint, createdFrom, createdTo],
-  );
-  const orders = usePvOrders({
-    ...baseFilters,
+  const query = usePvOrders({
+    q,
     status,
+    fulfillment_method: method,
+    pickup_point_id: pickupPoint,
+    created_from: createdFrom?.format("YYYY-MM-DD") ?? "",
+    created_to: createdTo?.format("YYYY-MM-DD") ?? "",
     page,
-    per_page: pageSize,
+    per_page: perPage,
   });
-  const summary = usePvOrdersSummary(baseFilters);
   const points = usePvPickupPoints();
+  const rows = query.data?.data ?? [];
+  const total = query.data?.meta.total ?? 0;
+  const { sortedRows, sortState, setSort } = useClientSort(
+    rows,
+    SORT_ACCESSORS,
+  );
+  const pins = usePinnedColumns(
+    "hn.pvOrders.list.pinnedColumns",
+    COLUMN_KEYS,
+    DEFAULT_PINNED,
+  );
+  const tableRef = useRef<HTMLTableElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useFitPageToViewport(pageRef);
+  usePinnedOffsets(tableRef, pins.pinned);
 
-  const resetPage =
-    <T,>(setter: (value: T) => void) =>
-    (value: T) => {
-      setter(value);
-      setPage(1);
-    };
-
-  const rows = orders.data?.data ?? [];
-  const total = orders.data?.meta.total ?? 0;
-  const counts = summary.data?.by_status;
-
-  const tabs = [
-    {
-      value: "",
-      label: t("pvOrders.common.all"),
-      count: summary.data?.total,
-    },
-    ...ORDER_STATUSES.map((value) => ({
-      value,
-      label: t(key(`pvOrders.status.${value}`)),
-      count: counts?.[value],
-    })),
-  ];
-
-  const kpis = [
-    {
-      label: t("pvOrders.orders.kpiNew"),
-      value: fmt.number(summary.data?.pending_action ?? 0),
-      tone: (summary.data?.pending_action ?? 0) > 0 ? "warning" : undefined,
-    },
-    {
-      label: t("pvOrders.orders.kpiDueToday"),
-      value: fmt.number(summary.data?.due_today ?? 0),
-    },
-    {
-      label: t("pvOrders.orders.kpiTodayNew"),
-      value: fmt.number(summary.data?.today_new ?? 0),
-    },
-    {
-      label: t("pvOrders.orders.kpiTodayRevenue"),
-      value: fmt.money(summary.data?.today_revenue ?? 0),
-    },
-  ];
+  const hasFilters = Boolean(
+    search || status || method || pickupPoint || createdFrom || createdTo,
+  );
+  const resetFilters = () => {
+    setSearch("");
+    setStatus("");
+    setMethod("");
+    setPickupPoint("");
+    setCreatedFrom(null);
+    setCreatedTo(null);
+    setPage(1);
+  };
 
   const itemsText = (row: PvOrderRow) =>
     row.item_count > 1
@@ -119,263 +141,452 @@ export function PvOrdersPage() {
           more: row.item_count - 1,
         })
       : (row.first_item_name ?? EMPTY_TEXT);
+  const placeText = (row: PvOrderRow) =>
+    [row.pickup_point?.name ?? row.province_name, row.warehouse.name]
+      .filter(Boolean)
+      .join(" · ") || EMPTY_TEXT;
+  /** Còn bước tiếp theo và người xem được xử lý thì mời xử lý, còn lại chỉ xem. */
+  const actionText = (row: PvOrderRow) =>
+    perms.canProcess && row.next_status
+      ? t("pvOrders.orders.process")
+      : t("pvOrders.orders.view");
 
-  const hasFilters =
-    search !== "" ||
-    method !== ALL ||
-    pickupPoint !== ALL ||
-    createdFrom !== "" ||
-    createdTo !== "";
+  const columns: Record<
+    ColumnKey,
+    {
+      label: string;
+      thClass: string;
+      tdClass?: string;
+      sortable?: boolean;
+      cell: (row: PvOrderRow, index: number) => ReactNode;
+    }
+  > = {
+    index: {
+      label: "#",
+      thClass: "hn-inbound-col-index",
+      tdClass: "hn-inbound-index",
+      cell: (_row, index) => (page - 1) * perPage + index + 1,
+    },
+    code: {
+      label: t("pvOrders.orders.colCode"),
+      thClass: "hn-pvo-col-code",
+      tdClass: "hn-inbound-code",
+      sortable: true,
+      cell: (row) => (
+        <button type="button" onClick={() => setOpenId(row.id)}>
+          {row.code}
+        </button>
+      ),
+    },
+    status: {
+      label: t("pvOrders.orders.colStatus"),
+      thClass: "hn-pvo-col-status",
+      tdClass: "hn-pvo-status-cell",
+      sortable: true,
+      cell: (row) => (
+        <span
+          className="hn-inbound-status hn-pvo-status"
+          data-tone={STATUS_TONE[row.status]}
+        >
+          <i />
+          {t(key(`pvOrders.status.${row.status}`))}
+        </span>
+      ),
+    },
+    customer: {
+      label: t("pvOrders.orders.colCustomer"),
+      thClass: "hn-pvo-col-customer",
+      tdClass: "hn-pvo-customer-cell",
+      sortable: true,
+      cell: (row) => (
+        <>
+          <span className="hn-pvo-main">
+            {row.customer_name ?? row.zalo_name ?? EMPTY_TEXT}
+          </span>
+          <span className="hn-pvo-sub">{row.phone ?? EMPTY_TEXT}</span>
+        </>
+      ),
+    },
+    items: {
+      label: t("pvOrders.orders.colItems"),
+      thClass: "hn-pvo-col-items",
+      tdClass: "hn-pvo-items-cell",
+      cell: (row) => (
+        <>
+          <span className="hn-pvo-main" title={itemsText(row)}>
+            {itemsText(row)}
+          </span>
+          <span className="hn-pvo-sub">
+            {t("pvOrders.drawer.summaryItems", {
+              count: row.item_count,
+              qty: row.quantity_total,
+            })}
+          </span>
+        </>
+      ),
+    },
+    total: {
+      label: t("pvOrders.orders.colTotal"),
+      thClass: "hn-inbound-col-amount hn-pvo-col-total",
+      tdClass: "hn-inbound-amount-cell hn-pvo-total-cell",
+      sortable: true,
+      cell: (row) => (
+        <>
+          {fmt.money(row.total)}
+          {row.has_unpriced_items ? (
+            <span className="hn-pvo-unpriced">
+              {t("pvOrders.orders.unpricedBadge")}
+            </span>
+          ) : null}
+        </>
+      ),
+    },
+    receive: {
+      label: t("pvOrders.orders.colReceive"),
+      thClass: "hn-pvo-col-receive",
+      tdClass: "hn-pvo-receive-cell",
+      cell: (row) => (
+        <>
+          <span className="hn-pvo-main">
+            {t(key(`pvOrders.method.${row.fulfillment_method}`))}
+          </span>
+          <span className="hn-pvo-sub" title={placeText(row)}>
+            {placeText(row)}
+          </span>
+        </>
+      ),
+    },
+    requested: {
+      label: t("pvOrders.orders.colRequested"),
+      thClass: "hn-pvo-col-date",
+      tdClass: "hn-pvo-requested-cell",
+      sortable: true,
+      cell: (row) => (
+        <>
+          <span className="hn-pvo-main">{fmt.date(row.requested_date)}</span>
+          <span className="hn-pvo-sub">{row.time_slot}</span>
+        </>
+      ),
+    },
+    created: {
+      label: t("pvOrders.orders.colCreated"),
+      thClass: "hn-pvo-col-date",
+      tdClass: "hn-pvo-created-cell",
+      sortable: true,
+      cell: (row) => fmt.dateTime(row.created_at),
+    },
+  };
+  const order = pins.order as ColumnKey[];
+  const first = rows.length ? (page - 1) * perPage + 1 : 0;
+  const last = rows.length ? first + rows.length - 1 : 0;
 
   return (
-    <div className="pvo-page" data-testid="pv-orders-page">
-      <header className="pvo-heading">
+    <div
+      ref={pageRef}
+      className="inbound-page hn-mvp-source-screen hn-inbound-list hn-pvo-list"
+      data-screen="PV-ORD-01"
+      data-testid="pv-orders-page"
+    >
+      <header className="hn-inbound-header">
         <div>
           <h1>{t("pvOrders.orders.title")}</h1>
-          <p>{t("pvOrders.orders.subtitle")}</p>
-        </div>
-        <div className="pvo-heading-actions">
-          <UiButton
-            appearance="outlined"
-            startIcon={<ReloadOutlined />}
-            onClick={() => {
-              void orders.refetch();
-              void summary.refetch();
-            }}
-          >
-            {t("pvOrders.common.refresh")}
-          </UiButton>
         </div>
       </header>
-
-      <section className="pvo-kpis" aria-busy={summary.isFetching}>
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className="pvo-kpi" data-tone={kpi.tone}>
-            <strong>{kpi.value}</strong>
-            <span>{kpi.label}</span>
+      <section
+        className="hn-inbound-search-panel"
+        aria-label={t("pvOrders.orders.filterAria")}
+      >
+        <form
+          className="hn-inbound-filters"
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <div className="hn-inbound-filter hn-inbound-search">
+            <div className="hn-inbound-search-field">
+              <UiIcon name="search" />
+              <UiTextField
+                value={search}
+                placeholder={t("pvOrders.orders.searchPlaceholder")}
+                fullWidth
+                slotProps={{
+                  htmlInput: { "aria-label": t("pvOrders.orders.searchAria") },
+                }}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+              {search ? (
+                <button
+                  type="button"
+                  className="hn-inbound-search-clear"
+                  aria-label={t("shared.table.clearSearch")}
+                  onClick={() => {
+                    setSearch("");
+                    setPage(1);
+                  }}
+                >
+                  <UiIcon name="cross-small" size="sm" />
+                </button>
+              ) : null}
+            </div>
           </div>
-        ))}
-      </section>
-
-      <section className="pvo-panel">
-        <div className="pvo-filters">
-          <SearchInput
-            width="100%"
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
-            placeholder={t("pvOrders.orders.searchPlaceholder")}
-            data-testid="pvo-search"
-          />
-          <UiSelect
-            value={method}
-            onChange={resetPage(setMethod)}
-            aria-label={t("pvOrders.orders.colMethod")}
-            minWidth={0}
-            fullWidth
-            options={[
-              { value: ALL, label: t("pvOrders.method.filterAll") },
-              { value: "DELIVERY", label: t("pvOrders.method.DELIVERY") },
-              { value: "PICKUP", label: t("pvOrders.method.PICKUP") },
-            ]}
-          />
-          <UiSelect
-            value={pickupPoint}
-            onChange={resetPage(setPickupPoint)}
-            aria-label={t("pvOrders.orders.colPlace")}
-            minWidth={0}
-            fullWidth
-            options={[
-              { value: ALL, label: t("pvOrders.orders.pickupFilterAll") },
-              ...(points.data ?? []).map((point) => ({
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              value={status}
+              aria-label={t("pvOrders.orders.colStatus")}
+              filterLabel={t("pvOrders.orders.colStatus")}
+              placeholder={t("shared.table.filterAll")}
+              menuClassName="hn-inbound-menu"
+              options={ORDER_STATUSES.map((value) => ({
+                value,
+                label: t(key(`pvOrders.status.${value}`)),
+              }))}
+              onChange={(value) => {
+                setStatus(value as PvOrderStatus | "");
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              value={method}
+              aria-label={t("pvOrders.orders.colMethod")}
+              filterLabel={t("pvOrders.orders.colMethod")}
+              placeholder={t("shared.table.filterAll")}
+              menuClassName="hn-inbound-menu"
+              options={METHODS.map((value) => ({
+                value,
+                label: t(key(`pvOrders.method.${value}`)),
+              }))}
+              onChange={(value) => {
+                setMethod(value as PvFulfillmentMethod | "");
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              value={pickupPoint}
+              aria-label={t("pvOrders.orders.filterStore")}
+              filterLabel={t("pvOrders.orders.filterStore")}
+              placeholder={t("shared.table.filterAll")}
+              menuClassName="hn-inbound-menu"
+              options={(points.data ?? []).map((point) => ({
                 value: point.id,
                 label: point.name,
-              })),
-            ]}
-          />
-          <div style={{ display: "flex", gap: 8 }}>
-            <UiTextField
-              type="date"
-              size="small"
-              label={t("pvOrders.orders.createdFrom")}
-              value={createdFrom}
-              onChange={(event) =>
-                resetPage(setCreatedFrom)(event.target.value)
-              }
-              slotProps={{ inputLabel: { shrink: true } }}
-              fullWidth
-            />
-            <UiTextField
-              type="date"
-              size="small"
-              label={t("pvOrders.orders.createdTo")}
-              value={createdTo}
-              onChange={(event) => resetPage(setCreatedTo)(event.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
-              fullWidth
+              }))}
+              onChange={(value) => {
+                setPickupPoint(value);
+                setPage(1);
+              }}
             />
           </div>
-          <UiButton
-            appearance="text"
-            disabled={!hasFilters}
-            onClick={() => {
-              setSearch("");
-              setMethod(ALL);
-              setPickupPoint(ALL);
-              setCreatedFrom("");
-              setCreatedTo("");
-              setPage(1);
-            }}
+          <button
+            type="button"
+            className="hn-inbound-more-filters"
+            aria-expanded={filtersOpen}
+            aria-controls="hn-pvo-extra-filters"
+            onClick={() => setFiltersOpen((current) => !current)}
           >
-            {t("pvOrders.orders.resetFilters")}
-          </UiButton>
+            <FilterOutlined aria-hidden="true" />
+            {t("inbound.list.filterButton")}
+          </button>
+          {hasFilters ? (
+            <button
+              type="button"
+              className="hn-inbound-clear-filters"
+              onClick={resetFilters}
+            >
+              {t("inbound.list.clearFilters")}
+            </button>
+          ) : null}
+        </form>
+        <div
+          id="hn-pvo-extra-filters"
+          className="hn-inbound-extra-filters"
+          hidden={!filtersOpen}
+        >
+          <div className="hn-inbound-date-filter">
+            <UiVuexyDateField
+              id="hn-pvo-created-from"
+              field="pvo-created-from"
+              filterLabel={t("pvOrders.orders.createdFrom")}
+              aria-label={t("pvOrders.orders.createdFrom")}
+              value={createdFrom}
+              maxDate={createdTo ?? businessToday()}
+              onChange={(next) => {
+                setCreatedFrom(next);
+                if (next && createdTo && next.isAfter(createdTo, "day"))
+                  setCreatedTo(next);
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className="hn-inbound-date-filter">
+            <UiVuexyDateField
+              id="hn-pvo-created-to"
+              field="pvo-created-to"
+              filterLabel={t("pvOrders.orders.createdTo")}
+              aria-label={t("pvOrders.orders.createdTo")}
+              value={createdTo}
+              minDate={createdFrom}
+              maxDate={businessToday()}
+              onChange={(next) => {
+                setCreatedTo(next);
+                if (next && createdFrom && next.isBefore(createdFrom, "day"))
+                  setCreatedFrom(next);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
-
-        <StatusTabs
-          tabs={tabs}
-          value={status}
-          ariaLabel={t("pvOrders.orders.tabsAria")}
-          onChange={(value) => {
-            setStatus(value as PvOrderStatus | "");
-            setPage(1);
-          }}
-        />
-
-        <div className="pvo-table-wrap" aria-busy={orders.isFetching}>
-          <table className="pvo-table" data-testid="pvo-orders-table">
-            <colgroup>
-              <col style={{ width: 56 }} />
-              <col style={{ width: 170 }} />
-              <col style={{ width: 210 }} />
-              <col style={{ width: 130 }} />
-              <col style={{ width: 260 }} />
-              <col style={{ width: 140 }} />
-              <col style={{ width: 150 }} />
-              <col style={{ width: 200 }} />
-              <col style={{ width: 160 }} />
-              <col style={{ width: 150 }} />
-              <col style={{ width: 150 }} />
-              <col style={{ width: 72 }} />
-            </colgroup>
+      </section>
+      <section
+        className="hn-inbound-list-card"
+        aria-label={t("pvOrders.orders.listAria")}
+      >
+        {query.isError ? (
+          <div className="hn-inbound-error">
+            <ApiErrorAlert
+              error={query.error}
+              title={t("pvOrders.orders.loadError")}
+              hideDetails
+              onRetry={() => query.refetch()}
+            />
+          </div>
+        ) : null}
+        <div className="hn-inbound-table-region" aria-busy={query.isFetching}>
+          {query.isLoading ? (
+            <div
+              className="hn-inbound-loading"
+              role="status"
+              {...uiStateProps(UI_STATE.LOADING, "ui-state-loading-table")}
+            >
+              {t("pvOrders.orders.loading")}
+            </div>
+          ) : null}
+          <table
+            className="hn-inbound-table"
+            ref={tableRef}
+            data-testid="pvo-orders-table"
+          >
             <thead>
               <tr>
-                <th className="pin-l1">{t("pvOrders.common.rowNumber")}</th>
-                <th className="pin-l2">{t("pvOrders.orders.colCode")}</th>
-                <th className="pin-l3">{t("pvOrders.orders.colCustomer")}</th>
-                <th>{t("pvOrders.orders.colPhone")}</th>
-                <th>{t("pvOrders.orders.colItems")}</th>
-                <th>{t("pvOrders.orders.colTotal")}</th>
-                <th>{t("pvOrders.orders.colMethod")}</th>
-                <th>{t("pvOrders.orders.colPlace")}</th>
-                <th>{t("pvOrders.orders.colRequested")}</th>
-                <th>{t("pvOrders.orders.colStatus")}</th>
-                <th>{t("pvOrders.orders.colCreated")}</th>
-                <th className="pin-r" aria-label={t("pvOrders.common.edit")} />
+                {order.map((column) => (
+                  <ColumnMenuTh
+                    key={column}
+                    colKey={column}
+                    label={columns[column].label}
+                    className={columns[column].thClass}
+                    sortable={columns[column].sortable}
+                    sortState={sortState}
+                    onSort={setSort}
+                    pinned={pins.isPinned(column)}
+                    pinEdge={pins.lastPinned === column}
+                    onPin={pins.pin}
+                    onUnpin={pins.unpin}
+                  />
+                ))}
+                <th className="hn-inbound-col-actions hn-col-pinned-right">
+                  {t("shared.table.actionsColumn")}
+                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={row.id} onClick={() => setOpenId(row.id)}>
-                  <td className="pin-l1">
-                    {(page - 1) * pageSize + index + 1}
-                  </td>
-                  <td className="pin-l2">
-                    <span className="pvo-code">{row.code}</span>
-                  </td>
-                  <td className="pin-l3">
-                    {row.customer_name ?? EMPTY_TEXT}
-                    {row.zalo_name ? (
-                      <span className="pvo-sub">{row.zalo_name}</span>
-                    ) : null}
-                  </td>
-                  <td>{row.phone ?? EMPTY_TEXT}</td>
-                  <td title={itemsText(row)}>
-                    {itemsText(row)}
-                    <span className="pvo-sub">
-                      {t("pvOrders.drawer.summaryItems", {
-                        count: row.item_count,
-                        qty: row.quantity_total,
-                      })}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="pvo-money">{fmt.money(row.total)}</span>
-                    {row.has_unpriced_items ? (
-                      <span className="pvo-sub">
-                        <Chip tone="warning">
-                          {t("pvOrders.orders.unpricedBadge")}
-                        </Chip>
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>
-                    <Chip
-                      tone={
-                        row.fulfillment_method === "PICKUP"
-                          ? "primary"
-                          : undefined
-                      }
-                    >
-                      {t(key(`pvOrders.method.${row.fulfillment_method}`))}
-                    </Chip>
-                  </td>
-                  <td>
-                    {row.pickup_point?.name ?? row.province_name ?? EMPTY_TEXT}
-                    <span className="pvo-sub">{row.warehouse.name}</span>
-                  </td>
-                  <td>
-                    {fmt.date(row.requested_date)}
-                    <span className="pvo-sub">{row.time_slot}</span>
-                  </td>
-                  <td>
-                    <StatusChip status={row.status} />
-                  </td>
-                  <td>{fmt.dateTime(row.created_at)}</td>
-                  <td className="pin-r">
-                    <button
-                      type="button"
-                      className="pvo-edit"
-                      aria-label={t("pvOrders.common.edit")}
-                      title={t("pvOrders.common.edit")}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setOpenId(row.id);
-                      }}
-                    >
-                      <EditOutlined />
-                    </button>
+              {sortedRows.map((row, index) => (
+                <tr
+                  key={row.id}
+                  {...rowActivationProps(() => setOpenId(row.id))}
+                >
+                  {order.map((column) => {
+                    const pin = pinnedCellProps(
+                      column,
+                      pins.isPinned(column),
+                      pins.lastPinned === column,
+                    );
+                    return (
+                      <td
+                        key={column}
+                        data-col={pin["data-col"]}
+                        style={pin.style}
+                        className={
+                          [columns[column].tdClass, pin.className]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
+                      >
+                        {columns[column].cell(row, index)}
+                      </td>
+                    );
+                  })}
+                  <td className="hn-inbound-actions-cell hn-col-pinned-right">
+                    <div className="hn-inbound-row-view">
+                      <button
+                        type="button"
+                        aria-label={`${actionText(row)} ${row.code}`}
+                        onClick={() => setOpenId(row.id)}
+                      >
+                        {actionText(row)}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {!orders.isLoading && rows.length === 0 ? (
-            <p className="pvo-empty">
-              {orders.isError
-                ? t("pvOrders.common.loadError")
-                : t("pvOrders.orders.empty")}
-            </p>
+          {!rows.length && !query.isLoading && !query.isError ? (
+            <div
+              className="hn-inbound-empty"
+              role="status"
+              {...uiStateProps(UI_STATE.EMPTY, "ui-state-empty-table")}
+            >
+              <UiIcon name="document" size="lg" />
+              <strong>
+                {hasFilters
+                  ? t("pvOrders.orders.emptyFiltered")
+                  : t("pvOrders.orders.empty")}
+              </strong>
+              {hasFilters ? (
+                <ActionButton kind="reset" onClick={resetFilters}>
+                  {t("inbound.list.clearFilters")}
+                </ActionButton>
+              ) : null}
+            </div>
           ) : null}
         </div>
-
-        {total > 0 ? (
-          <div className="pvo-pagination">
-            <UiPagination
-              page={page}
-              pageSize={pageSize}
-              total={total}
-              onPageChange={setPage}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
+        <footer className="hn-inbound-pagination">
+          <div className="hn-inbound-page-info">
+            <span aria-live="polite">
+              {t("pvOrders.orders.range", { first, last, total })}
+            </span>
+            <UiSelect
+              kind="page-size"
+              value={perPage}
+              aria-label={t("shared.table.rowsPerPageAria")}
+              menuClassName="hn-inbound-menu"
+              options={MVP_PAGE_SIZE_OPTIONS.map((size) => ({
+                value: size,
+                label: t("shared.table.perPage", { size }),
+              }))}
+              onChange={(value) => {
+                setPerPage(Number(value));
                 setPage(1);
               }}
-              pageSizeOptions={[...MVP_PAGE_SIZE_OPTIONS]}
-              disabled={orders.isFetching}
             />
           </div>
-        ) : null}
+          <div className="hn-inbound-pagination-controls">
+            <UiPagination
+              page={page}
+              pageSize={perPage}
+              total={total}
+              showTotal={false}
+              onPageChange={setPage}
+            />
+          </div>
+        </footer>
       </section>
 
       <PvOrderDrawer orderId={openId} onClose={() => setOpenId(null)} />
