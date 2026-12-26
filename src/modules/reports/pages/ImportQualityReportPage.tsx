@@ -1,14 +1,10 @@
-import ImportQualityBaseline from "@/modules/reports/import-match/ImportQualityBaseline";
+import ImportsReport from "@/modules/reports/screens/imports/ImportsReport";
 
-/** RPT-04 — Báo cáo Nhập liệu, đối chiếu & lỗi. */
+/** RPT-04 — route /reports/import-quality, Báo cáo nhập dữ liệu. */
 export default function ImportQualityReportPage() {
   return (
-    <div
-      className="hn-mvp-source-screen"
-      data-mvp-screen="RPT-04"
-      data-testid="wwhn-258-report-screen"
-    >
-      <ImportQualityBaseline />
+    <div data-testid="wwhn-258-report-screen">
+      <ImportsReport />
     </div>
   );
 }

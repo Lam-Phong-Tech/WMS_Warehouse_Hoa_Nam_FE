@@ -1,0 +1,189 @@
+/* Màn Báo cáo nhập dữ liệu. Màu, viền, bo góc lấy từ token --ops-*. */
+.hn-im-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+.hn-im-source i {
+  flex: none;
+  color: var(--ops-link);
+}
+
+/* ---------- Bảng tình trạng nguồn ---------- */
+.hn-im-status tbody th {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--ops-line);
+  background: var(--ops-surface);
+  color: var(--ops-text);
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.hn-im-status tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.hn-im-status thead th:first-child,
+.hn-im-status tfoot td:first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+}
+
+.hn-im-status tbody td {
+  height: 40px;
+}
+
+.hn-im-status .hn-im-wide {
+  color: var(--ops-muted);
+}
+
+.hn-im-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 62px;
+  height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-idle-soft);
+  color: var(--ops-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hn-im-cell[data-tone="ok"] {
+  background: var(--ops-success-soft);
+  color: var(--ops-success-text);
+}
+
+.hn-im-cell[data-tone="warn"] {
+  background: var(--ops-warning-soft);
+  color: var(--ops-warning-text);
+}
+
+.hn-im-cell[data-tone="bad"] {
+  background: var(--ops-danger-soft);
+  color: var(--ops-danger-text);
+}
+
+.hn-im-cell:hover {
+  box-shadow: inset 0 0 0 1px currentcolor;
+}
+
+.hn-im-cell:focus-visible,
+.hn-im-chips > button:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 2px;
+}
+
+.hn-im-misa {
+  display: grid;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.hn-im-misa__states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hn-im-failed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  color: var(--ops-danger-text);
+}
+
+/* ---------- Nhật ký ---------- */
+.hn-im-log {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+
+.hn-im-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hn-im-chips > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-surface);
+  color: var(--ops-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.hn-im-chips > button:hover {
+  border-color: var(--ops-link);
+}
+
+.hn-im-chips > button[aria-pressed="true"] {
+  border-color: var(--ops-primary);
+  background: var(--ops-primary);
+  color: var(--ops-on-primary);
+  font-weight: 600;
+}
+
+/* ---------- Chi tiết toa ---------- */
+.hn-im-detail {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+/* Ngăn chi tiết nằm ngoài .hn-rk-page nên nền nhãn phải khai lại. */
+.hn-im-detail .hn-rk-pill[data-tone="ok"] {
+  background: var(--ops-success-soft);
+  color: var(--ops-success-text);
+}
+
+.hn-im-detail .hn-rk-pill[data-tone="warn"] {
+  background: var(--ops-warning-soft);
+  color: var(--ops-warning-text);
+}
+
+.hn-im-detail .hn-rk-pill[data-tone="bad"] {
+  background: var(--ops-danger-soft);
+  color: var(--ops-danger-text);
+}
+
+.hn-im-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.hn-im-detail h3,
+.hn-im-detail h4 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}

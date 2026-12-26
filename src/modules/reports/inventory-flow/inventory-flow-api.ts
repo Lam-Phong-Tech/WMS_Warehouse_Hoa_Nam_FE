@@ -356,6 +356,11 @@ export type InventoryFlowResult = {
   loading: boolean;
   fetching: boolean;
   error: unknown;
+  /**
+   * Lỗi của các nguồn mà mọi con số đều dựa vào. Danh sách phiếu đảo cần quyền
+   * khác (`inventory.view`) nên lỗi riêng của nó chỉ nằm ở `error`.
+   */
+  coreError: unknown;
   /** Gọi lại toàn bộ nguồn; trả promise để nút "Làm mới" chờ được. */
   refetch: () => Promise<unknown>;
 };
@@ -638,6 +643,7 @@ export function useInventoryFlowSnapshot({
       documents.isFetching ||
       reversals.isFetching,
     error: xnt.error ?? ledger.error ?? documents.error ?? reversals.error,
+    coreError: xnt.error ?? ledger.error ?? documents.error,
     /**
      * Trả PROMISE của cả bốn nguồn: nút "Làm mới" phải biết lúc nào lượt gọi
      * lại thực sự xong mới báo cho người dùng (xem `useReportRefresh`).

@@ -30,6 +30,24 @@ html[data-theme="light"] {
   --ops-shadow-floating: 0 10px 28px rgba(0, 59, 99, 0.14);
   --ops-shadow-dialog: 0 20px 60px rgba(0, 59, 99, 0.22);
   --ops-ink-rgb: 18, 52, 75;
+  /* Bảng màu biểu đồ báo cáo: đã kiểm tra phân biệt màu trên nền sáng. */
+  --ops-chart-1: #0b6fa4;
+  --ops-chart-2: #c76a15;
+  --ops-chart-3: #1f9e89;
+  --ops-chart-4: #8a5fc0;
+  --ops-chart-previous: #8ba1af;
+  --ops-chart-axis: #b7ccd8;
+  --ops-chart-track: #dcebf2;
+  --ops-chart-mid: #6fb1d2;
+  --ops-chart-soft: #b9d3df;
+  --ops-chart-heat-1: #dcecf5;
+  --ops-chart-heat-2: #a9d1e6;
+  --ops-chart-heat-3: #0b6fa4;
+  --ops-info-soft: #e1f0f8;
+  --ops-info-text: #075b7d;
+  --ops-idle: #6d8798;
+  --ops-idle-soft: #edf2f5;
+  --ops-idle-text: #4a6273;
 }
 html[data-theme="dark"] {
   --ops-heading: #daecf6;
@@ -60,6 +78,24 @@ html[data-theme="dark"] {
   --ops-shadow-floating: 0 10px 28px rgba(0, 0, 0, 0.32);
   --ops-shadow-dialog: 0 20px 60px rgba(0, 0, 0, 0.45);
   --ops-ink-rgb: 200, 221, 235;
+  /* Bảng màu biểu đồ báo cáo cho nền tối (chọn riêng, không đảo màu tự động). */
+  --ops-chart-1: #3d9bd4;
+  --ops-chart-2: #d9813a;
+  --ops-chart-3: #33a893;
+  --ops-chart-4: #a07fd6;
+  --ops-chart-previous: #5d7284;
+  --ops-chart-axis: #4a667b;
+  --ops-chart-track: #2b4558;
+  --ops-chart-mid: #2a6c93;
+  --ops-chart-soft: #3f6077;
+  --ops-chart-heat-1: #24465c;
+  --ops-chart-heat-2: #2f6384;
+  --ops-chart-heat-3: #1a74a8;
+  --ops-info-soft: #1d4257;
+  --ops-info-text: #8fd4f2;
+  --ops-idle: #7794a9;
+  --ops-idle-soft: #2b4354;
+  --ops-idle-text: #a9c0d0;
 }
 :root,
 :root[data-theme] {

@@ -357,49 +357,45 @@ const PAGES: Array<{
   {
     Page: InventoryFlowReportPage,
     path: ROUTES.REPORTS_INVENTORY_FLOW,
-    // Bản port 1:1 mockup 8.1 dựng trang nguyên khối, mốc là vỏ trang RPT-01.
     testId: "wwhn-258-report-screen",
-    // Neo vào tiêu đề mục tổng quan: nó vừa duy nhất trên trang, vừa chứng minh
-    // đúng BIẾN THỂ (nhập / xuất) đã render — hai trang dùng chung một vỏ.
-    heading: /^Tổng quan nhập kho$/,
+    // Tiêu đề một thẻ gần cuối trang: chỉ có khi cả thân trang đã dựng xong.
+    heading: /^Phiếu chưa xong$/,
   },
   {
     Page: OutboundFlowReportPage,
     path: ROUTES.REPORTS_OUTBOUND_FLOW,
     testId: "wwhn-258-report-screen",
-    heading: /^Tổng quan xuất kho$/,
+    heading: /^Phiếu xuất trong kỳ$/,
   },
   {
     Page: StockReconcileReportPage,
     path: ROUTES.REPORTS_STOCK_RECONCILE,
-    // Bản port 1:1 mockup 8.2 dựng trang nguyên khối, mốc là vỏ trang RPT-02.
     testId: "wwhn-258-report-screen",
-    heading: /Kiểm soát lượng khả dụng/,
+    heading: /^Chênh lệch theo mã hàng$/,
   },
   {
     Page: TraceabilityReportPage,
     path: ROUTES.REPORTS_TRACEABILITY,
-    testId: "movement-trace-report",
-    heading: /Sổ tồn kho biến động/,
+    testId: "rpt03-history",
+    heading: /^Chứng từ theo giờ ghi sổ$/,
   },
   {
     Page: ImportQualityReportPage,
     path: ROUTES.REPORTS_IMPORT_QUALITY,
     testId: "rpt-tab-import-quality",
-    // Bản port 1:1 mockup 8.5: nhật ký batch của ngữ cảnh Import/Migration.
-    heading: /Nhật ký nhập & chuyển đổi dữ liệu/,
+    heading: /^Dòng dữ liệu theo nguồn$/,
   },
   {
     Page: PackingLabelReportPage,
     path: ROUTES.REPORTS_PACKING_LABEL,
     testId: "rpt-tab-packing-label",
-    heading: /Lịch sử in \/ in lại/,
+    heading: /^Lý do in lại$/,
   },
   {
     Page: WarrantyReportPage,
     path: ROUTES.REPORTS_WARRANTY,
     testId: "report-07-warranty-components",
-    heading: /Hồ sơ bảo hành trong kỳ/,
+    heading: /^Khách gửi bảo hành$/,
   },
   {
     Page: RecipientReportPage,
@@ -439,7 +435,14 @@ describe("Báo cáo vận hành · 9 trang render được với payload thật"
     });
     useAuthStore.setState({
       isSuperAdmin: false,
-      permissionCodes: ["report.view", "report.export", "REPORT_EXPORT"],
+      permissionCodes: [
+        "report.view",
+        "report.export",
+        "REPORT_EXPORT",
+        // "Lịch sử & truy vết" hiện từng tab theo đúng quyền của tab đó.
+        "report.io_history.view",
+        "report.traceability.view",
+      ],
     });
   });
 
@@ -462,9 +465,10 @@ describe("Báo cáo vận hành · 9 trang render được với payload thật"
       ROUTES.REPORTS_INVENTORY_FLOW,
     ]);
 
-    const creator = await screen.findByText("Nguyễn Kho");
-    expect(creator).toBeInTheDocument();
-    expect(creator.closest("td")).toHaveAttribute("data-label", "Người tạo");
+    const cell = await screen.findByRole("cell", { name: "Nguyễn Kho" });
+    const column = [...(cell.closest("tr")?.children ?? [])].indexOf(cell);
+    const header = cell.closest("table")?.querySelectorAll("thead th")[column];
+    expect(header).toHaveTextContent("Người tạo");
   });
 });
 

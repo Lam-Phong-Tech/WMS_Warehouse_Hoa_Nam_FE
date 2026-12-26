@@ -1,0 +1,203 @@
+/* Tổng quan kho — phần riêng của màn; khung chung ở reports/kit. */
+.hn-ov-warehouse {
+  width: 220px;
+  max-width: 100%;
+}
+
+.hn-ov-tasks {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hn-ov-tasks > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ops-line);
+  --ov-ink: var(--ops-warning-text);
+  --ov-soft: var(--ops-warning-soft);
+}
+
+.hn-ov-tasks > li[data-level="bad"] {
+  --ov-ink: var(--ops-danger-text);
+  --ov-soft: var(--ops-danger-soft);
+}
+
+.hn-ov-tasks__icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: var(--ops-radius-control);
+  background: var(--ov-soft);
+  color: var(--ov-ink);
+}
+
+.hn-ov-tasks h3 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.hn-ov-tasks p {
+  margin: 0;
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.hn-ov-tasks > li > b {
+  color: var(--ops-heading);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.hn-ov-tasks .MuiButton-outlined {
+  border-color: var(--ops-line);
+  color: var(--ops-link);
+}
+
+.hn-ov-tasks .MuiButton-outlined:hover {
+  border-color: var(--ops-link);
+}
+
+.hn-ov-tasks__detail {
+  grid-column: 2 / -1;
+  --rk-name-narrow: 128px;
+}
+
+.hn-ov-structure {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hn-ov-limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px 32px;
+}
+
+.hn-ov-limit__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.hn-ov-limit__tiles button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--ops-radius-control);
+  background: var(--ov-soft);
+  color: var(--ov-ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  --ov-ink: var(--ops-warning-text);
+  --ov-soft: var(--ops-warning-soft);
+}
+
+.hn-ov-limit__tiles button[data-level="bad"] {
+  --ov-ink: var(--ops-danger-text);
+  --ov-soft: var(--ops-danger-soft);
+}
+
+.hn-ov-limit__tiles button:hover {
+  border-color: currentcolor;
+}
+
+.hn-ov-limit__tiles button:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 2px;
+}
+
+.hn-ov-limit__tiles b {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.hn-ov-limit__tiles span {
+  color: var(--ops-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.hn-ov-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-danger-soft);
+  color: var(--ops-danger-text);
+}
+
+.hn-ov-denied {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+}
+
+.hn-ov-denied h2 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.hn-ov-denied p {
+  margin: 0;
+}
+
+.hn-ov-denied > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .hn-ov-limit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .hn-ov-warehouse {
+    width: 100%;
+  }
+
+  .hn-ov-tasks__detail {
+    grid-column: 1 / -1;
+  }
+}

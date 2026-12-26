@@ -96,42 +96,29 @@ const screens = [
 
 for (const width of [1920, 1024, 768]) {
   for (const report of ["inventory", "outbound"]) {
-    test(`${report} native placeholders stay inside their cards and retain KPI lines ${width}px`, async ({
+    test(`${report} keeps its header and shows no numbers while pending ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 1080 });
       await openFixture(page, report);
-      const prefix = report === "inventory" ? "inbound" : "outbound";
-      const metrics = await page.evaluate((prefix) => {
-        const panels = Array.from(
-          document.querySelectorAll<HTMLElement>(
-            `.${prefix}-chart-panel,.${prefix}-progress-panel`,
-          ),
-        );
-        const overflow = panels.flatMap((panel) => {
-          const edge =
-            panel.getBoundingClientRect().bottom -
-            parseFloat(getComputedStyle(panel).paddingBottom);
-          return Array.from(
-            panel.querySelectorAll(
-              `.${prefix}-chart-skeleton,.${prefix}-progress-skeleton,.${prefix}-pending-callout`,
-            ),
-          ).map((el) => ({
-            className: el.className,
-            overflow: el.getBoundingClientRect().bottom - edge,
-          }));
-        });
-        const lines = Array.from(
-          document.querySelectorAll(
-            `.${prefix}-skeleton-card .${prefix}-skeleton--label,.${prefix}-skeleton-card .${prefix}-skeleton--value,.${prefix}-skeleton-card .${prefix}-skeleton--note`,
-          ),
-        ).map((el) => el.getBoundingClientRect().width);
-        return { overflow, lines };
-      }, prefix);
-      expect(metrics.lines).toHaveLength(12);
-      for (const line of metrics.lines) expect(line).toBeGreaterThan(10);
-      for (const slot of metrics.overflow)
-        expect(slot.overflow, slot.className).toBeLessThanOrEqual(1);
+      const metrics = await page.evaluate(() => {
+        const root = document.querySelector<HTMLElement>(".hn-rk-page")!;
+        const edge = root.getBoundingClientRect().right;
+        const head = root.querySelector<HTMLElement>(".hn-rk-head")!;
+        return {
+          title: root.querySelector("h1")?.textContent ?? "",
+          // Thân báo cáo (thẻ số, biểu đồ, bảng) chỉ dựng khi đã có dữ liệu.
+          bodies: root.querySelectorAll(".hn-rk-body, table").length,
+          overflow: Array.from(head.querySelectorAll("*"), (el) =>
+            Math.round(el.getBoundingClientRect().right - edge),
+          ).filter((value) => value > 1),
+        };
+      });
+      expect(metrics.title).toBe(
+        report === "inventory" ? "Báo cáo nhập kho" : "Báo cáo xuất kho",
+      );
+      expect(metrics.bodies).toBe(0);
+      expect(metrics.overflow).toEqual([]);
       await page.screenshot({
         path: `test-results/report-skeleton/${report}-native-${width}.png`,
         fullPage: true,

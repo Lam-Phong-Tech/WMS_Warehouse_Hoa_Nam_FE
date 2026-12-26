@@ -1,14 +1,10 @@
-import MovementTraceReport from "@/modules/reports/movement-trace/MovementTraceReport";
+import HistoryReport from "@/modules/reports/screens/history/HistoryReport";
 
-/** RPT-03 — route /reports/traceability (RPT-MOV-01, port 1:1 mockup 8.4). */
+/** RPT-03 và RPT-08 — route /reports/traceability, Lịch sử và truy vết. */
 export default function TraceabilityReportPage() {
   return (
-    <div
-      className="hn-mvp-source-screen"
-      data-mvp-screen="RPT-03"
-      data-testid="wwhn-258-report-screen"
-    >
-      <MovementTraceReport />
+    <div data-testid="wwhn-258-report-screen">
+      <HistoryReport />
     </div>
   );
 }

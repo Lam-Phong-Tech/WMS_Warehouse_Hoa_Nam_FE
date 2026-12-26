@@ -232,9 +232,10 @@ export const NAV_GROUPS: NavGroupData[] = [
     ],
   },
   {
-    // 8 mục — mỗi mục là MỘT trang riêng (trước đây gộp vào 1 trang có tab
-    // bar nội trang; phản hồi người dùng 2026-08-30: muốn sổ ra sidebar như
-    // các nhóm khác thay vì bấm tab trong trang).
+    // 7 mục theo mẫu chốt 26/12/2026, mỗi mục là MỘT trang riêng.
+    // "Lịch sử & truy vết" gộp RPT-03 với RPT-08; đường dẫn cũ của RPT-08 tự
+    // chuyển sang đó. RPT-07 rời menu vì Xuất kho đã có số theo người nhận;
+    // đường dẫn của nó vẫn mở được.
     name: "Báo cáo",
     icon: "chart-column-big",
     railDivider: true,
@@ -263,20 +264,8 @@ export const NAV_GROUPS: NavGroupData[] = [
       {
         screen: "RPT-03",
         path: ROUTES.REPORTS_TRACEABILITY,
-        label: "Truy vết hàng hóa",
+        label: "Lịch sử & truy vết",
         icon: "barcode-read",
-      },
-      {
-        screen: "RPT-04",
-        path: ROUTES.REPORTS_IMPORT_QUALITY,
-        label: "Nhập dữ liệu / đối chiếu & lỗi ",
-        icon: "clipboard-list-check",
-      },
-      {
-        screen: "RPT-05",
-        path: ROUTES.REPORTS_PACKING_LABEL,
-        label: "Nhãn đóng gói – In / In lại",
-        icon: "print",
       },
       {
         screen: "RPT-06",
@@ -285,16 +274,16 @@ export const NAV_GROUPS: NavGroupData[] = [
         icon: "shield-exclamation",
       },
       {
-        screen: "RPT-07",
-        path: ROUTES.REPORTS_RECIPIENT,
-        label: "Xuất theo người nhận / đại lý",
-        icon: "truck-container",
+        screen: "RPT-05",
+        path: ROUTES.REPORTS_PACKING_LABEL,
+        label: "Nhãn đóng gói",
+        icon: "print",
       },
       {
-        screen: "RPT-08",
-        path: ROUTES.REPORTS_PENDING_EVIDENCE,
-        label: "Lịch sử nhập – xuất kho",
-        icon: "paperclip-vertical",
+        screen: "RPT-04",
+        path: ROUTES.REPORTS_IMPORT_QUALITY,
+        label: "Nhập dữ liệu",
+        icon: "clipboard-list-check",
       },
     ],
   },
@@ -588,16 +577,17 @@ export const SCREEN_META: Record<
     description: "Cơ cấu tồn kho hiện tại và tỷ lệ đối soát theo kỳ.",
   },
   "RPT-03": {
-    title: "Truy vết hàng hóa",
-    description: "Truy vết vòng đời sản phẩm theo mã vật lý hoặc SKU.",
+    title: "Lịch sử & truy vết",
+    description: "Mọi giao dịch kho trong kỳ và vòng đời của từng mã hàng.",
   },
   "RPT-04": {
-    title: "Nhập dữ liệu / đối chiếu & lỗi dữ liệu",
-    description: "Kết quả Import/Scan theo thời gian và các mã lỗi phổ biến.",
+    title: "Nhập dữ liệu",
+    description:
+      "Kết quả nhập dữ liệu theo từng nguồn, từng ngày và các lỗi thường gặp.",
   },
   "RPT-05": {
-    title: "Nhãn đóng gói – In / In lại",
-    description: "Kết quả in nhãn theo thời gian và máy in có nhiều lỗi nhất.",
+    title: "Nhãn đóng gói",
+    description: "Kết quả in nhãn theo ngày, lần in lại và nhãn in lỗi.",
   },
   "RPT-06": {
     title: "Bảo hành & linh kiện",
