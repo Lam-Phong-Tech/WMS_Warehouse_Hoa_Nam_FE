@@ -1,27 +1,4 @@
 export const RBAC_VI = {
-  effectiveUi: {
-    pickUser: "Chọn hoặc tìm nhân viên",
-    source: "Nguồn cấp",
-    sources: "Nguồn cấp quyền",
-    scope: "Phạm vi",
-    permission: "Quyền",
-    notGranted: "Chưa được cấp",
-    granted: "Được cấp",
-    unknown: "Chưa xác định",
-    noUser: "Chọn nhân viên để xem quyền và nguồn cấp.",
-    incomplete: "Chưa tải đủ dữ liệu để kết luận đầy đủ quyền của tài khoản.",
-    catalogPartial:
-      "Đang hiển thị danh mục quyền đã tải. Dùng bộ lọc để thu hẹp kết quả.",
-    scopeUnknown: "Chưa có thông tin phạm vi",
-    previewNotice:
-      "Phạm vi hiệu lực theo từng nguồn cấp. Quyền cấp bổ sung chỉ cộng thêm, không gỡ quyền từ vai trò.",
-    userSearchPartial:
-      "Kết quả tìm kiếm có phân trang; nhập thêm từ khóa để tìm nhân viên khác.",
-    viewUser: "Xem chi tiết nhân viên",
-    fromRole: "Từ vai trò",
-    directGrant: "Cấp bổ sung",
-    permissionSearch: "Tìm mã hoặc tên quyền",
-  },
   roleUi: {
     title: "Vai trò & quyền",
     create: "Tạo vai trò",
@@ -198,29 +175,6 @@ export const RBAC_VI = {
 } as const;
 
 export const RBAC_EN = {
-  effectiveUi: {
-    pickUser: "Choose or search employee",
-    source: "Source",
-    sources: "Permission sources",
-    scope: "Scope",
-    permission: "Permission",
-    notGranted: "Not granted",
-    granted: "Granted",
-    unknown: "Unknown",
-    noUser: "Choose an employee to review permissions and sources.",
-    incomplete: "Some data is unavailable; this preview may be incomplete.",
-    catalogPartial:
-      "Showing the loaded permission catalog. Narrow the filter to find other permissions.",
-    scopeUnknown: "Scope not provided",
-    previewNotice:
-      "Access scope follows each permission source. Direct grants add permissions and do not remove role permissions.",
-    userSearchPartial:
-      "Search results are paginated; refine the query to find other employees.",
-    viewUser: "View employee details",
-    fromRole: "From role",
-    directGrant: "Direct grant",
-    permissionSearch: "Search permission name or code",
-  },
   roleUi: {
     title: "Roles & permissions",
     create: "Create role",

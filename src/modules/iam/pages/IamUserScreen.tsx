@@ -216,14 +216,12 @@ export interface IamUserScreenProps {
   openCreateOnMount?: boolean;
   initialRoleFilter?: string;
   navigation?: ReactNode;
-  initialViewingUser?: IamUser | null;
 }
 
 export function IamUserScreen({
   openCreateOnMount = false,
   initialRoleFilter = "",
   navigation,
-  initialViewingUser = null,
 }: IamUserScreenProps) {
   const t = useT();
   const permissionCodes = useAuthStore((state) => state.permissionCodes);
@@ -247,9 +245,7 @@ export function IamUserScreen({
   const [formState, setFormState] = useState<UserFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [viewingUser, setViewingUser] = useState<IamUser | null>(
-    initialViewingUser,
-  );
+  const [viewingUser, setViewingUser] = useState<IamUser | null>(null);
   const [isGrantModalOpen, setIsGrantModalOpen] = useState(false);
   const [grantPermissionId, setGrantPermissionId] = useState("");
   const [grantReason, setGrantReason] = useState("");

@@ -1,5 +1,3 @@
-import { IamEffectivePermissionsScreen } from "./IamEffectivePermissionsScreen";
-import type { IamUser } from "../types/iam.types";
 import "./iam-users.css";
 import "./iam-reference.css";
 import { useT } from "@/shared/i18n/useT";
@@ -30,11 +28,8 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
   const canViewRoles = useCan(P.IAM_ROLE_VIEW);
   const canManageRoles = useCan(P.IAM_ROLE_MANAGE);
   const showRolesTab = canViewRoles || canManageRoles;
-  const [tab, setTab] = useState<"users" | "roles" | "effective">("users");
+  const [tab, setTab] = useState<"users" | "roles">("users");
   const [selectedRole, setSelectedRole] = useState("");
-  const [initialViewingUser, setInitialViewingUser] = useState<IamUser | null>(
-    null,
-  );
   const [roleDirty, setRoleDirty] = useState(false);
   const { confirm, confirmDialog } = useUiConfirm();
   const activeTab = tab === "roles" && !showRolesTab ? "users" : tab;
@@ -42,10 +37,10 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
   const tabItems: UiTabItem[] = [
     { key: "users", label: t("iam.userUi.title") },
     ...(showRolesTab ? [{ key: "roles", label: t("iam.roleUi.title") }] : []),
-    { key: "effective", label: t("iam.userUi.effectiveTitle") },
   ];
 
-  const navigation = (
+  // Không có quyền xem vai trò thì chỉ còn một mục, không cần thanh chuyển.
+  const navigation = showRolesTab ? (
     <Box className="hn-iam-tabs" sx={{ minWidth: 0 }}>
       <UiTabs
         items={tabItems}
@@ -65,12 +60,11 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
           )
             return;
           setRoleDirty(false);
-          setInitialViewingUser(null);
-          setTab(key as "users" | "roles" | "effective");
+          setTab(key as "users" | "roles");
         }}
       />
     </Box>
-  );
+  ) : null;
   return (
     <div className="hn-iam-page">
       <UiTabPanel value={activeTab} sx={{ minWidth: 0 }}>
@@ -80,29 +74,16 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
             onDirtyChange={setRoleDirty}
             onViewUsers={(roleId) => {
               setRoleDirty(false);
-              setInitialViewingUser(null);
               setSelectedRole(roleId);
-              setTab("users");
-            }}
-          />
-        ) : activeTab === "effective" ? (
-          <IamEffectivePermissionsScreen
-            navigation={navigation}
-            onViewUser={(user) => {
-              setInitialViewingUser(user);
               setTab("users");
             }}
           />
         ) : (
           <IamUserScreen
-            key={activeTab + selectedRole + (initialViewingUser?.user_id ?? "")}
-            initialViewingUser={initialViewingUser}
+            key={selectedRole}
             initialRoleFilter={selectedRole}
             navigation={navigation}
-            openCreateOnMount={
-              activeTab === "users" &&
-              (openCreateOnMount || openCreateFromScreen)
-            }
+            openCreateOnMount={openCreateOnMount || openCreateFromScreen}
           />
         )}
       </UiTabPanel>

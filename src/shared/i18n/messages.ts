@@ -4930,7 +4930,6 @@ export const MESSAGES_VI = {
   iam: {
     roleUi: RBAC_VI.roleUi,
     userUi: RBAC_VI.userUi,
-    effectiveUi: RBAC_VI.effectiveUi,
     warehouseAccess: RBAC_VI.warehouseAccess,
     tab: {
       users: "Nhân viên và phân quyền",

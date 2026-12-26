@@ -1,27 +1,5 @@
 /** Bổ sung tiếng Trung cho IAM — các màn Người dùng / Vai trò / Quyền hiệu lực. */
 export const ZH_SUPPLEMENT_IAM: Record<string, string> = {
-  "iam.effectiveUi.catalogPartial":
-    "正在显示已加载的权限目录。请缩小筛选范围以查找其他权限。",
-  "iam.effectiveUi.directGrant": "直接授权",
-  "iam.effectiveUi.fromRole": "来自角色",
-  "iam.effectiveUi.granted": "已授予",
-  "iam.effectiveUi.incomplete": "部分数据不可用，此预览可能不完整。",
-  "iam.effectiveUi.noUser": "选择一个员工以查看权限和来源。",
-  "iam.effectiveUi.notGranted": "未授予",
-  "iam.effectiveUi.permission": "权限",
-  "iam.effectiveUi.permissionSearch": "搜索权限名称或代码",
-  "iam.effectiveUi.pickUser": "选择或搜索员工",
-  "iam.effectiveUi.previewNotice":
-    "访问范围随每个权限来源而定。直接授权会增加权限，但不会移除角色权限。",
-  "iam.effectiveUi.scope": "范围",
-  "iam.effectiveUi.scopeUnknown": "未提供范围",
-  "iam.effectiveUi.source": "来源",
-  "iam.effectiveUi.sources": "权限来源",
-  "iam.effectiveUi.unknown": "未知",
-  "iam.effectiveUi.userSearchPartial":
-    "搜索结果已分页；请细化查询以查找其他员工。",
-  "iam.effectiveUi.viewUser": "查看员工详情",
-
   "iam.roleUi.affectedUsers": "受影响员工",
   "iam.roleUi.after": "之后",
   "iam.roleUi.allGroups": "所有分组",

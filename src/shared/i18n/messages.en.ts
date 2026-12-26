@@ -4955,7 +4955,6 @@ export const MESSAGES_EN: MessageTree = {
   iam: {
     roleUi: RBAC_EN.roleUi,
     userUi: RBAC_EN.userUi,
-    effectiveUi: RBAC_EN.effectiveUi,
     warehouseAccess: RBAC_EN.warehouseAccess,
     tab: {
       users: "Employees & permissions",
