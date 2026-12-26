@@ -57,7 +57,7 @@ export const NOTIFICATION_CONTENT_VI = {
   },
   userCreated: {
     title: "Tài khoản mới được tạo",
-    body: "Một tài khoản người dùng mới vừa được tạo trong hệ thống.",
+    body: "Một tài khoản nhân viên mới vừa được tạo trong hệ thống.",
   },
   userUpdated: {
     title: "Tài khoản của bạn đã được cập nhật",
@@ -168,7 +168,7 @@ export const NOTIFICATION_CONTENT_EN = {
   },
   userCreated: {
     title: "New account created",
-    body: "A new user account was created in the system.",
+    body: "A new employee account was created in the system.",
   },
   userUpdated: {
     title: "Your account was updated",
@@ -274,7 +274,7 @@ export const NOTIFICATION_CONTENT_ZH = {
     title: "角色权限已更改",
     body: "角色 {role} 的权限已更新。",
   },
-  userCreated: { title: "新账户已创建", body: "系统中已创建新的用户账户。" },
+  userCreated: { title: "新账户已创建", body: "系统中已创建新的员工账户。" },
   userUpdated: { title: "您的账户已更新", body: "管理员已更新您的账户信息。" },
   userLocked: {
     title: "账户已自动锁定",

@@ -420,9 +420,9 @@ export const BACKEND_CATALOG_BATCH_1: ReadonlyArray<
   ],
   ["Chưa xác thực", "Unauthenticated.", "尚未通过身份验证。"],
   [
-    "Chưa xác thực người dùng Mini App.",
-    "The Mini App user has not been authenticated.",
-    "小程序用户尚未通过身份验证。",
+    "Chưa xác thực nhân viên Mini App.",
+    "The Mini App employee has not been authenticated.",
+    "小程序员工尚未通过身份验证。",
   ],
   [
     "Chưa xác định kết quả; đối chiếu request, không gửi lại yêu cầu mới.",
@@ -665,9 +665,9 @@ export const BACKEND_CATALOG_BATCH_1: ReadonlyArray<
     "必须使用准确的实物 ID 和 warehouse_id，不可根据 SKU 推断位置。",
   ],
   [
-    "Chỉ gửi context_type, context_id hoặc scope_ref; người dùng và phiên do máy chủ xác định.",
-    "Send only context_type, context_id or scope_ref. The server determines the user and session.",
-    "仅提交 context_type、context_id 或 scope_ref，用户和会话由服务器确定。",
+    "Chỉ gửi context_type, context_id hoặc scope_ref; nhân viên và phiên do máy chủ xác định.",
+    "Send only context_type, context_id or scope_ref. The server determines the employee and session.",
+    "仅提交 context_type、context_id 或 scope_ref，员工和会话由服务器确定。",
   ],
   [
     "Chỉ gửi các tùy chọn cá nhân được hỗ trợ.",
@@ -876,9 +876,9 @@ export const BACKEND_CATALOG_BATCH_1: ReadonlyArray<
     "仅允许提交供应商名称、描述和状态。",
   ],
   [
-    "Chỉ được gửi warehouse_id; người dùng và phiên do máy chủ xác định.",
-    "Send only warehouse_id. The server determines the user and session.",
-    "仅提交 warehouse_id，用户和会话由服务器确定。",
+    "Chỉ được gửi warehouse_id; nhân viên và phiên do máy chủ xác định.",
+    "Send only warehouse_id. The server determines the employee and session.",
+    "仅提交 warehouse_id，员工和会话由服务器确定。",
   ],
   [
     "Chỉ được phép có 1 kho tổng đang Đang hoạt động.",
