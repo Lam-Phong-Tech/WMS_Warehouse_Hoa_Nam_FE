@@ -1,0 +1,5 @@
+/* Nhãn đóng gói: phần riêng của màn, màu chỉ lấy từ token. */
+.hn-rkl-more {
+  color: var(--ops-muted);
+  font-weight: 400;
+}

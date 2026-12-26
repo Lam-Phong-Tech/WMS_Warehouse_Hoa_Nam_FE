@@ -1,0 +1,95 @@
+/* Phần riêng của Báo cáo tồn kho; còn lại dùng bộ khung chung. */
+.hn-rk-equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 14px;
+  margin: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+  box-shadow: var(--ops-shadow-card);
+}
+
+.hn-rk-equation > div {
+  flex: 1 1 110px;
+  min-width: 0;
+}
+
+.hn-rk-equation dt {
+  color: var(--ops-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 19px;
+}
+
+.hn-rk-equation dd {
+  position: relative;
+  margin: 0;
+}
+
+.hn-rk-equation b {
+  display: block;
+  color: var(--ops-heading);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.hn-rk-equation small {
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* Dấu phép tính đứng giữa hai số, ngang hàng với số. */
+.hn-rk-equation > div + div {
+  padding-left: 27px;
+}
+
+.hn-rk-equation dd[data-sign]::before {
+  content: attr(data-sign);
+  position: absolute;
+  top: 0;
+  left: -27px;
+  color: var(--ops-muted);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+@media (max-width: 768px) {
+  .hn-rk-equation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+    padding: 14px;
+  }
+
+  .hn-rk-equation > div:nth-child(odd) {
+    padding-left: 20px;
+  }
+
+  .hn-rk-equation > div:nth-child(odd) dd[data-sign]::before {
+    left: -20px;
+  }
+
+  .hn-rk-equation b {
+    font-size: 21px;
+    line-height: 30px;
+  }
+
+  .hn-rk-equation dd[data-sign]::before {
+    line-height: 30px;
+  }
+}
+
+.hn-rk-stock-check {
+  display: block;
+  margin-top: 4px;
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 17px;
+}

@@ -1,0 +1,134 @@
+/* Lịch sử và truy vết: phần riêng của màn, màu chỉ lấy từ token. */
+.hn-rkh-tools {
+  display: contents;
+}
+
+.hn-rkh-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.hn-rkh-lookup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hn-rkh-subject {
+  scroll-margin-top: 88px;
+}
+
+.hn-rkh-subject:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 2px;
+}
+
+.hn-rkh-subject > p {
+  margin: 0;
+}
+
+.hn-rkh-subject__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.hn-rkh-subject__head > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.hn-rkh-subject__head h2 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.hn-rkh-subject__head p {
+  margin: 0;
+  color: var(--ops-muted);
+}
+
+.hn-rkh-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 20px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hn-rkh-steps > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 16px;
+}
+
+/* Vạch nối từ biểu tượng này tới biểu tượng kế tiếp. */
+.hn-rkh-steps > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  right: 8px;
+  left: 44px;
+  height: 2px;
+  background: var(--ops-line);
+}
+
+.hn-rkh-steps__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--ops-pale);
+}
+
+.hn-rkh-steps b {
+  color: var(--ops-heading);
+  font-weight: 600;
+}
+
+.hn-rkh-steps span:not(.hn-rkh-steps__mark) {
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+
+/* Mã chứng từ thẳng mép với các dòng khác, vùng bấm vẫn đủ rộng. */
+.hn-rkh-steps .hn-rk-textbtn {
+  height: 32px;
+  margin: -4px 0 -4px -8px;
+}
+
+.hn-rkh-steps em {
+  font-size: 13px;
+  font-style: normal;
+}
+
+.hn-rkh-steps__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* Một cột thì các bước nối nhau từ trên xuống, không cần vạch ngang. */
+@media (max-width: 480px) {
+  .hn-rkh-steps > li:not(:last-child)::before {
+    display: none;
+  }
+}
