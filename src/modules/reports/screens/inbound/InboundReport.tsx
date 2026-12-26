@@ -329,13 +329,14 @@ export default function InboundReport() {
           status={status}
           all={filtered.map((row) => row.document.document_no)}
           page={paging.rows.map((row) => row.document.document_no)}
-          ready={!current.loading && !busy && current.error == null}
+          ready={!current.loading && !busy && current.coreError == null}
         />
       </ReportHead>
       <ReportBody
         loading={current.loading || before.loading}
         busy={busy}
-        error={current.error ?? before.error}
+        error={current.coreError ?? before.coreError}
+        notice={current.error ? t("rpt.kit.reversalsMissing") : null}
         onRetry={() => {
           void current.refetch();
           void before.refetch();

@@ -93,7 +93,11 @@ export function ReportTable<T>({
               </th>
             ))}
             {onOpen ? (
-              <th scope="col" aria-label={t("rpt.kit.openDetail")} />
+              <th
+                scope="col"
+                data-align="center"
+                aria-label={t("rpt.kit.openDetail")}
+              />
             ) : null}
           </tr>
         </thead>

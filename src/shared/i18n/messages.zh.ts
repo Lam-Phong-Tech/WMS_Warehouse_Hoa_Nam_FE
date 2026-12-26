@@ -7,7 +7,7 @@ import { NOTIFICATION_CONTENT_ZH } from "./messages.notification-content";
 import { REPORT_EXPORT_ZH } from "./messages.report-export";
 import type { MessageTree } from "./messages";
 import { IMPORT_RESULT_ZH } from "./messages.import-result";
-import { RPT_ZH } from "./rpt";
+import { RPT_ZH } from "./rpt/index";
 
 /** Simplified Chinese interface catalog. */
 const MESSAGES_ZH_BASE: MessageTree = {

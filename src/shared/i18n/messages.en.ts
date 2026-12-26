@@ -10,7 +10,7 @@ import { DASHBOARD_SNAPSHOT_EN } from "./messages.dashboard-snapshot";
 import { PACKING_LABEL_REPORT_EN } from "./messages.packing-label-report";
 import type { MessageTree } from "./messages";
 import { IMPORT_RESULT_EN } from "./messages.import-result";
-import { RPT_EN } from "./rpt";
+import { RPT_EN } from "./rpt/index";
 
 /**
  * BẢN DỊCH TIẾNG ANH — tách khỏi messages.ts và NẠP ĐỘNG.

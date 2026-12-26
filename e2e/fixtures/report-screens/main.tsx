@@ -27,15 +27,20 @@ import type { MockApi } from "./sample";
 const mocks = import.meta.glob<Record<string, MockApi>>("./*.ts", {
   eager: true,
 });
-const api: Required<MockApi> = { get: {}, page: {} };
-for (const module of Object.values(mocks))
+const query = new URLSearchParams(window.location.search);
+const api: Required<MockApi> = { get: {}, page: {}, empty: {} };
+// Hai màn có thể đọc cùng một API: dữ liệu của màn đang mở được dùng.
+const own = (path: string) => path === `./${query.get("screen")}.ts`;
+for (const [, module] of Object.entries(mocks).sort(
+  ([a], [b]) => Number(own(a)) - Number(own(b)),
+))
   for (const [name, value] of Object.entries(module))
     if (name.endsWith("Api")) {
       Object.assign(api.get, value.get);
       Object.assign(api.page, value.page);
+      Object.assign(api.empty, value.empty);
     }
 
-const query = new URLSearchParams(window.location.search);
 /** `state=empty|error|loading` để xem các trạng thái còn lại. */
 const state = query.get("state");
 
@@ -47,7 +52,7 @@ const answer = async (
 ) => {
   if (state === "loading") return new Promise(() => undefined);
   if (state === "error") throw new Error("Máy chủ giả lập báo lỗi");
-  if (state === "empty") return empty;
+  if (state === "empty") return api.empty[url] ?? empty;
   const handler = table[url];
   if (!handler) {
     console.info(`[mock] chưa có dữ liệu cho ${url}`);

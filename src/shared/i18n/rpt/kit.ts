@@ -9,6 +9,9 @@ export const RPT_KIT_VI = {
   noneInPeriod: "Không có dữ liệu trong kỳ này.",
   noMatch: "Không có dòng nào khớp bộ lọc.",
   loadFailed: "Không tải được báo cáo",
+  reversalsMissing:
+    "Chưa tải được danh sách phiếu đảo. Số lượng vẫn đúng theo sổ kho, riêng phần phiếu đảo có thể thiếu.",
+  retry: "Thử lại",
   openDetail: "Mở chi tiết",
   openDocument: "Xem {document}",
   showing: "Hiển thị {from}–{to} trong {total} {unit}",
@@ -46,6 +49,9 @@ export const RPT_KIT_EN = {
   noneInPeriod: "No data in this period.",
   noMatch: "No rows match the filters.",
   loadFailed: "Could not load the report",
+  reversalsMissing:
+    "The reversal documents could not be loaded. Quantities still follow the stock ledger, but reversal documents may be missing.",
+  retry: "Try again",
   openDetail: "Open details",
   openDocument: "View {document}",
   showing: "Showing {from}–{to} of {total} {unit}",
@@ -83,6 +89,9 @@ export const RPT_KIT_ZH = {
   noneInPeriod: "本期没有数据。",
   noMatch: "没有符合筛选条件的行。",
   loadFailed: "无法加载报表",
+  reversalsMissing:
+    "冲销单列表未能加载。数量仍以库存账为准，但冲销单部分可能不完整。",
+  retry: "重试",
   openDetail: "打开详情",
   openDocument: "查看 {document}",
   showing: "显示第 {from}–{to} 条，共 {total} {unit}",

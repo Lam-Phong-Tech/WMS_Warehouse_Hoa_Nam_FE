@@ -8,6 +8,8 @@ export type MockApi = {
   get?: Record<string, MockHandler>;
   /** http.getPage: trả `{ data, meta }`. */
   page?: Record<string, MockHandler>;
+  /** Câu trả lời khi mở `state=empty`, cho API không trả danh sách rỗng. */
+  empty?: Record<string, unknown>;
 };
 
 export const pageOf = (rows: unknown[]) => ({

@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
+import { overviewStock } from "./overview";
 import {
   at,
   COMPONENT_ISSUES,
@@ -174,6 +175,7 @@ const ledger = (params: Record<string, unknown>) => ({
 });
 
 const xnt = (params: Record<string, unknown>) => {
+  if (params.view === "dashboard") return overviewStock();
   const rows = MOVEMENTS.filter((row) => inside(row.day, params));
   return {
     lines: (Object.keys(SKU) as SkuKey[]).map((key) => {
@@ -268,6 +270,9 @@ export const flowApi: MockApi = {
     [API_ENDPOINTS.REVERSAL_DOCUMENTS]: (params) =>
       pageOf(reversalRows(params)),
     [API_ENDPOINTS.WAREHOUSES]: () =>
-      pageOf([{ id: "wh-1", code: "KHO-HN", name: "Kho chính" }]),
+      pageOf([
+        { id: "wh-1", code: "KHO-HN", name: "Kho chính" },
+        { id: "wh-2", code: "KHO-BH", name: "Kho bảo hành" },
+      ]),
   },
 };

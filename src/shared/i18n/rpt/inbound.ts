@@ -198,5 +198,5 @@ export const RPT_INBOUND_ZH = {
   colMissing: "缺少",
   filterSupplier: "供应商",
   filterStatus: "状态",
-  fileStem: "inbound-report",
+  fileStem: "入库报告",
 };

@@ -64,12 +64,22 @@ function ChartFrame({
           ))}
           {children}
         </div>
-        <div className="hn-rk-labels" aria-hidden="true">
-          {labels.map((label, index) => (
-            <span key={`${label}-${index}`}>
-              {(labels.length - 1 - index) % every === 0 ? label : null}
-            </span>
-          ))}
+        <div
+          className="hn-rk-labels"
+          data-dense={labels.length / every > 7}
+          aria-hidden="true"
+        >
+          {labels.map((label, index) => {
+            const back = labels.length - 1 - index;
+            return (
+              <span
+                key={`${label}-${index}`}
+                data-minor={(back / every) % 2 === 1}
+              >
+                {back % every === 0 ? label : null}
+              </span>
+            );
+          })}
         </div>
       </div>
     </figure>
@@ -241,20 +251,20 @@ export function MirrorChart({
     ],
   };
   const series = [up, down];
-  const bar = (item: ChartSeries, side: "up" | "down", index: number) => {
+  const bar = (item: ChartSeries, index: number) => {
     const value = item.values[index];
     if (value <= 0) return null;
     const top = Math.max(...item.values);
     return (
       <div
         className="hn-rk-mirror"
-        data-side={side}
+        data-side={item === down ? "down" : "up"}
         style={colorStyle(item.color, {
           height: Math.max(1.5, ((value / half.max) * height) / 2 - 1),
         })}
       >
         {index === item.values.indexOf(top) ? (
-          <span className="hn-rk-value" data-below={side === "down"}>
+          <span className="hn-rk-value" data-below={item === down}>
             {formatQuantity(value)}
           </span>
         ) : null}
@@ -279,8 +289,8 @@ export function MirrorChart({
             tabIndex={0}
             aria-label={slotLabel(tipTitles[index], series, index)}
           >
-            {bar(up, "up", index)}
-            {bar(down, "down", index)}
+            {bar(up, index)}
+            {bar(down, index)}
             <Tip
               title={tipTitles[index]}
               index={index}

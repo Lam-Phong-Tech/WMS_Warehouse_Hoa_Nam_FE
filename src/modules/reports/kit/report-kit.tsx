@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import dayjs from "dayjs";
-import { UiIcon } from "@/shared/ui";
+import { UiButton, UiIcon } from "@/shared/ui";
 import { UiSelect, type UiSelectChoice } from "@/shared/ui/components/UiSelect";
 import { UiVuexyDateRangePicker } from "@/shared/ui/forms/UiVuexyDateRangePicker";
 import { UnifiedLoading } from "@/shared/ui/loading/UnifiedLoading";
@@ -20,6 +20,7 @@ import { reportRangePresets } from "@/modules/reports/operations/report-range-pr
 import { API_DATE } from "@/modules/reports/operations/report-format";
 import type { Period } from "./report-scale";
 import { documentStatus, type Tone } from "./report-values";
+import { periodText } from "./use-report-period";
 import "./report-kit.css";
 
 export function ReportPage({
@@ -55,25 +56,53 @@ export function ReportHead({
 export function PeriodPicker({
   value,
   onChange,
+  named = false,
 }: {
   value: Period;
   onChange: (next: Period) => void;
+  /** Hiện tên kỳ nhanh ("7 ngày gần nhất") thay cho hai mốc ngày. */
+  named?: boolean;
 }) {
   const t = useT();
   const presets = useMemo(() => reportRangePresets(t), [t]);
+  const name = named
+    ? presets.find((preset) => {
+        const [from, to] = preset.range();
+        return (
+          from.format(API_DATE) === value.from &&
+          to.format(API_DATE) === value.to
+        );
+      })?.label
+    : undefined;
   return (
     <div
       className="hn-rk-period"
+      data-named={name !== undefined}
       // Bấm vào nhãn hoặc biểu tượng cũng mở lịch; bàn phím dùng hai nút ngày.
       onClick={(event) => {
         const target = event.target as HTMLElement;
         // Lịch mở trong portal nhưng sự kiện vẫn nổi lên đây theo cây React.
-        if (event.currentTarget.contains(target) && !target.closest("button"))
-          event.currentTarget.querySelector("button")?.click();
+        if (
+          event.currentTarget.contains(target) &&
+          !target.closest(".hn-vuexy-date-field")
+        )
+          event.currentTarget
+            .querySelector<HTMLElement>(".hn-vuexy-date-field")
+            ?.click();
       }}
     >
       <CalendarIcon aria-hidden="true" />
       <span>{t("rpt.kit.period")}</span>
+      {name ? (
+        <button
+          type="button"
+          className="hn-rk-period__name"
+          aria-haspopup="dialog"
+          title={periodText(value)}
+        >
+          {name}
+        </button>
+      ) : null}
       <UiVuexyDateRangePicker
         className="hn-rk-range"
         popupClassName="hn-report-date-popup hn-vuexy-date-popup"
@@ -104,6 +133,7 @@ export function ReportBody({
   busy = false,
   error,
   errorTitle,
+  notice,
   onRetry,
   children,
 }: {
@@ -111,6 +141,8 @@ export function ReportBody({
   busy?: boolean;
   error?: unknown;
   errorTitle?: string;
+  /** Một nguồn phụ chưa tải được: vẫn hiện số, kèm câu nói rõ phần thiếu. */
+  notice?: string | null;
   onRetry?: () => void;
   children: ReactNode;
 }) {
@@ -127,6 +159,16 @@ export function ReportBody({
   if (loading) return <UnifiedLoading minHeight={420} />;
   return (
     <div className="hn-rk-body" aria-busy={busy}>
+      {notice ? (
+        <div className="hn-rk-notice" role="status">
+          <span>{notice}</span>
+          {onRetry ? (
+            <UiButton appearance="outlined" onClick={onRetry}>
+              {t("rpt.kit.retry")}
+            </UiButton>
+          ) : null}
+        </div>
+      ) : null}
       {children}
     </div>
   );

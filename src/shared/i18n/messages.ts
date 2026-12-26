@@ -9,7 +9,7 @@ import { UI_AUDIT_VI } from "./messages.ui-audit";
 import { DASHBOARD_AUDIT_VI } from "./messages.dashboard-audit";
 import { GOODS_TRACE_AUDIT_VI } from "./messages.goods-trace-audit";
 import { IMPORT_RESULT_VI } from "./messages.import-result";
-import { RPT_VI } from "./rpt";
+import { RPT_VI } from "./rpt/index";
 /**
  * BẢNG CHUỖI GIAO DIỆN — nguồn duy nhất cho mọi text người dùng nhìn thấy.
  *
