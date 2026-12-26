@@ -1,0 +1,136 @@
+/* Màn Báo cáo bảo hành và linh kiện. Màu, viền, bo góc lấy từ token --ops-*. */
+.hn-wr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hn-wr-bar > .hn-rk-filters {
+  flex: 1 1 440px;
+  min-width: 0;
+}
+
+.hn-wr-board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.hn-wr-lane {
+  display: flex;
+  flex: 1 1 min(100%, 280px);
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-pale);
+}
+
+.hn-wr-lane__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ops-heading);
+}
+
+.hn-wr-lane__head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.hn-wr-lane__head b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hn-wr-lane ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hn-wr-lane > .hn-rk-textbtn {
+  align-self: center;
+}
+
+.hn-wr-ticket {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+  box-shadow: var(--ops-shadow-card);
+  color: var(--ops-text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.hn-wr-ticket:hover {
+  border-color: var(--ops-link);
+}
+
+.hn-wr-ticket:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 2px;
+}
+
+.hn-wr-ticket__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.hn-wr-ticket__head strong {
+  color: var(--ops-heading);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.hn-wr-ticket__sku {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.hn-wr-ticket__parts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.hn-wr-ticket__parts i {
+  flex: none;
+  color: var(--ops-muted);
+}
+
+/* Ô lý do xuất nằm trong ngăn Xuất báo cáo, chiếm trọn một hàng. */
+.hn-report-export-summary > div:has(.hn-wr-reason) {
+  grid-column: 1 / -1;
+}
+
+.hn-wr-reason .MuiInputBase-root {
+  background: var(--ops-surface);
+  font-weight: 400;
+}

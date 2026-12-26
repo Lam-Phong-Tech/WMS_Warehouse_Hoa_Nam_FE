@@ -1,14 +1,10 @@
-import WarrantyComponentsReport from "@/modules/reports/warranty-components/WarrantyComponentsReport";
+import WarrantyReport from "@/modules/reports/screens/warranty/WarrantyReport";
 
-/** RPT-06 — route /reports/warranty (trang riêng, không còn tab). */
+/** RPT-06 — route /reports/warranty, Báo cáo bảo hành và linh kiện. */
 export default function WarrantyReportPage() {
   return (
-    <div
-      className="hn-mvp-source-screen"
-      data-mvp-screen="RPT-06"
-      data-testid="wwhn-258-report-screen"
-    >
-      <WarrantyComponentsReport />
+    <div data-testid="wwhn-258-report-screen">
+      <WarrantyReport />
     </div>
   );
 }

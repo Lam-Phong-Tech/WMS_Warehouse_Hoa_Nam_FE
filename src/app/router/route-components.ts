@@ -193,9 +193,6 @@ export const WarrantyReportPage = lazyRoute(
 export const RecipientReportPage = lazyRoute(
   () => import("@/modules/reports/pages/RecipientReportPage"),
 );
-export const PendingEvidenceReportPage = lazyRoute(
-  () => import("@/modules/reports/pages/PendingEvidenceReportPage"),
-);
 
 // --- PV / công cụ ----------------------------------------------------------
 export const PvCatalogPage = lazyRoute(

@@ -22,7 +22,6 @@ const KEEP_ALIVE_PREFIXES: readonly string[] = [
   ROUTES.REPORTS_PACKING_LABEL,
   ROUTES.REPORTS_WARRANTY,
   ROUTES.REPORTS_RECIPIENT,
-  ROUTES.REPORTS_PENDING_EVIDENCE,
 ];
 
 export function isKeepAlivePath(pathname: string): boolean {

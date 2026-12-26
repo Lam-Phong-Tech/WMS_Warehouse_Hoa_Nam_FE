@@ -1,14 +1,10 @@
-import PackingLabelPrintReport from "@/modules/reports/packing-label/PackingLabelPrintReport";
+import LabelReport from "@/modules/reports/screens/labels/LabelReport";
 
-/** RPT-05 — route /reports/packing-label (trang riêng, không còn tab). */
+/** RPT-05 — route /reports/packing-label, Báo cáo nhãn đóng gói. */
 export default function PackingLabelReportPage() {
   return (
-    <div
-      className="hn-mvp-source-screen"
-      data-mvp-screen="RPT-05"
-      data-testid="wwhn-258-report-screen"
-    >
-      <PackingLabelPrintReport />
+    <div data-testid="wwhn-258-report-screen">
+      <LabelReport />
     </div>
   );
 }

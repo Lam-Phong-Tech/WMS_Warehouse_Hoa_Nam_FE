@@ -68,7 +68,7 @@ const LOADERS: Record<string, Preloadable> = {
   [ROUTES.REPORTS_PACKING_LABEL]: R.PackingLabelReportPage as Preloadable,
   [ROUTES.REPORTS_WARRANTY]: R.WarrantyReportPage as Preloadable,
   [ROUTES.REPORTS_RECIPIENT]: R.RecipientReportPage as Preloadable,
-  [ROUTES.REPORTS_PENDING_EVIDENCE]: R.PendingEvidenceReportPage as Preloadable,
+  [ROUTES.REPORTS_PENDING_EVIDENCE]: R.TraceabilityReportPage as Preloadable,
   [ROUTES.PV_ADMIN]: R.PvAdminPage as Preloadable,
   [ROUTES.PROFILE]: R.ProfilePage as Preloadable,
   [ROUTES.LOGIN]: R.LoginPage as Preloadable,
@@ -78,7 +78,7 @@ const LOADERS: Record<string, Preloadable> = {
 };
 
 /**
- * Thứ tự nạp lúc rảnh: 8 màn báo cáo trước (nhóm người dùng than lag nhất khi
+ * Thứ tự nạp lúc rảnh: 7 màn báo cáo trong menu trước (nhóm người dùng than lag nhất khi
  * chuyển qua lại), rồi ba màn nghiệp vụ mở nhiều nhất trong ca.
  */
 const IDLE_ORDER: string[] = [
@@ -89,8 +89,6 @@ const IDLE_ORDER: string[] = [
   ROUTES.REPORTS_IMPORT_QUALITY,
   ROUTES.REPORTS_PACKING_LABEL,
   ROUTES.REPORTS_WARRANTY,
-  ROUTES.REPORTS_RECIPIENT,
-  ROUTES.REPORTS_PENDING_EVIDENCE,
   ROUTES.INBOUND,
   ROUTES.OUTBOUND,
   ROUTES.INVENTORY,
