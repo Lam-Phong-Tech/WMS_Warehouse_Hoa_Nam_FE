@@ -431,7 +431,14 @@ describe("IamRolePermissionScreen", () => {
       expect(
         screen.queryByRole("button", { name: "Lưu thông tin" }),
       ).not.toBeInTheDocument();
-      expect(info).toHaveBeenCalledTimes(1);
+      expect(info).toHaveBeenCalledTimes(2);
+      expect(info).toHaveBeenLastCalledWith(
+        "Vai trò hệ thống không sửa và không xóa được.",
+        { id: "iam-role-system-info" },
+      );
+      expect(
+        screen.queryByText("Vai trò hệ thống không sửa và không xóa được."),
+      ).not.toBeInTheDocument();
     });
 
     it("báo lỗi tải danh mục quyền và cho thử lại", async () => {

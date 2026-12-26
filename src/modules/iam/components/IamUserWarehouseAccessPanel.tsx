@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { IamDateField } from "@/modules/iam/components/IamDateField";
 import {
   useIamUserWarehouseAccess,
@@ -120,6 +121,14 @@ export function IamUserWarehouseAccessPanel({
   const writeCount = (draft ?? []).filter((row) => row.can_write).length;
   const needsReason = editing && writeCount > 1 && !access?.has_write_all;
 
+  // Báo một lần khi mở thẻ, không lặp lại sau khi hủy điều chỉnh.
+  const notConfiguredNote =
+    access && !access.configured ? t("iam.warehouseAccess.notConfigured") : "";
+  useEffect(() => {
+    if (notConfiguredNote)
+      toast.info(notConfiguredNote, { id: "iam-warehouse-access" });
+  }, [notConfiguredNote]);
+
   const warehouseNames = useMemo(
     () => new Map(warehouses.map((row) => [row.id, row.label])),
     [warehouses],
@@ -225,9 +234,6 @@ export function IamUserWarehouseAccessPanel({
             <UiStatusBadge key={label} tone="info" label={label} />
           ))}
         </p>
-      ) : null}
-      {!access.configured && !editing ? (
-        <UiAlert tone="info">{t("iam.warehouseAccess.notConfigured")}</UiAlert>
       ) : null}
       {access.multi_warehouse_write && !editing && access.configured ? (
         <UiAlert tone="warning">

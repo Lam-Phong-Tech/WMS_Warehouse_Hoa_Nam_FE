@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { useUpdateIamRole } from "@/modules/iam/hooks/use-iam";
 import type { IamRole } from "@/modules/iam/types/iam.types";
 import { resolveFormErrors } from "@/shared/api/api-error";
 import { ActionButton } from "@/shared/components/actions";
 import { useT } from "@/shared/i18n/useT";
-import { UiAlert } from "@/shared/ui";
 import {
   isSystemRole,
   ROLE_TEXT_FIELDS,
@@ -55,6 +55,14 @@ export function IamRoleInfoTab({
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
 
+  const systemNote = system ? t("iam.roleUi.systemInfoNote") : "";
+  useEffect(() => {
+    if (!systemNote) return;
+    // Thay thông báo lúc mở vai trò, không để hai câu gần giống nhau chồng lên.
+    toast.dismiss("iam-role-system");
+    toast.info(systemNote, { id: "iam-role-system-info" });
+  }, [systemNote]);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!editable || !dirty || saving) return;
@@ -84,73 +92,68 @@ export function IamRoleInfoTab({
   };
 
   return (
-    <>
-      {system ? (
-        <UiAlert tone="info">{t("iam.roleUi.systemInfoNote")}</UiAlert>
+    <form
+      className="hn-inbound-list-card hn-iam-role-info"
+      aria-label={t("iam.roleUi.roleInfo")}
+      noValidate
+      onSubmit={(event) => void submit(event)}
+    >
+      <IamRoleInfoFields
+        form={form}
+        errors={errors}
+        disabled={!editable || saving}
+        onChange={(next) => {
+          setPatch((current) => ({ ...current, ...next }));
+          setErrors((current) => {
+            const rest = { ...current };
+            if ("role_name" in next) delete rest.role_name;
+            if ("role_code" in next) delete rest.role_code;
+            return rest;
+          });
+        }}
+      />
+      {editable ? (
+        <>
+          <div className="hn-iam-role-actions">
+            <ActionButton
+              kind="cancel"
+              disabled={!dirty || saving}
+              onClick={() => {
+                setPatch({});
+                setErrors({});
+              }}
+            >
+              {t("iam.roleUi.reset")}
+            </ActionButton>
+            <ActionButton
+              kind="save"
+              className="hn-iam-primary"
+              type="submit"
+              loading={saving}
+              disabled={!dirty}
+            >
+              {t("iam.roleUi.saveInfo")}
+            </ActionButton>
+          </div>
+          <div className="hn-iam-role-zone">
+            <p>
+              <strong>{t("iam.roleUi.deleteRole")}</strong>
+              <small>
+                {memberCount
+                  ? t("iam.roleUi.deleteBlocked", { count: memberCount })
+                  : t("iam.roleUi.deleteHint")}
+              </small>
+            </p>
+            <ActionButton
+              kind="delete"
+              disabled={Boolean(memberCount) || saving || deleting}
+              onClick={onDelete}
+            >
+              {t("iam.roleUi.deleteRole")}
+            </ActionButton>
+          </div>
+        </>
       ) : null}
-      <form
-        className="hn-inbound-list-card hn-iam-role-info"
-        aria-label={t("iam.roleUi.roleInfo")}
-        noValidate
-        onSubmit={(event) => void submit(event)}
-      >
-        <IamRoleInfoFields
-          form={form}
-          errors={errors}
-          disabled={!editable || saving}
-          onChange={(next) => {
-            setPatch((current) => ({ ...current, ...next }));
-            setErrors((current) => {
-              const rest = { ...current };
-              if ("role_name" in next) delete rest.role_name;
-              if ("role_code" in next) delete rest.role_code;
-              return rest;
-            });
-          }}
-        />
-        {editable ? (
-          <>
-            <div className="hn-iam-role-actions">
-              <ActionButton
-                kind="cancel"
-                disabled={!dirty || saving}
-                onClick={() => {
-                  setPatch({});
-                  setErrors({});
-                }}
-              >
-                {t("iam.roleUi.reset")}
-              </ActionButton>
-              <ActionButton
-                kind="save"
-                className="hn-iam-primary"
-                type="submit"
-                loading={saving}
-                disabled={!dirty}
-              >
-                {t("iam.roleUi.saveInfo")}
-              </ActionButton>
-            </div>
-            <div className="hn-iam-role-zone">
-              <p>
-                <strong>{t("iam.roleUi.deleteRole")}</strong>
-                <small>
-                  {memberCount
-                    ? t("iam.roleUi.deleteBlocked", { count: memberCount })
-                    : t("iam.roleUi.deleteHint")}
-                </small>
-              </p>
-              <ActionButton
-                kind="delete"
-                disabled={Boolean(memberCount) || saving || deleting}
-                onClick={onDelete}
-              >
-                {t("iam.roleUi.deleteRole")}
-              </ActionButton>
-            </div>
-          </>
-        ) : null}
-      </form>
-    </>
+    </form>
   );
 }

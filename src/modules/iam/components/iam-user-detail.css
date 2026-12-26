@@ -5,6 +5,11 @@
   background: linear-gradient(135deg, #00395c, #0a5f8c);
   color: #fff;
 }
+/* Thông báo nổi nằm dưới đầu xanh, không che nút Sửa và nút đóng. */
+body:has(.hn-iam-user-detail)
+  .app-toaster[data-sonner-toaster][data-y-position="top"] {
+  top: 134px;
+}
 .hn-iam-user-detail .ui-drawer-header > div > div {
   width: 100%;
   margin-left: 0;
