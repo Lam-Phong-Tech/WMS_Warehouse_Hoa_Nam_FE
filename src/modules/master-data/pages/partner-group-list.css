@@ -59,7 +59,11 @@ button.hn-grp-toggle:hover {
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.hn-inbound-list.hn-group-list .hn-inbound-table tbody tr[data-saved] > td {
+.hn-inbound-list.hn-directory-list.hn-group-list
+  .hn-inbound-table
+  tbody
+  tr[data-saved]
+  > td {
   background: var(--wms-success-soft);
 }
 .hn-grp-notice {
@@ -72,10 +76,13 @@ button.hn-grp-toggle:hover {
 
 @container hn-inbound (max-width: 560px) {
   /* Thẻ: mã và trạng thái ở hàng đầu, nút Sửa ở cuối. */
-  .hn-inbound-list.hn-group-list .hn-inbound-table tbody tr[data-saved] {
+  .hn-inbound-list.hn-directory-list.hn-group-list
+    .hn-inbound-table
+    tbody
+    tr[data-saved] {
     background: var(--wms-success-soft);
   }
-  .hn-inbound-list.hn-group-list
+  .hn-inbound-list.hn-directory-list.hn-group-list
     .hn-inbound-table
     tbody
     tr
@@ -83,7 +90,7 @@ button.hn-grp-toggle:hover {
     grid-column: 2;
     grid-row: 1;
   }
-  .hn-inbound-list.hn-group-list
+  .hn-inbound-list.hn-directory-list.hn-group-list
     .hn-inbound-table
     tbody
     tr

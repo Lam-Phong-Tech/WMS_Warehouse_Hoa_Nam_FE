@@ -480,6 +480,20 @@
   color: var(--ops-danger);
 }
 
+/* Khung hẹp (màn 1280 mở menu, tablet): thu lề và cột để cột Chức năng không bị khuất. */
+@container hn-inbound (min-width: 560.02px) and (max-width: 1010px) {
+  .hn-inbound-list.hn-directory-list.hn-iam-role-list
+    .hn-inbound-table
+    :is(th, td):not(:first-child, .hn-inbound-col-actions) {
+    padding-inline: 10px;
+  }
+  .hn-iam-role-list .hn-iam-role-col-name {
+    min-width: 180px;
+  }
+  .hn-iam-role-list .hn-iam-role-col-grants {
+    min-width: 160px;
+  }
+}
 @container hn-inbound (max-width: 900px) {
   .hn-iam-role-group {
     grid-template-columns: 200px minmax(0, 1fr);
@@ -494,11 +508,8 @@
   .hn-iam-roles .hn-iam-role-col-optional {
     display: none;
   }
-  .hn-iam-role-list .hn-inbound-table :is(th, td) {
-    padding-inline: 10px;
-  }
   .hn-iam-role-list .hn-iam-role-col-name {
-    min-width: 150px;
+    min-width: 140px;
   }
   .hn-iam-role-list .hn-iam-role-col-grants {
     min-width: 0;
