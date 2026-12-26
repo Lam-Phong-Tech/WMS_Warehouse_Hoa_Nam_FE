@@ -38,16 +38,6 @@
   ) {
   background: var(--ops-canvas);
 }
-.hn-system-shell
-  main:has(
-    .hn-mvp-screen:not([hidden]):not([style*="display: none"]):not(
-        [style*="display:none"]
-      )
-      .hn-sku-screen
-  )
-  section[aria-labelledby="hn-page-title"] {
-  display: none;
-}
 .hn-mvp-screen:has(.hn-sku-screen) {
   min-width: 0;
   max-width: 100%;

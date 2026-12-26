@@ -44,11 +44,28 @@ import { PinnedSidebarContext } from "@/shared/ui/layout/pinned-sidebar-context"
  * eyebrow "BÁO CÁO VẬN HÀNH · RPT-xx", chip và nút riêng.
  * Cấu hình kho, tồn kho và phiếu đảo dùng AppPageHeader ngay trong trang để gắn nút thao tác vào header.
  *
+ * Khai báo ở đây, KHÔNG giấu header bằng CSS của trang: CSS chỉ có hiệu lực khi
+ * trang đã tải xong, nên lúc tải lại trang tiêu đề chung sẽ hiện ra rồi biến mất.
+ *
  * DANH SÁCH NÀY PHẢI ĐỦ CẢ 8 ROUTE `/reports/*` — liệt kê đúng thứ tự sidebar
  * để soát cho dễ. Thiếu route nào thì chính route đó hiện HAI tiêu đề chồng
  * nhau (đã xảy ra với RPT-04 và RPT-06).
  */
 const ROUTES_WITH_OWN_HEADER: string[] = [
+  ROUTES.INBOUND,
+  ROUTES.OUTBOUND,
+  ROUTES.PUTAWAY,
+  ROUTES.WARRANTY,
+  ROUTES.WARRANTY_COMPONENT_ISSUES,
+  ROUTES.NOTIFICATIONS,
+  ROUTES.MASTER_DATA,
+  ROUTES.SKU_CREATE,
+  ROUTES.CATALOG_MASTER,
+  ROUTES.AGENCIES,
+  ROUTES.AGENCY_CREATE,
+  ROUTES.PARTNER_GROUPS,
+  ROUTES.DEFECTS,
+  ROUTES.DEFECT_CREATE,
   ROUTES.SUPPLIERS,
   ROUTES.SALES_INVOICES,
   ROUTES.PROFILE,
@@ -273,7 +290,6 @@ export function MainLayout() {
               showContextBadges={
                 location.pathname !== ROUTES.IAM_USERS &&
                 location.pathname !== ROUTES.REVERSE &&
-                location.pathname !== ROUTES.NOTIFICATIONS &&
                 !isProfilePage &&
                 !hideHeaderDetails
               }

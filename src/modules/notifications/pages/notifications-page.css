@@ -10,12 +10,6 @@
   font-size: 14px;
   line-height: 21px;
 }
-/* Trang tự vẽ tiêu đề để nút "Đọc hết" nằm cùng hàng. */
-.hn-system-shell
-  main:has(.notifications-page)
-  section[aria-labelledby="hn-page-title"] {
-  display: none;
-}
 .notifications-page button {
   border: 0;
   background: transparent;

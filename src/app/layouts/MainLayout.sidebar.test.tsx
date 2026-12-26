@@ -217,13 +217,38 @@ describe("MainLayout sidebar remains stable across navigation", () => {
     expect(screen.queryByTestId("page-context-badges")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ROUTES.INBOUND,
+    ROUTES.OUTBOUND,
+    ROUTES.PUTAWAY,
+    ROUTES.WARRANTY,
+    ROUTES.WARRANTY_COMPONENT_ISSUES,
+    ROUTES.NOTIFICATIONS,
+    ROUTES.MASTER_DATA,
+    ROUTES.SKU_CREATE,
+    ROUTES.CATALOG_MASTER,
+    ROUTES.AGENCIES,
+    ROUTES.AGENCY_CREATE,
+    ROUTES.PARTNER_GROUPS,
+    ROUTES.DEFECTS,
+    ROUTES.DEFECT_CREATE,
+  ])(
+    "never draws the shared header on %s, even before the page loads",
+    (path) => {
+      setup(path);
+      expect(
+        screen.queryByTestId("page-context-badges"),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it("hides profile header chips without hiding chips on other routes", () => {
     setup(ROUTES.PROFILE);
     expect(screen.queryByTestId("page-context-badges")).not.toBeInTheDocument();
     expect(screen.queryByRole("contentinfo")).toBeNull();
 
     cleanup();
-    setup(ROUTES.MASTER_DATA);
+    setup(ROUTES.SCAN);
     expect(screen.getByTestId("page-context-badges")).toHaveTextContent("true");
     expect(screen.queryByRole("contentinfo")).toBeNull();
   });
