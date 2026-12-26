@@ -335,7 +335,7 @@ export function DocumentHistoryTab({
               name={t("rpt.history.listTitle")}
               columns={columns}
               rowKey={(row) => row.id}
-              minWidth={1040}
+              minWidth={1000}
               openWidth={5.5}
               empty={
                 data.list.length > 0

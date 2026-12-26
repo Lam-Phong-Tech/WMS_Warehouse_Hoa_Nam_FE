@@ -1093,7 +1093,9 @@
   text-align: right;
 }
 
+/* Cột chỉ có nút: bớt lề để nút không đẩy bảng rộng hơn khung. */
 .hn-rk-table [data-align="center"] {
+  padding-inline: 8px;
   text-align: center;
 }
 

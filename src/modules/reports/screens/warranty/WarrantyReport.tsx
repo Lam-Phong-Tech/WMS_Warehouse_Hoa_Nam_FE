@@ -219,14 +219,14 @@ export default function WarrantyReport() {
     {
       key: "index",
       label: "#",
-      width: 4.5,
+      width: 4.3,
       align: "center",
       cell: (_, index) => index + 1,
     },
     {
       key: "case",
       label: t("rpt.warranty.colCase"),
-      width: 14.5,
+      width: 13,
       cell: (row) => (
         <Code
           sub={
@@ -242,7 +242,7 @@ export default function WarrantyReport() {
     {
       key: "product",
       label: t("rpt.warranty.colProduct"),
-      width: 13,
+      width: 13.2,
       cell: (row) => (
         <Code sub={row.skuName || undefined}>
           {row.sku || t("rpt.kit.unknown")}
@@ -252,19 +252,19 @@ export default function WarrantyReport() {
     {
       key: "customer",
       label: t("rpt.warranty.colCustomer"),
-      width: 13,
+      width: 12.3,
       cell: (row) => row.customer || t("rpt.kit.unknown"),
     },
     {
       key: "received",
       label: t("rpt.warranty.colReceived"),
-      width: 10,
+      width: 10.7,
       cell: (row) => formatDate(row.receivedDay),
     },
     {
       key: "due",
       label: t("rpt.warranty.colDue"),
-      width: 14,
+      width: 16,
       cell: (row) => (
         <>
           {row.dueDay ? <div>{formatDate(row.dueDay)}</div> : null}
@@ -275,13 +275,13 @@ export default function WarrantyReport() {
     {
       key: "parts",
       label: t("rpt.warranty.colParts"),
-      width: 13.5,
+      width: 11.7,
       cell: (row) => <UsedParts row={row} />,
     },
     {
       key: "stage",
       label: t("rpt.warranty.colStage"),
-      width: 12.5,
+      width: 13.8,
       cell: (row) => <StagePill stage={row.stage} />,
     },
   ];
@@ -482,7 +482,7 @@ export default function WarrantyReport() {
                 name={t("rpt.warranty.listTitle")}
                 paging={paging}
                 unit={t("rpt.kit.documents")}
-                minWidth={1080}
+                minWidth={1000}
                 columns={columns}
                 rowKey={(row) => row.id}
                 empty={empty}

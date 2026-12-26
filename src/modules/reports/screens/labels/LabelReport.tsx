@@ -701,7 +701,7 @@ export default function LabelReport() {
                   name={t("rpt.labels.tabAttempts")}
                   columns={attemptColumns}
                   rowKey={(row) => row.eventId}
-                  minWidth={1040}
+                  minWidth={1000}
                   openWidth={6}
                   empty={
                     data.attempts.length > 0
@@ -722,7 +722,7 @@ export default function LabelReport() {
                   name={t("rpt.labels.tabLabels")}
                   columns={labelColumns}
                   rowKey={(row) => row.labelId}
-                  minWidth={1040}
+                  minWidth={1000}
                   openWidth={5}
                   empty={
                     data.labels.length > 0

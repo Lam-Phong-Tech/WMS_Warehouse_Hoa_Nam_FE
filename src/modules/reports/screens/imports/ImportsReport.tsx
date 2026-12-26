@@ -527,7 +527,7 @@ export default function ImportsReport() {
           name={t("rpt.imports.logTitle")}
           paging={paging}
           unit={t("rpt.imports.logUnit")}
-          minWidth={1080}
+          minWidth={1000}
           rowKey={(run) => run.key}
           empty={
             runs.length === 0 ? t("rpt.kit.noneInPeriod") : t("rpt.kit.noMatch")
@@ -553,13 +553,13 @@ export default function ImportsReport() {
             {
               key: "source",
               label: t("rpt.imports.colSource"),
-              width: 17,
+              width: 16,
               cell: (run) => <SourceName source={run.source} />,
             },
             {
               key: "file",
               label: t("rpt.imports.colFile"),
-              width: 22,
+              width: 20,
               cell: (run) => (
                 <Code sub={modeText(run, t) || undefined}>
                   {fileName(run, t)}
@@ -569,7 +569,7 @@ export default function ImportsReport() {
             {
               key: "rows",
               label: t("rpt.imports.colRows"),
-              width: 8,
+              width: 8.4,
               align: "right",
               cell: (run) => q(run.total),
             },
@@ -583,7 +583,7 @@ export default function ImportsReport() {
             {
               key: "result",
               label: t("rpt.imports.colResult"),
-              width: 18,
+              width: 20.6,
               cell: (run) => (
                 <Pill tone={OUTCOME_TONE[run.outcome]}>
                   {runResult(run, t)}

@@ -252,7 +252,7 @@ export default function InboundReport() {
     {
       key: "code",
       label: t("rpt.inbound.colCode"),
-      width: 13,
+      width: 13.6,
       cell: ({ document }) => <Code>{document.document_no}</Code>,
     },
     {
@@ -264,7 +264,7 @@ export default function InboundReport() {
     {
       key: "supplier",
       label: t("rpt.inbound.colSupplier"),
-      width: 13.5,
+      width: 14.6,
       cell: ({ document }) => document.counterpart || unknown,
     },
     {
@@ -277,14 +277,14 @@ export default function InboundReport() {
     {
       key: "expected",
       label: t("rpt.inbound.colExpected"),
-      width: 9.5,
+      width: 8.8,
       align: "right",
       cell: (row) => q(row.expected),
     },
     {
       key: "received",
       label: t("rpt.inbound.colReceived"),
-      width: 9.5,
+      width: 8.8,
       align: "right",
       cell: (row) =>
         row.document.status === "CANCELLED" ? "–" : <b>{q(row.received)}</b>,
@@ -292,7 +292,7 @@ export default function InboundReport() {
     {
       key: "missing",
       label: t("rpt.inbound.colMissing"),
-      width: 9,
+      width: 8.6,
       align: "right",
       cell: (row) => {
         if (row.document.status === "CANCELLED") return "–";
@@ -303,7 +303,7 @@ export default function InboundReport() {
     {
       key: "status",
       label: t("rpt.inbound.colStatus"),
-      width: 11,
+      width: 11.1,
       cell: ({ document }) => <DocumentStatusPill status={document.status} />,
     },
     {
@@ -715,7 +715,7 @@ export default function InboundReport() {
               sub={t("rpt.inbound.postedDocumentsSub")}
               fileStem={stem("ncc")}
               pageUnit={t("rpt.inbound.colSupplier").toLocaleLowerCase()}
-              minWidth={520}
+              minWidth={490}
               rows={data.suppliers}
               rowKey={(row) => row.key}
               columns={shareColumns(t("rpt.inbound.colSupplier"))}
@@ -725,7 +725,7 @@ export default function InboundReport() {
               sub={t("rpt.inbound.postedDocumentsSub")}
               fileStem={stem("nguoi-tao")}
               pageUnit={t("rpt.inbound.colCreator").toLocaleLowerCase()}
-              minWidth={520}
+              minWidth={490}
               rows={data.creators}
               rowKey={(row) => row.key}
               columns={shareColumns(t("rpt.inbound.colCreator"))}
@@ -736,7 +736,7 @@ export default function InboundReport() {
             sub={t("rpt.inbound.bySkuSub")}
             fileStem={stem("ma-hang")}
             pageUnit={t("rpt.inbound.colSku").toLocaleLowerCase()}
-            minWidth={520}
+            minWidth={490}
             grow={1}
             basis={480}
             rows={data.skus}
@@ -755,7 +755,7 @@ export default function InboundReport() {
             }
             fileStem={stem("chua-xong")}
             pageUnit={t("rpt.kit.documents")}
-            minWidth={460}
+            minWidth={450}
             grow={1}
             basis={445}
             rows={data.open}
@@ -812,7 +812,7 @@ export default function InboundReport() {
             }
             fileStem={stem("hang-dao")}
             pageUnit={t("rpt.kit.documents")}
-            minWidth={560}
+            minWidth={520}
             grow={1}
             basis={515}
             rows={data.reversals}
@@ -918,7 +918,7 @@ export default function InboundReport() {
           name={t("rpt.inbound.listTitle")}
           paging={paging}
           unit={t("rpt.kit.documents")}
-          minWidth={1060}
+          minWidth={1000}
           columns={listColumns}
           rowKey={(row) => row.document.id}
           empty={

@@ -69,7 +69,7 @@ export function SourceStatusTable({
       >
         <table
           className="hn-rk-table hn-im-status"
-          style={{ minWidth: 390 + columns.length * 88 }}
+          style={{ minWidth: 390 + columns.length * 86 }}
         >
           <caption>{title}</caption>
           <colgroup>
