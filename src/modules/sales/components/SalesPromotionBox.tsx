@@ -6,7 +6,7 @@ import {
 } from "@/modules/master-data/components/promotion-copy";
 import type { SalesInvoiceCalculation } from "@/modules/sales/services/sales-invoice.service";
 
-/** Khuyến mại của chứng từ: chương trình đang áp dụng, quà chờ chọn, quà đã bỏ và gợi ý mua thêm. */
+/** Khuyến mại của chứng từ: chương trình đang áp dụng, quà chờ chọn, quà đã bỏ; chưa có chương trình nào thì gợi ý mua thêm. */
 export function SalesPromotionBox({
   calc,
   readOnly,
@@ -17,18 +17,15 @@ export function SalesPromotionBox({
   onRestoreGift: (rewardId: number) => void;
 }) {
   const copy = usePromotionCopy();
-  const { applied, alternatives, not_met: notMet } = calc.promotions;
-  const near = readOnly
-    ? []
-    : notMet.filter(
-        (item) => item.reason === "BUY_QTY" && Number(item.missing_qty) > 0,
-      );
-  if (
-    !applied.length &&
-    !near.length &&
-    !alternatives.length &&
-    !calc.skipped_gifts.length
-  )
+  const { applied, not_met: notMet } = calc.promotions;
+  // Đã có chương trình áp dụng thì chỉ hiện chương trình đó.
+  const near =
+    readOnly || applied.length
+      ? []
+      : notMet.filter(
+          (item) => item.reason === "BUY_QTY" && Number(item.missing_qty) > 0,
+        );
+  if (!applied.length && !near.length && !calc.skipped_gifts.length)
     return null;
   return (
     <ul
@@ -101,19 +98,6 @@ export function SalesPromotionBox({
           </li>
         );
       })}
-      {alternatives.map((promo) => (
-        <li key={promo.promotion_id}>
-          <b>
-            {promo.code} · {promo.name}
-          </b>
-          <small>
-            {copy(
-              "Đủ điều kiện nhưng không cộng dồn; đang dùng chương trình lợi hơn cho khách.",
-              "Qualifies but cannot be combined; the better promotion is applied.",
-            )}
-          </small>
-        </li>
-      ))}
       {near.map((item) => (
         <li key={item.code}>
           <b>

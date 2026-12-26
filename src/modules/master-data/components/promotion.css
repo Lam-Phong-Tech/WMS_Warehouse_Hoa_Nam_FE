@@ -421,6 +421,10 @@
 .promo-num {
   width: 90px;
 }
+/* Đủ chỗ cho chữ mờ "Không giới hạn". */
+.promo-num--max {
+  width: 136px;
+}
 .promo-money {
   width: 140px;
 }

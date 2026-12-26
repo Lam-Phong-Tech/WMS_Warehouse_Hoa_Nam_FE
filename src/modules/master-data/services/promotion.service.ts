@@ -46,6 +46,8 @@ export interface Promotion {
   ends_on: string | null;
   repeat: boolean;
   buy_min_qty: number;
+  /** null = không giới hạn. */
+  buy_max_qty: number | null;
   primary_skus: PromotionSkuRef[];
   with_items: Array<PromotionSkuRef & { min_qty: number }>;
   with_logic: "ALL" | "ANY";
@@ -86,6 +88,7 @@ export interface PromotionInput {
   repeat?: boolean;
   primary_sku_ids: string[];
   buy_min_qty: number;
+  buy_max_qty: number | null;
   with_items: Array<{ sku_id: string; min_qty: number }>;
   with_logic: "ALL" | "ANY";
   is_multiple: boolean;

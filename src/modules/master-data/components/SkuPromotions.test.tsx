@@ -56,6 +56,7 @@ const promotion = {
   ends_on: null,
   repeat: false,
   buy_min_qty: 3,
+  buy_max_qty: null,
   primary_skus: [
     { id: "sku-1", code: "DCD7781D2", name: "Máy khoan", unit: "Chiếc" },
   ],
@@ -231,6 +232,62 @@ describe("SkuPromotionsSection", () => {
       rewards: [{ type: "CASH", amount: 100000, target: "ITEM" }],
       warehouse_ids: ["wh-hn"],
     });
+  });
+
+  it("số lượng từ đến: để trống là không giới hạn, báo khi đến nhỏ hơn từ", async () => {
+    mocks.updatePromotion
+      .mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 409,
+          data: {
+            success: false,
+            message: "Số lượng từ 3 đến 20 bị trùng với KM-2027-002.",
+            error_code: "PROMOTION_QTY_OVERLAP",
+          },
+        },
+      })
+      .mockResolvedValue(promotion);
+    renderSection();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sửa KM-2027-001" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const max = await within(dialog).findByRole("textbox", {
+      name: "Số lượng đến",
+    });
+    const type = (value: string) =>
+      fireEvent.change(max, { target: { value } });
+    const save = () =>
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Lưu chương trình" }),
+      );
+    expect(max).toHaveValue("");
+    expect(max).toHaveAttribute("placeholder", "Không giới hạn");
+
+    type("2");
+    save();
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Số lượng đến phải bằng hoặc lớn hơn số lượng từ.",
+    );
+    expect(mocks.updatePromotion).not.toHaveBeenCalled();
+
+    type("20");
+    expect(
+      within(dialog).getByText(/Mua từ 3 đến 20 Chiếc DCD7781D2/),
+    ).toBeInTheDocument();
+    save();
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "Số lượng từ 3 đến 20 bị trùng với KM-2027-002.",
+      ),
+    );
+    type("");
+    save();
+    await waitFor(() => expect(mocks.updatePromotion).toHaveBeenCalledTimes(2));
+    expect(
+      mocks.updatePromotion.mock.calls.map((call) => call[2].buy_max_qty),
+    ).toEqual([20, null]);
   });
 
   it("ô tiền hiện dấu chấm hàng nghìn khi gõ và khi mở lại, gửi đi số thuần", async () => {

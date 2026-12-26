@@ -77,6 +77,8 @@ interface Draft {
   repeat: boolean;
   primarySkus: SkuRef[];
   buyMinQty: string;
+  /** Trống = không giới hạn. */
+  buyMaxQty: string;
   withItems: Array<{ key: number; sku: SkuRef | null; minQty: string }>;
   withLogic: "ALL" | "ANY";
   isMultiple: boolean;
@@ -143,6 +145,7 @@ function draftFrom(
       repeat: false,
       primarySkus: [sku],
       buyMinQty: "1",
+      buyMaxQty: "",
       withItems: [],
       withLogic: "ALL",
       isMultiple: true,
@@ -171,6 +174,7 @@ function draftFrom(
     repeat: promotion.repeat,
     primarySkus: promotion.primary_skus,
     buyMinQty: fmt(promotion.buy_min_qty),
+    buyMaxQty: fmt(promotion.buy_max_qty),
     withItems: promotion.with_items.map((item) => ({
       key: nextKey(),
       sku: item,
@@ -223,6 +227,14 @@ function validate(draft: Draft, copy: Copy): string | null {
     );
   if (!((num(draft.buyMinQty) ?? 0) > 0))
     return copy("Số lượng mua phải lớn hơn 0.", "Quantity must be above 0.");
+  if (
+    draft.buyMaxQty.trim() &&
+    !((num(draft.buyMaxQty) ?? 0) >= num(draft.buyMinQty)!)
+  )
+    return copy(
+      "Số lượng đến phải bằng hoặc lớn hơn số lượng từ.",
+      "Quantity to must not be below quantity from.",
+    );
   if (
     draft.withItems.some((item) => !item.sku || !((num(item.minQty) ?? 0) > 0))
   )
@@ -282,6 +294,7 @@ function toInput(draft: Draft): PromotionInput {
     ...period,
     primary_sku_ids: draft.primarySkus.map((s) => s.id),
     buy_min_qty: num(draft.buyMinQty) ?? 1,
+    buy_max_qty: num(draft.buyMaxQty),
     with_items: draft.withItems
       .filter((item) => item.sku)
       .map((item) => ({
@@ -344,7 +357,10 @@ function promotionSummary(draft: Draft, copy: Copy): string {
         ? copy(" và ", " and ")
         : copy(" hoặc ", " or "),
     );
-  const condition = `${copy("Mua", "Buy")} ≥ ${draft.buyMinQty || "?"} ${unit} ${primary}${
+  const range = draft.buyMaxQty.trim()
+    ? `${copy("từ", "from")} ${draft.buyMinQty || "?"} ${copy("đến", "to")} ${draft.buyMaxQty}`
+    : `≥ ${draft.buyMinQty || "?"}`;
+  const condition = `${copy("Mua", "Buy")} ${range} ${unit} ${primary}${
     withText ? ` + ${withText}` : ""
   }`;
   const target = (value: PromotionRewardTarget) =>
@@ -818,6 +834,20 @@ export function PromotionComposerDialog({
               inputMode="decimal"
               value={draft.buyMinQty}
               onChange={(e) => patch({ buyMinQty: e.target.value })}
+            />
+            <span className="promo-lb">{copy("đến", "to")}</span>
+            <UiTextField
+              size="small"
+              className="promo-num promo-num--max"
+              slotProps={{
+                htmlInput: {
+                  "aria-label": copy("Số lượng đến", "Quantity to"),
+                },
+              }}
+              inputMode="decimal"
+              placeholder={copy("Không giới hạn", "No limit")}
+              value={draft.buyMaxQty}
+              onChange={(e) => patch({ buyMaxQty: e.target.value })}
             />
             <span className="promo-lb">{sku.unit ?? copy("Chiếc", "pcs")}</span>
           </div>

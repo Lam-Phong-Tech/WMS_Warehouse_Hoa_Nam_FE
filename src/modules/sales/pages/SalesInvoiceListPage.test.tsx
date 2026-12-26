@@ -471,6 +471,57 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     expect(mocks.saveSalesInvoice.mock.calls[1][2]).toBe(key);
   });
 
+  it("chỉ hiện chương trình đang áp dụng, chưa có thì gợi ý mua thêm", async () => {
+    const promo = {
+      promotion_id: "km-10",
+      code: "KM-2027-010",
+      name: "Mua 10 giảm 5%",
+      summary: "Mua từ 10 đến 20 Chiếc SALE-A",
+      times: 1,
+      line_amount: 100000,
+      order_amount: 0,
+      pay_now_amount: 0,
+      value: 100000,
+    };
+    const promotions = {
+      applied: [promo],
+      alternatives: [{ ...promo, promotion_id: "km-3", code: "KM-2027-003" }],
+      not_met: [
+        {
+          code: "KM-2027-021",
+          name: "Mua 21 giảm 8%",
+          reason: "BUY_QTY",
+          missing_qty: 8,
+        },
+        {
+          code: "KM-2027-001",
+          name: "Mua 1 giảm 1%",
+          reason: "BUY_QTY_MAX",
+        },
+      ],
+    };
+    mocks.calculateSalesInvoice.mockResolvedValue({
+      ...calculation,
+      promotions,
+    });
+    const { unmount } = show(
+      <SalesInvoiceForm invoice={draft} mode="edit" onClose={vi.fn()} />,
+    );
+    await screen.findByText(/KM-2027-010/, undefined, { timeout: 5000 });
+    for (const code of [/KM-2027-003/, /KM-2027-021/, /KM-2027-001/])
+      expect(screen.queryByText(code)).toBeNull();
+    unmount();
+
+    mocks.calculateSalesInvoice.mockResolvedValue({
+      ...calculation,
+      promotions: { ...promotions, applied: [], alternatives: [] },
+    });
+    show(<SalesInvoiceForm invoice={draft} mode="edit" onClose={vi.fn()} />);
+    await screen.findByText(/KM-2027-021/, undefined, { timeout: 5000 });
+    expect(screen.getByText("Mua thêm 8 để được hưởng.")).toBeInTheDocument();
+    expect(screen.queryByText(/KM-2027-001/)).toBeNull();
+  });
+
   it("chưa chọn quà thì không gửi và báo tại dòng quà", async () => {
     mocks.calculateSalesInvoice.mockResolvedValue({
       ...calculation,

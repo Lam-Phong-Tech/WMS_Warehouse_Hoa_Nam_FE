@@ -850,4 +850,7 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "Latest debt is still loading": "最新欠款仍在获取",
   "Send with this amount": "按此金额发送",
   "Keep waiting": "继续等待",
+  from: "从",
+  to: "至",
+  "Quantity to must not be below quantity from.": "数量上限不得小于数量下限。",
 };
