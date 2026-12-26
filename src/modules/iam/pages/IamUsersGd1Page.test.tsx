@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -14,7 +14,9 @@ vi.mock("./IamUserScreen", () => ({
   ),
 }));
 vi.mock("./IamRolePermissionScreen", () => ({
-  IamRolePermissionScreen: () => null,
+  IamRolePermissionScreen: ({ navigation }: { navigation?: ReactNode }) => (
+    <section aria-label="roles">{navigation}</section>
+  ),
 }));
 
 const open = () =>
@@ -29,15 +31,18 @@ describe("IamUsersGd1Page", () => {
     access.roles = true;
   });
 
-  it("chỉ còn hai mục Nhân viên và Vai trò & quyền", () => {
+  it("chuyển qua lại giữa Danh sách nhân viên và Vai trò & quyền bằng nút", () => {
     open();
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "Nhân viên",
-      "Vai trò & quyền",
-    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Vai trò & quyền" }));
+    expect(screen.getByRole("region", { name: "roles" })).toBeInTheDocument();
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Danh sách nhân viên" }),
+    );
+    expect(screen.getByRole("main")).toBeInTheDocument();
   });
 
-  it("ẩn thanh chuyển khi không được xem vai trò", () => {
+  it("ẩn nút khi không được xem vai trò", () => {
     access.roles = false;
     open();
     expect(screen.getByRole("main")).toBeEmptyDOMElement();

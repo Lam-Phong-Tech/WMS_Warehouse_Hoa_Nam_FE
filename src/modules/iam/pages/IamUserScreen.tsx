@@ -176,6 +176,7 @@ function formatLastLogin(value: string | null | undefined, t: TranslateFn) {
 export interface IamUserScreenProps {
   /** Deep-link IAM-02 mở cửa sổ tạo người dùng trên IAM-01. */
   openCreateOnMount?: boolean;
+  /** Nút chuyển sang trang Vai trò & quyền, đứng đầu nhóm nút của trang. */
   navigation?: ReactNode;
 }
 
@@ -754,27 +755,31 @@ export function IamUserScreen({
         <div>
           <h1>{t("iam.userUi.listTitle")}</h1>
         </div>
-        {canManageUsers ? (
+        {navigation || canManageUsers ? (
           <div className="hn-inbound-header-actions">
-            <ActionButton
-              kind="settings"
-              onClick={() => setDepartmentManagerOpen(true)}
-            >
-              {t("iam.user.manageDepartments")}
-            </ActionButton>
-            <ActionButton
-              kind="create"
-              icon={<UiIcon name="plus" />}
-              className="hn-iam-primary hn-inbound-create"
-              onClick={openCreate}
-              disabled={rolesQuery.isLoading || roles.length === 0}
-            >
-              {t("iam.user.create")}
-            </ActionButton>
+            {navigation}
+            {canManageUsers ? (
+              <>
+                <ActionButton
+                  kind="settings"
+                  onClick={() => setDepartmentManagerOpen(true)}
+                >
+                  {t("iam.user.manageDepartments")}
+                </ActionButton>
+                <ActionButton
+                  kind="create"
+                  icon={<UiIcon name="plus" />}
+                  className="hn-iam-primary hn-inbound-create"
+                  onClick={openCreate}
+                  disabled={rolesQuery.isLoading || roles.length === 0}
+                >
+                  {t("iam.user.create")}
+                </ActionButton>
+              </>
+            ) : null}
           </div>
         ) : null}
       </header>
-      {navigation}
       <section
         className="hn-inbound-search-panel"
         aria-label={t("iam.userUi.filters")}

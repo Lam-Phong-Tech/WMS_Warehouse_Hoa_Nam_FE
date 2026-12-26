@@ -7,7 +7,7 @@
   flex-wrap: wrap;
   min-height: var(--ops-control-height);
 }
-/* Ba tab cùng một lề trên như danh sách vừa màn hình, tiêu đề không nhảy khi đổi tab. */
+/* Các trang cùng một lề trên như danh sách vừa màn hình, tiêu đề không nhảy khi chuyển. */
 @media (min-width: 768px) and (min-height: 600px) {
   .hn-system-shell
     main:has(
@@ -20,7 +20,7 @@
     padding-top: 12px;
   }
 }
-/* Nút phụ ở tiêu đề của cả hai tab: nền trắng, có viền. */
+/* Nút phụ ở tiêu đề của cả hai trang: nền trắng, có viền. */
 .hn-iam-page .hn-inbound-header-actions > .MuiButton-root:not(.hn-iam-primary) {
   align-self: center;
   border: 1px solid var(--ops-line);
@@ -86,23 +86,5 @@
 @media (max-width: 560px) {
   .hn-iam-dialog [data-ui-drawer-actions] {
     flex-wrap: wrap;
-  }
-}
-
-@container hn-iam (max-width:560px) {
-  .hn-iam-page .hn-iam-tabs .MuiTab-root {
-    padding: 8px;
-    font-size: 13px;
-    min-width: 0;
-    max-width: none;
-    white-space: normal;
-  }
-  .hn-iam-page .hn-iam-tabs .MuiTabs-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .hn-iam-page .hn-iam-tabs .MuiTabs-scrollButtons {
-    display: none;
   }
 }

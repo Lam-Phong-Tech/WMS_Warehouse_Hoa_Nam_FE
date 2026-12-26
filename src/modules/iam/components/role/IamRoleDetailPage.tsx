@@ -73,7 +73,7 @@ export function IamRoleDetailPage({
           </span>
         </div>
       </header>
-      <div className="hn-iam-tabs hn-iam-role-tabs">
+      <div className="hn-iam-role-tabs">
         <UiTabs
           aria-label={role.role_name}
           value={tab}

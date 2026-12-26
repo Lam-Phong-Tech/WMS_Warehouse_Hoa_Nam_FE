@@ -3,7 +3,8 @@ import "./iam-reference.css";
 import { useT } from "@/shared/i18n/useT";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Box, UiTabs, UiTabPanel, type UiTabItem } from "@/shared/ui";
+import { ActionButton } from "@/shared/components/actions";
+import { UiIcon } from "@/shared/ui";
 import { IamRolePermissionScreen } from "@/modules/iam/pages/IamRolePermissionScreen";
 import { IamUserScreen } from "@/modules/iam/pages/IamUserScreen";
 import { useCan } from "@/shared/components/permission";
@@ -21,37 +22,35 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
   const openCreateFromScreen = searchParams.get("screen") === "IAM-02";
   const canViewRoles = useCan(P.IAM_ROLE_VIEW);
   const canManageRoles = useCan(P.IAM_ROLE_MANAGE);
-  const showRolesTab = canViewRoles || canManageRoles;
-  const [tab, setTab] = useState<"users" | "roles">("users");
-  const activeTab = tab === "roles" && !showRolesTab ? "users" : tab;
+  const canOpenRoles = canViewRoles || canManageRoles;
+  const [view, setView] = useState<"users" | "roles">("users");
 
-  const tabItems: UiTabItem[] = [
-    { key: "users", label: t("iam.userUi.title") },
-    ...(showRolesTab ? [{ key: "roles", label: t("iam.roleUi.title") }] : []),
-  ];
-
-  // Không có quyền xem vai trò thì chỉ còn một mục, không cần thanh chuyển.
-  const navigation = showRolesTab ? (
-    <Box className="hn-iam-tabs" sx={{ minWidth: 0 }}>
-      <UiTabs
-        items={tabItems}
-        value={activeTab}
-        onChange={(key) => setTab(key as "users" | "roles")}
-      />
-    </Box>
-  ) : null;
   return (
     <div className="hn-iam-page">
-      <UiTabPanel value={activeTab} sx={{ minWidth: 0 }}>
-        {activeTab === "roles" ? (
-          <IamRolePermissionScreen navigation={navigation} />
-        ) : (
-          <IamUserScreen
-            navigation={navigation}
-            openCreateOnMount={openCreateOnMount || openCreateFromScreen}
-          />
-        )}
-      </UiTabPanel>
+      {view === "roles" && canOpenRoles ? (
+        <IamRolePermissionScreen
+          navigation={
+            <ActionButton kind="back" onClick={() => setView("users")}>
+              {t("iam.userUi.listTitle")}
+            </ActionButton>
+          }
+        />
+      ) : (
+        <IamUserScreen
+          navigation={
+            canOpenRoles ? (
+              <ActionButton
+                kind="view"
+                icon={<UiIcon name="shield-check" />}
+                onClick={() => setView("roles")}
+              >
+                {t("iam.roleUi.title")}
+              </ActionButton>
+            ) : null
+          }
+          openCreateOnMount={openCreateOnMount || openCreateFromScreen}
+        />
+      )}
     </div>
   );
 }

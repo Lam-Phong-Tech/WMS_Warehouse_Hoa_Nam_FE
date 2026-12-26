@@ -62,6 +62,7 @@ const LIST: View = { kind: "list" };
 export function IamRolePermissionScreen({
   navigation,
 }: {
+  /** Nút về Danh sách nhân viên, đứng đầu nhóm nút của danh sách vai trò. */
   navigation?: ReactNode;
 }) {
   const t = useT();
@@ -275,21 +276,23 @@ export function IamRolePermissionScreen({
         <div>
           <h1>{t("iam.roleUi.title")}</h1>
         </div>
-        {canManage ? (
+        {navigation || canManage ? (
           <div className="hn-inbound-header-actions">
-            <ActionButton
-              kind="create"
-              icon={<UiIcon name="plus" />}
-              className="hn-iam-primary hn-inbound-create"
-              disabled={!roles || !permissionsQuery.data}
-              onClick={() => go({ kind: "create" })}
-            >
-              {t("iam.roleUi.create")}
-            </ActionButton>
+            {navigation}
+            {canManage ? (
+              <ActionButton
+                kind="create"
+                icon={<UiIcon name="plus" />}
+                className="hn-iam-primary hn-inbound-create"
+                disabled={!roles || !permissionsQuery.data}
+                onClick={() => go({ kind: "create" })}
+              >
+                {t("iam.roleUi.create")}
+              </ActionButton>
+            ) : null}
           </div>
         ) : null}
       </header>
-      {navigation}
       <IamRoleTable
         roles={roles}
         error={rolesQuery.isError ? rolesQuery.error : undefined}

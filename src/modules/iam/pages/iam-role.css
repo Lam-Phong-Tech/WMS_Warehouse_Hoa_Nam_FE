@@ -585,13 +585,16 @@
   }
 }
 @container hn-iam (max-width: 560px) {
-  .hn-iam-page .hn-iam-role-tabs.hn-iam-tabs .MuiTabs-list {
-    display: flex;
-  }
-  .hn-iam-page .hn-iam-role-tabs.hn-iam-tabs .MuiTab-root {
+  .hn-iam-page .hn-iam-role-tabs .MuiTab-root {
     flex: none;
-    padding-inline: 12px;
+    min-width: 0;
+    max-width: none;
+    padding: 8px 12px;
+    font-size: 13px;
     white-space: nowrap;
+  }
+  .hn-iam-page .hn-iam-role-tabs .MuiTabs-scrollButtons {
+    display: none;
   }
 }
 @media (max-width: 560px) {
@@ -616,5 +619,11 @@
     flex: 1 1 100%;
     padding-left: 75px;
     text-align: left;
+  }
+}
+@container hn-inbound (max-width: 560px) {
+  .hn-iam-role-list .hn-inbound-header-actions > .MuiButton-root {
+    flex: 1 1 max-content;
+    white-space: nowrap;
   }
 }
