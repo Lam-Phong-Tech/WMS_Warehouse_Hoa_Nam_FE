@@ -290,6 +290,29 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     ).toEqual(["In phiếu", "Hủy chứng từ"]);
   });
 
+  it("bấm in thì chọn mẫu trước, chọn xong mới mở hộp in", async () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    listOf({ ...sent, invoice_no: "BH00002" });
+    mocks.getSalesInvoice.mockResolvedValue({
+      ...sent,
+      totals: { ...sent.totals, freight_amount: 91000 },
+    });
+    show(<SalesInvoiceListPage />);
+    const row = (await screen.findByText("BH00002")).closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: /Thao tác khác/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "In phiếu" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getAllByRole("radio")).toHaveLength(4);
+    // Chứng từ có cước nên mẫu 1 được chọn sẵn.
+    expect(dialog.getByRole("radio", { name: /Mẫu 1/ })).toBeChecked();
+    expect(print).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByRole("radio", { name: /Mẫu 3/ }));
+    fireEvent.click(dialog.getByRole("button", { name: "In" }));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("người chỉ được xem không có nút thêm", async () => {
     mocks.canManage = false;
     show(<SalesInvoiceListPage />);

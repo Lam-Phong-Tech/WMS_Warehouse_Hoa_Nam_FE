@@ -48,6 +48,8 @@ import {
 } from "@/modules/sales/services/sales-invoice.service";
 import { SalesInvoiceForm } from "@/modules/sales/components/SalesInvoiceForm";
 import { SalesInvoicePrint } from "@/modules/sales/components/SalesInvoicePrint";
+import { SalesPrintDialog } from "@/modules/sales/components/SalesPrintDialog";
+import type { SalesPrintTemplate } from "@/modules/sales/components/sales-print-templates";
 import {
   ISSUE_TONE,
   useSalesBadge,
@@ -127,7 +129,11 @@ export function SalesInvoiceListPage() {
     mode: "edit" | "view";
   } | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
-  const [printing, setPrinting] = useState<SalesInvoice[] | null>(null);
+  const [printing, setPrinting] = useState<{
+    invoices: SalesInvoice[];
+    /** null: đang chọn mẫu in. */
+    template: SalesPrintTemplate | null;
+  } | null>(null);
   const [rowMenu, setRowMenu] = useState<{
     anchor: HTMLElement;
     row: SalesInvoiceListItem;
@@ -211,7 +217,10 @@ export function SalesInvoiceListPage() {
   };
   const print = async (ids: string[]) => {
     try {
-      setPrinting(await Promise.all(ids.map(load)));
+      setPrinting({
+        invoices: await Promise.all(ids.map(load)),
+        template: null,
+      });
     } catch (error) {
       toast.error(getMutationErrorMessage(error));
     }
@@ -734,9 +743,17 @@ export function SalesInvoiceListPage() {
           onPrint={(ids) => void print(ids)}
         />
       ) : null}
-      {printing ? (
+      {printing && !printing.template ? (
+        <SalesPrintDialog
+          invoices={printing.invoices}
+          onClose={() => setPrinting(null)}
+          onPrint={(template) => setPrinting({ ...printing, template })}
+        />
+      ) : null}
+      {printing?.template ? (
         <SalesInvoicePrint
-          invoices={printing}
+          invoices={printing.invoices}
+          template={printing.template}
           onDone={() => setPrinting(null)}
         />
       ) : null}
