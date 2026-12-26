@@ -1,5 +1,5 @@
 /* Form IAM có nhãn đứng yên trên ô thay cho nhãn nổi trong viền. */
-.hn-iam-label-above .MuiInputLabel-root.MuiInputLabel-shrink,
+.hn-iam-label-above .MuiFormLabel-root.MuiInputLabel-root.MuiInputLabel-shrink,
 .hn-iam-label-above .hn-iam-date-label {
   position: static;
   max-width: 100%;

@@ -41,8 +41,8 @@ import { UiIcon, useUiConfirm } from "@/shared/ui";
 import { canChangePermission } from "./iam-role-matrix";
 import "@/modules/inbound/pages/inbound-list.css";
 import "@/modules/master-data/pages/directory-list.css";
-import "@/modules/iam/components/iam-label-above.css";
 import "./iam-users.css";
+import "@/modules/iam/components/iam-label-above.css";
 import "./iam-user-list.css";
 import "./iam-role.css";
 

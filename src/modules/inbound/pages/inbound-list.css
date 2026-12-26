@@ -650,12 +650,8 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.hn-inbound-pagination .MuiInputBase-root {
-  font-size: 12px;
-}
 .hn-inbound-pagination .MuiInputBase-input {
-  font-size: 12px;
-  padding-block: 5px;
+  padding-block: 7px;
 }
 .hn-inbound-pagination .MuiPaginationItem-root {
   min-width: 32px;

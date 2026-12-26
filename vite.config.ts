@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import {
   transportViolation,
   type TransportEnvName,
@@ -72,6 +72,40 @@ function apiPreconnect(apiBaseUrl: string | undefined) {
 }
 
 /**
+ * Giữ CSS dùng chung đứng TRƯỚC CSS riêng của trang trong bản đóng gói.
+ *
+ * VÌ SAO: file CSS được nhiều trang import (inbound-list.css, directory-list.css…)
+ * bị Vite tách thành chunk chỉ có CSS rồi nối vào CUỐI danh sách CSS của trang.
+ * Hai quy tắc cùng độ ưu tiên thì file nạp sau thắng, nên trên bản đóng gói kiểu
+ * dùng chung đè kiểu riêng của trang — ngược với `vite dev`: cỡ chữ, lề, hàng lọc
+ * lệch so với lúc phát triển. Vite ghi CSS của chính chunk ở `renderChunk` và nối
+ * chunk chỉ có CSS ở `generateBundle`, nên ghi lại phần đầu rồi đưa nó về cuối.
+ */
+function sharedCssFirst(): Plugin {
+  const ownCss = new Set<string>();
+  return {
+    name: "wms-shared-css-first",
+    apply: "build",
+    enforce: "post",
+    renderChunk(_code, chunk) {
+      for (const file of chunk.viteMetadata?.importedCss ?? []) ownCss.add(`${chunk.name}|${file}`);
+      return null;
+    },
+    generateBundle(_options, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== "chunk" || !chunk.viteMetadata) continue;
+        const css = chunk.viteMetadata.importedCss;
+        const files = [...css];
+        const isOwn = (file: string) => ownCss.has(`${chunk.name}|${file}`);
+        css.clear();
+        for (const file of files.filter((item) => !isOwn(item))) css.add(file);
+        for (const file of files.filter(isOwn)) css.add(file);
+      }
+    },
+  };
+}
+
+/**
  * WWHN-SEC-04 — chặn bản dựng trỏ tới host thật qua http://.
  *
  * `env.ts` đã chặn lúc SPA khởi động, nhưng lúc đó artifact sai ĐÃ tồn tại và
@@ -105,7 +139,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, rootDir, "VITE_");
   assertSecureBuildConfig(env);
   return {
-  plugins: [react(), apiPreconnect(env.VITE_API_BASE_URL)],
+  plugins: [react(), apiPreconnect(env.VITE_API_BASE_URL), sharedCssFirst()],
 
   define: {
     __APP_BUILD_ID__: JSON.stringify(resolveBuildId()),

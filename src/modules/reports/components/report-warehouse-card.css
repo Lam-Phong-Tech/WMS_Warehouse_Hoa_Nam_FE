@@ -1,6 +1,8 @@
 /* Extracted from the final density rules of inbound-flow-report.css.
  * Deliberately independent of per-report warehouse selectors and inherited type. */
-#root .hn-mvp-screen .hn-report-warehouse-actions {
+/* Chỉ áp cho hàng nút có thẻ kho: file này ở lại sau khi rời trang, không được
+ * đè cách xếp của báo cáo khác cùng dùng class này. */
+#root .hn-mvp-screen .hn-report-warehouse-actions:has([data-report-warehouse]) {
   display: flex;
   flex-flow: row wrap;
   align-items: center;

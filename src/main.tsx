@@ -14,6 +14,7 @@ import { registerPwa } from "./shared/pwa/register-pwa";
 import { watchIconFontHealth } from "./shared/ui/icons/icon-font-health";
 import { initializeLanguage } from "./shared/i18n/language.store";
 import { initializeTheme } from "./shared/ui/theme/theme.store";
+import { pinEmotionInsertionPoint } from "./shared/ui/theme/emotion-insertion-point";
 import { installToastDefaults } from "./shared/ui/toast-defaults";
 import "@flaticon/flaticon-uicons/css/regular/rounded.css";
 // Bản sao @font-face trong repo — PHẢI đứng ngay sau CSS của package (là
@@ -51,6 +52,8 @@ import "./styles/hn-motion.css";
 // `isBootstrapped` chỉ bật sau khi rehydrate + thử refresh xong (kể cả lỗi) —
 // ProtectedRoute chờ cờ này trước khi quyết định redirect /login.
 mark("boot");
+// Trước mọi lần nạp chunk trang bên dưới — xem emotion-insertion-point.ts.
+pinEmotionInsertionPoint();
 // Gắn TRƯỚC bootstrapAuth để cả request đầu tiên (refresh) cũng được đếm và chẩn
 // đoán: register-pwa cần biết request ghi nào còn đang bay trước khi reload, và
 // lỗi không có HTTP response phải để lại mã chẩn đoán — xem transport-monitor.ts.

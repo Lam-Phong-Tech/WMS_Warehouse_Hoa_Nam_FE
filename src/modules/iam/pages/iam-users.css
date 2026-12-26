@@ -276,7 +276,6 @@
   color: var(--iam-muted);
   opacity: 1;
 }
-.hn-iam-page .MuiSelect-icon,
 .hn-iam-dialog .MuiSelect-icon,
 .hn-iam-page .MuiAutocomplete-popupIndicator,
 .hn-iam-dialog .MuiAutocomplete-popupIndicator {
@@ -441,18 +440,6 @@
   padding: 14px 0;
   color: var(--iam-muted);
   font-size: 12px;
-}
-.hn-iam-page .MuiPaginationItem-root {
-  border-radius: 6px;
-  color: var(--iam-ink);
-  font-size: 12px;
-}
-.hn-iam-page .MuiPaginationItem-root.Mui-selected {
-  background: var(--iam-cta);
-  color: var(--wms-on-primary);
-}
-.hn-iam-page .MuiPaginationItem-root.Mui-selected:hover {
-  background: var(--ops-primary-hover);
 }
 .hn-iam-menu.MuiPaper-root,
 .hn-iam-menu .MuiPaper-root {

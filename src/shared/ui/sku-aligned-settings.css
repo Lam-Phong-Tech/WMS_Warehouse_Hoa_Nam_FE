@@ -188,6 +188,9 @@
   border-radius: 6px;
   font-size: 14px;
 }
+:is(.hn-settings-screen, .hn-settings-dialog) .MuiInputBase-root.Mui-disabled {
+  color: var(--ops-inactive);
+}
 :is(.hn-settings-screen, .hn-settings-dialog)
   .MuiInputBase-root:not(.Mui-error)
   .MuiOutlinedInput-notchedOutline {
