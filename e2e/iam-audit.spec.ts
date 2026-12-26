@@ -103,7 +103,7 @@ for (const width of [1440, 390, 320]) {
     const root = page.locator(".hn-effective-screen");
     await expect(root).toBeVisible();
     const picker = root.getByRole("combobox", {
-      name: "Chọn hoặc tìm người dùng",
+      name: "Chọn hoặc tìm nhân viên",
       exact: true,
     });
     await picker.click();
@@ -155,9 +155,9 @@ for (const width of [1440, 390, 320]) {
       fullPage: false,
     });
     await root
-      .getByRole("button", { name: "Xem chi tiết người dùng", exact: true })
+      .getByRole("button", { name: "Xem chi tiết nhân viên", exact: true })
       .click();
-    const detail = page.getByRole("dialog", { name: /^Chi tiết người dùng/ });
+    const detail = page.getByRole("dialog", { name: /^Chi tiết nhân viên/ });
     await drawerGeometry(page, detail);
     expect(
       await page.evaluate(() =>
@@ -204,18 +204,18 @@ test("users filters, paging and explicit status confirmation", async ({
   await expect(root.locator("tbody tr")).toHaveCount(1);
   await root.getByRole("button", { name: "Xóa lọc", exact: true }).click();
   await root
-    .getByRole("textbox", { name: "Tìm người dùng" })
+    .getByRole("textbox", { name: "Tìm nhân viên" })
     .fill("khong-tim-thay");
   await expect(
-    root.getByText("Không có người dùng phù hợp bộ lọc.", { exact: true }),
+    root.getByText("Không có nhân viên phù hợp bộ lọc.", { exact: true }),
   ).toBeVisible();
   await root.getByRole("button", { name: "Xóa lọc", exact: true }).click();
   await root.locator("tbody tr").first().click();
   await page
-    .getByRole("dialog", { name: /^Chi tiết người dùng/ })
+    .getByRole("dialog", { name: /^Chi tiết nhân viên/ })
     .getByRole("button", { name: "Sửa", exact: true })
     .click();
-  const edit = page.getByRole("dialog", { name: /^Sửa người dùng/ });
+  const edit = page.getByRole("dialog", { name: /^Sửa nhân viên/ });
   await edit.locator("#iam-status").click();
   await page.getByRole("option", { name: "Tạm ngưng", exact: true }).click();
   await edit
@@ -230,7 +230,7 @@ test("users filters, paging and explicit status confirmation", async ({
     .locator("#iam-reason")
     .fill("Điều chuyển vai trò và tạm ngừng tài khoản theo quyết định");
   await edit
-    .getByRole("button", { name: "Lưu người dùng", exact: true })
+    .getByRole("button", { name: "Lưu nhân viên", exact: true })
     .click();
   const confirm = page.getByRole("dialog", {
     name: "Ngừng hoạt động tài khoản?",
@@ -467,12 +467,12 @@ test("users create and profile edit preserve real assignment and If-Match contra
   await openFixture(page, "users", 1440, "light");
   const root = page.locator(".hn-iam-screen");
   await root
-    .getByRole("button", { name: "Thêm người dùng", exact: true })
+    .getByRole("button", { name: "Thêm nhân viên", exact: true })
     .click();
-  const create = page.getByRole("dialog", { name: /^Thêm người dùng/ });
+  const create = page.getByRole("dialog", { name: /^Thêm nhân viên/ });
   await create
     .locator("#iam-display-name")
-    .fill("Người dùng kiểm tra trình duyệt");
+    .fill("Nhân viên kiểm tra trình duyệt");
   await create.locator("#iam-email").fill("browser.fixture@example.com");
   await create.locator("#iam-phone").fill("0901234567");
   await create
@@ -494,7 +494,7 @@ test("users create and profile edit preserve real assignment and If-Match contra
     .locator("#iam-reason")
     .fill("Tạo tài khoản kiểm tra trình duyệt cục bộ");
   await create
-    .getByRole("button", { name: "Lưu người dùng", exact: true })
+    .getByRole("button", { name: "Lưu nhân viên", exact: true })
     .click();
   await expect(create).not.toBeVisible();
   const createWrites = await page.evaluate(() =>
@@ -504,7 +504,7 @@ test("users create and profile edit preserve real assignment and If-Match contra
   expect(createWrites[0]).toMatchObject({
     url: "/users",
     payload: {
-      display_name: "Người dùng kiểm tra trình duyệt",
+      display_name: "Nhân viên kiểm tra trình duyệt",
       email: "browser.fixture@example.com",
       password: "BrowserFixture!2026",
       status: "ACTIVE",
@@ -528,16 +528,16 @@ test("users create and profile edit preserve real assignment and If-Match contra
     window.__iamRequests = [];
   });
   await root.locator("tbody tr").first().click();
-  const detail = page.getByRole("dialog", { name: /^Chi tiết người dùng/ });
+  const detail = page.getByRole("dialog", { name: /^Chi tiết nhân viên/ });
   await detail.getByRole("button", { name: "Sửa", exact: true }).click();
-  const edit = page.getByRole("dialog", { name: /^Sửa người dùng/ });
+  const edit = page.getByRole("dialog", { name: /^Sửa nhân viên/ });
   await edit.locator("#iam-phone").fill("0912345678");
   await edit.getByRole("tab", { name: "Xem lại & lưu", exact: true }).click();
   await edit
     .locator("#iam-reason")
     .fill("Cập nhật số điện thoại, giữ nguyên quyền và phạm vi");
   await edit
-    .getByRole("button", { name: "Lưu người dùng", exact: true })
+    .getByRole("button", { name: "Lưu nhân viên", exact: true })
     .click();
   await expect(edit).not.toBeVisible();
   const editWrites = await page.evaluate(() =>
@@ -843,7 +843,7 @@ for (const { width, theme } of cases) {
     const arrow = root.locator("tbody tr").first();
     await expect(arrow).toBeVisible();
     await expect(
-      root.getByRole("heading", { name: "Danh sách người dùng", exact: true }),
+      root.getByRole("heading", { name: "Danh sách nhân viên", exact: true }),
     ).toBeVisible();
     await expect(
       root.getByRole("combobox", { name: "Lọc theo vai trò" }),
@@ -862,7 +862,7 @@ for (const { width, theme } of cases) {
       fullPage: false,
     });
     await arrow.click();
-    const detail = page.getByRole("dialog", { name: /^Chi tiết người dùng/ });
+    const detail = page.getByRole("dialog", { name: /^Chi tiết nhân viên/ });
     await drawerGeometry(page, detail);
     await expect(
       detail.getByRole("heading", {
@@ -900,7 +900,7 @@ for (const { width, theme } of cases) {
       fullPage: false,
     });
     await detail.getByRole("button", { name: "Sửa", exact: true }).click();
-    const editor = page.getByRole("dialog", { name: /^Sửa người dùng/ });
+    const editor = page.getByRole("dialog", { name: /^Sửa nhân viên/ });
     await drawerGeometry(page, editor);
     if (width <= 390) {
       const steps = editor.locator(".hn-iam-editor-step-tabs");

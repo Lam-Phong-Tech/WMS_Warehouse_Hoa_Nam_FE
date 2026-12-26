@@ -141,7 +141,7 @@ describe("IamUserScreen", () => {
     ).toBeInTheDocument();
 
     // Nút dùng icon PlusOutlined + label (redesign "thêm icon full cho các hành động").
-    fireEvent.click(screen.getByRole("button", { name: /Thêm người dùng/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Thêm nhân viên/ }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeInTheDocument();
     expect(dialog.querySelector("#iam-email")).toBeRequired();
@@ -174,7 +174,7 @@ describe("IamUserScreen", () => {
     render(<IamUserScreen />);
     fireEvent.click(screen.getByRole("button", { name: "Sửa Nguyễn Văn Kho" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Sửa người dùng")).toBeInTheDocument();
+    expect(within(dialog).getByText("Sửa nhân viên")).toBeInTheDocument();
     expect(dialog.querySelector("#iam-email")).toHaveValue("nvkho01@gmail.com");
   });
 
@@ -185,12 +185,10 @@ describe("IamUserScreen", () => {
     });
     render(<IamUserScreen />);
     expect(screen.queryByRole("button", { name: /^Sửa/ })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /Thêm người dùng/ }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /Thêm nhân viên/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Xem Nguyễn Văn Kho" }));
     expect(
-      within(screen.getByRole("dialog")).getByText("Chi tiết người dùng"),
+      within(screen.getByRole("dialog")).getByText("Chi tiết nhân viên"),
     ).toBeInTheDocument();
   });
 
@@ -201,7 +199,7 @@ describe("IamUserScreen", () => {
       screen.getAllByRole("columnheader").map((cell) => cell.textContent),
     ).toEqual([
       "#",
-      "Người dùng",
+      "Nhân viên",
       "Phòng ban",
       "Vai trò",
       "Phạm vi",
@@ -234,11 +232,11 @@ describe("IamUserScreen", () => {
     expect(
       screen.getByRole("navigation", { name: /Phân trang/ }),
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Tìm người dùng" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Tìm nhân viên" }), {
       target: { value: "Kho" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
-    expect(screen.getByRole("textbox", { name: "Tìm người dùng" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "Tìm nhân viên" })).toHaveValue(
       "",
     );
   });
@@ -279,7 +277,7 @@ describe("IamUserScreen", () => {
 
   it("returns to the invalid field step instead of leaving hidden errors", async () => {
     render(<IamUserScreen />);
-    fireEvent.click(screen.getByRole("button", { name: /Thêm người dùng/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Thêm nhân viên/ }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(
       await within(dialog).findByRole("tab", { name: "Xem lại & lưu" }),

@@ -310,7 +310,7 @@ describe("AppTopbar", () => {
       within(menu).getByRole("button", { name: "Đăng xuất" }),
     ).toBeInTheDocument();
     expect(
-      within(menu).queryByText("Người dùng & phân quyền"),
+      within(menu).queryByText("Nhân viên và phân quyền"),
     ).not.toBeInTheDocument();
     expect(within(menu).queryByText("Cấu hình kho")).not.toBeInTheDocument();
     expect(
@@ -408,7 +408,7 @@ describe("AppTopbar", () => {
     fireEvent.focusIn(screen.getByPlaceholderText("Tìm kiếm chức năng"));
     expect(screen.getByText("Tổng quan vận hành")).toBeInTheDocument();
     expect(
-      screen.queryByText("Danh sách người dùng & phân quyền"),
+      screen.queryByText("Danh sách nhân viên và phân quyền"),
     ).not.toBeInTheDocument();
   });
 

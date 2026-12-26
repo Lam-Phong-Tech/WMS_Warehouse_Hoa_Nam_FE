@@ -64,7 +64,7 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "RPT-07": "Issues by recipient / agency",
   "RPT-08": "Inbound – outbound history",
   "PROFILE-01": "My profile",
-  "IAM-01": "Users & permissions",
+  "IAM-01": "Employees & permissions",
   "PV-ADM-01": "Partition app (PV)",
   "WH-01": "Warehouse settings",
   "AUDIT-01": "System audit log",
@@ -138,8 +138,8 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
       "Overview of this interface's scope; the partition app is not included.",
   },
   "IAM-01": {
-    title: "Users & permissions",
-    description: "Users, roles, data scopes and account status.",
+    title: "Employees & permissions",
+    description: "Employees, roles, data scopes and account status.",
   },
   "MST-01": {
     title: "Goods & materials",
