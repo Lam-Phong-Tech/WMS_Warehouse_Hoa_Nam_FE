@@ -31,9 +31,6 @@
 }
 
 /* ===== Mục trong form SKU ===== */
-.promo-section__info {
-  margin: 0 0 8px;
-}
 /* Viền lấy từ .promo-frame / .promo-grid (kiểu bảng Hàng tiền của Phiếu nhập kho).
    Màn hẹp thì cuộn ngang trong khung, không ép chữ. */
 .promo-section__frame {

@@ -92,12 +92,6 @@ export function SkuPromotionsSection({
 
   return (
     <div className="promo-section" data-testid="sku-promotions-section">
-      <p className="promo-muted promo-section__info">
-        {copy(
-          "Chỉ dùng trên WMS khi lập toa hàng, không gửi sang MISA. MISA chỉ nhận số tiền KM/CK đã gộp vào chứng từ.",
-          "Used in WMS sales invoices only, not sent to MISA. MISA only receives the merged discount amounts.",
-        )}
-      </p>
       <p className="promo-muted">
         {copy(
           `${rows.length} chương trình · ${running} đang áp dụng`,

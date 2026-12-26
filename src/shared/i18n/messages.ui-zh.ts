@@ -388,8 +388,6 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "every month": "每月",
   "Save the SKU first, then add or attach promotions.":
     "请先保存 SKU，再新增或关联促销方案。",
-  "Used in WMS sales invoices only, not sent to MISA. MISA only receives the merged discount amounts.":
-    "仅用于 WMS 销售单，不发送至 MISA。MISA 仅接收合并后的折扣金额。",
   "Could not load promotions.": "无法加载促销方案。",
   "No promotions for this SKU yet.": "该 SKU 暂无促销方案。",
   Program: "方案",
