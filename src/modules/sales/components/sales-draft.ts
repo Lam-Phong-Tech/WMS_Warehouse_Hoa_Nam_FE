@@ -364,6 +364,25 @@ export function buildSalesInput(
   };
 }
 
+/** Phần tiền của dòng không có giá (người kho xem, phiếu xuất kho). */
+export const NO_PRICE = {
+  box_qty: null,
+  unit_price: 0,
+  promo_per_unit: 0,
+  ck_bh_rate: 0,
+  ck_bh_per_unit: 0,
+  net_unit_price: 0,
+  gross_amount: 0,
+  amount: 0,
+  discount_rate: null,
+  discount_amount: 0,
+  invoice_discount_amount: 0,
+  vat_rate: null,
+  vat_amount: 0,
+  promotion_id: null,
+  reward_id: null,
+} as const;
+
 const ZERO_TOTALS: SalesInvoiceTotals = {
   gross_amount: 0,
   goods_amount: 0,
@@ -408,22 +427,8 @@ export function invoiceFromWarehouseView(
     gift_skips: [],
     lines: view.lines.map((line) => ({
       ...line,
+      ...NO_PRICE,
       warehouse_id: line.warehouse_id ?? view.warehouse.id,
-      box_qty: null,
-      unit_price: 0,
-      promo_per_unit: 0,
-      ck_bh_rate: 0,
-      ck_bh_per_unit: 0,
-      net_unit_price: 0,
-      gross_amount: 0,
-      amount: 0,
-      discount_rate: null,
-      discount_amount: 0,
-      invoice_discount_amount: 0,
-      vat_rate: null,
-      vat_amount: 0,
-      promotion_id: null,
-      reward_id: null,
     })),
     promotions: [],
     other_gifts: [],
@@ -522,5 +527,7 @@ const SERVER_FORM_FIELDS = new Set<string>([
   "discount_value",
   "ck_tt_rate",
   "other_ref_no",
+  "source_invoice_id",
+  "doc_date",
   ...FORM_FIELDS,
 ]);

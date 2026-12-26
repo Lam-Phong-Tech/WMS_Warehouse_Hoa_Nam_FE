@@ -13,13 +13,11 @@ import {
   UiAutocomplete,
   UiDialog,
   UiDrawer,
-  UiFormField,
   UiIcon,
   UiSelect,
   UiStatusBadge,
   UiTabs,
   UiTextField,
-  UiVuexyDateField,
 } from "@/shared/ui";
 import { ActionButton, ActionIconButton } from "@/shared/components/actions";
 import { DocumentAttachmentsPanel } from "@/shared/components/DocumentAttachmentsPanel";
@@ -78,11 +76,18 @@ import {
   type SalesLineDraft,
   type SalesLineErrors,
 } from "./sales-draft";
+import {
+  customerKey,
+  customerText,
+  savedDraft,
+  serverMessage,
+} from "./sales-form-parts";
 import { SalesLinesEditor } from "./SalesLinesEditor";
 import { SalesPromotionBox } from "./SalesPromotionBox";
 import { SalesProgress } from "./SalesProgress";
 import { useSalesBadge, useSalesLabels } from "./sales-invoice-status";
 import { useCustomerDebt } from "./useCustomerDebt";
+import { VoucherDateField } from "./VoucherDateField";
 import {
   useSalesActionLabels,
   useSalesActions,
@@ -718,43 +723,13 @@ export function SalesInvoiceForm({
   ) =>
     cell(
       size,
-      <UiFormField
+      <VoucherDateField
         label={label}
-        required={options.required}
-        error={Boolean(options.error)}
-        helperText={options.error}
-      >
-        <Box
-          className="hn-inbound-draft__date"
-          aria-invalid={Boolean(options.error)}
-        >
-          <UiVuexyDateField
-            aria-label={label}
-            field="inbound-sales-date"
-            value={
-              value ? dayjs(`${value}T${options.time || "00:00:00"}`) : null
-            }
-            format={options.time ? "DD/MM/YYYY HH:mm:ss" : "DD/MM/YYYY"}
-            withTime={options.time !== undefined}
-            showToday
-            disabled={disabled}
-            onChange={(next) =>
-              onChange(
-                next?.format("YYYY-MM-DD") ?? "",
-                next?.format("HH:mm:ss") ?? "",
-              )
-            }
-          />
-          {value && !disabled && !options.required ? (
-            <ActionIconButton
-              kind="close"
-              className="hn-inbound-draft__date-clear"
-              label={copy(`Xóa ${label}`, `Clear ${label}`)}
-              onClick={() => onChange("", "")}
-            />
-          ) : null}
-        </Box>
-      </UiFormField>,
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+        {...options}
+      />,
       label,
     );
 
@@ -1795,11 +1770,6 @@ export function SalesInvoiceForm({
 
 type Size = 3 | 4 | 6 | 8 | 12;
 
-const customerKey = (row: { source: string; ref: string | null }) =>
-  `${row.source}:${row.ref ?? ""}`;
-const customerText = (row: { code: string | null; name: string }) =>
-  row.code ? `${row.code} · ${row.name}` : row.name;
-
 const ACTION_KIND = {
   delete: "delete",
   resend: "refresh",
@@ -1830,20 +1800,3 @@ function tabOfField(field: string): DocTab {
     return "invoice";
   return "debit";
 }
-
-interface FailureBody {
-  message?: string;
-  error?: {
-    details?: { draft?: { id: string; invoice_no: string; version: number } };
-  };
-}
-const failureBody = (error: unknown): FailureBody | undefined =>
-  (error as { response?: { data?: FailureBody } }).response?.data;
-
-/** Câu lỗi nghiệp vụ của máy chủ, không ghép thêm mã và chi tiết kỹ thuật đi kèm. */
-const serverMessage = (error: unknown) =>
-  failureBody(error)?.error?.details ? failureBody(error)?.message : undefined;
-
-/** Gửi MISA không được nhưng nháp đã lưu: máy chủ trả kèm nháp đó trong `details.draft`. */
-const savedDraft = (error: unknown) =>
-  failureBody(error)?.error?.details?.draft ?? null;

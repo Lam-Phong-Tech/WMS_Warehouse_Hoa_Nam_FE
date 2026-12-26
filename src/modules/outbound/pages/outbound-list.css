@@ -35,3 +35,10 @@
 .hn-outbound-progress__track.is-full > i {
   background: var(--ops-success-text);
 }
+.hn-outbound-draft-error {
+  max-width: 320px;
+  margin-top: 4px;
+  color: var(--ops-muted);
+  font-size: 14px;
+  white-space: normal;
+}

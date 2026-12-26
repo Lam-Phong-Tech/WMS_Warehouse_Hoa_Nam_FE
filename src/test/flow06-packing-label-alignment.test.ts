@@ -133,7 +133,7 @@ describe("Flow 06 Packing Label alignment", () => {
     );
   });
 
-  it("keeps outbound documents creatable only through toa confirm (§8.1)", () => {
+  it("chỉ lập phiếu xuất qua phiếu xuất kho gửi MISA, không tạo thẳng chứng từ kho", () => {
     const shipping = read("src/modules/shipping/services/shippingService.ts");
     expect(shipping).not.toContain(
       "export async function createOutboundDocument",
@@ -142,20 +142,11 @@ describe("Flow 06 Packing Label alignment", () => {
       "export async function updateOutboundDocument",
     );
 
-    const intake = read(
-      "src/modules/outbound/components/OutboundIntakeModal.tsx",
+    // Phiếu xuất chỉ lập qua API riêng outward-vouchers, không POST /outbound-documents.
+    const outward = read(
+      "src/modules/outbound/services/outward-voucher.service.ts",
     );
-    // Annex D SCR-OUT-01/SCR-REQ-OUT-01: SĐT + ngày toa + line mapping ở bước tiếp nhận.
-    expect(intake).toContain("recipient_contact_phone");
-    expect(intake).toContain("request_date");
-    // Line mapping SKU + override người nhận thực hiện ở bước xác nhận toa.
-    expect(intake).toContain("outbound.intake.stillInvalid");
-    expect(readMessages()).toContain(
-      "gán SKU/số lượng hoặc sửa người nhận rồi xác nhận lại",
-    );
-    // Người nhận sửa được ngay tại bước xác nhận toa: cột người nhận trong
-    // bảng preview và ô nhập tương ứng ở form dòng.
-    expect(intake).toContain("outbound.intake.colRecipient");
-    expect(intake).toContain("outbound.intake.fieldRecipient");
+    expect(outward).toContain("API_ENDPOINTS.OUTWARD_VOUCHERS,");
+    expect(outward).not.toContain("API_ENDPOINTS.OUTBOUND_DOCUMENTS");
   });
 });

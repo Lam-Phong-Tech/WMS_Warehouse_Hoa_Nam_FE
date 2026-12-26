@@ -127,6 +127,10 @@ export interface SalesLinesEditorProps {
   onRemoveGift: (rewardId: number) => void;
   promotionCode: (promotionId: string | null) => string;
   tab: "money" | "cost";
+  /** Bảng của phiếu xuất kho theo MISA: cột Hàng khuyến mại, TK Nợ, TK Có; không có hàng tặng. */
+  outward?: boolean;
+  /** Nút thêm vào hàng nút dưới bảng. */
+  extraActions?: ReactNode;
   discountKind: DiscountKind;
   showAccounts: boolean;
   readOnly: boolean;
@@ -182,6 +186,8 @@ export function SalesLinesEditor({
   onRemoveGift,
   promotionCode,
   tab,
+  outward = false,
+  extraActions,
   discountKind,
   showAccounts,
   readOnly,
@@ -315,6 +321,26 @@ export function SalesLinesEditor({
         </div>
       ),
     },
+    outward && {
+      key: "promotion",
+      head: copy("Hàng khuyến mại", "Promotional goods"),
+      className: "chk",
+      view: (calc) => (calc?.is_gift ? copy("Có", "Yes") : null),
+      edit: (line, _calc, index) => (
+        <input
+          type="checkbox"
+          aria-label={lineLabel(
+            copy("Hàng khuyến mại", "Promotional goods"),
+            index,
+          )}
+          checked={line.isGift}
+          disabled={busy}
+          onChange={(event) =>
+            patch(line.key, { isGift: event.target.checked })
+          }
+        />
+      ),
+    },
     {
       key: "warehouse",
       className: "wh-code",
@@ -366,10 +392,20 @@ export function SalesLinesEditor({
     },
     cost &&
       showAccounts &&
-      accountColumn("cost_account", copy("TK giá vốn", "COGS account")),
+      accountColumn(
+        "cost_account",
+        outward
+          ? copy("TK Nợ", "Debit account")
+          : copy("TK giá vốn", "COGS account"),
+      ),
     cost &&
       showAccounts &&
-      accountColumn("stock_account", copy("TK kho", "Stock account")),
+      accountColumn(
+        "stock_account",
+        outward
+          ? copy("TK Có", "Credit account")
+          : copy("TK kho", "Stock account"),
+      ),
     {
       key: "unit",
       head: copy("ĐVT", "Unit"),
@@ -800,7 +836,7 @@ export function SalesLinesEditor({
                               }
                               onLeave={() => undefined}
                             />
-                            {row.line.isGift ? (
+                            {row.line.isGift && !outward ? (
                               <span className="hn-sales-gift">
                                 {copy("Tặng", "Gift")}
                               </span>
@@ -832,7 +868,7 @@ export function SalesLinesEditor({
                             )}
                             {row.kind === "gift"
                               ? giftTag(promotionCode(row.gift.promotion_id))
-                              : calc?.is_gift
+                              : calc?.is_gift && !outward
                                 ? giftTag("")
                                 : null}
                           </>
@@ -930,16 +966,18 @@ export function SalesLinesEditor({
           >
             {copy("Xóa hết dòng", "Clear lines")}
           </ActionButton>
-          <ActionButton
-            kind="create"
-            appearance="tonal"
-            disabled={busy}
-            onClick={() =>
-              append({ ...newSalesLine(defaultWarehouseId), isGift: true })
-            }
-          >
-            {copy("Thêm hàng tặng", "Add gift line")}
-          </ActionButton>
+          {outward ? null : (
+            <ActionButton
+              kind="create"
+              appearance="tonal"
+              disabled={busy}
+              onClick={() =>
+                append({ ...newSalesLine(defaultWarehouseId), isGift: true })
+              }
+            >
+              {copy("Thêm hàng tặng", "Add gift line")}
+            </ActionButton>
+          )}
           <ActionButton
             kind="create"
             appearance="tonal"
@@ -948,6 +986,7 @@ export function SalesLinesEditor({
           >
             {copy("Thêm ghi chú", "Add note")}
           </ActionButton>
+          {extraActions}
         </div>
       )}
       {cost ? (

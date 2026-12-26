@@ -181,7 +181,7 @@ export function InboundLinesExcelImport({
           <ActionButton
             kind="download"
             appearance="tonal"
-            onClick={downloadExcelLineTemplate}
+            onClick={() => downloadExcelLineTemplate(priceVisible)}
           >
             Tải file mẫu
           </ActionButton>

@@ -43,6 +43,11 @@ import {
   getSalesInvoiceForWarehouse,
   type SalesInvoice,
 } from "@/modules/sales/services/sales-invoice.service";
+import { useSalesBadge } from "@/modules/sales/components/sales-invoice-status";
+import {
+  getOutwardVoucher,
+  type OutwardVoucher,
+} from "@/modules/outbound/services/outward-voucher.service";
 import { useOutboundScanImport } from "@/modules/outbound/hooks/use-outbound-scan-import";
 import {
   cancelOutboundDocument,
@@ -58,7 +63,13 @@ import {
 import { OutboundEditInfoModal } from "./OutboundEditInfoModal";
 import { OutboundIssuePrintDocument } from "./OutboundIssuePrintDocument";
 import { OutboundScanExcelImport } from "./OutboundScanExcelImport";
+import { OutwardVoucherForm } from "./OutwardVoucherForm";
 import { useOutboundLabel } from "./useOutboundLabel";
+import {
+  useAllowedOutwardActions,
+  useOutwardActionLabels,
+  useOutwardActions,
+} from "./useOutwardActions";
 import { useIssueStatus } from "./outbound-status";
 import "@/modules/inbound/pages/inbound-scan-drawer.css";
 import "./outbound-detail-drawer.css";
@@ -91,6 +102,7 @@ export function AlignedOutboundDetailModal({
   const t = useT();
   const copy = usePromotionCopy();
   const statusOf = useIssueStatus();
+  const misaBadge = useSalesBadge();
   const dialog = useDialogExit(onClose);
   const queryClient = useQueryClient();
   const { confirm, confirmDialog } = useUiConfirm();
@@ -123,7 +135,9 @@ export function AlignedOutboundDetailModal({
   const doc = detail?.document;
   const mutable = doc?.status === "DRAFT" || doc?.status === "SCANNING";
   const posted = doc?.status === "POSTED";
-  const fromSales = Boolean(doc?.salesInvoice);
+  const outward = doc?.outwardVoucher ?? null;
+  /** Phiếu có chứng từ đứng sau: được xuất thiếu kèm lý do, sửa và hủy qua chứng từ đó. */
+  const fromSales = Boolean(doc?.salesInvoice || outward);
   const canScan = can(P.OUTBOUND_SCAN);
   const canPost = can(P.OUTBOUND_POST);
 
@@ -398,6 +412,45 @@ export function AlignedOutboundDetailModal({
       ),
   });
 
+  const [voucher, setVoucher] = useState<{
+    data: OutwardVoucher;
+    mode: "edit" | "view";
+  } | null>(null);
+  const voucherMutation = useMutation({
+    mutationFn: async (mode: "edit" | "view") => ({
+      data: await getOutwardVoucher(outward?.id ?? ""),
+      mode,
+    }),
+    onSuccess: setVoucher,
+    onError: (error) =>
+      toast.error(
+        getApiErrorMessage(
+          error,
+          copy("Không mở được phiếu xuất", "Could not open the issue slip"),
+        ),
+      ),
+  });
+  const outwardActions = useOutwardActions(() => void refresh());
+  const outwardLabels = useOutwardActionLabels();
+  const allowed = useAllowedOutwardActions()(outward?.actions ?? []);
+  const outwardButton = (action: "resend" | "resolve_diff") =>
+    outward && doc && allowed.includes(action) ? (
+      <ActionButton
+        kind={action === "resend" ? "refresh" : "confirm"}
+        appearance="tonal"
+        disabled={working || outwardActions.busy}
+        onClick={() =>
+          void outwardActions.run(action, {
+            id: outward.id,
+            issue_no: doc.code,
+            version: outward.version,
+          })
+        }
+      >
+        {outwardLabels[action]}
+      </ActionButton>
+    ) : undefined;
+
   const print = () => {
     if (!doc || printing) return;
     flushSync(() => setPrinting(true));
@@ -456,18 +509,42 @@ export function AlignedOutboundDetailModal({
     ? [
         [
           copy("Nguồn", "Source"),
-          doc.salesInvoice
-            ? `${copy("Chứng từ bán hàng", "Sales voucher")} ${doc.salesInvoice.invoiceNo}`
-            : [
-                copy(
-                  "Toa hoặc yêu cầu xuất, không gửi MISA",
-                  "Issue request, not sent to MISA",
-                ),
-                doc.requestNo,
+          outward
+            ? [
+                outward.type === "SALE"
+                  ? copy("Phiếu xuất bán hàng", "Sales issue slip")
+                  : copy("Phiếu xuất khác", "Other issue slip"),
+                doc.salesInvoice
+                  ? `${copy("theo chứng từ", "from voucher")} ${doc.salesInvoice.invoiceNo}`
+                  : "",
               ]
                 .filter(Boolean)
-                .join(" · "),
+                .join(" · ")
+            : doc.salesInvoice
+              ? `${copy("Chứng từ bán hàng", "Sales voucher")} ${doc.salesInvoice.invoiceNo}`
+              : [
+                  copy(
+                    "Toa hoặc yêu cầu xuất, không gửi MISA",
+                    "Issue request, not sent to MISA",
+                  ),
+                  doc.requestNo,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
         ],
+        ...((outward
+          ? [
+              [
+                copy("Trên MISA", "In MISA"),
+                [
+                  misaBadge({ status: "CONFIRMED", misa: outward.misa }).label,
+                  outward.misa.refno,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              ],
+            ]
+          : []) as Array<[string, string]>),
         [copy("Kho xuất", "Issuing warehouse"), doc.warehouseLabel],
         [copy("Người nhận", "Recipient"), doc.recipientName],
         [copy("Ngày chứng từ", "Document date"), formatDate(doc.date)],
@@ -572,6 +649,34 @@ export function AlignedOutboundDetailModal({
                     {copy(
                       "Phiếu đã hủy, tồn kho không thay đổi.",
                       "This slip is cancelled; stock is unchanged.",
+                    )}
+                  </ScanNotice>
+                ) : null}
+
+                {outward?.misa.status === "ERROR" ? (
+                  <ScanNotice
+                    tone="error"
+                    title={copy(
+                      "MISA không nhận cập nhật",
+                      "MISA rejected the update",
+                    )}
+                    action={outwardButton("resend")}
+                  >
+                    {outward.misa.error}
+                  </ScanNotice>
+                ) : null}
+                {outward?.misa.status === "DIFF" ? (
+                  <ScanNotice
+                    tone="warning"
+                    title={copy(
+                      "Số thực xuất khác MISA",
+                      "Issued quantity differs from MISA",
+                    )}
+                    action={outwardButton("resolve_diff")}
+                  >
+                    {copy(
+                      "MISA đã sinh chứng từ trước khi kho xuất. Sửa số lượng trên MISA theo số thực xuất.",
+                      "MISA created the voucher before the goods were issued. Correct the quantity in MISA to the issued quantity.",
                     )}
                   </ScanNotice>
                 ) : null}
@@ -747,7 +852,7 @@ export function AlignedOutboundDetailModal({
               >
                 {mutable ? hint : null}
               </span>
-              {/* Phiếu sinh từ chứng từ bán hàng chỉ sửa, hủy ở trang Bán hàng. */}
+              {/* Phiếu có chứng từ đứng sau chỉ sửa, hủy qua chứng từ đó. */}
               {doc.status === "DRAFT" &&
               !fromSales &&
               (can(P.OUTBOUND_REQUEST_MANUAL_CREATE) ||
@@ -773,7 +878,41 @@ export function AlignedOutboundDetailModal({
                   {t("outbound.detail.cancelTrigger")}
                 </ActionButton>
               ) : null}
-              {fromSales ? (
+              {outward ? (
+                <ActionButton
+                  kind={allowed.includes("edit") ? "edit" : "view"}
+                  appearance="tonal"
+                  className="hn-scan-soft"
+                  disabled={working || voucherMutation.isPending}
+                  onClick={() =>
+                    voucherMutation.mutate(
+                      allowed.includes("edit") ? "edit" : "view",
+                    )
+                  }
+                >
+                  {allowed.includes("edit")
+                    ? t("outbound.edit.action")
+                    : copy("Xem phiếu gửi MISA", "View MISA slip")}
+                </ActionButton>
+              ) : null}
+              {outward && allowed.includes("cancel") ? (
+                <ActionButton
+                  kind="deactivate"
+                  appearance="tonal"
+                  className="hn-scan-danger"
+                  disabled={working || outwardActions.busy}
+                  onClick={() =>
+                    void outwardActions.run("cancel", {
+                      id: outward.id,
+                      issue_no: doc.code,
+                      version: outward.version,
+                    })
+                  }
+                >
+                  {outwardLabels.cancel}
+                </ActionButton>
+              ) : null}
+              {doc.salesInvoice ? (
                 <ActionButton
                   kind="view"
                   appearance="tonal"
@@ -950,6 +1089,15 @@ export function AlignedOutboundDetailModal({
 
       {label.dialogs}
 
+      {outwardActions.dialogs}
+      {voucher ? (
+        <OutwardVoucherForm
+          voucher={voucher.data}
+          mode={voucher.mode}
+          onClose={() => setVoucher(null)}
+          onChanged={() => void refresh()}
+        />
+      ) : null}
       {source ? (
         <SalesInvoiceForm
           invoice={source}

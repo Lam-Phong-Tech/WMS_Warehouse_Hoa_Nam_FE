@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   can: vi.fn(() => true),
   fetchOutboundDocuments: vi.fn(),
   invalidateStockDerived: vi.fn().mockResolvedValue(undefined),
+  listOutwardDrafts: vi.fn(),
+  getOutwardVoucher: vi.fn(),
 }));
 vi.mock("@/shared/components/permission", () => ({
   useHasPermission: () => mocks.can,
@@ -29,23 +31,27 @@ vi.mock("@/modules/outbound/services/alignedOutboundService", () => ({
 vi.mock("@/shared/cache/invalidation", () => ({
   invalidateStockDerived: mocks.invalidateStockDerived,
 }));
-vi.mock("@/modules/outbound/components/OutboundIntakeModal", () => ({
-  OutboundIntakeModal: ({
+vi.mock("@/modules/outbound/services/outward-voucher.service", () => ({
+  listOutwardDrafts: mocks.listOutwardDrafts,
+  getOutwardVoucher: mocks.getOutwardVoucher,
+}));
+vi.mock("@/modules/outbound/components/OutwardVoucherForm", () => ({
+  OutwardVoucherForm: ({
+    voucher,
     onClose,
-    onConsumed,
+    onChanged,
   }: {
+    voucher: { issue_no: string } | null;
     onClose: () => void;
-    onConsumed: (documentIds: string[]) => void;
+    onChanged: () => void;
   }) => (
-    <div role="dialog" aria-label="Tiếp nhận kiểm thử">
-      <button type="button" onClick={onClose}>
-        Đóng tiếp nhận
+    <div role="dialog" aria-label="Lập phiếu kiểm thử">
+      <span>{voucher?.issue_no ?? "phiếu mới"}</span>
+      <button type="button" onClick={onChanged}>
+        Gửi phiếu kiểm thử
       </button>
-      <button
-        type="button"
-        onClick={() => onConsumed(["OUT-NEW", "OUT-SECOND"])}
-      >
-        Xác nhận tiếp nhận kiểm thử
+      <button type="button" onClick={onClose}>
+        Đóng phiếu
       </button>
     </div>
   ),
@@ -268,39 +274,57 @@ describe("OUT-01 · preserved outbound overlays", () => {
     ).toHaveTextContent("OUT-1");
   });
 
-  it("consumes intake, opens the first resulting document and invalidates stock-derived data", async () => {
+  it("lập phiếu xuất kho ngay trên trang, gửi xong tải lại danh sách và tồn kho", async () => {
     renderPage();
     await screen.findByText("PX-001");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Tiếp nhận yêu cầu xuất" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Lập phiếu xuất kho" }));
     expect(
-      screen.getByRole("dialog", { name: "Tiếp nhận kiểm thử" }),
-    ).toBeInTheDocument();
-    const requestsBefore = mocks.fetchOutboundDocuments.mock.calls.length;
-    fireEvent.click(
-      screen.getByRole("button", { name: "Xác nhận tiếp nhận kiểm thử" }),
-    );
-
-    expect(
-      screen.queryByRole("dialog", { name: "Tiếp nhận kiểm thử" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("dialog", { name: "Chi tiết kiểm thử" }),
-    ).toHaveTextContent("OUT-NEW");
-    expect(
-      screen.getByRole("dialog", { name: "Chi tiết kiểm thử" }),
-    ).not.toHaveTextContent("OUT-SECOND");
+      screen.getByRole("dialog", { name: "Lập phiếu kiểm thử" }),
+    ).toHaveTextContent("phiếu mới");
+    const before = mocks.fetchOutboundDocuments.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Gửi phiếu kiểm thử" }));
     expect(mocks.invalidateStockDerived).toHaveBeenCalledTimes(1);
-    await waitFor(() => {
-      expect(mocks.fetchOutboundDocuments).toHaveBeenCalledTimes(
-        requestsBefore + 1,
-      );
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Cập nhật phiếu kiểm thử" }),
+    await waitFor(() =>
+      expect(mocks.fetchOutboundDocuments).toHaveBeenCalledTimes(before + 1),
     );
-    expect(mocks.invalidateStockDerived).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Đóng phiếu" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Lập phiếu kiểm thử" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("tab Nháp hiện phiếu bị MISA từ chối kèm lý do, bấm Sửa thì mở đúng phiếu", async () => {
+    mocks.listOutwardDrafts.mockResolvedValue({
+      data: [
+        {
+          id: "nhap-1",
+          issue_no: "XK00007",
+          type: "OTHER",
+          doc_date: "2026-12-27",
+          recipient_name: "Phòng Marketing",
+          warehouse_code: "KHO-TONG-HN",
+          warehouse_name: "Kho HN",
+          total_qty: 4,
+          misa_error: "Kỳ kế toán đã khóa sổ",
+          version: 2,
+          created_at: "2026-12-27T08:00:00+07:00",
+        },
+      ],
+      meta: { total: 1 },
+    });
+    mocks.getOutwardVoucher.mockResolvedValue({ issue_no: "XK00007" });
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole("tab", { name: "Nháp, chưa gửi (1)" }),
+    );
+    const row = screen.getByText("XK00007").closest("tr")!;
+    expect(row).toHaveTextContent("MISA không nhận");
+    expect(row).toHaveTextContent("Kỳ kế toán đã khóa sổ");
+    fireEvent.click(within(row).getByRole("button", { name: "Sửa" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Lập phiếu kiểm thử" }),
+    ).toHaveTextContent("XK00007");
+    expect(mocks.getOutwardVoucher).toHaveBeenCalledWith("nhap-1");
   });
 
   it.each(["OUT-03", "OUT-02", "LBL-01", "RFID-01"])(
@@ -322,14 +346,14 @@ describe("OUT-01 · preserved outbound overlays", () => {
   it("opens the intake deep link and browser Back dismisses it on the list route", async () => {
     renderPage("/outbound?screen=OUT-REQ-01");
     expect(
-      await screen.findByRole("dialog", { name: "Tiếp nhận kiểm thử" }),
+      await screen.findByRole("dialog", { name: "Lập phiếu kiểm thử" }),
     ).toBeInTheDocument();
     expect(window.history.state).toEqual(
       expect.objectContaining({ wmsOverlay: "OUT-01-overlay" }),
     );
     fireEvent.popState(window, { state: {} });
     expect(
-      screen.queryByRole("dialog", { name: "Tiếp nhận kiểm thử" }),
+      screen.queryByRole("dialog", { name: "Lập phiếu kiểm thử" }),
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Địa chỉ hiện tại")).toHaveTextContent(
       "?screen=OUT-01",

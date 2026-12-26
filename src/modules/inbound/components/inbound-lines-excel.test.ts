@@ -38,4 +38,14 @@ describe("parseExcelLines", () => {
       ),
     ).toThrow(/ma_hang/);
   });
+
+  it("đọc được file toa xuất cũ (sku_code, required_qty)", () => {
+    const rows = parseExcelLines(
+      book([
+        ["request_no", "request_date", "sku_code", "required_qty"],
+        ["T-1", "2026-12-01", "HN-009", 7],
+      ]),
+    );
+    expect(rows).toEqual([{ row: 2, code: "HN-009", qty: "7", price: "" }]);
+  });
 });

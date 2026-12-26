@@ -9,7 +9,7 @@ import { cleanupTestState } from "@/test/setup";
  * nội dung nguồn (flow06-packing-label-alignment.test.ts). Test này khoá:
  * 1. Đúng permission code Annex C được hỏi (outbound.import / outbound.scan) —
  *    không phải code ma kiểu outbound.create.
- * 2. Nút "Tiếp nhận yêu cầu xuất" chỉ render khi có outbound.import.
+ * 2. Nút "Lập phiếu xuất kho" chỉ render khi có quyền lập phiếu.
  * 3. Hàng DRAFT/SCANNING chỉ hiện "Mở" khi có outbound.scan; thiếu quyền hoặc
  *    phiếu bất biến (POSTED/CANCELLED) → chỉ "Xem" (read-only, không giả nút).
  * 4. Lỗi tải danh sách render ApiErrorAlert đúng hợp đồng UI_STATE (không màn trắng).
@@ -38,8 +38,11 @@ vi.mock("@/modules/outbound/components/AlignedOutboundDetailModal", () => ({
     <div data-testid="outbound-detail-modal-stub" />
   ),
 }));
-vi.mock("@/modules/outbound/components/OutboundIntakeModal", () => ({
-  OutboundIntakeModal: () => <div data-testid="outbound-intake-modal-stub" />,
+vi.mock("@/modules/outbound/components/OutwardVoucherForm", () => ({
+  OutwardVoucherForm: () => <div data-testid="outward-voucher-form-stub" />,
+}));
+vi.mock("@/modules/outbound/services/outward-voucher.service", () => ({
+  listOutwardDrafts: () => Promise.resolve({ data: [], meta: { total: 0 } }),
 }));
 
 import AlignedMvpOutboundPage from "./AlignedMvpOutboundPage";
@@ -106,7 +109,6 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
     const askedCodes = permissionMocks.can.mock.calls.map(([code]) => code);
     expect(askedCodes).toEqual(
       expect.arrayContaining([
-        "outbound.request.import",
         "outbound.import",
         "outbound.request.manual_create",
         "outbound.scan",
@@ -121,7 +123,7 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
     await screen.findByText("PX-20260820-0001");
 
     expect(
-      screen.queryByRole("button", { name: /Tiếp nhận yêu cầu xuất/ }),
+      screen.queryByRole("button", { name: /Lập phiếu xuất kho/ }),
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Xem/ })).toHaveLength(2);
     expect(
@@ -135,7 +137,7 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
     await screen.findByText("PX-20260820-0001");
 
     expect(
-      screen.getByRole("button", { name: /Tiếp nhận yêu cầu xuất/ }),
+      screen.getByRole("button", { name: /Lập phiếu xuất kho/ }),
     ).toBeInTheDocument();
     // DRAFT mutable + có outbound.scan → "Quét hàng"; POSTED bất biến → "Xem" bất kể quyền.
     expect(
@@ -234,17 +236,33 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
           salesInvoice: { id: "INV-1", invoiceNo: "BH00001" },
         },
         ROWS[0],
+        {
+          ...ROWS[0],
+          id: "doc-outward",
+          code: "XK00009",
+          outwardVoucher: {
+            id: "V-1",
+            type: "OTHER",
+            version: 1,
+            misa: { status: "ERROR", error: "x" },
+            actions: [],
+          },
+        },
       ],
       meta: { current_page: 1, per_page: 10, total: 2 },
     });
     renderWithProviders(<AlignedMvpOutboundPage />);
     const row = (await screen.findByText("PX-20260820-0002")).closest("tr")!;
     expect(row).toHaveTextContent("Chứng từ bán hàng BH00001");
+    expect(row).toHaveTextContent("Theo chứng từ bán hàng");
+    const outward = screen.getByText("XK00009").closest("tr")!;
+    expect(outward).toHaveTextContent("Phiếu xuất khác");
+    expect(outward).toHaveTextContent("Lỗi, cần gửi lại");
     expect(row).toHaveTextContent("3/5");
     expect(row).toHaveTextContent("Xuất thiếu");
     expect(
       screen.getByText("PX-20260820-0001").closest("tr"),
-    ).toHaveTextContent("Toa, không gửi MISA");
+    ).toHaveTextContent("Yêu cầu xuấtKhông gửi");
     expect(screen.queryByText(/tiền|đơn giá/i)).toBeNull();
   });
 

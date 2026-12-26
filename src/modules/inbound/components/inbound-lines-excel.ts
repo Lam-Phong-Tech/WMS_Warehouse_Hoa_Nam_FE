@@ -27,6 +27,9 @@ const HEADER_ALIASES: Record<"code" | "qty" | "price", string[]> = {
     "qty",
     "sl chung tu",
     "sl chứng từ",
+    "required_qty",
+    "sl yeu cau",
+    "sl yêu cầu",
   ],
   price: ["don_gia", "don gia", "đơn giá", "unit_price", "gia"],
 };
@@ -95,13 +98,21 @@ export function parseExcelLines(buffer: ArrayBuffer): ExcelLineRow[] {
 }
 
 /** File mẫu: cột ma_hang, so_luong, don_gia (đơn giá chỉ dùng khi người nhập có quyền giá). */
-export function downloadExcelLineTemplate(): void {
-  const sheet = XLSX.utils.aoa_to_sheet([
+export function downloadExcelLineTemplate(withPrice = true): void {
+  const rows = [
     ["ma_hang", "so_luong", "don_gia"],
     ["HN-001", 10, ""],
-  ]);
+  ];
+  const sheet = XLSX.utils.aoa_to_sheet(
+    withPrice ? rows : rows.map((row) => row.slice(0, 2)),
+  );
   sheet["!cols"] = [{ wch: 22 }, { wch: 12 }, { wch: 14 }];
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, "Dong hang");
-  XLSX.writeFile(workbook, "mau_nhap_dong_hang_phieu_nhap.xlsx");
+  XLSX.writeFile(
+    workbook,
+    withPrice
+      ? "mau_nhap_dong_hang_phieu_nhap.xlsx"
+      : "mau_nhap_dong_hang.xlsx",
+  );
 }

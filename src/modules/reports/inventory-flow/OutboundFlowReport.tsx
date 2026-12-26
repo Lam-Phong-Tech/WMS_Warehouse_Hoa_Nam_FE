@@ -22,17 +22,10 @@ import { useQuery } from "@tanstack/react-query";
 import { VuexyDemoIcon, UiSelect, FILTER_WIDTH } from "@/shared/ui";
 import { getApiErrorMessage } from "@/shared/api/api-error";
 import { AlignedOutboundDetailModal } from "@/modules/outbound/components/AlignedOutboundDetailModal";
-import { OutboundIntakeModal } from "@/modules/outbound/components/OutboundIntakeModal";
 import {
   fetchOutboundDocuments,
   type OutboundDocumentRecord,
 } from "@/modules/outbound/services/alignedOutboundService";
-import {
-  hasAnyWmsPermission,
-  WMS_ACTION_PERMISSIONS,
-  WMS_PERMISSION_CATALOG,
-} from "@/shared/constants/wms-permissions";
-import { useAuthStore } from "@/shared/store/auth.store";
 import { reportStatusLabel } from "@/modules/reports/operations/report-labels";
 import {
   businessLabel,
@@ -480,7 +473,6 @@ export default function OutboundFlowReport() {
   const [viewDocumentId, setViewDocumentId] = useState<string | null>(null);
   const linkedDocumentId = searchParams.get("document");
   const activeDocumentId = linkedDocumentId || viewDocumentId;
-  const [intakeOpen, setIntakeOpen] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [updatePending, setUpdatePending] = useState(false);
@@ -519,27 +511,6 @@ export default function OutboundFlowReport() {
     }
     return metadata;
   }, [outboundMetadataQuery.data]);
-  const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
-  const permissionCodes = useAuthStore((state) => state.permissionCodes);
-  const canImport =
-    hasAnyWmsPermission(
-      permissionCodes,
-      WMS_ACTION_PERMISSIONS.OUTBOUND_REQUEST_IMPORT,
-      isSuperAdmin,
-    ) ||
-    hasAnyWmsPermission(
-      permissionCodes,
-      WMS_ACTION_PERMISSIONS.OUTBOUND_REQUEST_MANUAL_CREATE,
-      isSuperAdmin,
-    );
-  const canAttach = hasAnyWmsPermission(
-    permissionCodes,
-    [
-      WMS_PERMISSION_CATALOG.OUTBOUND_SCAN,
-      WMS_PERMISSION_CATALOG.OUTBOUND_POST,
-    ],
-    isSuperAdmin,
-  );
   const updating =
     loading ||
     fetching ||
@@ -1740,20 +1711,6 @@ export default function OutboundFlowReport() {
             <small>{tUi("updatedUi.text_b271581f3ca5")}</small>
           </div>
         </div>
-      ) : null}
-
-      {intakeOpen ? (
-        <OutboundIntakeModal
-          open
-          canImport={canImport}
-          canAttach={canAttach}
-          onClose={() => setIntakeOpen(false)}
-          onConsumed={(documentIds) => {
-            setIntakeOpen(false);
-            void refetchReport();
-            if (documentIds[0]) setViewDocumentId(documentIds[0]);
-          }}
-        />
       ) : null}
 
       {activeDocumentId ? (

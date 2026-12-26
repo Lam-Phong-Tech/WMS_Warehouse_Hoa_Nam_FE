@@ -239,6 +239,18 @@ export const API_ENDPOINTS = {
   SALES_INVOICE_ATTACHMENTS: "/sales-invoices/:id/attachments",
   SALES_MISA_ACCOUNTS: "/sales-misa/accounts",
   SALES_MISA_SETTINGS: "/sales-misa/settings",
+  // Phiếu xuất kho lập riêng, gửi thẳng sang MISA.
+  OUTWARD_VOUCHERS: "/outward-vouchers",
+  OUTWARD_VOUCHER: "/outward-vouchers/:id",
+  OUTWARD_VOUCHER_DRAFTS: "/outward-vouchers/drafts",
+  OUTWARD_VOUCHER_OPTIONS: "/outward-vouchers/options",
+  OUTWARD_VOUCHER_CUSTOMERS: "/outward-vouchers/customers",
+  OUTWARD_VOUCHER_SOURCES: "/outward-vouchers/sales-sources",
+  OUTWARD_VOUCHER_SOURCE: "/outward-vouchers/sales-sources/:id",
+  OUTWARD_VOUCHER_CANCEL: "/outward-vouchers/:id/cancel",
+  OUTWARD_VOUCHER_MISA_RESEND: "/outward-vouchers/:id/misa-resend",
+  OUTWARD_VOUCHER_MISA_DIFF_RESOLVED:
+    "/outward-vouchers/:id/misa-diff-resolved",
   OUTBOUND_DOCUMENT_SALES_INVOICE: "/outbound-documents/:id/sales-invoice",
   PRODUCT_ACCOUNTING_PROFILE: "/products/:id/accounting-profile",
   PRODUCT_MISA_PUSH: "/products/:id/misa",

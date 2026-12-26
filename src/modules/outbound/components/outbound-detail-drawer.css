@@ -48,3 +48,7 @@
 .hn-inbound-print-table .hn-outbound-print-unit {
   white-space: nowrap;
 }
+/* Hàng ở hai kho thì in liền hai phiếu, mỗi phiếu một trang. */
+.hn-inbound-print-doc + .hn-inbound-print-doc {
+  break-before: page;
+}

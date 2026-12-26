@@ -8,7 +8,7 @@ import {
   Stack,
   UiAlert,
   // SKU linh kiện cần gõ-để-lọc trên toàn danh mục (catalog lớn, không thể tải
-  // hết vào 1 dropdown) — cùng cách OutboundIntakeModal.tsx đã làm.
+  // hết vào 1 dropdown).
   UiAutocomplete,
   UiDialog,
   UiDrawer,
@@ -210,7 +210,7 @@ export function ComponentIssueModal({
   // Catalog COMPONENT có thể lên tới hàng trăm/nghìn SKU — không thể cắt cứng
   // ở per_page (per_page=100 cũ khiến SKU nằm ngoài trang đầu không bao giờ
   // chọn được). Gõ-để-lọc gọi BE theo keyword (ProductRepository::$searchable
-  // = sku_code/sku_name, LIKE cả 2 cột), cùng cách OutboundIntakeModal.tsx.
+  // = sku_code/sku_name, LIKE cả 2 cột).
   const [skuKeyword, setSkuKeyword] = useState("");
   const skusQuery = useMvpSkus({
     sku_type: "COMPONENT",

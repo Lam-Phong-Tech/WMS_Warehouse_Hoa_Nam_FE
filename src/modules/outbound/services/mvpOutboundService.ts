@@ -8,6 +8,11 @@ import { normalizeError } from "@/shared/api/api-error";
 import { http } from "@/shared/api/http";
 import type { ApiMeta } from "@/shared/types/api-response";
 import { formatAddress } from "@/shared/lib/vn-address";
+import type {
+  SalesAction,
+  SalesMisaState,
+} from "@/modules/sales/services/sales-invoice.service";
+import type { OutwardType } from "@/modules/outbound/services/outward-voucher.service";
 
 export type OutboundStatus = "DRAFT" | "SCANNING" | "POSTED" | "CANCELLED";
 
@@ -60,7 +65,15 @@ export interface OutboundDocumentRecord {
   updatedAt?: string;
   /** Thời điểm ghi nhận xuất kho thành công (BE `posted_at`). */
   postedAt?: string;
-  /** Chứng từ bán hàng đã sinh ra phiếu; null = toa nhập từ Excel hoặc nguồn khác. */
+  /** Phiếu lập ở trang Xuất kho rồi gửi MISA; null = phiếu từ chứng từ bán hàng, toa cũ, bảo hành… */
+  outwardVoucher?: {
+    id: string;
+    type: OutwardType;
+    version: number;
+    misa: SalesMisaState;
+    actions: SalesAction[];
+  } | null;
+  /** Chứng từ bán hàng đã sinh ra phiếu, hoặc phiếu xuất kho đã lấy dữ liệu từ đó. */
   salesInvoice?: { id: string; invoiceNo: string } | null;
   /** Có giá trị = kho đã xuất thiếu. */
   shortageReason?: string | null;
@@ -191,52 +204,6 @@ export interface IssueEvidence {
   replayed?: boolean;
 }
 
-export interface OutboundRequestRowInput {
-  request_no: string;
-  /** §5.2: ngày toa do Kinh doanh phát hành (nullable, không được ở tương lai). */
-  request_date?: string;
-  customer_name: string;
-  // SRS v1.12 §15 + REQ-SRS-014: address/phone nullable — toa nguồn có thể để trống.
-  customer_address?: string;
-  recipient_contact_phone?: string;
-  sku_id?: string;
-  sku_code?: string;
-  required_qty: number;
-  agency_id?: string | null;
-}
-
-export interface OutboundImportRow {
-  id: string;
-  rowNo: number;
-  status: string;
-  normalized: RawRecord;
-  errors: Array<{
-    row?: number;
-    field?: string;
-    error_code?: string;
-    message?: string;
-  }>;
-}
-
-export interface OutboundImportResult {
-  id: string;
-  importNo: string;
-  status: string;
-  totalRows: number;
-  validRows: number;
-  errorRows: number;
-  /** Annex C confirmOutboundRequestImport dùng version này cho If-Match. */
-  version: number;
-  rows: OutboundImportRow[];
-}
-
-export interface ConsumeOutboundImportResult {
-  importId: string;
-  status: string;
-  outboundRequestIds: string[];
-  outboundDocumentIds: string[];
-}
-
 export interface LabelSnapshotRecord {
   id: string;
   /** Snapshot version used by print/reprint If-Match; missing stays unavailable. */
@@ -320,17 +287,6 @@ function parseJsonObject(value: unknown): RawRecord {
   }
 }
 
-function parseJsonArray(value: unknown): OutboundImportRow["errors"] {
-  if (Array.isArray(value)) return value as OutboundImportRow["errors"];
-  if (typeof value !== "string" || value.trim() === "") return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? (parsed as OutboundImportRow["errors"]) : [];
-  } catch {
-    return [];
-  }
-}
-
 function normalizeStatus(value: unknown): OutboundStatus {
   return requiredApiState(value, [
     "DRAFT",
@@ -393,6 +349,23 @@ function normalizeSalesSource(
   return row?.id ? { id: text(row.id), invoiceNo: text(row.invoice_no) } : null;
 }
 
+function normalizeOutwardVoucher(
+  value: unknown,
+): OutboundDocumentRecord["outwardVoucher"] {
+  const row = value as RawRecord | null | undefined;
+  return row?.id
+    ? {
+        id: text(row.id),
+        type: row.type === "OTHER" ? "OTHER" : "SALE",
+        version: num(row.version),
+        misa: row.misa as SalesMisaState,
+        actions: Array.isArray(row.actions)
+          ? (row.actions as SalesAction[])
+          : [],
+      }
+    : null;
+}
+
 function optionalNum(value: unknown): number | undefined {
   return nullableApiNumber(value) ?? undefined;
 }
@@ -445,6 +418,7 @@ function normalizeDocument(row: RawRecord): OutboundDocumentRecord {
     updatedAt: text(row.updated_at) || undefined,
     postedAt: text(row.posted_at) || undefined,
     salesInvoice: normalizeSalesSource(row.sales_invoice),
+    outwardVoucher: normalizeOutwardVoucher(row.outward_voucher),
     shortageReason: text(row.shortage_reason) || null,
   };
 }
@@ -893,106 +867,6 @@ export async function postOutboundIssue(input: {
   return normalizeIssueEvidence(result.data, result.meta);
 }
 
-function normalizeImport(payload: RawRecord): OutboundImportResult {
-  const importRow = (payload.import ?? {}) as RawRecord;
-  const rows = rowsOf(
-    (payload.rows ?? []) as RawRecord[] | { data?: RawRecord[] },
-  ).map((row): OutboundImportRow => ({
-    id: text(row.id),
-    rowNo: num(row.row_no),
-    status: text(row.validation_status),
-    normalized: parseJsonObject(row.normalized_payload),
-    errors: parseJsonArray(row.validation_errors ?? row.errors),
-  }));
-  return {
-    id: text(importRow.id),
-    importNo: text(importRow.import_no),
-    status: text(importRow.status),
-    totalRows: num(importRow.total_rows),
-    validRows: num(importRow.valid_rows),
-    errorRows: num(importRow.error_rows),
-    version: num(importRow.version),
-    rows,
-  };
-}
-
-export async function validateOutboundRequestRows(
-  rows: OutboundRequestRowInput[],
-  sourceKey?: string,
-): Promise<OutboundImportResult> {
-  return normalizeImport(
-    await http.post<RawRecord>(API_ENDPOINTS.OUTBOUND_REQUEST_IMPORTS, {
-      ...(sourceKey ? { source_key: sourceKey } : {}),
-      rows,
-    }),
-  );
-}
-
-export async function uploadOutboundRequestFile(
-  file: File,
-  sourceKey?: string,
-): Promise<OutboundImportResult> {
-  const body = new FormData();
-  body.append("file", file);
-  if (sourceKey) body.append("source_key", sourceKey);
-  return normalizeImport(
-    await http.post<RawRecord>(API_ENDPOINTS.OUTBOUND_REQUEST_IMPORTS, body),
-  );
-}
-
-export async function fetchOutboundImport(
-  id: string,
-): Promise<OutboundImportResult> {
-  return normalizeImport(
-    await http.get<RawRecord>(
-      endpoint(API_ENDPOINTS.OUTBOUND_REQUEST_IMPORT, id),
-    ),
-  );
-}
-
-/** Annex C OutboundRequestImportConfirmRequest (§8.1). */
-export interface ConfirmOutboundImportInput {
-  /** Map lại từng source line sang SKU/số lượng chuẩn hoá trước khi Confirm. */
-  lines?: Array<{
-    row_no: number;
-    sku_id?: string;
-    sku_code?: string;
-    required_qty?: number;
-  }>;
-  /** Override người nhận cho toàn bộ toa trong import. */
-  receiver_name?: string;
-  receiver_address?: string;
-  receiver_contact_phone?: string;
-  request_date?: string;
-}
-
-/**
- * Annex C confirmOutboundRequestImport — POST /outbound-request-imports/{id}/confirm
- * với Idempotency-Key + If-Match; tạo đúng 01 outbound DRAFT cho mỗi toa.
- */
-export async function consumeOutboundImport(
-  id: string,
-  idempotencyKey: string,
-  ifMatch: number,
-  payload: ConfirmOutboundImportInput = {},
-): Promise<ConsumeOutboundImportResult> {
-  const row = await http.post<RawRecord>(
-    endpoint(API_ENDPOINTS.OUTBOUND_REQUEST_IMPORT_CONFIRM, id),
-    payload,
-    headers(ifMatch, idempotencyKey),
-  );
-  return {
-    importId: text(row.import_id, id),
-    status: text(row.status),
-    outboundRequestIds: Array.isArray(row.outbound_request_ids)
-      ? row.outbound_request_ids.map((value) => text(value)).filter(Boolean)
-      : [],
-    outboundDocumentIds: Array.isArray(row.outbound_document_ids)
-      ? row.outbound_document_ids.map((value) => text(value)).filter(Boolean)
-      : [],
-  };
-}
-
 function labelPayload(row: RawRecord): RawRecord {
   return parseJsonObject(row.label_payload ?? row.payload);
 }
@@ -1049,76 +923,6 @@ export async function fetchPrinterConfigs(): Promise<PrinterConfigRecord[]> {
       lastHealthResult: text(row.last_health_result) || null,
     }),
   );
-}
-
-/**
- * UAT TC_UX_01 — ô chọn "SKU sản phẩm" của Phiếu Toa hàng chỉ được gợi ý SKU
- * CÒN TỒN khả dụng, kèm số tồn, để người dùng khỏi phải chọn mò từng mã rồi
- * mới biết "Thiếu tồn" ở bước Kiểm tra & xem trước.
- *
- * Nguồn: GET /inventory/balances (lọc sku_type=PRODUCT + stock_status=AVAILABLE
- * + keyword) — một request cho cả danh sách, khác với fetchAvailableQtyBySku
- * bên dưới (N request theo từng SKU, chỉ dành cho preview ít dòng). Bucket
- * available có thể tách nhiều dòng (kho × khay) nên cộng dồn theo product_id.
- * Số tồn chỉ mang tính tham khảo tại thời điểm gõ — BE vẫn kiểm lại lúc Post.
- */
-export interface AvailableSkuOption {
-  sku_id: string;
-  sku_code: string;
-  sku_name: string;
-  available: number;
-}
-
-export async function searchAvailableProductSkus(
-  keyword: string,
-): Promise<AvailableSkuOption[]> {
-  const result = await http.getPage<RawRecord[] | { data?: RawRecord[] }>(
-    API_ENDPOINTS.INVENTORY_BALANCES,
-    {
-      params: {
-        sku_type: "PRODUCT",
-        stock_status: "AVAILABLE",
-        ...(keyword ? { keyword } : null),
-        per_page: 100,
-      },
-    },
-  );
-  const bySku = new Map<string, AvailableSkuOption>();
-  for (const row of rowsOf(
-    result.data as RawRecord[] | { data?: RawRecord[] },
-  )) {
-    const record = row as RawRecord;
-    const product =
-      record.product && typeof record.product === "object"
-        ? (record.product as RawRecord)
-        : undefined;
-    const skuId = text(record.product_id ?? record.sku_id ?? product?.sku_id);
-    if (!skuId) continue;
-    const available = num(
-      record.available_qty ?? record.quantity ?? record.on_hand_qty,
-    );
-    const current = bySku.get(skuId);
-    if (current) {
-      current.available += available;
-      continue;
-    }
-    bySku.set(skuId, {
-      sku_id: skuId,
-      sku_code: text(
-        record.sku ?? record.sku_code ?? product?.sku_code ?? product?.code,
-      ),
-      sku_name: text(
-        record.product_name ??
-          record.sku_name ??
-          product?.sku_name ??
-          product?.name,
-      ),
-      available,
-    });
-  }
-  return [...bySku.values()]
-    .filter((option) => option.available > 0)
-    .sort((a, b) => a.sku_code.localeCompare(b.sku_code, "vi"));
 }
 
 /**

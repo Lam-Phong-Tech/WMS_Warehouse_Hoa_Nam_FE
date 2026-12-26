@@ -12,6 +12,7 @@ const ACTION_EVENTS = new Set([
   "inbound.sku_info_pending",
   "inbound.misa_attention",
   "sales.misa_attention",
+  "outbound.misa_attention",
   "stock.shortage_detected",
   "security.alert_raised",
 ]);
@@ -49,6 +50,7 @@ const EVENT_STATUS: Readonly<
   "outbound.posted": ["topbar.notificationStatusIssued", "success"],
   "outbound.cancelled": ["topbar.notificationStatusCancelled", "danger"],
   "sales.misa_attention": ["topbar.notificationStatusMisa", "warning"],
+  "outbound.misa_attention": ["topbar.notificationStatusMisa", "warning"],
   "reversal.created": ["topbar.notificationStatusAwaitingGoods", "neutral"],
   "reversal.posted": ["topbar.notificationStatusPosted", "success"],
   "reversal.cancelled": ["topbar.notificationStatusCancelled", "danger"],

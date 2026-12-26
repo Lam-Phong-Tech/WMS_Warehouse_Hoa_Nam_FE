@@ -1,12 +1,13 @@
 /**
  * OUT-01 · Phiếu xuất kho: danh sách việc quét của kho, cùng kiểu bảng với phiếu nhập kho.
- * Màn này không có giá. Phiếu sinh từ chứng từ bán hàng hoặc từ toa nhập Excel.
+ * Màn này không có giá. Phiếu lập ngay ở đây rồi gửi MISA, hoặc sinh từ chứng từ bán hàng.
  */
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Dayjs } from "dayjs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import {
   UiIcon,
   UiPagination,
@@ -27,19 +28,27 @@ import { rowActivationProps } from "@/shared/components/data-display/row-activat
 import { useClientSort } from "@/shared/components/data-display/useClientSort";
 import { MVP_PAGE_SIZE_OPTIONS } from "@/shared/components/mvp/mvp-pagination";
 import { useHasPermission } from "@/shared/components/permission";
-import { WMS_ACTION_PERMISSIONS } from "@/shared/constants/wms-permissions";
 import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { invalidateStockDerived } from "@/shared/cache/invalidation";
 import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
 import { useOverlayBackDismiss } from "@/shared/hooks/useOverlayBackDismiss";
+import { getMutationErrorMessage } from "@/shared/api/api-error";
 import { useT } from "@/shared/i18n/useT";
 import { formatDate } from "@/shared/utils/format-date";
 import { formatQuantity } from "@/shared/utils/format-number";
 import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
 import { ReportDateRangePicker } from "@/modules/reports/components/ReportDateRangePicker";
 import { AlignedOutboundDetailModal } from "@/modules/outbound/components/AlignedOutboundDetailModal";
-import { OutboundIntakeModal } from "@/modules/outbound/components/OutboundIntakeModal";
+import { OutwardDraftTable } from "@/modules/outbound/components/OutwardDraftTable";
+import { OutwardVoucherForm } from "@/modules/outbound/components/OutwardVoucherForm";
+import { useCanIssue } from "@/modules/outbound/components/useOutwardActions";
+import {
+  getOutwardVoucher,
+  listOutwardDrafts,
+  type OutwardVoucher,
+} from "@/modules/outbound/services/outward-voucher.service";
+import { useSalesBadge } from "@/modules/sales/components/sales-invoice-status";
 import {
   useIssueStatus,
   useIssueStatusLabels,
@@ -61,10 +70,13 @@ const TABS: Array<OutboundStatus | "ALL"> = [
   "POSTED",
   "CANCELLED",
 ];
+/** Phiếu lập ở đây nhưng chưa gửi MISA: kho chưa thấy nên không nằm trong danh sách phiếu xuất. */
+const DRAFTS_TAB = "OUTWARD_DRAFTS";
 const COLUMN_KEYS = [
   "date",
   "code",
   "source",
+  "misa",
   "recipient",
   "warehouse",
   "quantity",
@@ -97,13 +109,16 @@ export default function AlignedMvpOutboundPage() {
   const [dateOrder, setDateOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState<number>(MVP_PAGE_SIZE_OPTIONS[0]);
-  const [intakeOpen, setIntakeOpen] = useState(false);
+  /** Phiếu đang soạn; `voucher: null` là lập mới. */
+  const [composing, setComposing] = useState<{
+    voucher: OutwardVoucher | null;
+  } | null>(null);
+  const [draftsShown, setDraftsShown] = useState(false);
+  const [draftPage, setDraftPage] = useState(1);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const canImport =
-    WMS_ACTION_PERMISSIONS.OUTBOUND_REQUEST_IMPORT.some(can) ||
-    WMS_ACTION_PERMISSIONS.OUTBOUND_REQUEST_MANUAL_CREATE.some(can);
+  const canIssue = useCanIssue();
+  const misaBadge = useSalesBadge();
   const canScan = can("outbound.scan");
-  const canAttach = canScan || can("outbound.post");
   const fromDate = range?.[0]?.format("YYYY-MM-DD");
   const toDate = range?.[1]?.format("YYYY-MM-DD");
 
@@ -131,6 +146,20 @@ export default function AlignedMvpOutboundPage() {
       }),
     placeholderData: (previous) => previous,
   });
+  const draftsQuery = useQuery({
+    queryKey: ["outward-vouchers", "drafts", search, draftPage, perPage],
+    queryFn: () =>
+      listOutwardDrafts({
+        keyword: search || undefined,
+        page: draftPage,
+        per_page: perPage,
+      }),
+    enabled: canIssue,
+    placeholderData: (previous) => previous,
+  });
+  const showDrafts = canIssue && draftsShown;
+  const drafts = draftsQuery.data?.data ?? [];
+  const draftTotal = Number(draftsQuery.data?.meta.total ?? 0);
   const rows = listQuery.data?.data ?? [];
   const total = Number(listQuery.data?.meta.total ?? 0);
   const counts = listQuery.data?.statusCounts;
@@ -172,13 +201,14 @@ export default function AlignedMvpOutboundPage() {
     const timer = window.setTimeout(() => {
       setSearch(next);
       setPage(1);
+      setDraftPage(1);
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [searchInput, search]);
   useEffect(() => {
     const screen = searchParams.get("screen");
     if (!screen || screen === "OUT-01") return;
-    if (screen === "OUT-REQ-01") setIntakeOpen(true);
+    if (screen === "OUT-REQ-01") setComposing({ voucher: null });
     else if (DETAIL_SCREENS.has(screen)) {
       const id = searchParams.get("id");
       if (id) setDetailId(id);
@@ -189,16 +219,31 @@ export default function AlignedMvpOutboundPage() {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
   useOverlayBackDismiss(
-    intakeOpen || detailId !== null,
+    composing !== null || detailId !== null,
     () => {
-      setIntakeOpen(false);
+      setComposing(null);
       setDetailId(null);
     },
     "OUT-01-overlay",
   );
   const refreshAll = () => {
     void queryClient.invalidateQueries({ queryKey: ["mvp-outbound"] });
+    void queryClient.invalidateQueries({ queryKey: ["outward-vouchers"] });
     void invalidateStockDerived(queryClient);
+  };
+
+  const [openingDraft, setOpeningDraft] = useState(false);
+  const openDraft = async (id: string) => {
+    if (openingDraft) return;
+    setOpeningDraft(true);
+    try {
+      setComposing({ voucher: await getOutwardVoucher(id) });
+    } catch (error) {
+      toast.error(getMutationErrorMessage(error));
+      refreshAll();
+    } finally {
+      setOpeningDraft(false);
+    }
   };
 
   const progress = (row: OutboundDocumentRecord) => {
@@ -255,7 +300,11 @@ export default function AlignedMvpOutboundPage() {
       cell: (row) =>
         row.salesInvoice
           ? `${copy("Chứng từ bán hàng", "Sales voucher")} ${row.salesInvoice.invoiceNo}`
-          : copy("Toa, không gửi MISA", "Request, not sent to MISA"),
+          : row.outwardVoucher
+            ? row.outwardVoucher.type === "SALE"
+              ? copy("Phiếu xuất bán hàng", "Sales issue slip")
+              : copy("Phiếu xuất khác", "Other issue slip")
+            : copy("Yêu cầu xuất", "Issue request"),
     },
     recipient: {
       label: copy("Người nhận", "Recipient"),
@@ -277,6 +326,22 @@ export default function AlignedMvpOutboundPage() {
       label: copy("Đã quét", "Scanned"),
       thClass: "hn-outbound-col-progress",
       cell: progress,
+    },
+    misa: {
+      label: "MISA",
+      thClass: "hn-inbound-col-purchase-type",
+      cell: (row) => {
+        if (row.outwardVoucher) {
+          const { tone, label } = misaBadge({
+            status: "CONFIRMED",
+            misa: row.outwardVoucher.misa,
+          });
+          return <UiStatusBadge size="small" tone={tone} label={label} />;
+        }
+        return row.salesInvoice
+          ? copy("Theo chứng từ bán hàng", "Via sales voucher")
+          : copy("Không gửi", "Not sent");
+      },
     },
     status: {
       label: copy("Trạng thái", "Status"),
@@ -302,8 +367,12 @@ export default function AlignedMvpOutboundPage() {
         undefined,
     };
   };
-  const first = rows.length ? (page - 1) * perPage + 1 : 0;
-  const last = first ? first + rows.length - 1 : 0;
+  const shownQuery = showDrafts ? draftsQuery : listQuery;
+  const shownPage = showDrafts ? draftPage : page;
+  const shownTotal = showDrafts ? draftTotal : total;
+  const shownCount = showDrafts ? drafts.length : rows.length;
+  const first = shownCount ? (shownPage - 1) * perPage + 1 : 0;
+  const last = first ? first + shownCount - 1 : 0;
 
   return (
     <div
@@ -316,13 +385,13 @@ export default function AlignedMvpOutboundPage() {
           <h1>{copy("Phiếu xuất kho", "Issue slips")}</h1>
         </div>
         <div className="hn-inbound-header-actions">
-          {canImport ? (
+          {canIssue ? (
             <ActionButton
               kind="create"
               className="hn-inbound-create"
-              onClick={() => setIntakeOpen(true)}
+              onClick={() => setComposing({ voucher: null })}
             >
-              {t("outbound.list.intake")}
+              {copy("Lập phiếu xuất kho", "New issue slip")}
             </ActionButton>
           ) : null}
         </div>
@@ -391,36 +460,52 @@ export default function AlignedMvpOutboundPage() {
         <div className="hn-outbound-tabs">
           <UiTabs
             aria-label={copy("Trạng thái phiếu xuất", "Issue slip status")}
-            value={status}
+            value={showDrafts ? DRAFTS_TAB : status}
             onChange={(value) => {
+              setDraftsShown(value === DRAFTS_TAB);
+              if (value === DRAFTS_TAB) return;
               setStatus(value as OutboundStatus | "ALL");
               setPage(1);
             }}
-            items={TABS.map((key) => ({
-              key,
-              label: `${key === "ALL" ? copy("Tất cả", "All") : statusLabels[key]}${
-                counts
-                  ? ` (${formatQuantity(key === "ALL" ? allCount : (counts[key] ?? 0))})`
-                  : ""
-              }`,
-            }))}
+            items={[
+              ...TABS.map((key) => ({
+                key,
+                label: `${key === "ALL" ? copy("Tất cả", "All") : statusLabels[key]}${
+                  counts
+                    ? ` (${formatQuantity(key === "ALL" ? allCount : (counts[key] ?? 0))})`
+                    : ""
+                }`,
+              })),
+              ...(canIssue
+                ? [
+                    {
+                      key: DRAFTS_TAB,
+                      label: `${copy("Nháp, chưa gửi", "Drafts, not sent")}${
+                        draftsQuery.data
+                          ? ` (${formatQuantity(draftTotal)})`
+                          : ""
+                      }`,
+                    },
+                  ]
+                : []),
+            ]}
           />
         </div>
-        {listQuery.isError ? (
+        {shownQuery.isError ? (
           <div className="hn-inbound-error">
             <ApiErrorAlert
-              error={listQuery.error}
+              error={shownQuery.error}
               title={t("outbound.list.loadError")}
               hideDetails
-              onRetry={() => listQuery.refetch()}
+              onRetry={() => shownQuery.refetch()}
             />
           </div>
         ) : null}
         <div
           className="hn-inbound-table-region"
-          aria-busy={listQuery.isFetching}
+          aria-busy={shownQuery.isFetching || openingDraft}
         >
-          {listQuery.isLoading ? (
+          {shownQuery.isLoading ? (
             <div
               className="hn-inbound-loading"
               role="status"
@@ -429,52 +514,64 @@ export default function AlignedMvpOutboundPage() {
               {t("shared.states.loadingData")}
             </div>
           ) : null}
-          <table className="hn-inbound-table" ref={tableRef}>
-            <thead>
-              <tr>
-                {order.map((key) => (
-                  <ColumnMenuTh
-                    key={key}
-                    colKey={key}
-                    label={columns[key].label}
-                    className={columns[key].thClass}
-                    sortable={key in SORT_ACCESSORS}
-                    sortState={sortState}
-                    onSort={sortBy}
-                    pinned={pins.isPinned(key)}
-                    pinEdge={pins.lastPinned === key}
-                    onPin={pins.pin}
-                    onUnpin={pins.unpin}
-                  />
-                ))}
-                <th className="hn-inbound-col-actions hn-col-pinned-right">
-                  {t("shared.table.actionsColumn")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sortedRows.map((row) => (
-                <tr
-                  key={row.id}
-                  {...rowActivationProps(() => setDetailId(row.id))}
-                >
+          {showDrafts ? (
+            <OutwardDraftTable
+              rows={drafts}
+              onOpen={(id) => void openDraft(id)}
+            />
+          ) : (
+            <table className="hn-inbound-table" ref={tableRef}>
+              <thead>
+                <tr>
                   {order.map((key) => (
-                    <td key={key} {...cellProps(key)}>
-                      {columns[key].cell(row)}
-                    </td>
+                    <ColumnMenuTh
+                      key={key}
+                      colKey={key}
+                      label={columns[key].label}
+                      className={columns[key].thClass}
+                      sortable={key in SORT_ACCESSORS}
+                      sortState={sortState}
+                      onSort={sortBy}
+                      pinned={pins.isPinned(key)}
+                      pinEdge={pins.lastPinned === key}
+                      onPin={pins.pin}
+                      onUnpin={pins.unpin}
+                    />
                   ))}
-                  <td className="hn-inbound-actions-cell hn-col-pinned-right">
-                    <div className="hn-inbound-row-view">
-                      <button type="button" onClick={() => setDetailId(row.id)}>
-                        {actionText(row)}
-                      </button>
-                    </div>
-                  </td>
+                  <th className="hn-inbound-col-actions hn-col-pinned-right">
+                    {t("shared.table.actionsColumn")}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {!rows.length && !listQuery.isLoading && !listQuery.isError ? (
+              </thead>
+              <tbody>
+                {sortedRows.map((row) => (
+                  <tr
+                    key={row.id}
+                    {...rowActivationProps(() => setDetailId(row.id))}
+                  >
+                    {order.map((key) => (
+                      <td key={key} {...cellProps(key)}>
+                        {columns[key].cell(row)}
+                      </td>
+                    ))}
+                    <td className="hn-inbound-actions-cell hn-col-pinned-right">
+                      <div className="hn-inbound-row-view">
+                        <button
+                          type="button"
+                          onClick={() => setDetailId(row.id)}
+                        >
+                          {actionText(row)}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {!(showDrafts ? drafts : rows).length &&
+          !shownQuery.isLoading &&
+          !shownQuery.isError ? (
             <div
               className="hn-inbound-empty"
               role="status"
@@ -482,12 +579,14 @@ export default function AlignedMvpOutboundPage() {
             >
               <UiIcon name="document" size="lg" />
               <strong>
-                {hasFilters || status !== "ALL"
-                  ? copy(
-                      "Không có phiếu xuất phù hợp",
-                      "No issue slips match the filters",
-                    )
-                  : t("outbound.list.empty")}
+                {showDrafts
+                  ? copy("Không có phiếu nháp nào", "There are no draft slips")
+                  : hasFilters || status !== "ALL"
+                    ? copy(
+                        "Không có phiếu xuất phù hợp",
+                        "No issue slips match the filters",
+                      )
+                    : t("outbound.list.empty")}
               </strong>
               {hasFilters ? (
                 <ActionButton kind="reset" onClick={resetFilters}>
@@ -501,8 +600,8 @@ export default function AlignedMvpOutboundPage() {
           <div className="hn-inbound-page-info">
             <span aria-live="polite">
               {copy(
-                `Hiển thị ${first}–${last} trong ${total}`,
-                `Showing ${first}–${last} of ${total}`,
+                `Hiển thị ${first}–${last} trong ${shownTotal}`,
+                `Showing ${first}–${last} of ${shownTotal}`,
               )}
             </span>
             <UiSelect
@@ -517,31 +616,27 @@ export default function AlignedMvpOutboundPage() {
               onChange={(value) => {
                 setPerPage(Number(value));
                 setPage(1);
+                setDraftPage(1);
               }}
             />
           </div>
           <div className="hn-inbound-pagination-controls">
             <UiPagination
-              page={page}
+              page={shownPage}
               pageSize={perPage}
-              total={total}
+              total={shownTotal}
               showTotal={false}
-              onPageChange={setPage}
+              onPageChange={showDrafts ? setDraftPage : setPage}
             />
           </div>
         </footer>
       </section>
-      {intakeOpen ? (
-        <OutboundIntakeModal
-          open
-          canImport={canImport}
-          canAttach={canAttach}
-          onClose={() => setIntakeOpen(false)}
-          onConsumed={(documentIds) => {
-            setIntakeOpen(false);
-            refreshAll();
-            if (documentIds[0]) setDetailId(documentIds[0]);
-          }}
+      {composing ? (
+        <OutwardVoucherForm
+          voucher={composing.voucher}
+          mode="edit"
+          onClose={() => setComposing(null)}
+          onChanged={refreshAll}
         />
       ) : null}
       {detailId ? (
