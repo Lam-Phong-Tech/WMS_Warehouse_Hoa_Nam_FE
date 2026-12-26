@@ -1,5 +1,10 @@
 import { tStatic } from "@/shared/i18n/useT";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useWarehouseDirectory } from "@/shared/data/reference-queries";
 import { toast } from "sonner";
 import {
@@ -64,10 +69,15 @@ export function useIamDepartments(params: IamDepartmentListParams = {}) {
   });
 }
 
-export function useIamUsers(params: IamUserListParams) {
+export function useIamUsers(
+  params: IamUserListParams,
+  options: { keepPrevious?: boolean } = {},
+) {
   return useQuery({
     queryKey: iamKeys.users(params),
     queryFn: () => getIamUsers(params),
+    // Bảng có phân trang giữ dòng cũ trong lúc tải trang mới, không chớp trắng.
+    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
   });
 }
 

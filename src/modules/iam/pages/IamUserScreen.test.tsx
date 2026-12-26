@@ -11,7 +11,8 @@ import { useAuthStore } from "@/shared/store/auth.store";
 
 vi.unmock("antd");
 
-const { mutation, updateSpy, createSpy } = vi.hoisted(() => ({
+const { mutation, updateSpy, createSpy, usersSpy } = vi.hoisted(() => ({
+  usersSpy: vi.fn(),
   updateSpy: vi.fn().mockResolvedValue({}),
   createSpy: vi.fn().mockResolvedValue({}),
   mutation: () => ({
@@ -21,46 +22,50 @@ const { mutation, updateSpy, createSpy } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/modules/iam/hooks/use-iam", () => ({
-  useIamUsers: () => ({
-    data: {
-      data: [
-        {
-          user_id: "user-1",
-          display_name: "Nguyễn Văn Kho",
-          username: "nvkho01",
-          phone: "0901234567",
-          email: "nvkho01@gmail.com",
-          department_id: "dept-1",
-          status: "ACTIVE",
-          version: 2,
-          last_login_at: "2026-08-10T08:14:00+07:00",
-          roles: [
-            {
-              role_id: "role-warehouse",
-              role_code: "WAREHOUSE_STAFF",
-              role_name: "Nhân viên kho",
-              scope_type: "WAREHOUSE",
-              status: "ACTIVE",
-              pivot: {
-                scope_ref: null,
-                effective_from: "2026-01-01",
-                effective_to: "2035-12-31",
+  useIamUsers: (params: { page: number }) => ({
+    ...(usersSpy(params) as object | undefined),
+    data:
+      params.page > 1
+        ? undefined
+        : {
+            data: [
+              {
+                user_id: "user-1",
+                display_name: "Nguyễn Văn Kho",
+                username: "nvkho01",
+                phone: "0901234567",
+                email: "nvkho01@gmail.com",
+                department_id: "dept-1",
+                status: "ACTIVE",
+                version: 2,
+                last_login_at: "2026-08-10T08:14:00+07:00",
+                roles: [
+                  {
+                    role_id: "role-warehouse",
+                    role_code: "WAREHOUSE_STAFF",
+                    role_name: "Nhân viên kho",
+                    scope_type: "WAREHOUSE",
+                    status: "ACTIVE",
+                    pivot: {
+                      scope_ref: null,
+                      effective_from: "2026-01-01",
+                      effective_to: "2035-12-31",
+                    },
+                  },
+                  {
+                    role_id: "role-report",
+                    role_code: "REPORT_VIEWER",
+                    role_name: "Theo dõi báo cáo",
+                    scope_type: "FUNCTION",
+                    status: "ACTIVE",
+                    pivot: { scope_ref: null },
+                  },
+                ],
               },
-            },
-            {
-              role_id: "role-report",
-              role_code: "REPORT_VIEWER",
-              role_name: "Theo dõi báo cáo",
-              scope_type: "FUNCTION",
-              status: "ACTIVE",
-              pivot: { scope_ref: null },
-            },
-          ],
-        },
-      ],
-      meta: {},
-    },
-    isLoading: false,
+            ],
+            meta: { current_page: 1, per_page: 10, total: 25, last_page: 3 },
+          },
+    isLoading: params.page > 1,
     error: null,
     refetch: vi.fn(),
   }),
@@ -209,6 +214,14 @@ describe("IamUserScreen", () => {
     expect(
       within(row).getByText("+1 vai trò · đến 31-12-2035"),
     ).toBeInTheDocument();
+  });
+
+  it("sang trang 2 không bị nhảy về trang 1 khi dữ liệu còn đang tải", () => {
+    render(<IamUserScreen />);
+    fireEvent.click(screen.getByText("2", { selector: "button" }));
+    expect(usersSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2 }),
+    );
   });
 
   it("converts legacy IAM-02 into the IAM-01 create modal", () => {

@@ -344,14 +344,17 @@ export function IamUserScreen({
   const [formDirty, setFormDirty] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
-  const usersQuery = useIamUsers({
-    keyword: search.trim(),
-    status: statusFilter,
-    // REQ-011: BE user list nhận department_id để lọc phía server.
-    department_id: departmentFilter || undefined,
-    page: roleFilter ? 1 : page,
-    per_page: roleFilter ? 100 : perPage,
-  });
+  const usersQuery = useIamUsers(
+    {
+      keyword: search.trim(),
+      status: statusFilter,
+      // REQ-011: BE user list nhận department_id để lọc phía server.
+      department_id: departmentFilter || undefined,
+      page: roleFilter ? 1 : page,
+      per_page: roleFilter ? 100 : perPage,
+    },
+    { keepPrevious: true },
+  );
   const rolesQuery = useIamRoles({ per_page: 100 });
   const departmentsQuery = useIamDepartments({ status: "ACTIVE" });
   const warehousesQuery = useIamScopeWarehouses();
@@ -602,11 +605,14 @@ export function IamUserScreen({
     setIsModalOpen(true);
   }, [canManageUsers, openCreateOnMount, defaultRoleId]);
 
+  const hasUserData = Boolean(usersQuery.data);
   useEffect(() => {
+    // Chưa có dữ liệu thì tổng số là 0, không được coi là "trang này không tồn tại".
+    if (!hasUserData) return;
     const maxPage = Math.max(1, Math.ceil(total / perPage));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- State follows a changed external input or route.
     if (page > maxPage) setPage(maxPage);
-  }, [page, perPage, total]);
+  }, [hasUserData, page, perPage, total]);
 
   const openEdit = (user: IamUser) => {
     if (!canManageUsers) return;
