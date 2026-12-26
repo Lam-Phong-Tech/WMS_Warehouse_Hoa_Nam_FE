@@ -835,4 +835,19 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "MISA has not created it after 30 minutes. Check on MISA, or open the SKU to send it again.":
     "超过 30 分钟 MISA 仍未创建。请在 MISA 检查，或打开 SKU 重新发送。",
   "MISA has not created it after 30 minutes.": "超过 30 分钟 MISA 仍未创建。",
+  "From MISA at": "MISA 数据时间",
+  "Entered by hand": "手工录入",
+  "Not taken from MISA": "未从 MISA 获取",
+  "includes vouchers not yet posted in MISA": "含 MISA 尚未入账的单据",
+  "customer has overpaid": "客户多付款",
+  "getting the latest from MISA…": "正在从 MISA 获取最新数据…",
+  "could not get the latest from MISA": "未能从 MISA 获取最新数据",
+  "customer is not linked to MISA, enter by hand":
+    "客户未关联 MISA，请手工录入",
+  "warehouse is not connected to MISA, enter by hand":
+    "仓库未连接 MISA，请手工录入",
+  "Use MISA amount": "使用 MISA 金额",
+  "Latest debt is still loading": "最新欠款仍在获取",
+  "Send with this amount": "按此金额发送",
+  "Keep waiting": "继续等待",
 };

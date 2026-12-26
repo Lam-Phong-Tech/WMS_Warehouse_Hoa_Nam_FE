@@ -229,6 +229,8 @@ export const SALES_FORM_FIELDS = {
   other_terms: 2000,
   lookup_code: 100,
   lookup_url: 500,
+  /** Lúc lấy công nợ cũ từ MISA; trống = nhập tay. */
+  previous_debt_at: 30,
 } as const;
 export type SalesFormField = keyof typeof SALES_FORM_FIELDS;
 export type SalesFormValues = Partial<
@@ -475,6 +477,37 @@ export function searchInvoiceCustomers(warehouseId: string, keyword: string) {
   return http.get<{ connection: string | null; items: CustomerOption[] }>(
     API_ENDPOINTS.SALES_INVOICES_CUSTOMERS,
     { params: { warehouse_id: warehouseId, keyword: keyword || undefined } },
+  );
+}
+
+export interface CustomerDebt {
+  /** Vì sao không có số từ MISA: kho chưa nối, hoặc khách chưa liên kết. */
+  reason: "NO_CONNECTION" | "NOT_LINKED" | null;
+  misa_debt: number | null;
+  /** Chứng từ bán chịu đã gửi mà MISA chưa ghi sổ. */
+  pending_amount: number;
+  pending_count: number;
+  total: number | null;
+  as_of: string | null;
+  /** Số cũ quá 10 phút hoặc chưa lấy lần nào. */
+  stale: boolean;
+  error: string | null;
+}
+
+/** MISA trả trọn danh sách công nợ nên lần lấy mới có thể lâu. */
+const DEBT_TIMEOUT_MS = 120_000;
+
+export function getCustomerDebt(input: {
+  warehouse_id: string;
+  customer: { source: string; ref: string };
+  except_id: string | null;
+  /** none = số đã lưu; stale = hỏi MISA nếu số đã cũ; force = hỏi ngay. */
+  refresh: "none" | "stale" | "force";
+}) {
+  return http.post<CustomerDebt>(
+    API_ENDPOINTS.SALES_INVOICES_CUSTOMER_DEBT,
+    input,
+    input.refresh === "none" ? undefined : { timeout: DEBT_TIMEOUT_MS },
   );
 }
 

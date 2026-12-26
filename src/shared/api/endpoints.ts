@@ -229,6 +229,7 @@ export const API_ENDPOINTS = {
   SALES_INVOICES: "/sales-invoices",
   SALES_INVOICES_CALCULATE: "/sales-invoices/calculate",
   SALES_INVOICES_CUSTOMERS: "/sales-invoices/customers",
+  SALES_INVOICES_CUSTOMER_DEBT: "/sales-invoices/customer-debt",
   SALES_INVOICE_DETAIL: "/sales-invoices/:id",
   SALES_INVOICE_CONFIRM: "/sales-invoices/:id/confirm",
   SALES_INVOICE_CANCEL: "/sales-invoices/:id/cancel",

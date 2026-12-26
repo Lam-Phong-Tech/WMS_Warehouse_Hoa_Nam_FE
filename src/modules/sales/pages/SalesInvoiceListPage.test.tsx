@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLanguageStore } from "@/shared/i18n/language.store";
 import type {
+  CustomerDebt,
   SalesInvoice,
   SalesInvoiceCalculation,
   SalesInvoiceLine,
@@ -30,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   searchInvoiceCustomers: vi.fn(),
   getNextSalesNumbers: vi.fn(),
   getSalesMisaAccounts: vi.fn(),
+  getCustomerDebt: vi.fn(),
   canManage: true,
 }));
 
@@ -205,6 +207,18 @@ const rejected = (status: number, body: object) => ({
   response: { status, data: { success: false, ...body } },
 });
 
+const debtOf = (total: number | null, more: Partial<CustomerDebt> = {}) => ({
+  reason: null,
+  misa_debt: total,
+  pending_amount: 0,
+  pending_count: 0,
+  total,
+  as_of: total === null ? null : "2027-01-15T14:05:00+07:00",
+  stale: false,
+  error: null,
+  ...more,
+});
+
 function show(ui: React.ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -227,6 +241,7 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     mocks.getSalesInvoice.mockResolvedValue(draft);
     mocks.calculateSalesInvoice.mockResolvedValue(calculation);
     mocks.searchInvoiceCustomers.mockResolvedValue({ items: [] });
+    mocks.getCustomerDebt.mockResolvedValue(debtOf(null));
     mocks.getNextSalesNumbers.mockResolvedValue({
       invoice_no: "BH00002",
       issue_no: "XK00002",
@@ -280,6 +295,134 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     show(<SalesInvoiceListPage />);
     await screen.findByText("BH00001");
     expect(screen.queryByRole("button", { name: "Thêm chứng từ" })).toBeNull();
+  });
+
+  describe("Công nợ cũ từ MISA", () => {
+    const customers = [
+      draft.customer,
+      {
+        source: "MISA" as const,
+        ref: "kh-2",
+        code: "KH00002",
+        name: "Đại lý An Khang",
+      },
+    ];
+    const debtBox = () =>
+      screen.getByRole<HTMLInputElement>("textbox", { name: "Công nợ cũ" });
+    const pick = async (name: RegExp) => {
+      fireEvent.mouseDown(
+        screen.getByRole("combobox", { name: /Mã khách hàng/ }),
+      );
+      fireEvent.click(await screen.findByRole("option", { name }));
+    };
+    const open = (invoice: SalesInvoice | null) =>
+      show(
+        <SalesInvoiceForm invoice={invoice} mode="edit" onClose={vi.fn()} />,
+      );
+    const lastInput = () =>
+      mocks.calculateSalesInvoice.mock.calls.at(-1)?.[0] as {
+        previous_debt: number;
+        form: Record<string, unknown>;
+      };
+    const plain = { ...draft, previous_debt: 0 };
+    beforeEach(() =>
+      mocks.searchInvoiceCustomers.mockResolvedValue({ items: customers }),
+    );
+
+    it("hiện số đã lưu ngay, số cũ thì hỏi MISA rồi thay", async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      mocks.getCustomerDebt.mockImplementation(({ refresh }) =>
+        refresh === "none"
+          ? Promise.resolve(debtOf(1_000_000, { stale: true }))
+          : new Promise((resolve) => (answer = resolve)),
+      );
+      open(plain);
+      await waitFor(() => expect(debtBox()).toHaveValue("1.000.000"));
+      expect(screen.getByText(/đang lấy số mới từ MISA/)).toBeInTheDocument();
+      answer(
+        debtOf(7_970_000, { pending_amount: 2_970_000, pending_count: 1 }),
+      );
+      await waitFor(() => expect(debtBox()).toHaveValue("7.970.000"));
+      expect(
+        screen.getByText(
+          "Theo MISA lúc 14:05, 15/01/2027; đã cộng chứng từ MISA chưa ghi sổ: 2.970.000 (1)",
+        ),
+      ).toBeInTheDocument();
+      expect(mocks.getCustomerDebt).toHaveBeenLastCalledWith({
+        warehouse_id: "wh-hn",
+        customer: { source: "MISA", ref: "kh-1" },
+        except_id: "inv-1",
+        refresh: "stale",
+      });
+      await waitFor(() =>
+        expect(lastInput()).toMatchObject({
+          previous_debt: 7_970_000,
+          form: { previous_debt_at: "2027-01-15T14:05:00+07:00" },
+        }),
+      );
+    });
+
+    it("gõ tay thì giữ số gõ, bấm lấy số MISA thì theo lại", async () => {
+      mocks.getCustomerDebt.mockResolvedValue(debtOf(1_000_000));
+      open(plain);
+      await waitFor(() => expect(debtBox()).toHaveValue("1.000.000"));
+      fireEvent.change(debtBox(), { target: { value: "250000" } });
+      expect(debtBox()).toHaveValue("250.000");
+      expect(screen.getByText("Số nhập tay")).toBeInTheDocument();
+      await waitFor(() => expect(lastInput().previous_debt).toBe(250_000));
+      expect(lastInput().form.previous_debt_at).toBeUndefined();
+      mocks.getCustomerDebt.mockResolvedValue(debtOf(1_200_000));
+      click("Lấy số MISA");
+      await waitFor(() => expect(debtBox()).toHaveValue("1.200.000"));
+      expect(mocks.getCustomerDebt.mock.calls.at(-1)?.[0].refresh).toBe(
+        "force",
+      );
+    });
+
+    it("đổi khách thì thay công nợ, khách chưa liên kết thì để trống", async () => {
+      mocks.getCustomerDebt.mockImplementation(({ customer }) =>
+        Promise.resolve(
+          customer.ref === "kh-1"
+            ? debtOf(1_000_000)
+            : debtOf(null, { reason: "NOT_LINKED" }),
+        ),
+      );
+      open(plain);
+      await waitFor(() => expect(debtBox()).toHaveValue("1.000.000"));
+      await pick(/An Khang/);
+      await screen.findByText("Khách chưa liên kết MISA, nhập tay", undefined, {
+        timeout: 5000,
+      });
+      expect(debtBox()).toHaveValue("");
+      expect(screen.queryByRole("button", { name: "Lấy lại" })).toBeNull();
+      await pick(/Minh Phát/);
+      await waitFor(() => expect(debtBox()).toHaveValue("1.000.000"));
+    });
+
+    it("chứng từ đã gửi và số nhập tay giữ nguyên khi mở lại", async () => {
+      mocks.getCustomerDebt.mockResolvedValue(debtOf(9_000_000));
+      open(sent);
+      await waitFor(() => expect(debtBox()).toHaveValue("500.000"));
+      await waitFor(() =>
+        expect(mocks.calculateSalesInvoice).toHaveBeenCalled(),
+      );
+      expect(mocks.getCustomerDebt).not.toHaveBeenCalled();
+      expect(screen.getByText("Số nhập tay")).toBeInTheDocument();
+    });
+
+    it("MISA lỗi thì báo và vẫn nhập tay được", async () => {
+      mocks.getCustomerDebt.mockResolvedValue(
+        debtOf(null, { error: "Chưa lấy được công nợ từ MISA (X)." }),
+      );
+      open(plain);
+      // Chờ form trượt vào xong thì ô nhập mới bấm được.
+      await waitFor(() => expect(debtBox()).toBeVisible());
+      await screen.findByText("Chưa lấy được số mới từ MISA", undefined, {
+        timeout: 5000,
+      });
+      fireEvent.change(debtBox(), { target: { value: "70000" } });
+      expect(debtBox()).toHaveValue("70.000");
+    });
   });
 
   it("MISA từ chối thì báo lý do, lần gửi sau sửa đúng nháp đã lưu", async () => {

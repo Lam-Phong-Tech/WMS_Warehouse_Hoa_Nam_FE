@@ -115,6 +115,17 @@
   color: var(--ops-muted);
   font-size: 12px;
 }
+.hn-sales__sums .hn-sales__debt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hn-sales__debt .MuiButton-root {
+  flex: none;
+  margin-right: -8px;
+  padding-inline: 8px;
+}
 .hn-sales__invoice-discount {
   --il-line: var(--ops-line);
   --il-surface: var(--ops-surface);

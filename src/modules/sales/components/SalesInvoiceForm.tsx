@@ -35,7 +35,11 @@ import {
 import { uploadDocumentAttachment } from "@/shared/api/documentAttachmentService";
 import { useActiveWarehouses } from "@/shared/data/reference-queries";
 import { useDialogExit } from "@/shared/utils/useDialogExit";
-import { businessNow, businessToday } from "@/shared/utils/date-time";
+import {
+  businessNow,
+  businessToday,
+  parseDateTime,
+} from "@/shared/utils/date-time";
 import { checkFile, FILE_RULES } from "@/shared/validation/file-rules";
 import { useT } from "@/shared/i18n/useT";
 import { InboundPriceInput } from "@/modules/inbound/components/InboundPriceInput";
@@ -78,6 +82,7 @@ import { SalesLinesEditor } from "./SalesLinesEditor";
 import { SalesPromotionBox } from "./SalesPromotionBox";
 import { SalesProgress } from "./SalesProgress";
 import { useSalesBadge, useSalesLabels } from "./sales-invoice-status";
+import { useCustomerDebt } from "./useCustomerDebt";
 import {
   useSalesActionLabels,
   useSalesActions,
@@ -289,6 +294,22 @@ export function SalesInvoiceForm({
       ),
     ].map((row) => ({ value: customerKey(row), label: customerText(row) }));
   }, [customer, customerRows]);
+  const debt = useCustomerDebt({
+    invoice,
+    form,
+    warehouseId,
+    exceptId: saved?.id ?? null,
+    editing,
+  });
+  const previousDebt = debt.form.previousDebt;
+  /** Đổi khách: công nợ của khách trước không được theo sang; số gõ khi chưa chọn khách thì giữ. */
+  const pickCustomer = (next: SalesFormState["customer"]) => {
+    if (customer) {
+      setExtra({ previous_debt_at: "" });
+      patch({ customer: next, previousDebt: "" });
+      debt.setAuto(true);
+    } else patch({ customer: next });
+  };
   const patchWalkIn = (next: {
     name?: string;
     address?: string;
@@ -310,7 +331,7 @@ export function SalesInvoiceForm({
   const request = editing
     ? {
         keys: countable.map((line) => line.key),
-        input: buildSalesInput(form, countable, notes, {
+        input: buildSalesInput(debt.form, countable, notes, {
           choices: giftChoices,
           skips: giftSkips,
         }),
@@ -402,6 +423,7 @@ export function SalesInvoiceForm({
   const dirty =
     editing &&
     (files.length > 0 ||
+      debt.touched ||
       snapshot(form, lines, giftSkips) !==
         snapshot(initial.form, initial.lines, initial.gifts));
   const close = async () => {
@@ -509,12 +531,30 @@ export function SalesInvoiceForm({
       }))
     )
       return;
+    if (
+      action === "send" &&
+      debt.auto &&
+      debt.loading &&
+      !(await actions.confirm({
+        title: copy(
+          "Chưa lấy xong công nợ mới",
+          "Latest debt is still loading",
+        ),
+        content: copy(
+          `Chứng từ sẽ ghi công nợ cũ ${vnd(Number(previousDebt || 0))}. Chờ MISA trả số mới thì số này có thể đổi.`,
+          `The voucher will record a previous debt of ${vnd(Number(previousDebt || 0))}. It may change once MISA answers.`,
+        ),
+        confirmText: copy("Gửi với số này", "Send with this amount"),
+        cancelText: copy("Chờ thêm", "Keep waiting"),
+      }))
+    )
+      return;
     setSaving(action);
     hideErrorToast();
     setFieldErrors({});
     setLineErrors({});
     const input = buildSalesInput(
-      form,
+      debt.form,
       goods,
       notes,
       { choices: giftChoices, skips: giftSkips },
@@ -776,10 +816,9 @@ export function SalesInvoiceForm({
         options={customerOptions}
         noOptionsText={copy("Không tìm thấy khách hàng", "No customer found")}
         onChange={(value) =>
-          patch({
-            customer:
-              customerRows.find((row) => customerKey(row) === value) ?? null,
-          })
+          pickCustomer(
+            customerRows.find((row) => customerKey(row) === value) ?? null,
+          )
         }
         error={Boolean(fieldErrors.customer)}
         helperText={
@@ -1000,6 +1039,45 @@ export function SalesInvoiceForm({
     const amount = Math.round(value ?? 0);
     return negative && amount ? `−${vnd(amount)}` : vnd(amount);
   };
+  const debtAt = debt.form.extra.previous_debt_at;
+  const debtNote = priceHidden
+    ? ""
+    : [
+        debtAt
+          ? `${copy("Theo MISA lúc", "From MISA at")} ${parseDateTime(debtAt).format("HH:mm, DD/MM/YYYY")}`
+          : debt.linked && !debt.auto && !debt.data?.reason
+            ? previousDebt
+              ? copy("Số nhập tay", "Entered by hand")
+              : copy("Chưa lấy từ MISA", "Not taken from MISA")
+            : "",
+        debtAt && debt.auto && debt.data?.pending_count
+          ? `${copy("đã cộng chứng từ MISA chưa ghi sổ", "includes vouchers not yet posted in MISA")}: ${vnd(debt.data.pending_amount)} (${debt.data.pending_count})`
+          : "",
+        debtAt && Number(previousDebt) < 0
+          ? copy("khách đang trả thừa", "customer has overpaid")
+          : "",
+        debt.loading
+          ? copy("đang lấy số mới từ MISA…", "getting the latest from MISA…")
+          : debt.failed || debt.data?.error
+            ? copy(
+                "chưa lấy được số mới từ MISA",
+                "could not get the latest from MISA",
+              )
+            : debt.data?.reason === "NOT_LINKED"
+              ? copy(
+                  "khách chưa liên kết MISA, nhập tay",
+                  "customer is not linked to MISA, enter by hand",
+                )
+              : debt.data?.reason === "NO_CONNECTION"
+                ? copy(
+                    "kho chưa nối MISA, nhập tay",
+                    "warehouse is not connected to MISA, enter by hand",
+                  )
+                : "",
+      ]
+        .filter(Boolean)
+        .join("; ")
+        .replace(/^./, (first) => first.toUpperCase());
   const slip = form.discountKind === "SLIP";
   const discountTotal = totals
     ? totals.gross_amount - totals.goods_amount + totals.invoice_discount_amount
@@ -1087,20 +1165,39 @@ export function SalesInvoiceForm({
         <dd>
           {small(
             copy("Công nợ cũ", "Previous debt"),
-            form.previousDebt,
-            (previousDebt) => patch({ previousDebt }),
+            previousDebt,
+            (next) => {
+              debt.setAuto(false);
+              setExtra({ previous_debt_at: "" });
+              patch({ previousDebt: next });
+            },
             "wide",
           )}
         </dd>
       </div>
+      {debtNote ? (
+        <p className="hn-sales__debt" aria-live="polite">
+          <span>{debtNote}</span>
+          {debt.linked && !readOnly && !debt.data?.reason ? (
+            <ActionButton
+              kind="refresh"
+              appearance="flat"
+              disabled={busy || debt.loading}
+              onClick={debt.refresh}
+            >
+              {debt.auto
+                ? copy("Lấy lại", "Refresh")
+                : copy("Lấy số MISA", "Use MISA amount")}
+            </ActionButton>
+          ) : null}
+        </p>
+      ) : null}
       <div>
         <dt>
           <b>{copy("Khách còn phải trả", "Customer owes")}</b>
         </dt>
         <dd>
-          <b>
-            {money(totals ? totals.amount_due : Number(form.previousDebt || 0))}
-          </b>
+          <b>{money(totals ? totals.amount_due : Number(previousDebt || 0))}</b>
         </dd>
       </div>
     </dl>
