@@ -723,41 +723,33 @@ describe("API-backed MVP master screens", () => {
     },
   );
 
-  it("thu gọn riêng thống kê và bộ lọc bệnh/lỗi, giữ từ khóa khi mở lại", () => {
+  it("danh mục bệnh/lỗi chỉ có bộ lọc và bảng, không còn khối thống kê", () => {
     render(
       <QueryMemoryRouter>
         <DefectMasterScreen />
       </QueryMemoryRouter>,
     );
 
-    const overviewToggle = screen.getByRole("button", {
-      name: "Thống kê bệnh / lỗi",
+    expect(
+      screen.queryByRole("button", { name: "Thống kê bệnh / lỗi" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Thống kê bệnh / lỗi")).not.toBeInTheDocument();
+    expect(document.getElementById("defect-list-search")).toBeVisible();
+    const table = screen.getByRole("region", {
+      name: "Bảng danh mục bệnh / lỗi",
     });
-    const filtersToggle = screen.getByRole("button", {
-      name: "Bộ lọc tìm kiếm",
-    });
-    const overview = screen.getByRole("region", {
-      name: "Danh mục bệnh / lỗi",
-    });
-    const search = document.getElementById(
-      "defect-list-search",
-    ) as HTMLInputElement;
-
-    fireEvent.change(search, { target: { value: "motor" } });
-    fireEvent.click(overviewToggle);
-    expect(overviewToggle).toHaveAttribute("aria-expanded", "false");
-    expect(overview).not.toBeVisible();
-    expect(search).toBeVisible();
-
-    fireEvent.click(filtersToggle);
-    expect(filtersToggle).toHaveAttribute("aria-expanded", "false");
-    expect(search).not.toBeVisible();
-    expect(screen.getByText("DF-MOTOR-01")).toBeVisible();
-
-    fireEvent.click(overviewToggle);
-    fireEvent.click(filtersToggle);
-    expect(overview).toBeVisible();
-    expect(search).toHaveValue("motor");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual([
+      "#",
+      "Mã lỗi",
+      "Tên lỗi / bệnh",
+      "Mô tả",
+      "Trạng thái",
+      "Chức năng",
+    ]);
   });
 
   it("lỗi lưu bệnh/lỗi chỉ hiện một khối có nút đóng, không toast trùng", async () => {

@@ -45,10 +45,6 @@ vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
   }),
 }));
 
-// Its three global count probes are verified by DefectOverview.test.tsx.
-vi.mock("@/modules/master-data/components/DefectOverview", () => ({
-  DefectOverview: () => null,
-}));
 const RECORD: DefectRecord = {
   defect_id: "defect-1",
   defect_code: "DF-MOTOR-01",
@@ -130,7 +126,7 @@ describe("DefectMasterScreen interactions", () => {
       keyword: "",
       status: "",
       page: 1,
-      per_page: 15,
+      per_page: 10,
     });
 
     await user.click(screen.getByRole("button", { name: /page 2|trang 2/i }));
@@ -167,10 +163,8 @@ describe("DefectMasterScreen interactions", () => {
       per_page: 20,
     });
 
-    await user.click(screen.getByRole("button", { name: /Áp dụng|Apply/i }));
-    expect(refetchDefects).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole("button", { name: /page 2|trang 2/i }));
-    await user.click(screen.getByRole("button", { name: /Đặt lại|Reset/i }));
+    await user.click(screen.getByRole("button", { name: "Xóa lọc" }));
     expect(queryDefects).toHaveBeenLastCalledWith({
       keyword: "",
       status: "",
@@ -362,15 +356,6 @@ describe("DefectMasterScreen interactions", () => {
     ).toBeInTheDocument();
   });
 
-  it("refreshes the list from the visible refresh action", async () => {
-    const user = userEvent.setup();
-    renderScreen();
-    await user.click(screen.getByRole("button", { name: "Cập nhật mới nhất" }));
-    expect(refetchDefects).toHaveBeenCalledTimes(1);
-    expect(createDefect).not.toHaveBeenCalled();
-    expect(updateDefect).not.toHaveBeenCalled();
-  });
-
   it("clears the keyword independently and restores all statuses from the menu", async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -386,7 +371,7 @@ describe("DefectMasterScreen interactions", () => {
       keyword: "",
       status: "INACTIVE",
       page: 1,
-      per_page: 15,
+      per_page: 10,
     });
     expect(
       screen.queryByRole("button", { name: "Xóa từ khóa" }),
@@ -399,7 +384,7 @@ describe("DefectMasterScreen interactions", () => {
       keyword: "",
       status: "",
       page: 1,
-      per_page: 15,
+      per_page: 10,
     });
     expect(screen.queryByText("Đã áp dụng")).not.toBeInTheDocument();
   });
@@ -458,7 +443,7 @@ describe("DefectMasterScreen interactions", () => {
     expect(updateDefect).not.toHaveBeenCalled();
   });
 
-  it("announces initial loading with skeleton rows and disables actions", () => {
+  it("announces initial loading and disables actions", () => {
     queryDefects.mockReturnValue({
       data: undefined,
       isLoading: true,
@@ -471,16 +456,8 @@ describe("DefectMasterScreen interactions", () => {
       name: "Bảng danh mục bệnh / lỗi",
     });
     expect(table).toHaveAttribute("aria-busy", "true");
-    expect(table.querySelectorAll(".hn-defect-skeleton-row")).toHaveLength(7);
     expect(screen.getByRole("status")).toHaveTextContent(/Đang tải/);
     expect(screen.getByRole("button", { name: /^Thêm lỗi$/ })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Cập nhật mới nhất" }),
-    ).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Áp dụng" })).toBeDisabled();
-    expect(
-      screen.getByRole("textbox", { name: "Tìm lỗi/bệnh" }),
-    ).toBeDisabled();
     expect(screen.queryByText("Chưa có bệnh/lỗi")).not.toBeInTheDocument();
   });
 
@@ -522,7 +499,7 @@ describe("DefectMasterScreen interactions", () => {
       keyword: "",
       status: "",
       page: 1,
-      per_page: 15,
+      per_page: 10,
     });
     expect(
       screen.getByRole("status", { name: "Chưa có bệnh/lỗi" }),
@@ -747,7 +724,6 @@ describe("DefectMasterScreen interactions", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Thêm lỗi$/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /^Sửa/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Áp dụng" })).toBeDisabled();
   });
 
   it("verifies an uncertain create using a fresh unfiltered target query rather than the previous list", async () => {
@@ -805,7 +781,7 @@ describe("DefectMasterScreen interactions", () => {
       keyword: "NEW_DEFECT",
       status: "",
       page: 1,
-      per_page: 15,
+      per_page: 10,
     });
     expect(targetRefetch).toHaveBeenCalledTimes(1);
     expect(refetchDefects).not.toHaveBeenCalled();
@@ -990,7 +966,7 @@ describe("DefectMasterScreen interactions", () => {
         keyword: "different-code",
         status: "INACTIVE",
         page: 1,
-        per_page: 15,
+        per_page: 10,
       });
       expect(refetchDefects).toHaveBeenCalledTimes(1);
       expect(createDefect).toHaveBeenCalledTimes(1);

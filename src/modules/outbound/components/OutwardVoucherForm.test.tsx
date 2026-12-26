@@ -1,11 +1,5 @@
 /** Phiếu xuất kho lập ở trang Xuất kho rồi gửi MISA (BE docs/Sales_Invoice_Backend_Flow.md §11). */
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { toast } from "sonner";
@@ -123,7 +117,7 @@ const draft: OutwardVoucher = {
   actions: ["edit", "delete"],
 };
 
-function show(voucher: OutwardVoucher | null, mode: "edit" | "view" = "edit") {
+function show(voucher: OutwardVoucher | null) {
   const onChanged = vi.fn();
   const onClose = vi.fn();
   render(
@@ -135,7 +129,6 @@ function show(voucher: OutwardVoucher | null, mode: "edit" | "view" = "edit") {
       <MemoryRouter>
         <OutwardVoucherForm
           voucher={voucher}
-          mode={mode}
           onClose={onClose}
           onChanged={onChanged}
         />
@@ -282,31 +275,5 @@ describe("Phiếu xuất kho gửi MISA", () => {
     expect(await screen.findByText("Chọn khách hàng.")).toBeInTheDocument();
     expect(error).toHaveBeenCalledWith("Phiếu phải có ít nhất một dòng hàng.");
     expect(mocks.saveOutwardVoucher).not.toHaveBeenCalled();
-  });
-
-  it("xem phiếu đã gửi: chỉ hiện việc người dùng có quyền làm, hủy phải có lý do", async () => {
-    mocks.cancelOutwardVoucher.mockResolvedValue(sent);
-    can.mockImplementation((code) => code === "outbound.cancel");
-    show(sent, "view");
-    expect(screen.getByLabelText("Người nhận")).toBeDisabled();
-    expect(screen.getByText("Đã gửi, chờ sinh")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sửa" })).toBeNull();
-    click("Hủy phiếu xuất");
-    const dialog = within(
-      screen.getByRole("dialog", { name: "Hủy phiếu xuất XK00005?" }),
-    );
-    const confirm = dialog.getByRole("button", { name: "Hủy phiếu xuất" });
-    expect(confirm).toBeDisabled();
-    fireEvent.change(dialog.getByLabelText(/Lý do hủy/), {
-      target: { value: "Khách đổi ý" },
-    });
-    fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(mocks.cancelOutwardVoucher).toHaveBeenCalledWith(
-        "xk-1",
-        3,
-        "Khách đổi ý",
-      ),
-    );
   });
 });

@@ -44,7 +44,7 @@ function dateText(value?: string): string {
 }
 
 /** Ô chỉ xem: cùng nhãn và khung với ô nhập của form tạo phiếu. */
-function ViewField({
+export function ViewField({
   label,
   value,
   required,
@@ -53,7 +53,7 @@ function ViewField({
   multiline,
 }: {
   label: string;
-  value?: string;
+  value?: ReactNode;
   required?: boolean;
   wide?: boolean;
   help?: string;

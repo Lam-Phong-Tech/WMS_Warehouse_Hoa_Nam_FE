@@ -31,7 +31,7 @@ beforeEach(() => {
 
 afterEach(() => cleanupTestState());
 
-it("shows created_at as Ngày tạo instead of the date-only doc_date", async () => {
+it("giờ tạo phiếu lấy từ created_at, không phải ngày chứng từ", async () => {
   service.fetchOutboundDetail.mockResolvedValue({
     document: {
       id: "OUT-1",
@@ -53,20 +53,21 @@ it("shows created_at as Ngày tạo instead of the date-only doc_date", async ()
     itemMatches: [],
     movements: [],
     statusHistory: [],
+    operationHistory: [],
   });
 
   renderWithProviders(
     <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
   );
 
-  expect(await screen.findByText("09-11-2026 08:59")).toBeInTheDocument();
-  expect(screen.queryByText("09-11-2026 00:00")).not.toBeInTheDocument();
-  expect(screen.getByText("Người tạo phiếu").parentElement).toHaveTextContent(
-    "Người tạo phiếu xuất",
-  );
-  expect(screen.getByText("Người quét")).toBeInTheDocument();
-  expect(screen.queryByText("Người ghi nhận xuất kho")).toBeNull();
-  expect(screen.queryByText("Người hủy")).not.toBeInTheDocument();
+  expect(
+    (await screen.findByText("Người tạo:")).parentElement,
+  ).toHaveTextContent("Người tạo phiếu xuất · 09/11/2026 08:59");
+  expect(screen.getByText("Người quét:")).toBeInTheDocument();
+  expect(
+    screen.getByText("Ghi nhận xuất lúc:").parentElement,
+  ).toHaveTextContent("Chưa ghi nhận");
+  expect(screen.queryByText("Người hủy:")).not.toBeInTheDocument();
 });
 
 it("shows posted_at as the successful outbound time", async () => {
@@ -94,6 +95,7 @@ it("shows posted_at as the successful outbound time", async () => {
     itemMatches: [],
     movements: [],
     statusHistory: [],
+    operationHistory: [],
   });
 
   renderWithProviders(
@@ -101,15 +103,11 @@ it("shows posted_at as the successful outbound time", async () => {
   );
 
   expect(
-    await screen.findByText("Ngày giờ xuất kho thành công"),
-  ).toBeInTheDocument();
-  expect(screen.getByText("12-11-2026 12:20")).toBeInTheDocument();
-  expect(screen.getByText("Người quét").parentElement).toHaveTextContent(
+    (await screen.findByText("Ghi nhận xuất lúc:")).parentElement,
+  ).toHaveTextContent("12/11/2026 12:20 · Người ghi nhận phiếu xuất");
+  expect(screen.getByText("Người quét:").parentElement).toHaveTextContent(
     "An quét, Bình quét",
   );
-  expect(
-    screen.getByText("Người ghi nhận xuất kho").parentElement,
-  ).toHaveTextContent("Người ghi nhận phiếu xuất");
 });
 
 it.each([undefined, "", "Người hủy phiếu xuất"])(
@@ -135,17 +133,18 @@ it.each([undefined, "", "Người hủy phiếu xuất"])(
       itemMatches: [],
       movements: [],
       statusHistory: [],
+      operationHistory: [],
     });
     renderWithProviders(
       <AlignedOutboundDetailModal documentId="OUT-CANCEL" onClose={vi.fn()} />,
     );
-    await screen.findByText("Người tạo phiếu");
+    await screen.findByText("Người tạo:");
     if (cancelledBy) {
-      expect(screen.getByText("Người hủy").parentElement).toHaveTextContent(
+      expect(screen.getByText("Người hủy:").parentElement).toHaveTextContent(
         cancelledBy,
       );
     } else {
-      expect(screen.queryByText("Người hủy")).not.toBeInTheDocument();
+      expect(screen.queryByText("Người hủy:")).not.toBeInTheDocument();
     }
   },
 );

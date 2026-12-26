@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { cleanupTestState } from "@/test/setup";
 import { renderWithProviders } from "@/test/test-utils";
 import { translate } from "@/shared/i18n/useT";
@@ -67,6 +67,7 @@ beforeEach(() => {
     itemMatches: [],
     movements: [],
     statusHistory: [],
+    operationHistory: [],
   });
   services.fetchPackingLabels.mockResolvedValue([
     {
@@ -116,18 +117,20 @@ it.each([
   });
 });
 
-it("một màn có đủ đối chiếu, nhãn và chứng từ đính kèm, không có giá", async () => {
+it("tab Hàng hóa có đối chiếu và nhãn, tab Tổng quan có chứng từ đính kèm, không có giá", async () => {
   renderWithProviders(
     <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
   );
 
-  expect(await screen.findByText("PL-PX-20261103-001")).toBeInTheDocument();
+  expect(await screen.findByTestId("attachments-panel")).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "Hàng hóa" }));
+  expect(await screen.findByText("PL-PX-20261103-001")).toBeVisible();
   const drawer = document.querySelector(".hn-outbound-issue");
   expect(drawer).toHaveClass("MuiDrawer-anchorRight");
   expect(screen.getByText("MA-OUT-20261103-001")).toBeInTheDocument();
-  expect(screen.getByText("SKU-001")).toBeInTheDocument();
-  expect(screen.getByText("Đã xuất kho và trừ tồn: 1/1")).toBeInTheDocument();
-  expect(screen.getByTestId("attachments-panel")).toBeInTheDocument();
+  const goods = screen.getByRole("tabpanel", { name: "Hàng hóa" });
+  expect(within(goods).getByText("SKU-001")).toBeVisible();
+  expect(within(goods).getByText("Đủ")).toBeVisible();
   expect(drawer?.textContent).not.toMatch(/đơn giá|thành tiền/i);
   // Phiếu không sinh từ chứng từ bán hàng thì không có gì để mở.
   expect(
@@ -251,6 +254,7 @@ it("phiếu không sinh từ bán hàng phải quét đủ mới xác nhận đ�
 it("phiếu bán hàng xuất thiếu bắt buộc ghi lý do, không sửa hay hủy ở màn kho", async () => {
   services.postOutboundIssue.mockResolvedValue({ version: 2 });
   await scanning({ salesInvoice: { id: "INV-1", invoiceNo: "BH00001" } });
+  fireEvent.click(await screen.findByRole("tab", { name: "Tổng quan" }));
   expect(
     await screen.findByRole("button", { name: "Xem chứng từ bán hàng" }),
   ).toBeInTheDocument();

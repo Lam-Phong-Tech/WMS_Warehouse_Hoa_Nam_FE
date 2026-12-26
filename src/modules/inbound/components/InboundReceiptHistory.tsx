@@ -233,9 +233,12 @@ const NO_ENTRIES: InboundScanEntry[] = [];
 export function InboundReceiptHistory({
   events,
   entries = NO_ENTRIES,
+  labels,
 }: {
   events: InboundOperationEvent[];
   entries?: InboundScanEntry[];
+  /** Tên việc thay cho câu chữ của phiếu nhập (phiếu xuất dùng chung bảng này). */
+  labels?: Record<string, string>;
 }) {
   const t = useT();
   const [limit, setLimit] = useState(STEP_LIMIT);
@@ -273,7 +276,9 @@ export function InboundReceiptHistory({
                   <div className="hn-inbound-history__entry">
                     <div className="hn-inbound-history__title">
                       <span>
-                        <strong>{actionLabel(step.action, t)}</strong>
+                        <strong>
+                          {labels?.[step.action] ?? actionLabel(step.action, t)}
+                        </strong>
                         {step.events.length > 1 ? (
                           <span className="hn-inbound-history__count">
                             {t("inbound.detail.historyCount", {

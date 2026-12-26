@@ -1,11 +1,9 @@
 import type {
   CustomerOption,
-  SalesInvoiceLine,
   SalesLineNote,
 } from "@/modules/sales/services/sales-invoice.service";
 import {
   newSalesLine,
-  NO_PRICE,
   withSalesNotes,
   type SalesLineDraft,
 } from "@/modules/sales/components/sales-draft";
@@ -95,13 +93,6 @@ export const linesFromOutward = (
     })),
     notes,
   );
-
-/** Dòng chỉ xem của bảng hàng dùng chung với chứng từ bán hàng. */
-export const viewLine = (line: OutwardLine): SalesInvoiceLine => ({
-  ...line,
-  ...NO_PRICE,
-  is_gift: line.is_promotion,
-});
 
 const orNull = (value: string | null | undefined) => value?.trim() || null;
 

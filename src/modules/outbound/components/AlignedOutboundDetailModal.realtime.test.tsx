@@ -73,6 +73,7 @@ beforeEach(() => {
     itemMatches: [],
     movements: [],
     statusHistory: [],
+    operationHistory: [],
   });
   service.fetchPackingLabels.mockResolvedValue([]);
   service.fetchPrinterConfigs.mockResolvedValue([]);
@@ -86,6 +87,11 @@ it("keeps a freshly prepared label ahead of an older response but adopts a newer
       <QueryCapture />
       <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />
     </>,
+  );
+  fireEvent.click(
+    await screen.findByRole("tab", {
+      name: tStatic("inbound.detail.tabGoods"),
+    }),
   );
   fireEvent.click(
     await screen.findByRole("button", {

@@ -53,7 +53,7 @@ import {
   serverMessage,
 } from "@/modules/sales/components/sales-form-parts";
 import { useSalesBadge } from "@/modules/sales/components/sales-invoice-status";
-import type { SalesServerAction } from "@/modules/sales/components/useSalesActions";
+import type { SalesInvoiceLine } from "@/modules/sales/services/sales-invoice.service";
 import {
   fetchOutboundDetail,
   type OutboundDetail,
@@ -76,7 +76,6 @@ import {
   formFromOutward,
   linesFromOutward,
   OUTWARD_REASON,
-  viewLine,
   type OutwardFormState,
 } from "./outward-draft";
 import { OutboundIssuePrintDocument } from "./OutboundIssuePrintDocument";
@@ -92,18 +91,12 @@ import "./outbound-detail-drawer.css";
 
 type Size = 3 | 4 | 6 | 8 | 12;
 
-const ACTION_KIND = {
-  delete: "delete",
-  resend: "refresh",
-  resolve_diff: "confirm",
-  cancel: "delete",
-} as const;
+/** Phiếu xuất không có giá nên bảng hàng không có gì để tính. */
+const NO_CALCULATION: ReadonlyMap<string, SalesInvoiceLine> = new Map();
 
 export interface OutwardVoucherFormProps {
   /** null = lập phiếu mới. */
   voucher: OutwardVoucher | null;
-  /** "view": xem trước, bấm Sửa mới sửa (nếu còn sửa được). */
-  mode: "edit" | "view";
   onClose: () => void;
   /** Phiếu vừa lưu, gửi, hủy…: trang cha tải lại danh sách. */
   onChanged: () => void;
@@ -115,7 +108,6 @@ export interface OutwardVoucherFormProps {
  */
 export function OutwardVoucherForm({
   voucher,
-  mode,
   onClose,
   onChanged,
 }: OutwardVoucherFormProps) {
@@ -126,8 +118,6 @@ export function OutwardVoucherForm({
   const allowedOf = useAllowedOutwardActions();
   const queryClient = useQueryClient();
   const dialog = useDialogExit(onClose);
-  const [editing, setEditing] = useState(mode === "edit");
-  const readOnly = !editing;
   const actions = useOutwardActions(() => {
     onChanged();
     dialog.close();
@@ -186,7 +176,6 @@ export function OutwardVoucherForm({
       ?.scrollIntoView?.({ block: "center" });
   }, [errorShown]);
   const busy = saving !== null || actions.busy || loadingSource;
-  const disabled = readOnly || busy;
 
   const clearErrors = (...names: string[]) =>
     setFieldErrors((current) =>
@@ -211,7 +200,7 @@ export function OutwardVoucherForm({
   };
 
   /* ---- Kho, số phiếu, tài khoản ---- */
-  const warehouseQuery = useActiveWarehouses({ enabled: editing });
+  const warehouseQuery = useActiveWarehouses();
   const warehouses = useMemo(
     () =>
       (warehouseQuery.data ?? []).map((row) => ({
@@ -243,7 +232,7 @@ export function OutwardVoucherForm({
     meta: { loading: "background" },
     queryKey: ["outward-vouchers", "options", warehouseId],
     queryFn: () => getOutwardOptions(warehouseId),
-    enabled: editing && Boolean(warehouseId),
+    enabled: Boolean(warehouseId),
     staleTime: 0,
     retry: false,
   });
@@ -262,7 +251,7 @@ export function OutwardVoucherForm({
       customerKeyword.trim(),
     ],
     queryFn: () => searchOutwardCustomers(warehouseId, customerKeyword.trim()),
-    enabled: editing && Boolean(warehouseId),
+    enabled: Boolean(warehouseId),
     staleTime: 30_000,
     retry: false,
   });
@@ -307,7 +296,7 @@ export function OutwardVoucherForm({
     meta: { loading: "background" },
     queryKey: ["outward-vouchers", "sources", sourceKeyword.trim()],
     queryFn: () => searchOutwardSources(sourceKeyword.trim()),
-    enabled: editing && form.type === "SALE",
+    enabled: form.type === "SALE",
     staleTime: 10_000,
     retry: false,
   });
@@ -411,7 +400,7 @@ export function OutwardVoucherForm({
   const [baseline, setBaseline] = useState(() =>
     snapshot(initial.form, initial.lines),
   );
-  const dirty = editing && snapshot(form, lines) !== baseline;
+  const dirty = snapshot(form, lines) !== baseline;
   const markSaved = (id: string, version: number, no: string) => {
     const next = { ...form, issueNo: no };
     setSaved({ id, version });
@@ -605,7 +594,7 @@ export function OutwardVoucherForm({
         fullWidth
         required={more.required}
         value={value}
-        disabled={disabled || more.locked}
+        disabled={busy || more.locked}
         error={Boolean(more.error)}
         helperText={more.error || more.help}
         onChange={(event) =>
@@ -639,63 +628,12 @@ export function OutwardVoucherForm({
     OTHER: copy("Khác", "Other"),
   };
   const badge = voucher ? badgeOf(voucher) : null;
-  const viewed = useMemo(
-    () =>
-      new Map(
-        readOnly && voucher
-          ? goods.flatMap((line, index) =>
-              voucher.lines[index]
-                ? [[line.key, viewLine(voucher.lines[index])] as const]
-                : [],
-            )
-          : [],
-      ),
-    [readOnly, voucher, goods],
-  );
   const allowed = allowedOf(voucher?.actions ?? []);
-  const serverActions = allowed.filter(
-    (action): action is SalesServerAction =>
-      action !== "edit" && action !== "print",
-  );
   const sendText = misaOn
     ? copy("Lưu và gửi MISA", "Save and send to MISA")
     : copy("Lưu và gửi kho", "Save and send to warehouse");
 
-  const footer = readOnly ? (
-    <>
-      <span className="hn-sales__footer-note" />
-      {serverActions.map((action) => (
-        <ActionButton
-          key={action}
-          kind={ACTION_KIND[action]}
-          appearance="tonal"
-          disabled={busy}
-          onClick={() => voucher && void actions.run(action, voucher)}
-        >
-          {actionLabels[action]}
-        </ActionButton>
-      ))}
-      {allowed.includes("print") && voucher?.issue ? (
-        <ActionButton
-          kind="print"
-          appearance="tonal"
-          disabled={printing !== null}
-          onClick={() => voucher.issue && void print([voucher.issue.id])}
-        >
-          {copy("In phiếu xuất", "Print issue slip")}
-        </ActionButton>
-      ) : null}
-      {allowed.includes("edit") ? (
-        <ActionButton
-          kind="edit"
-          className="hn-inbound-draft__save"
-          onClick={() => setEditing(true)}
-        >
-          {copy("Sửa", "Edit")}
-        </ActionButton>
-      ) : null}
-    </>
-  ) : (
+  const footer = (
     <>
       <Box component="label" className="hn-inbound-draft__acc-switch">
         <Switch
@@ -794,7 +732,7 @@ export function OutwardVoucherForm({
         onClose={() => void close()}
         anchor="right"
         width={expanded ? 1600 : 1040}
-        className={`hn-inbound-draft hn-sales${expanded ? " is-expanded" : ""}${readOnly ? " is-view" : ""}`}
+        className={`hn-inbound-draft hn-sales${expanded ? " is-expanded" : ""}`}
         slotProps={{ paper: { role: "dialog", "aria-modal": true } }}
         actions={footer}
         headerEnd={
@@ -851,21 +789,7 @@ export function OutwardVoucherForm({
               {voucher.misa.error}
             </UiAlert>
           ) : null}
-          {readOnly && voucher?.misa.status === "DIFF" ? (
-            <UiAlert tone="warning">
-              {copy(
-                "Kho xuất khác số lượng MISA đã ghi. Sửa số lượng trên MISA rồi bấm “Đã xử lý lệch”.",
-                "The issued quantity differs from MISA. Correct it in MISA, then click “Mismatch resolved”.",
-              )}
-            </UiAlert>
-          ) : null}
-          {voucher?.status === "CANCELLED" ? (
-            <UiAlert tone="info">
-              {copy("Phiếu đã hủy", "Slip cancelled")}
-              {voucher.cancel_reason ? `: ${voucher.cancel_reason}` : "."}
-            </UiAlert>
-          ) : null}
-          {editing && usedWarehouses.length > 1 ? (
+          {usedWarehouses.length > 1 ? (
             <UiAlert tone="warning">
               {copy(
                 `Hàng xuất từ ${usedWarehouses.length} kho: khi gửi sẽ tách mỗi kho một phiếu.`,
@@ -882,7 +806,7 @@ export function OutwardVoucherForm({
               searchable={false}
               label={copy("Loại phiếu xuất", "Issue type")}
               value={form.type}
-              disabled={disabled}
+              disabled={busy}
               onChange={(value) => pickType(value as OutwardType)}
               options={(["SALE", "OTHER"] as const).map((value) => ({
                 value,
@@ -896,7 +820,7 @@ export function OutwardVoucherForm({
                 <UiAutocomplete
                   label={copy("Số chứng từ bán hàng", "Sales voucher no.")}
                   value={source?.id ?? null}
-                  disabled={disabled}
+                  disabled={busy}
                   loading={sources.isFetching || loadingSource}
                   filterMode="server"
                   placeholder={copy(
@@ -923,12 +847,10 @@ export function OutwardVoucherForm({
                   error={Boolean(fieldErrors.source_invoice_id)}
                   helperText={
                     fieldErrors.source_invoice_id ||
-                    (readOnly
-                      ? undefined
-                      : copy(
-                          "Chỉ lấy được chứng từ không kiêm phiếu xuất. Không có thì để trống.",
-                          "Only vouchers saved without an issue slip. Leave blank if none.",
-                        ))
+                    copy(
+                      "Chỉ lấy được chứng từ không kiêm phiếu xuất. Không có thì để trống.",
+                      "Only vouchers saved without an issue slip. Leave blank if none.",
+                    )
                   }
                 />,
               )
@@ -941,7 +863,7 @@ export function OutwardVoucherForm({
               label={copy("Ngày chứng từ", "Voucher date")}
               value={form.docDate}
               required
-              disabled={disabled}
+              disabled={busy}
               error={fieldErrors.doc_date}
               onChange={(docDate) => patch({ docDate }, "doc_date")}
             />,
@@ -953,7 +875,7 @@ export function OutwardVoucherForm({
               value={form.postingDate}
               time={form.postingTime}
               required
-              disabled={disabled}
+              disabled={busy}
               error={fieldErrors.posting_date}
               onChange={(postingDate, postingTime) =>
                 patch({ postingDate, postingTime }, "posting_date")
@@ -969,13 +891,12 @@ export function OutwardVoucherForm({
               max: 30,
               error: fieldErrors.issue_no,
               locked: Boolean(saved) || usedWarehouses.length > 1,
-              help:
-                readOnly || saved
-                  ? undefined
-                  : copy(
-                      "Số dự kiến của kho, cấp chính thức khi lưu.",
-                      "Expected number; confirmed when saved.",
-                    ),
+              help: saved
+                ? undefined
+                : copy(
+                    "Số dự kiến của kho, cấp chính thức khi lưu.",
+                    "Expected number; confirmed when saved.",
+                  ),
             },
           )}
           {extra("employee_name", copy("Nhân viên bán hàng", "Salesperson"))}
@@ -985,7 +906,7 @@ export function OutwardVoucherForm({
               label={copy("Mã khách hàng", "Customer code")}
               required={form.type === "SALE"}
               value={listed ? customerKey(customer) : null}
-              disabled={disabled}
+              disabled={busy}
               loading={customers.isFetching}
               filterMode="server"
               placeholder={copy(
@@ -1054,7 +975,7 @@ export function OutwardVoucherForm({
           outward
           lines={rows}
           onChange={changeLines}
-          calculated={viewed}
+          calculated={NO_CALCULATION}
           gifts={[]}
           pendingGifts={[]}
           giftOptions={{}}
@@ -1064,9 +985,9 @@ export function OutwardVoucherForm({
           tab="cost"
           discountKind="NONE"
           showAccounts={showAccounts}
-          readOnly={readOnly}
+          readOnly={false}
           priceHidden
-          showIssued={readOnly && Boolean(voucher?.issue)}
+          showIssued={false}
           accounts={options.data}
           customer={customer}
           warehouses={warehouses}

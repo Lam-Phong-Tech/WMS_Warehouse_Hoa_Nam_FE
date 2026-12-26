@@ -13,6 +13,7 @@ import {
   UiTextField,
 } from "@/shared/ui";
 import { ActionButton } from "@/shared/components/actions";
+import { PrinterOutlined } from "@/shared/components/icons";
 import { useHasPermission } from "@/shared/components/permission";
 import { WMS_ACTION_PERMISSIONS } from "@/shared/constants/wms-permissions";
 import { EMPTY_TEXT } from "@/shared/constants/display";
@@ -23,6 +24,7 @@ import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import { localizeMessage } from "@/shared/i18n/localize-message";
 import type { MessageKey } from "@/shared/i18n/messages";
 import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
+import { InboundSectionHeading } from "@/modules/inbound/components/InboundReceiptPresentation";
 import { ScanNotice } from "@/modules/inbound/components/InboundScanParts";
 import {
   createPackingLabel,
@@ -243,7 +245,9 @@ export function useOutboundLabel(
   const card =
     !doc || doc.status === "CANCELLED" ? null : (
       <section className="hn-scan-card">
-        <h3>{copy("Nhãn đóng gói", "Packing label")}</h3>
+        <InboundSectionHeading icon={<PrinterOutlined />}>
+          {copy("Nhãn đóng gói", "Packing label")}
+        </InboundSectionHeading>
         <Stack spacing={1.5}>
           {labelWarning ? (
             <ScanNotice tone="warning">

@@ -118,7 +118,7 @@ export interface SalesLinesEditorProps {
   lines: SalesLineDraft[];
   onChange: (lines: SalesLineDraft[]) => void;
   /** Kết quả máy chủ tính cho từng dòng, theo `key` của dòng. */
-  calculated: Map<string, SalesInvoiceLine>;
+  calculated: ReadonlyMap<string, SalesInvoiceLine>;
   /** Quà khuyến mại tự sinh (sau các dòng hàng) và quà còn chờ chọn mã. */
   gifts: SalesInvoiceLine[];
   pendingGifts: PendingGiftChoice[];

@@ -12,11 +12,11 @@ import {
   UiIcon,
   UiPagination,
   UiSelect,
-  UiStatusBadge,
-  UiTabs,
   UiTextField,
+  UiVuexyDateField,
 } from "@/shared/ui";
 import { ActionButton } from "@/shared/components/actions";
+import { FilterOutlined } from "@/shared/components/icons";
 import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
 import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
 import {
@@ -31,14 +31,15 @@ import { useHasPermission } from "@/shared/components/permission";
 import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { invalidateStockDerived } from "@/shared/cache/invalidation";
+import { useActiveWarehouses } from "@/shared/data/reference-queries";
 import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
 import { useOverlayBackDismiss } from "@/shared/hooks/useOverlayBackDismiss";
 import { getMutationErrorMessage } from "@/shared/api/api-error";
 import { useT } from "@/shared/i18n/useT";
+import { businessToday } from "@/shared/utils/date-time";
 import { formatDate } from "@/shared/utils/format-date";
 import { formatQuantity } from "@/shared/utils/format-number";
 import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
-import { ReportDateRangePicker } from "@/modules/reports/components/ReportDateRangePicker";
 import { AlignedOutboundDetailModal } from "@/modules/outbound/components/AlignedOutboundDetailModal";
 import { OutwardDraftTable } from "@/modules/outbound/components/OutwardDraftTable";
 import { OutwardVoucherForm } from "@/modules/outbound/components/OutwardVoucherForm";
@@ -48,7 +49,10 @@ import {
   listOutwardDrafts,
   type OutwardVoucher,
 } from "@/modules/outbound/services/outward-voucher.service";
-import { useSalesBadge } from "@/modules/sales/components/sales-invoice-status";
+import {
+  useSalesBadge,
+  useSalesLabels,
+} from "@/modules/sales/components/sales-invoice-status";
 import {
   useIssueStatus,
   useIssueStatusLabels,
@@ -59,20 +63,15 @@ import {
   type OutboundStatus,
 } from "@/modules/outbound/services/alignedOutboundService";
 import "@/modules/inbound/pages/inbound-list.css";
+import "@/modules/master-data/pages/customer-list.css";
 import "./outbound-list.css";
 
 const SEARCH_DEBOUNCE_MS = 250;
 const DETAIL_SCREENS = new Set(["OUT-03", "OUT-02", "LBL-01", "RFID-01"]);
-const TABS: Array<OutboundStatus | "ALL"> = [
-  "ALL",
-  "DRAFT",
-  "SCANNING",
-  "POSTED",
-  "CANCELLED",
-];
-/** Phiếu lập ở đây nhưng chưa gửi MISA: kho chưa thấy nên không nằm trong danh sách phiếu xuất. */
-const DRAFTS_TAB = "OUTWARD_DRAFTS";
+const STATUSES: OutboundStatus[] = ["DRAFT", "SCANNING", "POSTED", "CANCELLED"];
+const MISA_STATUSES = ["SENT", "CREATED", "DIFF", "ERROR"] as const;
 const COLUMN_KEYS = [
+  "index",
   "date",
   "code",
   "source",
@@ -81,7 +80,6 @@ const COLUMN_KEYS = [
   "warehouse",
   "quantity",
   "progress",
-  "status",
 ] as const;
 type ColumnKey = (typeof COLUMN_KEYS)[number];
 
@@ -104,8 +102,12 @@ export default function AlignedMvpOutboundPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<OutboundStatus | "ALL">("ALL");
-  const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
+  const [status, setStatus] = useState<OutboundStatus | "">("");
+  const [warehouseId, setWarehouseId] = useState("");
+  const [misaStatus, setMisaStatus] = useState("");
+  const [createdFrom, setCreatedFrom] = useState<Dayjs | null>(null);
+  const [createdTo, setCreatedTo] = useState<Dayjs | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [dateOrder, setDateOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState<number>(MVP_PAGE_SIZE_OPTIONS[0]);
@@ -118,9 +120,11 @@ export default function AlignedMvpOutboundPage() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const canIssue = useCanIssue();
   const misaBadge = useSalesBadge();
+  const { misa: misaLabels } = useSalesLabels();
+  const warehouses = useActiveWarehouses();
   const canScan = can("outbound.scan");
-  const fromDate = range?.[0]?.format("YYYY-MM-DD");
-  const toDate = range?.[1]?.format("YYYY-MM-DD");
+  const fromDate = createdFrom?.format("YYYY-MM-DD");
+  const toDate = createdTo?.format("YYYY-MM-DD");
 
   const listQuery = useQuery({
     queryKey: [
@@ -128,6 +132,8 @@ export default function AlignedMvpOutboundPage() {
       "list",
       search,
       status,
+      warehouseId,
+      misaStatus,
       fromDate,
       toDate,
       dateOrder,
@@ -137,7 +143,9 @@ export default function AlignedMvpOutboundPage() {
     queryFn: () =>
       fetchOutboundDocuments({
         search: search || undefined,
-        status: status === "ALL" ? undefined : status,
+        status: status || undefined,
+        warehouseId: warehouseId || undefined,
+        misaStatus: misaStatus || undefined,
         fromDate,
         toDate,
         sortOrder: dateOrder,
@@ -163,23 +171,22 @@ export default function AlignedMvpOutboundPage() {
   const rows = listQuery.data?.data ?? [];
   const total = Number(listQuery.data?.meta.total ?? 0);
   const counts = listQuery.data?.statusCounts;
-  const allCount = Object.values(counts ?? {}).reduce(
-    (sum, value) => sum + value,
-    0,
-  );
   const { sortedRows, sortState, setSort } = useClientSort(
     rows,
     SORT_ACCESSORS,
   );
   // Ngày sắp ở máy chủ trên cả danh sách, các cột khác sắp trong trang đang xem.
-  const sortBy: typeof setSort = (key, direction) => {
-    setSort(key, direction);
-    const next = key === "date" && direction === "asc" ? "asc" : "desc";
+  const orderByDate = (next: "asc" | "desc") => {
     if (next === dateOrder) return;
     setDateOrder(next);
     setPage(1);
   };
+  const sortBy: typeof setSort = (key, direction) => {
+    setSort(key, direction);
+    orderByDate(key === "date" && direction === "asc" ? "asc" : "desc");
+  };
   const pins = usePinnedColumns("hn.outbound.list.pinnedColumns", COLUMN_KEYS, [
+    "index",
     "date",
     "code",
   ]);
@@ -187,12 +194,21 @@ export default function AlignedMvpOutboundPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   useFitPageToViewport(pageRef);
   usePinnedOffsets(tableRef, pins.pinned);
-  const hasFilters = Boolean(searchInput || fromDate || toDate);
+  const hasFilters = Boolean(
+    searchInput ||
+    (!showDrafts &&
+      (status || warehouseId || misaStatus || fromDate || toDate)),
+  );
   const resetFilters = () => {
     setSearchInput("");
     setSearch("");
-    setRange(null);
+    setStatus("");
+    setWarehouseId("");
+    setMisaStatus("");
+    setCreatedFrom(null);
+    setCreatedTo(null);
     setPage(1);
+    setDraftPage(1);
   };
 
   useEffect(() => {
@@ -281,9 +297,15 @@ export default function AlignedMvpOutboundPage() {
       label: string;
       thClass?: string;
       tdClass?: string;
-      cell: (row: OutboundDocumentRecord) => ReactNode;
+      cell: (row: OutboundDocumentRecord, index: number) => ReactNode;
     }
   > = {
+    index: {
+      label: "#",
+      thClass: "hn-inbound-col-index",
+      tdClass: "hn-inbound-index",
+      cell: (_row, index) => (page - 1) * perPage + index + 1,
+    },
     date: {
       label: copy("Ngày", "Date"),
       thClass: "hn-outbound-col-date",
@@ -291,8 +313,32 @@ export default function AlignedMvpOutboundPage() {
     },
     code: {
       label: copy("Số phiếu xuất", "Issue slip no."),
-      thClass: "hn-inbound-col-purchase-type",
-      cell: (row) => <b>{row.code}</b>,
+      thClass: "hn-outbound-col-code",
+      tdClass: "hn-inbound-code",
+      cell: (row) => {
+        const { tone, label } = statusOf(row);
+        return (
+          <>
+            <button
+              type="button"
+              title={row.code}
+              onClick={() => setDetailId(row.id)}
+            >
+              {row.code}
+            </button>
+            <div className="hn-inbound-code-status">
+              <span
+                className={`hn-inbound-status hn-inbound-status--${
+                  tone === "warning" ? "short" : row.status.toLowerCase()
+                }`}
+              >
+                <i />
+                {label}
+              </span>
+            </div>
+          </>
+        );
+      },
     },
     source: {
       label: copy("Nguồn", "Source"),
@@ -332,23 +378,18 @@ export default function AlignedMvpOutboundPage() {
       thClass: "hn-inbound-col-purchase-type",
       cell: (row) => {
         if (row.outwardVoucher) {
-          const { tone, label } = misaBadge({
-            status: "CONFIRMED",
-            misa: row.outwardVoucher.misa,
-          });
-          return <UiStatusBadge size="small" tone={tone} label={label} />;
+          const { misa } = row.outwardVoucher;
+          return (
+            <span
+              className={`hn-inbound-misa-state hn-inbound-misa-state--${(misa.status ?? "none").toLowerCase()}`}
+            >
+              {misaBadge({ status: "CONFIRMED", misa }).label}
+            </span>
+          );
         }
         return row.salesInvoice
           ? copy("Theo chứng từ bán hàng", "Via sales voucher")
           : copy("Không gửi", "Not sent");
-      },
-    },
-    status: {
-      label: copy("Trạng thái", "Status"),
-      thClass: "hn-inbound-col-purchase-type",
-      cell: (row) => {
-        const { tone, label } = statusOf(row);
-        return <UiStatusBadge size="small" tone={tone} label={label} />;
       },
     },
   };
@@ -361,6 +402,9 @@ export default function AlignedMvpOutboundPage() {
     );
     return {
       "data-col": pin["data-col"],
+      // Tên cột cho thẻ trên điện thoại.
+      "data-label":
+        key === "index" || key === "code" ? undefined : columns[key].label,
       style: pin.style,
       className:
         [columns[key].tdClass, pin.className].filter(Boolean).join(" ") ||
@@ -382,9 +426,35 @@ export default function AlignedMvpOutboundPage() {
     >
       <header className="hn-inbound-header">
         <div>
-          <h1>{copy("Phiếu xuất kho", "Issue slips")}</h1>
+          <h1>
+            {showDrafts
+              ? copy("Phiếu xuất kho chưa gửi", "Unsent issue slips")
+              : copy("Phiếu xuất kho", "Issue slips")}
+          </h1>
         </div>
         <div className="hn-inbound-header-actions">
+          {showDrafts ? (
+            <ActionButton
+              kind="back"
+              className="hn-kh-sync"
+              onClick={() => setDraftsShown(false)}
+            >
+              {copy("Danh sách phiếu xuất", "Issue slip list")}
+            </ActionButton>
+          ) : canIssue && draftTotal ? (
+            <ActionButton
+              kind="edit"
+              className="hn-kh-sync"
+              title={copy(
+                "Xem phiếu còn nháp hoặc bị MISA từ chối",
+                "Show drafts and slips MISA rejected",
+              )}
+              onClick={() => setDraftsShown(true)}
+            >
+              {copy("Nháp, chưa gửi", "Drafts, not sent")}
+              <span className="hn-kh-count">{formatQuantity(draftTotal)}</span>
+            </ActionButton>
+          ) : null}
           {canIssue ? (
             <ActionButton
               kind="create"
@@ -431,17 +501,82 @@ export default function AlignedMvpOutboundPage() {
               ) : null}
             </div>
           </div>
-          <div className="hn-inbound-filter hn-outbound-dates">
-            <ReportDateRangePicker
-              value={range}
-              aria-label={t("outbound.list.dateFilterAria")}
-              showFieldPrefixes={false}
-              onChange={(value) => {
-                setRange(value);
-                setPage(1);
-              }}
-            />
-          </div>
+          {showDrafts ? null : (
+            <>
+              <div className="hn-inbound-filter">
+                <UiSelect
+                  fullWidth
+                  value={status}
+                  aria-label={t("outbound.list.statusFilterAria")}
+                  filterLabel={t("outbound.list.colStatus")}
+                  placeholder={t("shared.table.filterAll")}
+                  menuClassName="hn-inbound-menu"
+                  options={STATUSES.map((value) => ({
+                    value,
+                    label: counts
+                      ? `${statusLabels[value]} (${formatQuantity(counts[value] ?? 0)})`
+                      : statusLabels[value],
+                  }))}
+                  onChange={(value) => {
+                    setStatus(value as OutboundStatus | "");
+                    setPage(1);
+                  }}
+                />
+              </div>
+              <div className="hn-inbound-filter">
+                <UiSelect
+                  fullWidth
+                  value={warehouseId}
+                  aria-label={copy(
+                    "Lọc phiếu xuất theo kho",
+                    "Filter issue slips by warehouse",
+                  )}
+                  filterLabel={copy("Kho", "Warehouse")}
+                  placeholder={t("shared.table.filterAll")}
+                  menuClassName="hn-inbound-menu"
+                  options={(warehouses.data ?? []).map((warehouse) => ({
+                    value: String(warehouse.id),
+                    label: `${warehouse.code} - ${warehouse.name}`,
+                  }))}
+                  onChange={(value) => {
+                    setWarehouseId(value);
+                    setPage(1);
+                  }}
+                />
+              </div>
+              <div className="hn-inbound-filter hn-inbound-filter-misa">
+                <UiSelect
+                  fullWidth
+                  value={misaStatus}
+                  aria-label={copy(
+                    "Lọc theo trạng thái MISA",
+                    "Filter by MISA status",
+                  )}
+                  filterLabel="MISA"
+                  placeholder={t("shared.table.filterAll")}
+                  menuClassName="hn-inbound-menu"
+                  options={MISA_STATUSES.map((value) => ({
+                    value,
+                    label: misaLabels[value],
+                  }))}
+                  onChange={(value) => {
+                    setMisaStatus(value);
+                    setPage(1);
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                className="hn-inbound-more-filters"
+                aria-expanded={filtersOpen}
+                aria-controls="hn-outbound-extra-filters"
+                onClick={() => setFiltersOpen((current) => !current)}
+              >
+                <FilterOutlined aria-hidden="true" />
+                {t("outbound.list.filterButton")}
+              </button>
+            </>
+          )}
           {hasFilters ? (
             <button
               type="button"
@@ -452,45 +587,67 @@ export default function AlignedMvpOutboundPage() {
             </button>
           ) : null}
         </form>
+        <div
+          id="hn-outbound-extra-filters"
+          className="hn-inbound-extra-filters"
+          hidden={showDrafts || !filtersOpen}
+        >
+          <UiSelect
+            value={dateOrder}
+            aria-label={t("outbound.list.sortAria")}
+            filterLabel={t("shared.table.sortLabel")}
+            menuClassName="hn-inbound-menu"
+            options={[
+              { value: "desc", label: t("outbound.list.sortNewest") },
+              { value: "asc", label: t("outbound.list.sortOldest") },
+            ]}
+            onChange={(value) => orderByDate(value === "asc" ? "asc" : "desc")}
+          />
+          <div className="hn-inbound-date-filter">
+            <UiVuexyDateField
+              id="hn-outbound-created-from"
+              field="outbound-created-from"
+              filterLabel={t("inbound.list.dateFrom")}
+              aria-label={copy(
+                "Lọc phiếu xuất từ ngày tạo",
+                "Filter issue slips created from",
+              )}
+              value={createdFrom}
+              maxDate={createdTo ?? businessToday()}
+              onChange={(next) => {
+                setCreatedFrom(next);
+                if (next && createdTo && next.isAfter(createdTo, "day"))
+                  setCreatedTo(next);
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className="hn-inbound-date-filter">
+            <UiVuexyDateField
+              id="hn-outbound-created-to"
+              field="outbound-created-to"
+              filterLabel={t("inbound.list.dateTo")}
+              aria-label={copy(
+                "Lọc phiếu xuất đến ngày tạo",
+                "Filter issue slips created to",
+              )}
+              value={createdTo}
+              minDate={createdFrom}
+              maxDate={businessToday()}
+              onChange={(next) => {
+                setCreatedTo(next);
+                if (next && createdFrom && next.isBefore(createdFrom, "day"))
+                  setCreatedFrom(next);
+                setPage(1);
+              }}
+            />
+          </div>
+        </div>
       </section>
       <section
         className="hn-inbound-list-card"
         aria-label={copy("Danh sách phiếu xuất kho", "Issue slip list")}
       >
-        <div className="hn-outbound-tabs">
-          <UiTabs
-            aria-label={copy("Trạng thái phiếu xuất", "Issue slip status")}
-            value={showDrafts ? DRAFTS_TAB : status}
-            onChange={(value) => {
-              setDraftsShown(value === DRAFTS_TAB);
-              if (value === DRAFTS_TAB) return;
-              setStatus(value as OutboundStatus | "ALL");
-              setPage(1);
-            }}
-            items={[
-              ...TABS.map((key) => ({
-                key,
-                label: `${key === "ALL" ? copy("Tất cả", "All") : statusLabels[key]}${
-                  counts
-                    ? ` (${formatQuantity(key === "ALL" ? allCount : (counts[key] ?? 0))})`
-                    : ""
-                }`,
-              })),
-              ...(canIssue
-                ? [
-                    {
-                      key: DRAFTS_TAB,
-                      label: `${copy("Nháp, chưa gửi", "Drafts, not sent")}${
-                        draftsQuery.data
-                          ? ` (${formatQuantity(draftTotal)})`
-                          : ""
-                      }`,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </div>
         {shownQuery.isError ? (
           <div className="hn-inbound-error">
             <ApiErrorAlert
@@ -517,6 +674,7 @@ export default function AlignedMvpOutboundPage() {
           {showDrafts ? (
             <OutwardDraftTable
               rows={drafts}
+              offset={(draftPage - 1) * perPage}
               onOpen={(id) => void openDraft(id)}
             />
           ) : (
@@ -544,14 +702,14 @@ export default function AlignedMvpOutboundPage() {
                 </tr>
               </thead>
               <tbody>
-                {sortedRows.map((row) => (
+                {sortedRows.map((row, index) => (
                   <tr
                     key={row.id}
                     {...rowActivationProps(() => setDetailId(row.id))}
                   >
                     {order.map((key) => (
                       <td key={key} {...cellProps(key)}>
-                        {columns[key].cell(row)}
+                        {columns[key].cell(row, index)}
                       </td>
                     ))}
                     <td className="hn-inbound-actions-cell hn-col-pinned-right">
@@ -581,7 +739,7 @@ export default function AlignedMvpOutboundPage() {
               <strong>
                 {showDrafts
                   ? copy("Không có phiếu nháp nào", "There are no draft slips")
-                  : hasFilters || status !== "ALL"
+                  : hasFilters
                     ? copy(
                         "Không có phiếu xuất phù hợp",
                         "No issue slips match the filters",
@@ -599,10 +757,7 @@ export default function AlignedMvpOutboundPage() {
         <footer className="hn-inbound-pagination">
           <div className="hn-inbound-page-info">
             <span aria-live="polite">
-              {copy(
-                `Hiển thị ${first}–${last} trong ${shownTotal}`,
-                `Showing ${first}–${last} of ${shownTotal}`,
-              )}
+              {`${copy("Hiển thị", "Showing")} ${first} – ${last} / ${shownTotal} ${copy("phiếu", "issue slips")}`}
             </span>
             <UiSelect
               kind="page-size"
@@ -634,7 +789,6 @@ export default function AlignedMvpOutboundPage() {
       {composing ? (
         <OutwardVoucherForm
           voucher={composing.voucher}
-          mode="edit"
           onClose={() => setComposing(null)}
           onChanged={refreshAll}
         />

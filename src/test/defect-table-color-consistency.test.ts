@@ -8,12 +8,9 @@ const css = readFileSync(
 );
 
 describe("DEF-01 table text colors", () => {
-  it("keeps row numbers and descriptions on the same ink as the other columns", () => {
-    expect(css).toContain(
-      ".hn-defect-screen table.defect-table td.stt-col {\n  color: var(--defect-ink);",
-    );
-    expect(css).toContain(
-      ".hn-defect-screen table.defect-table td.description-col {\n  color: var(--defect-ink);",
-    );
+  it("số thứ tự và mô tả dùng màu chữ chung của khung bảng IN-01", () => {
+    expect(css).not.toMatch(/hn-inbound-index/);
+    expect(css).not.toMatch(/hn-defect-col-description[^{]*\{[^}]*color:/);
+    expect(css).not.toMatch(/\btd\b/);
   });
 });

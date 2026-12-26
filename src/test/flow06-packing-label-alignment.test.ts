@@ -29,7 +29,7 @@ describe("Flow 06 Packing Label alignment", () => {
       "src/modules/outbound/components/AlignedOutboundDetailModal.tsx",
     );
     expect(modal).toContain("Tồn kho chỉ bị trừ khi xác nhận xuất.");
-    expect(modal).toContain("Đã xuất kho và trừ tồn:");
+    expect(modal).toContain("Đã xuất kho và trừ tồn.");
   });
 
   /**

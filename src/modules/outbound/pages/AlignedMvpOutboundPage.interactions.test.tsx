@@ -28,6 +28,11 @@ vi.mock("@/shared/components/permission", () => ({
 vi.mock("@/modules/outbound/services/alignedOutboundService", () => ({
   fetchOutboundDocuments: mocks.fetchOutboundDocuments,
 }));
+vi.mock("@/shared/data/reference-queries", () => ({
+  useActiveWarehouses: () => ({
+    data: [{ id: "WH-1", code: "KHO-HN", name: "Kho Hà Nội" }],
+  }),
+}));
 vi.mock("@/shared/cache/invalidation", () => ({
   invalidateStockDerived: mocks.invalidateStockDerived,
 }));
@@ -228,17 +233,60 @@ describe("OUT-01 · list controls and filtering", () => {
     );
   });
 
-  it("tab trạng thái có số phiếu và lọc ở máy chủ", async () => {
+  const pick = async (filter: string, option: string) => {
+    fireEvent.mouseDown(screen.getByLabelText(filter));
+    fireEvent.click(await screen.findByRole("option", { name: option }));
+  };
+
+  it("lọc trạng thái (kèm số phiếu), kho và MISA ở máy chủ, xóa lọc một lần", async () => {
     renderPage();
     await screen.findByText("PX-001");
-    expect(screen.getByRole("tab", { name: "Tất cả (23)" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    fireEvent.click(screen.getByRole("tab", { name: "Đang quét (6)" }));
+    await pick("Lọc trạng thái phiếu xuất", "Đang quét (6)");
     await waitFor(() => expect(dataRows()).toHaveLength(6));
-    expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: "SCANNING", page: 1 }),
+    await pick("Lọc phiếu xuất theo kho", "KHO-HN - Kho Hà Nội");
+    await pick("Lọc theo trạng thái MISA", "Lỗi, cần gửi lại");
+    await waitFor(() =>
+      expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          status: "SCANNING",
+          warehouseId: "WH-1",
+          misaStatus: "ERROR",
+          page: 1,
+        }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
+    await waitFor(() =>
+      expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          status: undefined,
+          warehouseId: undefined,
+          misaStatus: undefined,
+        }),
+      ),
+    );
+  });
+
+  it("nút Bộ lọc mở phần sắp xếp và khoảng ngày", async () => {
+    renderPage();
+    await screen.findByText("PX-001");
+    const toggle = screen.getByRole("button", { name: "Bộ lọc" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const more = document.getElementById("hn-outbound-extra-filters");
+    expect(more).not.toBeVisible();
+    fireEvent.click(toggle);
+    expect(more).toBeVisible();
+    expect(
+      screen.getByLabelText("Lọc phiếu xuất từ ngày tạo"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Lọc phiếu xuất đến ngày tạo"),
+    ).toBeInTheDocument();
+    await pick("Sắp xếp danh sách phiếu xuất", "Cũ nhất");
+    await waitFor(() =>
+      expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sortOrder: "asc", page: 1 }),
+      ),
     );
   });
 
@@ -248,7 +296,7 @@ describe("OUT-01 · list controls and filtering", () => {
     await settleInitialSearchTimer();
     fireEvent.click(screen.getByRole("button", { name: "Go to page 2" }));
     await screen.findByText("PX-011");
-    expect(screen.getByText("Hiển thị 11–20 trong 23")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 11 – 20 / 23 phiếu")).toBeInTheDocument();
     expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 2, per_page: 10 }),
     );
@@ -257,7 +305,7 @@ describe("OUT-01 · list controls and filtering", () => {
     fireEvent.click(await screen.findByRole("option", { name: "20 / trang" }));
     await screen.findByText("PX-001");
     expect(dataRows()).toHaveLength(20);
-    expect(screen.getByText("Hiển thị 1–20 trong 23")).toBeInTheDocument();
+    expect(screen.getByText("Hiển thị 1 – 20 / 23 phiếu")).toBeInTheDocument();
     expect(mocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, per_page: 20 }),
     );
@@ -293,7 +341,7 @@ describe("OUT-01 · preserved outbound overlays", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("tab Nháp hiện phiếu bị MISA từ chối kèm lý do, bấm Sửa thì mở đúng phiếu", async () => {
+  it("nút Nháp mở danh sách phiếu chưa gửi kèm lý do MISA từ chối, bấm Sửa thì mở đúng phiếu", async () => {
     mocks.listOutwardDrafts.mockResolvedValue({
       data: [
         {
@@ -315,8 +363,11 @@ describe("OUT-01 · preserved outbound overlays", () => {
     mocks.getOutwardVoucher.mockResolvedValue({ issue_no: "XK00007" });
     renderPage();
     fireEvent.click(
-      await screen.findByRole("tab", { name: "Nháp, chưa gửi (1)" }),
+      await screen.findByRole("button", { name: /Nháp, chưa gửi\s*1/ }),
     );
+    expect(
+      screen.getByRole("heading", { name: "Phiếu xuất kho chưa gửi" }),
+    ).toBeInTheDocument();
     const row = screen.getByText("XK00007").closest("tr")!;
     expect(row).toHaveTextContent("MISA không nhận");
     expect(row).toHaveTextContent("Kỳ kế toán đã khóa sổ");
@@ -325,6 +376,11 @@ describe("OUT-01 · preserved outbound overlays", () => {
       await screen.findByRole("dialog", { name: "Lập phiếu kiểm thử" }),
     ).toHaveTextContent("XK00007");
     expect(mocks.getOutwardVoucher).toHaveBeenCalledWith("nhap-1");
+    fireEvent.click(screen.getByRole("button", { name: "Đóng phiếu" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Danh sách phiếu xuất" }),
+    );
+    expect(await screen.findByText("PX-001")).toBeInTheDocument();
   });
 
   it.each(["OUT-03", "OUT-02", "LBL-01", "RFID-01"])(

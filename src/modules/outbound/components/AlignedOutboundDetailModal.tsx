@@ -9,16 +9,17 @@ import {
   UiDialog,
   UiIcon,
   UiStatusBadge,
+  UiTabs,
   UiTextField,
   useUiConfirm,
 } from "@/shared/ui";
 import { ActionButton, ActionIconButton } from "@/shared/components/actions";
+import { UnorderedListOutlined } from "@/shared/components/icons";
 import { DocumentAttachmentsPanel } from "@/shared/components/DocumentAttachmentsPanel";
 import { SkuLink } from "@/shared/components/data-display/SkuLink";
 import { ScanInput } from "@/shared/components/forms/ScanInput";
 import { useHasPermission } from "@/shared/components/permission";
 import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions";
-import { EMPTY_TEXT } from "@/shared/constants/display";
 import { getApiErrorMessage, normalizeError } from "@/shared/api/api-error";
 import {
   classifyPostIssueError,
@@ -26,11 +27,12 @@ import {
 } from "@/shared/api/post-issue-contract";
 import { invalidateStockDerived } from "@/shared/cache/invalidation";
 import { guardBackdropClose } from "@/shared/utils/dialogGuard";
-import { formatDate, formatDateTime } from "@/shared/utils/format-date";
 import { printElement } from "@/shared/utils/print-html";
 import { useDialogExit } from "@/shared/utils/useDialogExit";
 import { useT } from "@/shared/i18n/useT";
 import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
+import { InboundReceiptHistory } from "@/modules/inbound/components/InboundReceiptHistory";
+import { InboundSectionHeading } from "@/modules/inbound/components/InboundReceiptPresentation";
 import { InboundScanImportBanner } from "@/modules/inbound/components/InboundScanExcelImport";
 import {
   InboundReconcileTable,
@@ -43,7 +45,6 @@ import {
   getSalesInvoiceForWarehouse,
   type SalesInvoice,
 } from "@/modules/sales/services/sales-invoice.service";
-import { useSalesBadge } from "@/modules/sales/components/sales-invoice-status";
 import {
   getOutwardVoucher,
   type OutwardVoucher,
@@ -61,9 +62,12 @@ import {
   type OutboundItemMatchRecord,
 } from "@/modules/outbound/services/alignedOutboundService";
 import { OutboundEditInfoModal } from "./OutboundEditInfoModal";
+import { OutboundIssueOverview } from "./OutboundIssueOverview";
 import { OutboundIssuePrintDocument } from "./OutboundIssuePrintDocument";
 import { OutboundScanExcelImport } from "./OutboundScanExcelImport";
+import { OutboundScannedCodes } from "./OutboundScannedCodes";
 import { OutwardVoucherForm } from "./OutwardVoucherForm";
+import { codeOf, historyEntryOf } from "./outbound-match";
 import { useOutboundLabel } from "./useOutboundLabel";
 import {
   useAllowedOutwardActions,
@@ -80,6 +84,16 @@ const CANCEL_REASON_MAX = 1000;
 /** Trần cột stock_documents.shortage_reason. */
 const SHORTAGE_REASON_MAX = 500;
 
+type DetailTab = "overview" | "items" | "history";
+
+/** Câu ngắn ở chân phiếu theo trạng thái MISA, cùng lời với phiếu nhập kho. */
+const MISA_FOOT_NOTE = {
+  SENT: "inbound.misa.footNote.sent",
+  CREATED: "inbound.misa.footNote.created",
+  DIFF: "inbound.misa.footNote.diff",
+  REMOVED: "inbound.misa.footNote.removed",
+} as const;
+
 interface Props {
   documentId: string;
   onClose: () => void;
@@ -90,8 +104,9 @@ const makeKey = (prefix: string) =>
   `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
 
 /**
- * Phiếu xuất kho: quét (hoặc nhập từ Excel) theo phiếu, đối chiếu, xác nhận để trừ tồn rồi in
- * nhãn. Màn này không có giá; chứng từ bán hàng gốc mở ở chế độ chỉ xem, máy chủ đã bỏ giá.
+ * Phiếu xuất kho, cùng khuôn với phiếu nhập kho: Tổng quan (MISA) · Quét hàng / Hàng hóa · Lịch sử.
+ * Quét hoặc nhập từ Excel theo phiếu, đối chiếu, xác nhận để trừ tồn rồi in nhãn. Màn này không có
+ * giá; chứng từ bán hàng gốc mở ở chế độ chỉ xem, máy chủ đã bỏ giá.
  */
 export function AlignedOutboundDetailModal({
   documentId,
@@ -102,11 +117,11 @@ export function AlignedOutboundDetailModal({
   const t = useT();
   const copy = usePromotionCopy();
   const statusOf = useIssueStatus();
-  const misaBadge = useSalesBadge();
   const dialog = useDialogExit(onClose);
   const queryClient = useQueryClient();
   const { confirm, confirmDialog } = useUiConfirm();
   const [expanded, setExpanded] = useState(false);
+  const [activeTab, setActiveTab] = useState<DetailTab | null>(null);
   const [version, setVersion] = useState<number | null>(null);
   const [scanCode, setScanCode] = useState("");
   const [notice, setNotice] = useState<{
@@ -155,6 +170,7 @@ export function AlignedOutboundDetailModal({
         queryKey: ["mvp-outbound", "packing-labels"],
       }),
       queryClient.invalidateQueries({ queryKey: ["mvp-outbound", "list"] }),
+      queryClient.invalidateQueries({ queryKey: ["outward-vouchers"] }),
       invalidateStockDerived(queryClient),
     ]);
     onChanged?.();
@@ -206,6 +222,12 @@ export function AlignedOutboundDetailModal({
     0,
   );
   const skuOf = new Map(lines.map((line) => [line.id, line]));
+  const historyEntries = useMemo(() => {
+    const skus = new Map(lines.map((line) => [line.id, line.sku]));
+    return (detail?.itemMatches ?? []).map((match) =>
+      historyEntryOf(match, skus.get(match.lineId) ?? ""),
+    );
+  }, [detail, lines]);
 
   const skuIds = useMemo(
     () => [...new Set(lines.map((line) => line.productId).filter(Boolean))],
@@ -397,6 +419,37 @@ export function AlignedOutboundDetailModal({
       );
   };
 
+  // Phiếu gửi MISA hoặc chứng từ bán hàng gốc: chỉ để dựng tab Tổng quan, lỗi thì vẫn xem được
+  // phiếu bằng dữ liệu của kho.
+  const voucherQuery = useQuery({
+    queryKey: [
+      "outward-vouchers",
+      "detail",
+      outward?.id,
+      outward?.version,
+      outward?.misa.status,
+      doc?.status,
+    ],
+    queryFn: () => getOutwardVoucher(outward?.id ?? ""),
+    enabled: Boolean(outward),
+    placeholderData: (previous) => previous,
+    meta: { loading: "background" },
+  });
+  const invoiceQuery = useQuery({
+    queryKey: [
+      "mvp-outbound",
+      "detail",
+      documentId,
+      "sales-invoice",
+      doc?.status,
+    ],
+    queryFn: () => getSalesInvoiceForWarehouse(documentId),
+    enabled: Boolean(doc?.salesInvoice && !outward),
+    placeholderData: (previous) => previous,
+    meta: { loading: "background" },
+  });
+  const overviewLoading = voucherQuery.isLoading || invoiceQuery.isLoading;
+
   const sourceMutation = useMutation({
     mutationFn: () => getSalesInvoiceForWarehouse(documentId),
     onSuccess: (view) => setSource(invoiceFromWarehouseView(view)),
@@ -412,15 +465,9 @@ export function AlignedOutboundDetailModal({
       ),
   });
 
-  const [voucher, setVoucher] = useState<{
-    data: OutwardVoucher;
-    mode: "edit" | "view";
-  } | null>(null);
+  const [voucher, setVoucher] = useState<OutwardVoucher | null>(null);
   const voucherMutation = useMutation({
-    mutationFn: async (mode: "edit" | "view") => ({
-      data: await getOutwardVoucher(outward?.id ?? ""),
-      mode,
-    }),
+    mutationFn: () => getOutwardVoucher(outward?.id ?? ""),
     onSuccess: setVoucher,
     onError: (error) =>
       toast.error(
@@ -467,8 +514,22 @@ export function AlignedOutboundDetailModal({
     postMutation.isPending ||
     cancelMutation.isPending;
   const drawerTitle = doc
-    ? `${copy("Phiếu xuất kho", "Issue slip")} ${doc.code}`
+    ? `${
+        mutable
+          ? copy("Quét & hoàn tất xuất kho", "Scan & complete issue")
+          : copy("Chi tiết phiếu xuất kho", "Issue slip details")
+      } · ${doc.code}`
     : copy("Phiếu xuất kho", "Issue slip");
+  const shownTab = activeTab ?? (mutable ? "items" : "overview");
+  const misaStatus = outward?.misa.status ?? null;
+  const overviewLabel = t(
+    misaStatus
+      ? "inbound.detail.tabOverviewMisa"
+      : "inbound.detail.tabOverview",
+  );
+  const itemsLabel = t(
+    mutable ? "inbound.detail.tabScan" : "inbound.detail.tabGoods",
+  );
   const status = doc ? statusOf(doc) : null;
 
   const blocked = !doc
@@ -505,71 +566,24 @@ export function AlignedOutboundDetailModal({
     doc?.status === "SCANNING" &&
     (missing === 0 || fromSales);
 
-  const facts: Array<[string, string | undefined | null]> = doc
-    ? [
-        [
-          copy("Nguồn", "Source"),
-          outward
-            ? [
-                outward.type === "SALE"
-                  ? copy("Phiếu xuất bán hàng", "Sales issue slip")
-                  : copy("Phiếu xuất khác", "Other issue slip"),
-                doc.salesInvoice
-                  ? `${copy("theo chứng từ", "from voucher")} ${doc.salesInvoice.invoiceNo}`
-                  : "",
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : doc.salesInvoice
-              ? `${copy("Chứng từ bán hàng", "Sales voucher")} ${doc.salesInvoice.invoiceNo}`
-              : [
-                  copy(
-                    "Toa hoặc yêu cầu xuất, không gửi MISA",
-                    "Issue request, not sent to MISA",
-                  ),
-                  doc.requestNo,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-        ],
-        ...((outward
-          ? [
-              [
-                copy("Trên MISA", "In MISA"),
-                [
-                  misaBadge({ status: "CONFIRMED", misa: outward.misa }).label,
-                  outward.misa.refno,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-              ],
-            ]
-          : []) as Array<[string, string]>),
-        [copy("Kho xuất", "Issuing warehouse"), doc.warehouseLabel],
-        [copy("Người nhận", "Recipient"), doc.recipientName],
-        [copy("Ngày chứng từ", "Document date"), formatDate(doc.date)],
-        [copy("Địa chỉ", "Address"), doc.recipientAddress],
-        [copy("Lý do xuất", "Reason"), doc.note],
-        [
-          copy("Ngày tạo", "Created"),
-          doc.createdAt ? formatDateTime(doc.createdAt) : "",
-        ],
-        [t("outbound.detail.fieldCreatedBy"), doc.createdBy],
-        [t("outbound.detail.fieldScannedBy"), doc.scannedByNames?.join(", ")],
-        ...((posted
-          ? [
-              [t("outbound.detail.fieldPostedBy"), doc.postedBy],
-              [
-                t("outbound.detail.fieldPostedAt"),
-                doc.postedAt ? formatDateTime(doc.postedAt) : "",
-              ],
-            ]
-          : []) as Array<[string, string | undefined]>),
-        ...((doc.cancelledBy
-          ? [[t("outbound.detail.fieldCancelledBy"), doc.cancelledBy]]
-          : []) as Array<[string, string]>),
-      ]
-    : [];
+  const footNote =
+    shownTab === "overview" && misaStatus
+      ? misaStatus in MISA_FOOT_NOTE
+        ? t(MISA_FOOT_NOTE[misaStatus as keyof typeof MISA_FOOT_NOTE])
+        : copy("Cập nhật lỗi, cần gửi lại.", "Update failed; resend it.")
+      : mutable
+        ? hint
+        : null;
+  const editVoucherButton =
+    outward && allowed.includes("edit") ? (
+      <ActionButton
+        kind="edit"
+        disabled={working || voucherMutation.isPending}
+        onClick={() => voucherMutation.mutate()}
+      >
+        {t("inbound.misa.edit")}
+      </ActionButton>
+    ) : null;
 
   return (
     <>
@@ -613,6 +627,25 @@ export function AlignedOutboundDetailModal({
               />
             </div>
           </header>
+          {detail && doc ? (
+            <div className="hn-inbound-receipt-navigation">
+              <UiTabs
+                aria-label={drawerTitle}
+                value={shownTab}
+                onChange={(value) => setActiveTab(value as DetailTab)}
+                items={[
+                  { key: "overview", label: overviewLabel },
+                  { key: "items", label: itemsLabel },
+                  {
+                    key: "history",
+                    label: t("inbound.detail.tabHistory", {
+                      count: detail.operationHistory.length,
+                    }),
+                  },
+                ]}
+              />
+            </div>
+          ) : null}
           <div className="hn-inbound-scan-body">
             {detailQuery.isLoading ? (
               <Box sx={{ p: 3 }} role="status">
@@ -630,227 +663,224 @@ export function AlignedOutboundDetailModal({
               </Box>
             ) : null}
             {detail && doc ? (
-              <div className="hn-outbound-issue__body">
-                {posted ? (
-                  <ScanNotice
-                    tone={doc.shortageReason ? "warning" : "ok"}
-                    title={`${copy("Đã xuất kho và trừ tồn:", "Issued and deducted from stock:")} ${done}/${total}`}
-                  >
-                    {doc.shortageReason
-                      ? `${copy("Lý do thiếu:", "Shortage reason:")} ${doc.shortageReason}`
-                      : copy(
-                          "Số lượng khớp chứng từ.",
-                          "Quantities match the document.",
-                        )}
-                  </ScanNotice>
-                ) : null}
+              <>
                 {doc.status === "CANCELLED" ? (
-                  <ScanNotice tone="error">
-                    {copy(
-                      "Phiếu đã hủy, tồn kho không thay đổi.",
-                      "This slip is cancelled; stock is unchanged.",
-                    )}
-                  </ScanNotice>
-                ) : null}
-
-                {outward?.misa.status === "ERROR" ? (
-                  <ScanNotice
-                    tone="error"
-                    title={copy(
-                      "MISA không nhận cập nhật",
-                      "MISA rejected the update",
-                    )}
-                    action={outwardButton("resend")}
-                  >
-                    {outward.misa.error}
-                  </ScanNotice>
-                ) : null}
-                {outward?.misa.status === "DIFF" ? (
-                  <ScanNotice
-                    tone="warning"
-                    title={copy(
-                      "Số thực xuất khác MISA",
-                      "Issued quantity differs from MISA",
-                    )}
-                    action={outwardButton("resolve_diff")}
-                  >
-                    {copy(
-                      "MISA đã sinh chứng từ trước khi kho xuất. Sửa số lượng trên MISA theo số thực xuất.",
-                      "MISA created the voucher before the goods were issued. Correct the quantity in MISA to the issued quantity.",
-                    )}
-                  </ScanNotice>
-                ) : null}
-
-                {mutable ? (
-                  <section className="hn-scan-card">
-                    <h3>{copy("Quét hàng", "Scan goods")}</h3>
-                    <div className="hn-scan-row">
-                      <div className="hn-scan-row__code">
-                        <ScanInput
-                          value={scanCode}
-                          size="large"
-                          autoFocus={!importOpen}
-                          disabled={!canScan || working}
-                          placeholder={copy(
-                            "Quét serial hoặc mã thùng",
-                            "Scan a serial or carton code",
-                          )}
-                          onChange={setScanCode}
-                          onScan={scan}
-                        />
+                  <div className="hn-inbound-cancel-notice">
+                    <UiAlert tone="error">
+                      <strong>
+                        {copy(
+                          "Phiếu xuất kho đã bị hủy",
+                          "This issue slip was cancelled",
+                        )}
+                      </strong>
+                      <div>
+                        {copy(
+                          "Phiếu đã hủy, tồn kho không thay đổi.",
+                          "This slip is cancelled; stock is unchanged.",
+                        )}
                       </div>
-                      <ActionButton
-                        kind="download"
-                        appearance="tonal"
-                        className="hn-scan-row__import"
-                        disabled={!canScan || (working && !importing)}
-                        onClick={() => setImportOpen(true)}
-                      >
-                        {t("inbound.receive.importButton")}
-                      </ActionButton>
-                    </div>
-                    {scanImport.run && !importOpen ? (
-                      <InboundScanImportBanner
-                        run={scanImport.run}
-                        onView={() => setImportOpen(true)}
-                        onStop={scanImport.stop}
-                      />
-                    ) : null}
-                    {notice ? (
-                      <ScanNotice key={notice.key} live tone={notice.tone}>
-                        {notice.text}
-                      </ScanNotice>
-                    ) : null}
-                    {lowStock.length ? (
+                    </UiAlert>
+                  </div>
+                ) : null}
+                <section
+                  role="tabpanel"
+                  aria-label={overviewLabel}
+                  hidden={shownTab !== "overview"}
+                  className="hn-inbound-tab-panel"
+                  tabIndex={0}
+                >
+                  {overviewLoading ? (
+                    <div role="status">{t("outbound.detail.loading")}</div>
+                  ) : (
+                    <OutboundIssueOverview
+                      detail={detail}
+                      voucher={voucherQuery.data}
+                      invoice={invoiceQuery.data}
+                      editButton={editVoucherButton}
+                      misaAction={outwardButton}
+                      openingInvoice={sourceMutation.isPending}
+                      onOpenInvoice={() => sourceMutation.mutate()}
+                      attachments={
+                        <DocumentAttachmentsPanel
+                          documentType="OUTBOUND"
+                          documentId={documentId}
+                          disabled={!mutable}
+                        />
+                      }
+                    />
+                  )}
+                </section>
+                <section
+                  role="tabpanel"
+                  aria-label={itemsLabel}
+                  hidden={shownTab !== "items"}
+                  className="hn-inbound-tab-panel hn-outbound-issue__items"
+                  tabIndex={0}
+                >
+                  {misaStatus === "ERROR" || misaStatus === "DIFF" ? (
+                    <ScanNotice
+                      tone={misaStatus === "ERROR" ? "error" : "warning"}
+                      title={
+                        misaStatus === "ERROR"
+                          ? copy(
+                              "MISA không nhận cập nhật",
+                              "MISA rejected the update",
+                            )
+                          : copy(
+                              "Số thực xuất khác MISA",
+                              "Issued quantity differs from MISA",
+                            )
+                      }
+                      action={
+                        <ActionButton
+                          kind="view"
+                          appearance="tonal"
+                          className="hn-scan-noicon"
+                          onClick={() => setActiveTab("overview")}
+                        >
+                          {t("inbound.receive.misaOpen")}
+                        </ActionButton>
+                      }
+                    >
+                      {misaStatus === "ERROR"
+                        ? outward?.misa.error
+                        : copy(
+                            "Sửa số lượng trên MISA theo số thực xuất.",
+                            "Correct the quantity in MISA to the issued quantity.",
+                          )}
+                    </ScanNotice>
+                  ) : null}
+                  {mutable ? (
+                    <section className="hn-scan-card">
+                      <h3>{copy("Quét hàng", "Scan goods")}</h3>
+                      <div className="hn-scan-row">
+                        <div className="hn-scan-row__code">
+                          <ScanInput
+                            value={scanCode}
+                            size="large"
+                            autoFocus={shownTab === "items" && !importOpen}
+                            disabled={!canScan || working}
+                            placeholder={copy(
+                              "Quét serial hoặc mã thùng",
+                              "Scan a serial or carton code",
+                            )}
+                            onChange={setScanCode}
+                            onScan={scan}
+                          />
+                        </div>
+                        <ActionButton
+                          kind="download"
+                          appearance="tonal"
+                          className="hn-scan-row__import"
+                          disabled={!canScan || (working && !importing)}
+                          onClick={() => setImportOpen(true)}
+                        >
+                          {t("inbound.receive.importButton")}
+                        </ActionButton>
+                      </div>
+                      {scanImport.run && !importOpen ? (
+                        <InboundScanImportBanner
+                          run={scanImport.run}
+                          onView={() => setImportOpen(true)}
+                          onStop={scanImport.stop}
+                        />
+                      ) : null}
+                      {notice ? (
+                        <ScanNotice key={notice.key} live tone={notice.tone}>
+                          {notice.text}
+                        </ScanNotice>
+                      ) : null}
+                      {lowStock.length ? (
+                        <ScanNotice
+                          tone="warning"
+                          title={t("outbound.detail.shortStockTitle")}
+                        >
+                          {t("outbound.detail.shortStockBody", {
+                            skus: lowStock.map((line) => line.sku).join(", "),
+                          })}
+                        </ScanNotice>
+                      ) : null}
+                    </section>
+                  ) : null}
+
+                  <section className="hn-scan-card hn-inbound-scan-table">
+                    <InboundSectionHeading
+                      icon={<UnorderedListOutlined />}
+                      count={t("inbound.receive.lineCount", {
+                        count: lines.length,
+                      })}
+                    >
+                      {posted
+                        ? copy(
+                            "Đối chiếu chứng từ ↔ thực xuất",
+                            "Document ↔ issued",
+                          )
+                        : t("inbound.receive.matchTitle")}
+                    </InboundSectionHeading>
+                    {doc.shortageReason ? (
                       <ScanNotice
                         tone="warning"
-                        title={t("outbound.detail.shortStockTitle")}
+                        title={`${copy("Xuất thiếu", "Issued short")} ${missing}`}
                       >
-                        {t("outbound.detail.shortStockBody", {
-                          skus: lowStock.map((line) => line.sku).join(", "),
-                        })}
+                        {doc.shortageReason}
                       </ScanNotice>
                     ) : null}
+                    <InboundReconcileTable
+                      lines={lines}
+                      posted={posted}
+                      hideType
+                      doneLabel={
+                        posted
+                          ? copy("Thực xuất", "Issued")
+                          : copy("Đã quét", "Scanned")
+                      }
+                      renderSku={(line) => (
+                        <SkuLink id={line.productId} code={line.sku} />
+                      )}
+                    />
                   </section>
-                ) : null}
 
-                <section className="hn-scan-card">
-                  <h3>
-                    {copy("Đối chiếu số lượng", "Quantity reconciliation")}
-                  </h3>
-                  <InboundReconcileTable
-                    lines={lines}
+                  <OutboundScannedCodes
+                    matches={matches}
+                    skuOf={(match) => skuOf.get(match.lineId)?.sku ?? ""}
                     posted={posted}
-                    hideType
-                    doneLabel={
-                      posted
-                        ? copy("Thực xuất", "Issued")
-                        : copy("Đã quét", "Scanned")
+                    disabled={working}
+                    onRemove={
+                      mutable && canScan
+                        ? (match) => void removeMatch(match)
+                        : undefined
                     }
-                    renderSku={(line) => (
-                      <SkuLink id={line.productId} code={line.sku} />
-                    )}
                   />
+
+                  {label.card}
                 </section>
-
-                <section className="hn-scan-card">
-                  <h3>
-                    {copy("Mã đã quét", "Scanned codes")} ({matches.length})
-                  </h3>
-                  <div className="hn-scan-table-wrap hn-outbound-issue__codes">
-                    <table className="hn-scan-table">
-                      <thead>
-                        <tr>
-                          <th>#</th>
-                          <th>Serial</th>
-                          <th>{copy("Mã hàng", "SKU")}</th>
-                          <th>{copy("Mã thùng", "Carton code")}</th>
-                          <th>{copy("Nguồn", "Source")}</th>
-                          <th>{copy("Thời gian", "Time")}</th>
-                          {mutable && canScan ? <th /> : null}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {matches.map((match, index) => (
-                          <tr key={match.id}>
-                            <td>{matches.length - index}</td>
-                            <td className="is-mono">
-                              <b>{codeOf(match)}</b>
-                            </td>
-                            <td>
-                              {skuOf.get(match.lineId)?.sku || EMPTY_TEXT}
-                            </td>
-                            <td className="is-mono">
-                              {match.cartonCode || "—"}
-                            </td>
-                            <td>
-                              {match.fromExcel
-                                ? copy("Nhập từ Excel", "Excel import")
-                                : copy("Quét", "Scan")}
-                            </td>
-                            <td>
-                              {match.matchedAt
-                                ? formatDateTime(match.matchedAt)
-                                : EMPTY_TEXT}
-                            </td>
-                            {mutable && canScan ? (
-                              <td>
-                                <ActionIconButton
-                                  kind="delete"
-                                  label={`${t("outbound.detail.remove")} ${codeOf(match)}`}
-                                  disabled={working}
-                                  onClick={() => void removeMatch(match)}
-                                />
-                              </td>
-                            ) : null}
-                          </tr>
-                        ))}
-                        {matches.length ? null : (
-                          <tr>
-                            <td colSpan={7} className="hn-scan-sub">
-                              {copy("Chưa quét mã nào", "No codes scanned yet")}
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
-                {label.card}
-
-                <section className="hn-scan-card">
-                  <h3>{copy("Thông tin phiếu", "Slip details")}</h3>
-                  <dl className="hn-outbound-issue__facts">
-                    {facts.map(([name, value]) => (
-                      <div key={name}>
-                        <dt>{name}</dt>
-                        <dd>{value && value !== "-" ? value : EMPTY_TEXT}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
-
                 <section
-                  className="hn-scan-card"
-                  aria-label={t("shared.attachments.title")}
+                  role="tabpanel"
+                  aria-label={t("inbound.detail.historyTitle")}
+                  hidden={shownTab !== "history"}
+                  className="hn-inbound-tab-panel"
+                  tabIndex={0}
                 >
-                  <DocumentAttachmentsPanel
-                    documentType="OUTBOUND"
-                    documentId={documentId}
-                    disabled={!mutable}
+                  <InboundReceiptHistory
+                    events={detail.operationHistory}
+                    entries={historyEntries}
+                    labels={{
+                      CREATE: copy("Tạo phiếu xuất", "Issue slip created"),
+                      POST: copy("Ghi nhận xuất kho", "Issue recorded"),
+                      CANCEL: copy("Hủy phiếu xuất", "Cancel issue slip"),
+                    }}
                   />
                 </section>
-              </div>
+              </>
             ) : null}
           </div>
           {doc ? (
             <footer className="hn-inbound-scan-footer">
               <span
-                className={`hn-inbound-scan-footer__note${mutable && done > 0 && missing > 0 ? " is-short" : ""}`}
+                className={`hn-inbound-scan-footer__note${footNote === hint && done > 0 && missing > 0 ? " is-short" : ""}`}
                 aria-live="polite"
               >
-                {mutable ? hint : null}
+                {footNote}
               </span>
               {/* Phiếu có chứng từ đứng sau chỉ sửa, hủy qua chứng từ đó. */}
               {doc.status === "DRAFT" &&
@@ -878,21 +908,18 @@ export function AlignedOutboundDetailModal({
                   {t("outbound.detail.cancelTrigger")}
                 </ActionButton>
               ) : null}
-              {outward ? (
+              {/* Ở tab Tổng quan nút Sửa đã nằm cạnh phần Kế toán (MISA). */}
+              {outward &&
+              allowed.includes("edit") &&
+              !(misaStatus && shownTab === "overview") ? (
                 <ActionButton
-                  kind={allowed.includes("edit") ? "edit" : "view"}
+                  kind="edit"
                   appearance="tonal"
                   className="hn-scan-soft"
                   disabled={working || voucherMutation.isPending}
-                  onClick={() =>
-                    voucherMutation.mutate(
-                      allowed.includes("edit") ? "edit" : "view",
-                    )
-                  }
+                  onClick={() => voucherMutation.mutate()}
                 >
-                  {allowed.includes("edit")
-                    ? t("outbound.edit.action")
-                    : copy("Xem phiếu gửi MISA", "View MISA slip")}
+                  {t("outbound.edit.action")}
                 </ActionButton>
               ) : null}
               {outward && allowed.includes("cancel") ? (
@@ -912,17 +939,6 @@ export function AlignedOutboundDetailModal({
                   {outwardLabels.cancel}
                 </ActionButton>
               ) : null}
-              {doc.salesInvoice ? (
-                <ActionButton
-                  kind="view"
-                  appearance="tonal"
-                  className="hn-scan-soft"
-                  disabled={sourceMutation.isPending}
-                  onClick={() => sourceMutation.mutate()}
-                >
-                  {copy("Xem chứng từ bán hàng", "View sales voucher")}
-                </ActionButton>
-              ) : null}
               {doc.status !== "CANCELLED" ? (
                 <ActionButton
                   kind="print"
@@ -934,13 +950,6 @@ export function AlignedOutboundDetailModal({
                   {copy("In phiếu xuất", "Print issue slip")}
                 </ActionButton>
               ) : null}
-              <ActionButton
-                kind="cancel"
-                disabled={importing}
-                onClick={dialog.close}
-              >
-                {t("common.close")}
-              </ActionButton>
               {mutable && canPost ? (
                 <ActionButton
                   kind="confirm"
@@ -1092,8 +1101,7 @@ export function AlignedOutboundDetailModal({
       {outwardActions.dialogs}
       {voucher ? (
         <OutwardVoucherForm
-          voucher={voucher.data}
-          mode={voucher.mode}
+          voucher={voucher}
           onClose={() => setVoucher(null)}
           onChanged={() => void refresh()}
         />
@@ -1122,8 +1130,4 @@ export function AlignedOutboundDetailModal({
       {confirmDialog}
     </>
   );
-}
-
-function codeOf(match: OutboundItemMatchRecord): string {
-  return match.serialNumber || match.itemCode || match.itemId || EMPTY_TEXT;
 }

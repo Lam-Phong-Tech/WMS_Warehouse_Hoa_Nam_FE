@@ -1,5 +1,5 @@
 import { localizedValue as localizedUiValue } from "@/shared/i18n/localized-value";
-import { DefectOverview } from "@/modules/master-data/components/DefectOverview";
+import { DefectMasterTable } from "@/modules/master-data/components/DefectMasterTable";
 import {
   DefectEmptyState,
   DefectNotice,
@@ -13,11 +13,7 @@ import {
   SkuListMutationNotice,
   type SkuListMutationNoticeValue,
 } from "@/modules/master-data/components/SkuListMutationNotice";
-import {
-  BarChartOutlined,
-  FilterOutlined,
-  SearchOutlined,
-} from "@/shared/components/icons";
+import { FilterOutlined, SearchOutlined } from "@/shared/components/icons";
 import { useLanguageStore } from "@/shared/i18n/language.store";
 import { localizedEnglish } from "@/shared/i18n/localized-english";
 import {
@@ -25,6 +21,8 @@ import {
   SkuListEmptyState,
 } from "@/modules/master-data/components/SkuListFeedback";
 import "./sku-list.css";
+import "@/modules/inbound/pages/inbound-list.css";
+import "./directory-list.css";
 import "./defect-list.css";
 import {
   useContext,
@@ -138,17 +136,14 @@ import {
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { PinnedSidebarContext } from "@/shared/ui/layout/pinned-sidebar-context";
-import { SortableTh } from "@/shared/components/data-display/SortableTh";
 import { SkuLink } from "@/shared/components/data-display/SkuLink";
 import { SkuThumbnail } from "@/shared/components/data-display/SkuThumbnail";
 import { TruncatedText } from "@/shared/components/data-display/TruncatedText";
-import { rowActivationProps } from "@/shared/components/data-display/row-activation";
 import { useClientSort } from "@/shared/components/data-display/useClientSort";
 import { guardBackdropClose } from "@/shared/utils/dialogGuard";
 import { ActionButton, ActionIconButton } from "@/shared/components/actions";
 import {
   Box,
-  FILTER_WIDTH,
   Checkbox,
   FormControlLabel,
   MenuItem,
@@ -157,6 +152,7 @@ import {
   type UiAutocompleteOption,
   UiDialog,
   Drawer,
+  UiIcon,
   UiPagination,
   UiSelect,
   UiStatusBadge,
@@ -168,6 +164,7 @@ import { NUMBER_RULES, checkNumber } from "@/shared/validation/number-rules";
 import { codeFormatError } from "@/shared/validation/text-rules";
 import { useSearchParams } from "react-router-dom";
 import { EMPTY_TEXT } from "@/shared/constants/display";
+import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
 
 const statusOptions = (
   t: TranslateFn,
@@ -2928,15 +2925,6 @@ const DEFECT_FORM_FIELDS = {
 
 export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const t = useT();
-  const [overviewOpen, setOverviewOpen] = useState(() => {
-    try {
-      return (
-        window.sessionStorage.getItem("hn-defect-overview-open") === "true"
-      );
-    } catch {
-      return false;
-    }
-  });
   const language = useLanguageStore((state) => state.language);
   const copy = (vi: string, en: string) =>
     language === "vi" ? vi : localizedEnglish(en);
@@ -2954,7 +2942,6 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const [form, setForm] = useState<DefectPayload>(EMPTY_DEFECT_FORM);
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [refreshKey, setRefreshKey] = useState(0);
   const [offline, setOffline] = useState(() => !navigator.onLine);
   const [notice, setNotice] = useState<DefectMutationNoticeValue | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -2963,6 +2950,7 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const recoverySession = useRef(0);
   const verificationRequest = useRef(0);
   const defectFormRef = useRef<HTMLFormElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const update = () => setOffline(!navigator.onLine);
     window.addEventListener("online", update);
@@ -2990,16 +2978,6 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     pageSize: perPage,
     rowCount: rows.length,
   });
-  const { sortedRows, sortState, requestSort, originalIndexOf } = useClientSort(
-    rows,
-    {
-      code: (r) => r.defect_code,
-      name: (r) => r.defect_name,
-      description: (r) => r.description,
-      status: (r) => r.status,
-    },
-  );
-
   // Recovery responses belong to the form session that requested them.
   const resetRecovery = () => {
     recoverySession.current += 1;
@@ -3078,7 +3056,6 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     setPage(1);
   };
   const refresh = () => {
-    setRefreshKey((key) => key + 1);
     void query.refetch();
   };
   const hasFilters = Boolean(keyword.trim() || status);
@@ -3087,6 +3064,7 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
   const refreshing = Boolean(query.isFetching && !query.isLoading);
   const stale = rows.length > 0 && Boolean(query.error || offline);
   const mutationDisabled = busy || refreshing || stale || blockingError;
+  useFitPageToViewport(pageRef, !blockingError);
   const feedback = {
     error: query.error,
     loading: busy,
@@ -3308,173 +3286,110 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
     }
   };
 
-  const perPageOptions = MVP_PAGE_SIZE_OPTIONS.includes(
-    perPage as (typeof MVP_PAGE_SIZE_OPTIONS)[number],
-  )
-    ? MVP_PAGE_SIZE_OPTIONS
-    : [...MVP_PAGE_SIZE_OPTIONS, perPage].sort((a, b) => a - b);
+  const offset = (pagination.current - 1) * perPage;
 
   return (
     <div
-      className="hn-mvp-source-screen hn-defect-screen"
+      ref={pageRef}
+      className="hn-mvp-source-screen hn-inbound-list hn-directory-list hn-defect-screen"
       data-mvp-screen="DEF-01"
     >
       {confirmDialog}
-      <header className="hn-defect-header">
-        <div className="hn-defect-heading-copy">
-          <div className="hn-defect-title-row">
-            <h1>{copy("Danh mục bệnh / lỗi", "Defect catalog")}</h1>
-            {!canManage && (
-              <span className="hn-defect-readonly">
-                <DefectSymbol name="eye" />
-                {copy("Chỉ xem", "View only")}
-              </span>
-            )}
-          </div>
-          <p>
-            {copy(
-              "Quản lý hồ sơ bệnh/lỗi phục vụ nghiệp vụ bảo hành",
-              "Manage defect records for warranty operations",
-            )}
-          </p>
+      <header className="hn-inbound-header">
+        <div>
+          <h1>{copy("Danh mục bệnh / lỗi", "Defect catalog")}</h1>
         </div>
-        <div className="hn-defect-header-actions">
-          {!blockingError && (
-            <button
-              type="button"
-              className="hn-defect-overview-toggle"
-              aria-label={copy("Thống kê bệnh / lỗi", "Defect summary")}
-              title={copy("Thống kê bệnh / lỗi", "Defect summary")}
-              aria-expanded={overviewOpen}
-              aria-controls="hn-defect-overview-content"
-              onClick={() => {
-                const nextOpen = !overviewOpen;
-                setOverviewOpen(nextOpen);
-                try {
-                  window.sessionStorage.setItem(
-                    "hn-defect-overview-open",
-                    String(nextOpen),
-                  );
-                } catch {
-                  // The toggle remains usable when browser storage is unavailable.
-                }
-              }}
-            >
-              <BarChartOutlined aria-hidden="true" />
-            </button>
-          )}
-          {canManage && (
+        {canManage ? (
+          <div className="hn-inbound-header-actions">
             <ActionButton
               kind="create"
-              icon={<DefectSymbol name="plus" />}
+              icon={<UiIcon name="plus" />}
               aria-label={t("masterData.defect.create")}
-              className="hn-defect-primary"
+              className="hn-inbound-create"
               onClick={openCreate}
               disabled={mutationDisabled}
             >
               {copy("Thêm lỗi / bệnh", "Add defect")}
             </ActionButton>
-          )}
-        </div>
+          </div>
+        ) : (
+          <span className="hn-defect-muted">
+            {copy("Chỉ xem", "View only")}
+          </span>
+        )}
       </header>
       {!blockingError && (
-        <>
-          <section className="hn-defect-panel" hidden={!overviewOpen}>
-            <div className="hn-defect-panel-heading">
-              {copy("Thống kê bệnh / lỗi", "Defect summary")}
+        <section
+          className="hn-inbound-search-panel"
+          aria-label={copy(
+            "Tìm kiếm và lọc bệnh / lỗi",
+            "Search and filter defects",
+          )}
+        >
+          <div className="hn-inbound-filters">
+            <div className="hn-inbound-filter hn-inbound-search">
+              <div className="hn-inbound-search-field">
+                <UiIcon name="search" />
+                <UiTextField
+                  id="defect-list-search"
+                  fullWidth
+                  value={keyword}
+                  placeholder={copy(
+                    "Tìm mã hoặc tên bệnh/lỗi...",
+                    "Search defect code or name...",
+                  )}
+                  slotProps={{
+                    htmlInput: {
+                      "aria-label": t("masterData.defect.searchAria"),
+                    },
+                  }}
+                  onChange={(event) => {
+                    setKeyword(event.target.value);
+                    setPage(1);
+                  }}
+                />
+                {keyword ? (
+                  <button
+                    type="button"
+                    className="hn-inbound-search-clear"
+                    aria-label={copy("Xóa từ khóa", "Clear keyword")}
+                    onClick={() => {
+                      setKeyword("");
+                      setPage(1);
+                    }}
+                  >
+                    <UiIcon name="cross-small" size="sm" />
+                  </button>
+                ) : null}
+              </div>
             </div>
-            <div id="hn-defect-overview-content">
-              <DefectOverview
-                refreshKey={refreshKey}
-                loading={busy}
-                stale={stale}
-              />
-            </div>
-          </section>
-          <section
-            className="hn-defect-search-panel"
-            aria-label={copy(
-              "Tìm kiếm và lọc bệnh / lỗi",
-              "Search and filter defects",
-            )}
-          >
-            <div className="hn-defect-search-bar">
-              <UiTextField
-                id="defect-list-search"
-                value={keyword}
-                onChange={(event) => {
-                  setKeyword(event.target.value);
-                  setPage(1);
-                }}
-                placeholder={copy(
-                  "Tìm mã hoặc tên bệnh/lỗi...",
-                  "Search defect code or name...",
-                )}
-                slotProps={{
-                  htmlInput: {
-                    "aria-label": t("masterData.defect.searchAria"),
-                  },
-                  input: {
-                    startAdornment: (
-                      <DefectSymbol
-                        name="search"
-                        className="hn-defect-search-icon"
-                      />
-                    ),
-                    endAdornment: keyword ? (
-                      <button
-                        className="hn-defect-clear"
-                        type="button"
-                        onClick={() => {
-                          setKeyword("");
-                          setPage(1);
-                        }}
-                        aria-label={copy("Xóa từ khóa", "Clear keyword")}
-                      >
-                        <DefectSymbol name="close" />
-                      </button>
-                    ) : undefined,
-                  },
-                }}
-                fullWidth
-              />
+            <div className="hn-inbound-filter">
               <UiSelect
                 id="defect-list-status"
+                fullWidth
                 aria-label={t("masterData.status.filterAria")}
+                filterLabel={copy("Trạng thái", "Status")}
+                placeholder={copy("Tất cả", "All")}
+                menuClassName="hn-inbound-menu"
                 value={status}
                 onChange={(value) => {
                   setStatus(value as MasterStatus | "");
                   setPage(1);
                 }}
-                fullWidth
-                placeholder={copy("Trạng thái: Tất cả", "Status: All")}
-                menuClassName="hn-defect-menu"
-                options={statusOptions(t).map((option) => ({
-                  ...option,
-                  label: `${copy("Trạng thái", "Status")}: ${option.label}`,
-                }))}
+                options={statusOptions(t)}
               />
-              {hasFilters && (
-                <button
-                  type="button"
-                  className="hn-defect-clear-filters"
-                  onClick={resetFilters}
-                >
-                  {copy("Xóa lọc", "Clear filters")}
-                </button>
-              )}
             </div>
-          </section>
-          {!canManage && (
-            <div className="hn-defect-readonly-note">
-              <DefectSymbol name="info" />
-              {copy(
-                "Bạn có thể tra cứu danh mục; chức năng thêm và sửa không khả dụng với quyền hiện tại.",
-                "You can browse the catalog; adding and editing are unavailable with your current permissions.",
-              )}
-            </div>
-          )}
-        </>
+            {hasFilters ? (
+              <button
+                type="button"
+                className="hn-inbound-clear-filters"
+                onClick={resetFilters}
+              >
+                {copy("Xóa lọc", "Clear filters")}
+              </button>
+            ) : null}
+          </div>
+        </section>
       )}
       {stale && <DefectNotice {...feedback} />}
       {!modalOpen && notice && (
@@ -3494,11 +3409,11 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
         </section>
       ) : (
         <section
-          className="hn-defect-list-card"
+          className="hn-inbound-list-card"
           aria-label={copy("Danh sách bệnh / lỗi", "Defect list")}
         >
           <div
-            className="hn-defect-table-scroll"
+            className={`hn-inbound-table-region${busy ? " is-loading" : ""}`}
             role="region"
             aria-label={copy(
               "Bảng danh mục bệnh / lỗi",
@@ -3507,192 +3422,48 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
             tabIndex={0}
             aria-busy={busy || refreshing}
           >
-            <table
-              className="defect-table"
-              data-empty={(!busy && sortedRows.length === 0) || undefined}
-            >
-              <thead>
-                <tr>
-                  <th className="stt-col">#</th>
-                  <SortableTh
-                    className="code-col"
-                    label={t("masterData.defect.colCode")}
-                    sortKey="code"
-                    sortState={sortState}
-                    onSort={requestSort}
-                  />
-                  <SortableTh
-                    className="name-col"
-                    label={t("masterData.defect.colName")}
-                    sortKey="name"
-                    sortState={sortState}
-                    onSort={requestSort}
-                  />
-                  <SortableTh
-                    className="description-col"
-                    label={t("masterData.common.description")}
-                    sortKey="description"
-                    sortState={sortState}
-                    onSort={requestSort}
-                  />
-                  <SortableTh
-                    className="status-col"
-                    label={t("masterData.status.label")}
-                    sortKey="status"
-                    sortState={sortState}
-                    onSort={requestSort}
-                    sortType="value"
-                  />
-                  <th
-                    className="actions-col"
-                    aria-label={t("masterData.common.actionsAria")}
-                  />
-                </tr>
-              </thead>
-              <tbody>
-                {busy ? (
-                  Array.from({ length: 7 }, (_, row) => (
-                    <tr
-                      key={row}
-                      aria-hidden="true"
-                      className="hn-defect-skeleton-row"
-                    >
-                      {[
-                        "stt-col",
-                        "code-col",
-                        "name-col",
-                        "description-col",
-                        "status-col",
-                        "actions-col",
-                      ].map((col) => (
-                        <td className={col} key={col}>
-                          <span className="hn-defect-skeleton" />
-                        </td>
-                      ))}
-                    </tr>
-                  ))
-                ) : sortedRows.length > 0 ? (
-                  // eslint-disable-next-line react-hooks/refs -- row activation runs on click, not during render.
-                  sortedRows.map((record) => (
-                    <tr
-                      key={record.defect_id}
-                      data-status={record.status}
-                      data-recently-saved={
-                        (notice?.kind === "success" &&
-                          notice.code === record.defect_code) ||
-                        undefined
-                      }
-                      {...rowActivationProps(
-                        () => openEdit(record),
-                        canManage && !mutationDisabled,
-                      )}
-                    >
-                      <td className="stt-col">
-                        {mvpRowNumber(page, perPage, originalIndexOf(record))}
-                      </td>
-                      <td className="code-col">
-                        <span className="hn-defect-code-cell">
-                          <TruncatedText lines={1} maxWidth="100%">
-                            {record.defect_code}
-                          </TruncatedText>
-                        </span>
-                      </td>
-                      <td className="name-col">
-                        <TruncatedText lines={2} maxWidth="100%">
-                          {record.defect_name}
-                        </TruncatedText>
-                      </td>
-                      <td className="description-col">
-                        <TruncatedText lines={2} maxWidth="100%">
-                          {record.description || EMPTY_TEXT}
-                        </TruncatedText>
-                      </td>
-                      <td className="status-col">
-                        <UiStatusBadge
-                          tone={masterStatusTone(record.status)}
-                          label={masterStatusLabel(record.status, t)}
-                        />
-                      </td>
-                      <td className="actions-col">
-                        {canManage ? (
-                          <button
-                            type="button"
-                            className="hn-defect-detail-link"
-                            aria-label={`${t("masterData.common.edit")}: ${record.defect_code}`}
-                            onClick={() => openEdit(record)}
-                            disabled={mutationDisabled}
-                          >
-                            <svg
-                              aria-hidden="true"
-                              width="18"
-                              height="18"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M5 12h14m-6-6 6 6-6 6" />
-                            </svg>
-                          </button>
-                        ) : (
-                          <span aria-label={copy("Chỉ xem", "View only")}>
-                            —
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={6}>
-                      <DefectEmptyState {...feedback} />
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+            {busy ? (
+              <div
+                className="hn-inbound-loading"
+                role="status"
+                {...uiStateProps(UI_STATE.LOADING, "ui-state-loading-table")}
+              >
+                {t("masterData.common.loadingData")}
+              </div>
+            ) : null}
+            <DefectMasterTable
+              rows={rows}
+              offset={offset}
+              canEdit={canManage}
+              disabled={mutationDisabled}
+              onEdit={openEdit}
+            />
+            {busy || rows.length ? null : <DefectEmptyState {...feedback} />}
           </div>
-          {busy && (
-            <span className="hn-defect-sr-only" role="status">
-              {t("masterData.common.loadingData")}
-            </span>
-          )}
-          <div className="hn-defect-pagination">
-            <div className="hn-defect-page-info">
-              <span>
-                {copy("Hiển thị", "Showing")}{" "}
-                {pagination.total === 0
-                  ? 0
-                  : (pagination.current - 1) * perPage + 1}
-                {pagination.total > 0
-                  ? "–" +
-                    Math.min(pagination.current * perPage, pagination.total)
-                  : ""}{" "}
-                / {pagination.total}{" "}
-                {hasFilters
-                  ? copy("kết quả", "results")
-                  : copy("hồ sơ", "records")}
+          <footer className="hn-inbound-pagination">
+            <div className="hn-inbound-page-info">
+              <span aria-live="polite">
+                {copy("Hiển thị", "Showing")} {rows.length ? offset + 1 : 0} –{" "}
+                {rows.length ? offset + rows.length : 0} / {pagination.total}{" "}
+                {copy("bệnh / lỗi", "defects")}
               </span>
               <UiSelect
                 kind="page-size"
                 aria-label={t("masterData.common.pageSizeAria")}
+                menuClassName="hn-inbound-menu"
                 value={perPage}
                 disabled={busy}
                 onChange={(value) => {
                   setPerPage(Number(value));
                   setPage(1);
                 }}
-                menuClassName="hn-defect-menu"
-                minWidth={FILTER_WIDTH.pageSize}
-                options={perPageOptions.map((size) => ({
+                options={MVP_PAGE_SIZE_OPTIONS.map((size) => ({
                   value: size,
                   label: t("shared.table.perPage", { size }),
                 }))}
               />
             </div>
-            <div className="hn-defect-page-controls">
+            <div className="hn-inbound-pagination-controls">
               <UiPagination
                 page={pagination.current}
                 pageSize={perPage}
@@ -3701,7 +3472,7 @@ export function DefectMasterScreen({ openCreateOnMount = false }: ScreenProps) {
                 onPageChange={setPage}
               />
             </div>
-          </div>
+          </footer>
         </section>
       )}
       <Drawer

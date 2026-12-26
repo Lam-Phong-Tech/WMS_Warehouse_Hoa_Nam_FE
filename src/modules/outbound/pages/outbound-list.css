@@ -1,6 +1,13 @@
 /* Phần riêng của danh sách phiếu xuất; bảng và bộ lọc dùng chung với phiếu nhập kho. */
-.hn-outbound-tabs {
-  margin-bottom: 12px;
+.hn-inbound-table .hn-outbound-col-code {
+  min-width: 150px;
+}
+.hn-inbound-status--short {
+  color: var(--wms-warning-text);
+  background: var(--wms-warning-soft);
+}
+.hn-inbound-status--short > i {
+  background: currentColor;
 }
 .hn-inbound-table .hn-outbound-col-date,
 .hn-inbound-table .hn-outbound-col-quantity {
@@ -35,10 +42,60 @@
 .hn-outbound-progress__track.is-full > i {
   background: var(--ops-success-text);
 }
-.hn-outbound-draft-error {
-  max-width: 320px;
-  margin-top: 4px;
-  color: var(--ops-muted);
-  font-size: 14px;
-  white-space: normal;
+
+/* Máy tính bảng: thêm bộ lọc Kho nên ba ô chọn nằm chung hàng hai. */
+@container hn-inbound (min-width: 621px) and (max-width: 979.98px) {
+  .hn-outbound-issues .hn-inbound-filters.hn-inbound-filters {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .hn-outbound-issues .hn-inbound-filters > .hn-inbound-search {
+    grid-column: 1 / span 3;
+  }
+  .hn-outbound-issues .hn-inbound-filters > .hn-inbound-more-filters {
+    grid-column: 4 / span 1;
+  }
+  .hn-outbound-issues .hn-inbound-filters > .hn-inbound-clear-filters {
+    grid-column: 5 / span 2;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .hn-outbound-issues
+    .hn-inbound-filters
+    > .hn-inbound-filter:not(.hn-inbound-search) {
+    grid-column: auto / span 2;
+    grid-row: 2;
+  }
+}
+/* Thẻ trên điện thoại không có đầu bảng nên mỗi giá trị kèm tên cột. */
+@container hn-inbound (max-width: 560px) {
+  .hn-outbound-issues .hn-inbound-table tbody tr {
+    padding: 14px;
+  }
+  .hn-outbound-issues .hn-inbound-table tbody tr > td {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    padding: 0;
+    border-left: 0;
+    text-align: left;
+  }
+  .hn-outbound-issues .hn-inbound-table tbody tr > td.hn-inbound-code {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hn-outbound-issues .hn-inbound-table tbody tr > td.hn-inbound-actions-cell {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    box-shadow: none;
+  }
+  .hn-outbound-issues .hn-inbound-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--ops-muted);
+    font-weight: 400;
+  }
+  .hn-outbound-issues .hn-inbound-table .hn-outbound-progress {
+    display: inline-flex;
+    width: 160px;
+    max-width: 100%;
+  }
 }

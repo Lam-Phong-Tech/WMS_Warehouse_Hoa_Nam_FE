@@ -27,6 +27,10 @@ const serviceMocks = vi.hoisted(() => ({
   fetchOutboundDocuments: vi.fn(),
 }));
 
+vi.mock("@/shared/data/reference-queries", () => ({
+  useActiveWarehouses: () => ({ data: [] }),
+}));
+
 vi.mock("@/modules/outbound/services/alignedOutboundService", () => ({
   fetchOutboundDocuments: serviceMocks.fetchOutboundDocuments,
 }));
@@ -191,21 +195,16 @@ describe("AlignedMvpOutboundPage RBAC gating (OUT-01, WWHN-209)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("lọc theo khoảng ngày gửi fromDate/toDate", async () => {
+  it("trạng thái phiếu nằm dưới số phiếu như phiếu nhập kho, không còn cột riêng", async () => {
     grantOnly(["outbound.view"]);
     renderWithProviders(<AlignedMvpOutboundPage />);
-    await screen.findByText("PX-20260820-0001");
-    fireEvent.click(screen.getByRole("button", { name: "Từ ngày" }));
-    fireEvent.click(screen.getByRole("button", { name: "7 ngày qua" }));
-
-    await waitFor(() =>
-      expect(serviceMocks.fetchOutboundDocuments).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          fromDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-          toDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        }),
-      ),
+    const cell = (await screen.findByText("PX-20260820-0002")).closest("td")!;
+    expect(within(cell).getByText("Đã xuất")).toHaveClass(
+      "hn-inbound-status--posted",
     );
+    expect(
+      screen.queryByRole("columnheader", { name: "Trạng thái" }),
+    ).not.toBeInTheDocument();
   });
 
   it("lỗi tải danh sách: render ApiErrorAlert thay vì màn trắng (hợp đồng UI_STATE)", async () => {

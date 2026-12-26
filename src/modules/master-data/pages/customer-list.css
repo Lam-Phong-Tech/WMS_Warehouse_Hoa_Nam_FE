@@ -24,7 +24,7 @@
 .hn-customer-list .hn-inbound-create {
   min-width: 0;
 }
-.hn-customer-list .hn-kh-sync {
+.hn-inbound-header-actions .hn-kh-sync {
   align-self: center;
   min-height: var(--ops-control-height);
   padding: 9px 18px;

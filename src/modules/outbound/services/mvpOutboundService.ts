@@ -13,6 +13,7 @@ import type {
   SalesMisaState,
 } from "@/modules/sales/services/sales-invoice.service";
 import type { OutwardType } from "@/modules/outbound/services/outward-voucher.service";
+import type { InboundOperationEvent } from "@/modules/inbound/types";
 
 export type OutboundStatus = "DRAFT" | "SCANNING" | "POSTED" | "CANCELLED";
 
@@ -126,6 +127,8 @@ export interface OutboundDetail {
   itemMatches: OutboundItemMatchRecord[];
   movements: OutboundMovementRecord[];
   statusHistory: OutboundStatusHistoryRecord[];
+  /** Tạo, từng lượt quét/gỡ, xuất, hủy kèm tên người làm. */
+  operationHistory: InboundOperationEvent[];
 }
 
 export interface OutboundListResult {
@@ -496,6 +499,15 @@ function normalizeDetail(row: RawRecord): OutboundDetail {
     itemMatches,
     movements,
     statusHistory,
+    operationHistory: rowsOf(
+      (row.operation_history ?? []) as RawRecord[] | { data?: RawRecord[] },
+    ).map((event) => ({
+      id: text(event.id),
+      action: text(event.action),
+      actorName: text(event.actor_name),
+      occurredAt: text(event.occurred_at) || undefined,
+      note: text(event.note),
+    })),
   };
 }
 
@@ -523,6 +535,9 @@ export async function fetchOutboundDocuments(
     /** Ngày tạo phiếu, bao gồm cả hai đầu (YYYY-MM-DD) — lọc trong SQL ở BE. */
     fromDate?: string;
     toDate?: string;
+    warehouseId?: string;
+    /** Trạng thái MISA của phiếu xuất kho lập riêng. */
+    misaStatus?: string;
   } = {},
 ): Promise<OutboundListResult> {
   const result = await http.getPage<RawRecord[] | { data?: RawRecord[] }>(
@@ -533,6 +548,8 @@ export async function fetchOutboundDocuments(
         ...(params.status ? { status: params.status } : {}),
         ...(params.fromDate ? { from_date: params.fromDate } : {}),
         ...(params.toDate ? { to_date: params.toDate } : {}),
+        ...(params.warehouseId ? { warehouse_id: params.warehouseId } : {}),
+        ...(params.misaStatus ? { misa_status: params.misaStatus } : {}),
         page: params.page ?? 1,
         per_page: params.per_page ?? 10,
         ...(params.sortOrder ? { sort_order: params.sortOrder } : {}),

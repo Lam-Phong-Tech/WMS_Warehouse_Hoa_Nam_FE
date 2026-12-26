@@ -57,6 +57,7 @@ beforeEach(async () => {
     itemMatches: [],
     movements: [],
     statusHistory: [],
+    operationHistory: [],
   });
   service.fetchPackingLabels.mockResolvedValue([
     {
@@ -99,7 +100,11 @@ it.each(["vi", "en", "zh"] as const)(
       <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
     );
 
-    expect(await screen.findByText("MA-OUT-001")).toBeInTheDocument();
+    fireEvent.click(
+      await screen.findByRole("tab", {
+        name: translate(language, "inbound.detail.tabGoods"),
+      }),
+    );
     fireEvent.click(
       await screen.findByRole("button", {
         name: translate(language, "outbound.detail.reprint"),
@@ -134,7 +139,7 @@ it.each([
     renderWithProviders(
       <AlignedOutboundDetailModal documentId="OUT-1" onClose={vi.fn()} />,
     );
-    await screen.findByText("MA-OUT-001");
+    fireEvent.click(await screen.findByRole("tab", { name: "Goods" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "Reprint label" }),
     );

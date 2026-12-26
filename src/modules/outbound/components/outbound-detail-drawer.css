@@ -1,27 +1,31 @@
 /* Phần riêng của phiếu xuất kho; khung, thẻ và bảng dùng chung với màn quét nhập kho. */
-.hn-outbound-issue__body {
+/* Số chứng từ bán hàng kèm nút mở chứng từ, nằm gọn trong một ô chỉ xem. */
+.hn-outbound-issue__source {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px 28px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
-.hn-outbound-issue__codes {
-  max-height: 420px;
-  overflow: auto;
+.hn-outbound-issue
+  .hn-outbound-issue__source
+  > .MuiButton-root.MuiButton-root.MuiButton-root {
+  height: auto;
+  line-height: 20px;
+  min-height: 20px;
+  padding: 0;
 }
-.hn-outbound-issue__facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 24px;
-  margin: 0;
+@media (max-width: 560px) {
+  .hn-outbound-issue__items > .hn-scan-notice {
+    flex-wrap: wrap;
+  }
+  .hn-outbound-issue__items > .hn-scan-notice > div {
+    flex-basis: calc(100% - 32px);
+  }
 }
-.hn-outbound-issue__facts dt {
-  color: var(--ops-muted);
-  font-size: 12.5px;
-}
-.hn-outbound-issue__facts dd {
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
+.hn-outbound-issue .hn-inbound-lines td.is-short {
+  color: var(--ops-warning-text);
+  font-weight: 600;
 }
 .hn-outbound-print-no {
   margin: 0 0 14px;
@@ -33,14 +37,6 @@
   margin-top: 28px;
   padding-bottom: 80px;
   text-align: center;
-}
-@media (max-width: 760px) {
-  .hn-outbound-issue__body {
-    padding: 16px;
-  }
-  .hn-outbound-issue__facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 .hn-outbound-detail__label-actions > button {
   justify-self: start;

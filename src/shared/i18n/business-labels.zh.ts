@@ -229,8 +229,6 @@ export const BUSINESS_LABELS_ZH: Record<string, string> = {
   "Defect catalog": "缺陷目录",
   records: "记录",
   "Status distribution": "状态分布",
-  "The catalog records defects in warranty cases.":
-    "该目录记录了保修案例中的缺陷。",
   "Updating the SKU list...": "正在更新 SKU 列表...",
   "Loading the SKU list": "加载 SKU 列表",
   "Loading the SKU list...": "正在加载 SKU 列表...",
@@ -264,13 +262,9 @@ export const BUSINESS_LABELS_ZH: Record<string, string> = {
   "Unable to load the latest data. Please try again.":
     "无法加载最新数据。请再试一次。",
   "View only": "仅查看",
-  "Manage defect records for warranty operations": "管理保修操作的缺陷记录",
   "Add defect": "添加缺陷",
-  "Defect summary": "缺陷摘要",
   "Enter defect code or name": "输入缺陷代码或名称",
   "Clear keyword": "清除关键字",
-  "You can browse the catalog; adding and editing are unavailable with your current permissions.":
-    "可以浏览目录；您当前的权限无法添加和编辑。",
   "Defect list": "缺陷列表",
   results: "结果",
   "Last available data": "最后可用数据",
