@@ -1,41 +1,39 @@
-import { useT } from "@/shared/i18n/useT";
-import { useState } from "react";
-import {
-  Box,
-  MenuItem,
-  Stack,
-  UiAlert,
-  UiDrawer,
-  UiStatusBadge,
-  UiTextField,
-} from "@/shared/ui";
-import {
-  ActionButton,
-  ActionIconButton,
-  RowActionButton,
-} from "@/shared/components/actions";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   useCreateIamDepartment,
   useIamDepartments,
   useUpdateIamDepartment,
 } from "@/modules/iam/hooks/use-iam";
 import type { IamDepartment } from "@/modules/iam/types/iam.types";
+import { resolveFormErrors } from "@/shared/api/api-error";
+import { ActionButton, ActionIconButton } from "@/shared/components/actions";
+import { useT } from "@/shared/i18n/useT";
+import { normalizeVietnamese } from "@/shared/lib/vn-address/vn-address.format";
+import {
+  MenuItem,
+  UiAlert,
+  UiDrawer,
+  UiIcon,
+  UiStatusBadge,
+  UiTextField,
+  useUiConfirm,
+} from "@/shared/ui";
+import "./iam-label-above.css";
+import "./department-manager.css";
 
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
-type FormState = {
-  department_id: string | null;
+type DepartmentForm = {
   department_code: string;
   department_name: string;
   status: "ACTIVE" | "INACTIVE";
   description: string;
 };
 
-const EMPTY_FORM: FormState = {
-  department_id: null,
+const EMPTY_FORM: DepartmentForm = {
   department_code: "",
   department_name: "",
   status: "ACTIVE",
@@ -43,117 +41,262 @@ const EMPTY_FORM: FormState = {
 };
 
 /** Trần độ dài khớp BE AuthDepartmentController::store/update. */
-const CODE_MAX_LENGTH = 80;
-const NAME_MAX_LENGTH = 200;
-const DESCRIPTION_MAX_LENGTH = 500;
+const TEXT_LIMITS = {
+  department_code: 80,
+  department_name: 200,
+  description: 500,
+} as const;
+type TextField = keyof typeof TEXT_LIMITS;
+const TEXT_FIELDS = Object.keys(TEXT_LIMITS) as TextField[];
 
-type FieldErrors = Partial<
-  Record<"department_code" | "department_name" | "description", string>
->;
+const NEW_ROW = "new";
+const FORM_ID = "iam-department-form";
+const fieldId = (field: keyof DepartmentForm) => `iam-${field}`;
+
+function toForm(department: IamDepartment): DepartmentForm {
+  return {
+    department_code: department.department_code,
+    department_name: department.department_name,
+    status: department.status,
+    description: department.description ?? "",
+  };
+}
 
 /**
- * Mục 14: tạo/sửa phòng ban (BE Auth\DepartmentController đã có store/update,
- * FE trước đây chỉ đọc). Một chỗ để tạo phòng ban rồi gán người dùng vào ở màn
- * IAM-01.
+ * Mục 14: tạo/sửa phòng ban. Danh sách phòng ban trong ngăn bên phải; bấm vào
+ * dòng nào thì form mở ngay tại dòng đó, mỗi lần chỉ mở một dòng.
  */
 export function DepartmentManagerModal({ open, onClose }: Props) {
   const t = useT();
   const departmentsQuery = useIamDepartments({});
   const createMutation = useCreateIamDepartment();
   const updateMutation = useUpdateIamDepartment();
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const { confirm, confirmDialog } = useUiConfirm();
+  const [keyword, setKeyword] = useState("");
+  /** Dòng đang mở form: mã phòng ban, NEW_ROW, hoặc null khi đóng hết. */
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [initial, setInitial] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [errors, setErrors] = useState<Partial<Record<TextField, string>>>({});
+  const [message, setMessage] = useState("");
+  const [focus, setFocus] = useState<{ id: string } | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const departments = departmentsQuery.data ?? [];
-  const isEditing = form.department_id !== null;
+  const query = normalizeVietnamese(keyword);
+  const visible = departments.filter(
+    (department) =>
+      // Dòng đang sửa luôn hiện, kẻo gõ tìm kiếm là mất form đang nhập.
+      department.department_id === openRow ||
+      normalizeVietnamese(
+        `${department.department_code} ${department.department_name}`,
+      ).includes(query),
+  );
   const saving = createMutation.isPending || updateMutation.isPending;
-  const canSave =
-    form.department_code.trim() !== "" && form.department_name.trim() !== "";
+  const dirty =
+    openRow !== null && JSON.stringify(form) !== JSON.stringify(initial);
 
-  const resetForm = () => {
-    setForm(EMPTY_FORM);
-    setFieldErrors({});
+  useEffect(() => {
+    // Ô nhập bị khóa trong lúc lưu nên phải chờ mở lại mới nhận được con trỏ.
+    if (saving || !focus) return;
+    formRef.current?.scrollIntoView?.({ block: "nearest" });
+    document.getElementById(focus.id)?.focus({ preventScroll: true });
+  }, [focus, saving]);
+
+  const canLeave = async () =>
+    !dirty ||
+    (await confirm({
+      title: t("iam.roleUi.discardTitle"),
+      content: t("iam.userUi.discardBody"),
+      confirmText: t("iam.roleUi.discard"),
+      cancelText: t("iam.roleUi.keepEditing"),
+      tone: "danger",
+    }));
+
+  const showRow = (row: string | null, next: DepartmentForm = EMPTY_FORM) => {
+    setOpenRow(row);
+    setInitial(next);
+    setForm(next);
+    setErrors({});
+    setMessage("");
+    setFocus(
+      row === null
+        ? null
+        : {
+            id: fieldId(
+              row === NEW_ROW ? "department_code" : "department_name",
+            ),
+          },
+    );
   };
 
-  /** Cập nhật một ô và xoá lỗi của chính ô đó (giống IamUserScreen). */
-  const updateField = <K extends keyof FormState>(
-    key: K,
-    value: FormState[K],
-  ) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setFieldErrors((current) => {
-      if (!(key in current)) return current;
+  const openNew = async () => {
+    if (saving || openRow === NEW_ROW || !(await canLeave())) return;
+    showRow(NEW_ROW);
+  };
+
+  const toggle = async (department: IamDepartment) => {
+    if (saving || !(await canLeave())) return;
+    if (openRow === department.department_id) showRow(null);
+    else showRow(department.department_id, toForm(department));
+  };
+
+  const close = async () => {
+    if (!saving && (await canLeave())) onClose();
+  };
+
+  const change = (patch: Partial<DepartmentForm>) => {
+    setForm((current) => ({ ...current, ...patch }));
+    setErrors((current) => {
       const next = { ...current };
-      delete next[key as keyof FieldErrors];
+      Object.keys(patch).forEach((key) => delete next[key as TextField]);
       return next;
     });
   };
 
-  const startEdit = (department: IamDepartment) => {
-    setForm({
-      department_id: department.department_id,
-      department_code: department.department_code,
-      department_name: department.department_name,
-      status: department.status,
-      description: department.description ?? "",
-    });
-    setFieldErrors({});
+  const showErrors = (next: Partial<Record<TextField, string>>) => {
+    setErrors(next);
+    const first = TEXT_FIELDS.find((field) => next[field]);
+    if (first) setFocus({ id: fieldId(first) });
   };
 
-  const validate = (): boolean => {
-    const errors: FieldErrors = {};
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving || openRow === null) return;
     const code = form.department_code.trim();
     const name = form.department_name.trim();
-    const description = form.description.trim();
-    if (!code) {
-      errors.department_code = t("iam.department.errCodeRequired");
-    } else if (code.length > CODE_MAX_LENGTH) {
-      errors.department_code = t("shared.validation.textMaxLength", {
-        max: CODE_MAX_LENGTH,
-      });
-    }
-    if (!name) {
-      errors.department_name = t("iam.department.errNameRequired");
-    } else if (name.length > NAME_MAX_LENGTH) {
-      errors.department_name = t("shared.validation.textMaxLength", {
-        max: NAME_MAX_LENGTH,
-      });
-    }
-    if (description.length > DESCRIPTION_MAX_LENGTH) {
-      errors.description = t("shared.validation.textMaxLength", {
-        max: DESCRIPTION_MAX_LENGTH,
-      });
-    }
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
+    setMessage("");
+    const invalid: Partial<Record<TextField, string>> = {};
+    if (!code) invalid.department_code = t("iam.department.errCodeRequired");
+    if (!name) invalid.department_name = t("iam.department.errNameRequired");
+    showErrors(invalid);
+    if (Object.keys(invalid).length) return;
 
-  const submit = () => {
-    if (!validate()) return;
     const payload = {
-      department_code: form.department_code.trim(),
-      department_name: form.department_name.trim(),
+      department_code: code,
+      department_name: name,
       status: form.status,
       description: form.description.trim() || null,
     };
-    if (isEditing && form.department_id) {
-      updateMutation.mutate(
-        { departmentId: form.department_id, payload },
-        { onSuccess: resetForm },
-      );
-    } else {
-      createMutation.mutate(payload, { onSuccess: resetForm });
+    try {
+      if (openRow === NEW_ROW) await createMutation.mutateAsync(payload);
+      else await updateMutation.mutateAsync({ departmentId: openRow, payload });
+      showRow(null);
+    } catch (error) {
+      const resolved = resolveFormErrors(error, TEXT_FIELDS);
+      showErrors(resolved.fieldErrors);
+      setMessage(resolved.message ?? "");
     }
   };
 
+  const textField = (
+    field: TextField,
+    label: string,
+    placeholder: string,
+    required = false,
+  ) => (
+    <UiTextField
+      key={field}
+      id={fieldId(field)}
+      label={label}
+      placeholder={placeholder}
+      required={required}
+      fullWidth
+      autoComplete="off"
+      disabled={saving}
+      value={form[field]}
+      onChange={(event) => change({ [field]: event.target.value })}
+      error={Boolean(errors[field])}
+      helperText={errors[field]}
+      slotProps={{
+        inputLabel: { shrink: true },
+        htmlInput: { maxLength: TEXT_LIMITS[field] },
+      }}
+    />
+  );
+
+  const textFields = [
+    textField(
+      "department_code",
+      t("iam.department.fieldCode"),
+      t("iam.department.codePlaceholder"),
+      true,
+    ),
+    textField(
+      "department_name",
+      t("iam.department.fieldName"),
+      t("iam.department.namePlaceholder"),
+      true,
+    ),
+    textField(
+      "description",
+      t("iam.department.fieldDescription"),
+      t("iam.department.descriptionPlaceholder"),
+    ),
+  ];
+
+  const editor = (
+    <form
+      ref={formRef}
+      id={FORM_ID}
+      className="hn-iam-department-form"
+      onSubmit={submit}
+      noValidate
+    >
+      {message ? <UiAlert tone="error">{message}</UiAlert> : null}
+      <div className="hn-iam-department-fields">
+        {textFields}
+        <UiTextField
+          id={fieldId("status")}
+          select
+          label={t("iam.department.fieldStatus")}
+          fullWidth
+          disabled={saving}
+          value={form.status}
+          onChange={(event) =>
+            change({ status: event.target.value as DepartmentForm["status"] })
+          }
+          slotProps={{
+            inputLabel: { shrink: true },
+            select: {
+              MenuProps: {
+                slotProps: { paper: { className: "hn-iam-menu" } },
+              },
+            },
+          }}
+        >
+          <MenuItem value="ACTIVE">{t("iam.department.statusActive")}</MenuItem>
+          <MenuItem value="INACTIVE">
+            {t("iam.department.statusInactive")}
+          </MenuItem>
+        </UiTextField>
+      </div>
+      <div className="hn-iam-department-actions">
+        <ActionButton
+          kind="cancel"
+          disabled={saving}
+          onClick={() => showRow(null)}
+        >
+          {t("iam.user.cancel")}
+        </ActionButton>
+        <ActionButton
+          kind="save"
+          className="hn-iam-primary"
+          type="submit"
+          disabled={saving}
+        >
+          {saving ? t("iam.user.saving") : t("iam.department.save")}
+        </ActionButton>
+      </div>
+    </form>
+  );
+
   return (
     <UiDrawer
-      className="hn-iam-dialog"
+      className="hn-iam-dialog hn-iam-label-above hn-iam-department"
       open={open}
-      onClose={() => {
-        if (!saving) onClose();
-      }}
-      width={640}
+      onClose={() => void close()}
+      width={560}
       slotProps={{ paper: { role: "dialog", "aria-modal": true } }}
       title={
         <span className="hn-iam-drawer-title">
@@ -162,168 +305,99 @@ export function DepartmentManagerModal({ open, onClose }: Props) {
             kind="close"
             label={t("common.close")}
             disabled={saving}
-            onClick={onClose}
+            onClick={() => void close()}
           />
         </span>
       }
-      actions={
-        <ActionButton kind="close" disabled={saving} onClick={onClose}>
-          {t("common.close")}
-        </ActionButton>
-      }
     >
-      <Stack spacing={2}>
-        <UiAlert tone="info">{t("iam.department.hint")}</UiAlert>
-
-        {/* Form tạo/sửa */}
-        <Box
-          sx={{
-            display: "grid",
-            gap: 1.5,
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+      <div className="hn-iam-department-toolbar">
+        <UiTextField
+          fullWidth
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+          placeholder={t("iam.department.search")}
+          slotProps={{
+            htmlInput: { "aria-label": t("iam.department.search") },
+            input: { startAdornment: <UiIcon name="search" size="sm" /> },
           }}
+        />
+        <ActionButton
+          kind="create"
+          className="hn-iam-primary"
+          disabled={saving}
+          onClick={() => void openNew()}
         >
-          <UiTextField
-            label={t("iam.department.fieldCode")}
-            required
-            value={form.department_code}
-            onChange={(event) =>
-              updateField("department_code", event.target.value)
-            }
-            placeholder={t("iam.department.codePlaceholder")}
-            error={Boolean(fieldErrors.department_code)}
-            helperText={fieldErrors.department_code}
-            slotProps={{ htmlInput: { maxLength: CODE_MAX_LENGTH } }}
-          />
-          <UiTextField
-            label={t("iam.department.fieldName")}
-            required
-            value={form.department_name}
-            onChange={(event) =>
-              updateField("department_name", event.target.value)
-            }
-            placeholder={t("iam.department.namePlaceholder")}
-            error={Boolean(fieldErrors.department_name)}
-            helperText={fieldErrors.department_name}
-            slotProps={{ htmlInput: { maxLength: NAME_MAX_LENGTH } }}
-          />
-          <UiTextField
-            select
-            slotProps={{
-              select: {
-                MenuProps: {
-                  slotProps: { paper: { className: "hn-iam-menu" } },
-                },
-              },
-            }}
-            label={t("iam.department.fieldStatus")}
-            value={form.status}
-            onChange={(event) =>
-              setForm((prev) => ({
-                ...prev,
-                status: event.target.value as "ACTIVE" | "INACTIVE",
-              }))
-            }
-          >
-            <MenuItem value="ACTIVE">
-              {t("iam.department.statusActive")}
-            </MenuItem>
-            <MenuItem value="INACTIVE">
-              {t("iam.department.statusInactive")}
-            </MenuItem>
-          </UiTextField>
-          <UiTextField
-            label={t("iam.department.fieldDescription")}
-            value={form.description}
-            onChange={(event) => updateField("description", event.target.value)}
-            placeholder={t("iam.department.descriptionPlaceholder")}
-            error={Boolean(fieldErrors.description)}
-            helperText={fieldErrors.description}
-            slotProps={{ htmlInput: { maxLength: DESCRIPTION_MAX_LENGTH } }}
-          />
-        </Box>
-        <Stack direction="row" spacing={1}>
-          <ActionButton
-            kind={isEditing ? "save" : "create"}
-            className="hn-iam-primary"
-            onClick={submit}
-            disabled={!canSave || saving}
-          >
-            {isEditing
-              ? t("iam.department.saveEdit")
-              : t("iam.department.saveCreate")}
-          </ActionButton>
-          {isEditing ? (
-            <ActionButton kind="reset" onClick={resetForm} disabled={saving}>
-              {t("iam.department.cancelEdit")}
-            </ActionButton>
-          ) : null}
-        </Stack>
+          {t("iam.department.add")}
+        </ActionButton>
+      </div>
 
-        {/* Danh sách phòng ban */}
-        <Box>
-          {departmentsQuery.isPending ? (
-            <Box sx={{ py: 2, textAlign: "center" }}>
-              {t("iam.department.loading")}
-            </Box>
-          ) : departments.length === 0 ? (
-            <Box sx={{ py: 2, textAlign: "center" }}>
-              {t("iam.department.empty")}
-            </Box>
-          ) : (
-            <Stack spacing={1}>
-              {departments.map((department) => (
-                <Stack
-                  key={department.department_id}
-                  direction="row"
-                  spacing={1}
-                  sx={{
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    border: (theme) => `1px solid ${theme.palette.divider}`,
-                    borderRadius: "var(--ops-radius-card)",
-                    px: 1.5,
-                    py: 1,
-                  }}
-                >
-                  <Box sx={{ minWidth: 0 }}>
-                    <Box sx={{ fontWeight: 600 }}>
-                      {department.department_name}
-                    </Box>
-                    <Box sx={{ fontSize: 12, color: "text.secondary" }}>
-                      {department.department_code}
-                    </Box>
-                  </Box>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ alignItems: "center" }}
-                  >
-                    <UiStatusBadge
-                      size="small"
-                      tone={
-                        department.status === "ACTIVE" ? "success" : "neutral"
-                      }
-                      label={
-                        department.status === "ACTIVE"
-                          ? t("iam.department.badgeActive")
-                          : t("iam.department.badgeInactive")
-                      }
-                    />
-                    <RowActionButton
-                      kind="edit"
-                      aria-label={t("iam.department.editAria", {
-                        name: department.department_name,
-                      })}
-                      onClick={() => startEdit(department)}
-                    />
-                  </Stack>
-                </Stack>
-              ))}
-            </Stack>
-          )}
-        </Box>
-      </Stack>
+      {departmentsQuery.isError ? (
+        <UiAlert
+          tone="error"
+          action={
+            <ActionButton
+              kind="refresh"
+              onClick={() => void departmentsQuery.refetch()}
+            >
+              {t("iam.user.retry")}
+            </ActionButton>
+          }
+        >
+          {t("iam.department.loadError")}
+        </UiAlert>
+      ) : null}
+
+      <ul className="hn-iam-department-list">
+        {openRow === NEW_ROW ? (
+          <li data-open="true">
+            <h3>{t("iam.department.saveCreate")}</h3>
+            {editor}
+          </li>
+        ) : null}
+        {visible.map((department) => {
+          const expanded = openRow === department.department_id;
+          const active = department.status === "ACTIVE";
+          return (
+            <li key={department.department_id} data-open={expanded}>
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={expanded ? FORM_ID : undefined}
+                disabled={saving}
+                onClick={() => void toggle(department)}
+              >
+                <span>
+                  <strong>{department.department_name}</strong>
+                  <small>{department.department_code}</small>
+                </span>
+                <UiStatusBadge
+                  size="small"
+                  tone={active ? "success" : "neutral"}
+                  label={
+                    active
+                      ? t("iam.department.badgeActive")
+                      : t("iam.department.badgeInactive")
+                  }
+                />
+                <UiIcon name="angle-small-down" />
+              </button>
+              {expanded ? editor : null}
+            </li>
+          );
+        })}
+        {visible.length === 0 &&
+        openRow !== NEW_ROW &&
+        !departmentsQuery.isError ? (
+          <li className="hn-iam-department-empty">
+            {departmentsQuery.isPending
+              ? t("iam.department.loading")
+              : query
+                ? t("iam.department.noMatch")
+                : t("iam.department.empty")}
+          </li>
+        ) : null}
+      </ul>
+      {confirmDialog}
     </UiDrawer>
   );
 }

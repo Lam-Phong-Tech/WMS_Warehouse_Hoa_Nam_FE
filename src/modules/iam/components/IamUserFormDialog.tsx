@@ -24,6 +24,7 @@ import {
   type UiAutocompleteOption,
 } from "@/shared/ui";
 import { guardBackdropClose } from "@/shared/utils/dialogGuard";
+import "./iam-label-above.css";
 import "./iam-user-form.css";
 
 const FORM_ID = "iam-user-form";
@@ -147,7 +148,7 @@ export function IamUserFormDialog({
 
   return (
     <UiDialog
-      className="hn-iam-dialog hn-iam-user-form"
+      className="hn-iam-dialog hn-iam-label-above hn-iam-user-form"
       open={open}
       onClose={guardBackdropClose(onClose)}
       maxWidth={false}

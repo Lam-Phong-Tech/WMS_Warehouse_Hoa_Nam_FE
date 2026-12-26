@@ -49,8 +49,7 @@
   font-size: 13px;
   line-height: 20px;
 }
-.hn-iam-user-form-note b,
-.hn-iam-user-form .MuiFormLabel-asterisk {
+.hn-iam-user-form-note b {
   color: var(--ops-danger);
 }
 .hn-iam-user-form-message {
@@ -88,41 +87,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px 16px;
   align-items: start;
-}
-
-/* Nhãn đứng yên trên ô thay cho nhãn nổi trong viền. */
-.hn-iam-user-form .MuiInputLabel-root.MuiInputLabel-shrink,
-.hn-iam-user-form .hn-iam-date-label {
-  position: static;
-  max-width: 100%;
-  margin-bottom: 5px;
-  color: var(--ops-heading);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 20px;
-  transform: none;
-  white-space: normal;
-}
-.hn-iam-user-form .hn-iam-date-field {
-  gap: 0;
-}
-.hn-iam-user-form .MuiOutlinedInput-notchedOutline legend {
-  max-width: 0;
-}
-.hn-iam-user-form .MuiInputBase-adornedEnd {
-  padding-right: 8px;
-}
-.hn-iam-user-form
-  .MuiAutocomplete-root
-  .MuiOutlinedInput-root
-  .MuiAutocomplete-endAdornment {
-  right: 2px;
-}
-.hn-iam-user-form .MuiFormHelperText-root,
-.hn-iam-user-form .hn-iam-date-help {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 18px;
 }
 
 @media (max-width: 760px) {
