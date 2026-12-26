@@ -128,7 +128,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
   it("giữ lọc/phân trang/chọn xuất, bảng cùng khung danh sách phiếu nhập", async () => {
     renderWithProviders(<AuditLogsPage />);
 
-    expect(await screen.findByText("Tài khoản người dùng")).toBeInTheDocument();
+    expect(await screen.findByText("Tài khoản nhân viên")).toBeInTheDocument();
 
     // Toolbar cùng chuẩn WarrantyPage/InventoryPage.
     expect(
@@ -230,7 +230,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
 
   it("UUID đối tượng hiển thị rút gọn, không in nguyên 36 ký tự làm vỡ cột", async () => {
     renderWithProviders(<AuditLogsPage />);
-    await screen.findByText("Tài khoản người dùng");
+    await screen.findByText("Tài khoản nhân viên");
 
     expect(screen.getByText(`#01a042bb…083f`)).toBeInTheDocument();
     // Chuỗi UUID đầy đủ chỉ còn ở tooltip (title), không nằm trong ô Đối tượng.
@@ -265,7 +265,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
 
   it("cột Đối tượng và Mô tả là tiếng Việt, không in enum/tên bảng thô của BE", async () => {
     renderWithProviders(<AuditLogsPage />);
-    await screen.findByText("Tài khoản người dùng");
+    await screen.findByText("Tài khoản nhân viên");
 
     // `object_type` (tên bảng) chỉ còn ở tooltip, không phải chữ hiển thị.
     expect(screen.queryByText("app_user")).not.toBeInTheDocument();
@@ -282,7 +282,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
   it("lọc thời gian dùng lịch 'Từ ngày / Đến ngày', không phải ô datetime của trình duyệt", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(<AuditLogsPage />);
-    await screen.findByText("Tài khoản người dùng");
+    await screen.findByText("Tài khoản nhân viên");
 
     expect(container.querySelector('input[type="datetime-local"]')).toBeNull();
     expect(screen.getByLabelText("Lọc theo khoảng ngày")).toBeInTheDocument();
@@ -337,7 +337,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
   it("cho phép chọn đến ngày trước và giới hạn từ ngày theo mốc đã chọn", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AuditLogsPage />);
-    await screen.findByText("Tài khoản người dùng");
+    await screen.findByText("Tài khoản nhân viên");
     const end = dayjs().startOf("day").subtract(2, "day");
     await user.click(screen.getByRole("button", { name: "Đến ngày" }));
     const toCalendar = screen.getByRole("dialog", { name: "Đến ngày" });
@@ -372,7 +372,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
 
   it("chọn tất cả bật khối thao tác hàng loạt và bỏ chọn tắt đi", async () => {
     renderWithProviders(<AuditLogsPage />);
-    await screen.findByText("Tài khoản người dùng");
+    await screen.findByText("Tài khoản nhân viên");
 
     fireEvent.click(screen.getByLabelText("Chọn tất cả nhật ký trong trang"));
     expect(await screen.findByText("Đã chọn 2")).toBeInTheDocument();
@@ -388,7 +388,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
 
   it("tick chọn dòng không mở Dialog chi tiết, bấm nút Xem mới mở", async () => {
     renderWithProviders(<AuditLogsPage />);
-    await screen.findByText("Tài khoản người dùng");
+    await screen.findByText("Tài khoản nhân viên");
 
     const rowCheckboxes = screen
       .getAllByRole("checkbox")
@@ -406,7 +406,7 @@ describe("AuditLogsPage (Nhật ký hệ thống)", () => {
   });
   it("xóa lọc đang dùng trả về trang 1 và không gửi bộ lọc kết quả chưa được API hỗ trợ", async () => {
     renderWithProviders(<AuditLogsPage />);
-    await screen.findByText("Tài khoản người dùng");
+    await screen.findByText("Tài khoản nhân viên");
     expect(screen.queryByLabelText("Lọc kết quả")).not.toBeInTheDocument();
     fireEvent.change(
       screen.getByLabelText("Tìm theo người thực hiện hoặc hành động"),

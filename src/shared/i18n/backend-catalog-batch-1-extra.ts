@@ -53,9 +53,9 @@ export const BACKEND_CATALOG_BATCH_1_EXTRA: ReadonlyArray<
     "游标无效。请从第一页重新加载。",
   ],
   [
-    "Cursor không thuộc người dùng, phiên hoặc bộ lọc hiện tại.",
-    "The cursor does not belong to the current user, session or filters.",
-    "游标不属于当前用户、会话或筛选条件。",
+    "Cursor không thuộc nhân viên, phiên hoặc bộ lọc hiện tại.",
+    "The cursor does not belong to the current employee, session or filters.",
+    "游标不属于当前员工、会话或筛选条件。",
   ],
   [
     "Cursor đã hết hạn; tải lại danh sách.",

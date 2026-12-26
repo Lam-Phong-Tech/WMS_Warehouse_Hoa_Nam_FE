@@ -77,7 +77,7 @@ describe("localized account audit events", () => {
           object_code: "account@example.test",
         }),
       ),
-    ).toBe(`${label} — Tài khoản người dùng account@example.test`);
+    ).toBe(`${label} — Tài khoản nhân viên account@example.test`);
   });
 
   it("translates changed-field names in both aligned changes and data entries", () => {
@@ -176,7 +176,7 @@ describe("nhãn Nhật ký hệ thống", () => {
       "Hiện vật (theo serial)",
     );
     // Số nhiều và slug có gạch ngang đều quy về cùng một nhãn.
-    expect(auditObjectTypeLabel("users")).toBe("Tài khoản người dùng");
+    expect(auditObjectTypeLabel("users")).toBe("Tài khoản nhân viên");
     expect(auditObjectTypeLabel("label-print-events")).toBe("Lượt in tem nhãn");
     // Giá trị chưa có nhãn: tách gạch dưới chứ không in mã thô.
     expect(auditObjectTypeLabel("some_new_table")).toBe("Some New Table");

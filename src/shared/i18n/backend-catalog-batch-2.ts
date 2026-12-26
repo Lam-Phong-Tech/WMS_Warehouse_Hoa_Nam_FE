@@ -1026,7 +1026,7 @@ export const BACKEND_CATALOG_BATCH_2: ReadonlyArray<
     "One or more ACTIVE defects were not found.",
     "未找到一个或多个已启用的故障。",
   ],
-  ["Không tìm thấy người dùng.", "The user was not found.", "未找到用户。"],
+  ["Không tìm thấy nhân viên.", "The employee was not found.", "未找到员工。"],
   [
     "Không tìm thấy nhà cung cấp.",
     "The supplier was not found.",

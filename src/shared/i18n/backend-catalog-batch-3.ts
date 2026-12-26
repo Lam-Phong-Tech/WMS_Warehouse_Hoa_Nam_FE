@@ -138,14 +138,14 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "行业不存在或为 INACTIVE。",
   ],
   [
-    "Người dùng chưa được xác thực.",
-    "The user is not authenticated.",
-    "用户尚未认证。",
+    "Nhân viên chưa được xác thực.",
+    "The employee is not authenticated.",
+    "员工尚未认证。",
   ],
   [
-    "Người dùng đã bị thay đổi bởi thao tác khác; tải lại trước khi lưu.",
-    "Another operation changed this user; reload before saving.",
-    "其他操作已更改此用户，请重新加载后保存。",
+    "Nhân viên đã bị thay đổi bởi thao tác khác; tải lại trước khi lưu.",
+    "Another operation changed this employee; reload before saving.",
+    "其他操作已更改此员工，请重新加载后保存。",
   ],
   [
     "Ngữ cảnh SYSTEM không nhận UUID kho.",
@@ -883,9 +883,9 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "时间约定已更改，请重新加载第一页。",
   ],
   [
-    "Quyền cấp riêng này chưa được cấp cho người dùng.",
-    "This individual permission has not been granted to the user.",
-    "尚未向用户单独授予此权限。",
+    "Quyền cấp riêng này chưa được cấp cho nhân viên.",
+    "This individual permission has not been granted to the employee.",
+    "尚未向员工单独授予此权限。",
   ],
   [
     "Quyền hiện tại không cho phép đọc toàn bộ snapshot này.",
@@ -908,9 +908,9 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "业务权限已更改，无法读取此快照。",
   ],
   [
-    "Quyền này đã được cấp riêng cho người dùng.",
-    "This permission has already been granted to the user individually.",
-    "已向用户单独授予此权限。",
+    "Quyền này đã được cấp riêng cho nhân viên.",
+    "This permission has already been granted to the employee individually.",
+    "已向员工单独授予此权限。",
   ],
   [
     "Quyền tra cứu yêu cầu đã hết hạn.",
@@ -1018,9 +1018,9 @@ export const BACKEND_CATALOG_BATCH_3: ReadonlyArray<
     "不支持 P06 版本元数据。",
   ],
   [
-    "Role đang được gán cho người dùng, không thể xoá.",
-    "The role is assigned to users and cannot be deleted.",
-    "角色已分配给用户，无法删除。",
+    "Role đang được gán cho nhân viên, không thể xoá.",
+    "The role is assigned to employees and cannot be deleted.",
+    "角色已分配给员工，无法删除。",
   ],
   [
     "Rule phải có ít nhất một selector: sku_id, category_id hoặc tag_id.",

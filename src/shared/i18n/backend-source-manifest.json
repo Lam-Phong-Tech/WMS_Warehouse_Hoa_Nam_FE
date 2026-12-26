@@ -1753,9 +1753,9 @@
       ]
     },
     {
-      "source": "Chưa xác thực người dùng Mini App.",
+      "source": "Chưa xác thực nhân viên Mini App.",
       "rawSources": [
-        "Chưa xác thực người dùng Mini App."
+        "Chưa xác thực nhân viên Mini App."
       ],
       "kind": "static",
       "locations": [
@@ -1763,7 +1763,7 @@
           "path": "Modules/Warehouse/app/Http/Controllers/MiniAppOutboundDraftController.php",
           "line": 41,
           "sink": "ApiError::abort",
-          "source": "Chưa xác thực người dùng Mini App."
+          "source": "Chưa xác thực nhân viên Mini App."
         }
       ]
     },
@@ -2335,9 +2335,9 @@
       ]
     },
     {
-      "source": "Chỉ gửi context_type, context_id hoặc scope_ref; người dùng và phiên do máy chủ xác định.",
+      "source": "Chỉ gửi context_type, context_id hoặc scope_ref; nhân viên và phiên do máy chủ xác định.",
       "rawSources": [
-        "Chỉ gửi context_type, context_id hoặc scope_ref; người dùng và phiên do máy chủ xác định."
+        "Chỉ gửi context_type, context_id hoặc scope_ref; nhân viên và phiên do máy chủ xác định."
       ],
       "kind": "static",
       "locations": [
@@ -2345,7 +2345,7 @@
           "path": "Modules/Auth/app/Http/Controllers/WarehouseContextController.php",
           "line": 31,
           "sink": "ApiError::abort",
-          "source": "Chỉ gửi context_type, context_id hoặc scope_ref; người dùng và phiên do máy chủ xác định."
+          "source": "Chỉ gửi context_type, context_id hoặc scope_ref; nhân viên và phiên do máy chủ xác định."
         }
       ]
     },
@@ -2830,9 +2830,9 @@
       ]
     },
     {
-      "source": "Chỉ được gửi warehouse_id; người dùng và phiên do máy chủ xác định.",
+      "source": "Chỉ được gửi warehouse_id; nhân viên và phiên do máy chủ xác định.",
       "rawSources": [
-        "Chỉ được gửi warehouse_id; người dùng và phiên do máy chủ xác định."
+        "Chỉ được gửi warehouse_id; nhân viên và phiên do máy chủ xác định."
       ],
       "kind": "static",
       "locations": [
@@ -2840,7 +2840,7 @@
           "path": "Modules/Warehouse/app/Http/Controllers/MiniAppWorkShiftController.php",
           "line": 71,
           "sink": "ApiError::abort",
-          "source": "Chỉ được gửi warehouse_id; người dùng và phiên do máy chủ xác định."
+          "source": "Chỉ được gửi warehouse_id; nhân viên và phiên do máy chủ xác định."
         }
       ]
     },
@@ -4004,9 +4004,9 @@
       ]
     },
     {
-      "source": "Cursor không thuộc người dùng, phiên hoặc bộ lọc hiện tại.",
+      "source": "Cursor không thuộc nhân viên, phiên hoặc bộ lọc hiện tại.",
       "rawSources": [
-        "Cursor không thuộc người dùng, phiên hoặc bộ lọc hiện tại."
+        "Cursor không thuộc nhân viên, phiên hoặc bộ lọc hiện tại."
       ],
       "kind": "static",
       "locations": [
@@ -4014,7 +4014,7 @@
           "path": "Modules/Notification/app/Support/P13NotificationCursor.php",
           "line": 87,
           "sink": "ApiError::abort",
-          "source": "Cursor không thuộc người dùng, phiên hoặc bộ lọc hiện tại."
+          "source": "Cursor không thuộc nhân viên, phiên hoặc bộ lọc hiện tại."
         }
       ]
     },
@@ -4250,9 +4250,9 @@
       ]
     },
     {
-      "source": "Cấp quyền riêng cho người dùng thành công",
+      "source": "Cấp quyền riêng cho nhân viên thành công",
       "rawSources": [
-        "Cấp quyền riêng cho người dùng thành công"
+        "Cấp quyền riêng cho nhân viên thành công"
       ],
       "kind": "static",
       "locations": [
@@ -4260,7 +4260,7 @@
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 514,
           "sink": "respondCreated",
-          "source": "Cấp quyền riêng cho người dùng thành công"
+          "source": "Cấp quyền riêng cho nhân viên thành công"
         }
       ]
     },
@@ -5012,9 +5012,9 @@
       ]
     },
     {
-      "source": "Cập nhật người dùng thành công",
+      "source": "Cập nhật nhân viên thành công",
       "rawSources": [
-        "Cập nhật người dùng thành công"
+        "Cập nhật nhân viên thành công"
       ],
       "kind": "static",
       "locations": [
@@ -5022,7 +5022,7 @@
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 305,
           "sink": "respondSuccess",
-          "source": "Cập nhật người dùng thành công"
+          "source": "Cập nhật nhân viên thành công"
         }
       ]
     },
@@ -6401,9 +6401,9 @@
       ]
     },
     {
-      "source": "Gán role cho người dùng thành công",
+      "source": "Gán role cho nhân viên thành công",
       "rawSources": [
-        "Gán role cho người dùng thành công"
+        "Gán role cho nhân viên thành công"
       ],
       "kind": "static",
       "locations": [
@@ -6411,7 +6411,7 @@
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 420,
           "sink": "respondSuccess",
-          "source": "Gán role cho người dùng thành công"
+          "source": "Gán role cho nhân viên thành công"
         }
       ]
     },
@@ -12994,9 +12994,9 @@
       ]
     },
     {
-      "source": "Không tìm thấy người dùng.",
+      "source": "Không tìm thấy nhân viên.",
       "rawSources": [
-        "Không tìm thấy người dùng."
+        "Không tìm thấy nhân viên."
       ],
       "kind": "static",
       "locations": [
@@ -13004,43 +13004,43 @@
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 168,
           "sink": "respondNotFound",
-          "source": "Không tìm thấy người dùng."
+          "source": "Không tìm thấy nhân viên."
         },
         {
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 183,
           "sink": "ApiError::abort",
-          "source": "Không tìm thấy người dùng."
+          "source": "Không tìm thấy nhân viên."
         },
         {
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 224,
           "sink": "respondNotFound",
-          "source": "Không tìm thấy người dùng."
+          "source": "Không tìm thấy nhân viên."
         },
         {
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 370,
           "sink": "respondNotFound",
-          "source": "Không tìm thấy người dùng."
+          "source": "Không tìm thấy nhân viên."
         },
         {
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 442,
           "sink": "respondNotFound",
-          "source": "Không tìm thấy người dùng."
+          "source": "Không tìm thấy nhân viên."
         },
         {
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 479,
           "sink": "respondNotFound",
-          "source": "Không tìm thấy người dùng."
+          "source": "Không tìm thấy nhân viên."
         },
         {
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 550,
           "sink": "respondNotFound",
-          "source": "Không tìm thấy người dùng."
+          "source": "Không tìm thấy nhân viên."
         }
       ]
     },
@@ -17911,9 +17911,9 @@
       ]
     },
     {
-      "source": "Người dùng chưa được xác thực.",
+      "source": "Nhân viên chưa được xác thực.",
       "rawSources": [
-        "Người dùng chưa được xác thực."
+        "Nhân viên chưa được xác thực."
       ],
       "kind": "static",
       "locations": [
@@ -17921,20 +17921,20 @@
           "path": "Modules/Warehouse/app/Http/Controllers/ScanController.php",
           "line": 156,
           "sink": "ApiError::abort",
-          "source": "Người dùng chưa được xác thực."
+          "source": "Nhân viên chưa được xác thực."
         },
         {
           "path": "Modules/Warehouse/app/Http/Controllers/WarehouseController.php",
           "line": 268,
           "sink": "ApiError::abort",
-          "source": "Người dùng chưa được xác thực."
+          "source": "Nhân viên chưa được xác thực."
         }
       ]
     },
     {
-      "source": "Người dùng đã bị thay đổi bởi thao tác khác; tải lại trước khi lưu.",
+      "source": "Nhân viên đã bị thay đổi bởi thao tác khác; tải lại trước khi lưu.",
       "rawSources": [
-        "Người dùng đã bị thay đổi bởi thao tác khác; tải lại trước khi lưu."
+        "Nhân viên đã bị thay đổi bởi thao tác khác; tải lại trước khi lưu."
       ],
       "kind": "static",
       "locations": [
@@ -17942,7 +17942,7 @@
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 332,
           "sink": "ApiError::abort",
-          "source": "Người dùng đã bị thay đổi bởi thao tác khác; tải lại trước khi lưu."
+          "source": "Nhân viên đã bị thay đổi bởi thao tác khác; tải lại trước khi lưu."
         }
       ]
     },
@@ -20479,9 +20479,9 @@
       ]
     },
     {
-      "source": "Quyền cấp riêng này chưa được cấp cho người dùng.",
+      "source": "Quyền cấp riêng này chưa được cấp cho nhân viên.",
       "rawSources": [
-        "Quyền cấp riêng này chưa được cấp cho người dùng."
+        "Quyền cấp riêng này chưa được cấp cho nhân viên."
       ],
       "kind": "static",
       "locations": [
@@ -20489,7 +20489,7 @@
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 554,
           "sink": "respondNotFound",
-          "source": "Quyền cấp riêng này chưa được cấp cho người dùng."
+          "source": "Quyền cấp riêng này chưa được cấp cho nhân viên."
         }
       ]
     },
@@ -20554,9 +20554,9 @@
       ]
     },
     {
-      "source": "Quyền này đã được cấp riêng cho người dùng.",
+      "source": "Quyền này đã được cấp riêng cho nhân viên.",
       "rawSources": [
-        "Quyền này đã được cấp riêng cho người dùng."
+        "Quyền này đã được cấp riêng cho nhân viên."
       ],
       "kind": "static",
       "locations": [
@@ -20564,7 +20564,7 @@
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 485,
           "sink": "ApiError::abort",
-          "source": "Quyền này đã được cấp riêng cho người dùng."
+          "source": "Quyền này đã được cấp riêng cho nhân viên."
         }
       ]
     },
@@ -20884,9 +20884,9 @@
       ]
     },
     {
-      "source": "Role đang được gán cho người dùng, không thể xoá.",
+      "source": "Role đang được gán cho nhân viên, không thể xoá.",
       "rawSources": [
-        "Role đang được gán cho người dùng, không thể xoá."
+        "Role đang được gán cho nhân viên, không thể xoá."
       ],
       "kind": "static",
       "locations": [
@@ -20894,7 +20894,7 @@
           "path": "Modules/Auth/app/Http/Controllers/RoleController.php",
           "line": 198,
           "sink": "respondConflict",
-          "source": "Role đang được gán cho người dùng, không thể xoá."
+          "source": "Role đang được gán cho nhân viên, không thể xoá."
         }
       ]
     },
@@ -24193,9 +24193,9 @@
       ]
     },
     {
-      "source": "Tạo người dùng thành công",
+      "source": "Tạo nhân viên thành công",
       "rawSources": [
-        "Tạo người dùng thành công"
+        "Tạo nhân viên thành công"
       ],
       "kind": "static",
       "locations": [
@@ -24203,7 +24203,7 @@
           "path": "Modules/Auth/app/Http/Controllers/UserController.php",
           "line": 145,
           "sink": "respondCreated",
-          "source": "Tạo người dùng thành công"
+          "source": "Tạo nhân viên thành công"
         }
       ]
     },
