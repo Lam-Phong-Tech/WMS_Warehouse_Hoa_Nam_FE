@@ -1,4 +1,5 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { toast } from "sonner";
 import type { IamPermission, IamRole } from "@/modules/iam/types/iam.types";
 import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
 import { useT } from "@/shared/i18n/useT";
@@ -6,6 +7,7 @@ import { UiIcon, UiTabs } from "@/shared/ui";
 import {
   countGranted,
   grantedIds,
+  isSystemRole,
   scopeLabel,
   STATUS_LABEL_KEYS,
   type IamRoleTab,
@@ -35,6 +37,11 @@ export function IamRoleDetailPage({
   const t = useT();
   const pageRef = useRef<HTMLDivElement>(null);
   useFitPageToViewport(pageRef);
+  // Báo một lần khi mở vai trò, không lặp lại lúc đổi thẻ.
+  const systemNote = isSystemRole(role) ? t("iam.roleUi.systemNote") : "";
+  useEffect(() => {
+    if (systemNote) toast.info(systemNote, { id: "iam-role-system" });
+  }, [systemNote]);
   const members =
     memberCount === undefined
       ? undefined

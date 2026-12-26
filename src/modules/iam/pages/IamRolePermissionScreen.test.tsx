@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { renderWithProviders } from "@/test/test-utils";
 import { cleanupTestState } from "@/test/setup";
 import { useAuthStore } from "@/shared/store/auth.store";
@@ -406,15 +407,16 @@ describe("IamRolePermissionScreen", () => {
 
     it("vai trò hệ thống chỉ xem ở mọi thẻ", async () => {
       useAuthStore.setState({ isSuperAdmin: true });
+      const info = vi.spyOn(toast, "info");
       renderWithProviders(<IamRolePermissionScreen />);
       fireEvent.click(
         screen.getByRole("button", { name: "Xem Quản trị hệ thống" }),
       );
-      expect(
-        await screen.findByText(
-          "Vai trò hệ thống luôn có đủ quyền, không sửa được.",
-        ),
-      ).toBeInTheDocument();
+      await screen.findByRole("heading", { name: "Quản trị hệ thống" });
+      expect(info).toHaveBeenCalledWith(
+        "Vai trò hệ thống luôn có đủ quyền, không sửa được.",
+        { id: "iam-role-system" },
+      );
       expect(box("Tạo phiếu nhập")).toBeChecked();
       expect(box("Tạo phiếu nhập")).toBeDisabled();
       fireEvent.click(screen.getByRole("tab", { name: "Nhân viên (1)" }));
@@ -429,6 +431,7 @@ describe("IamRolePermissionScreen", () => {
       expect(
         screen.queryByRole("button", { name: "Lưu thông tin" }),
       ).not.toBeInTheDocument();
+      expect(info).toHaveBeenCalledTimes(1);
     });
 
     it("báo lỗi tải danh mục quyền và cho thử lại", async () => {

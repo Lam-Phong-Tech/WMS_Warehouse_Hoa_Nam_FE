@@ -87,8 +87,7 @@ export function IamRolePermissionsTab({
       Boolean(
         draft && changedPermissionIds(draft.savedIds, currentIds).length > 0,
       ));
-  const system = isSystemRole(role);
-  const readOnly = !canEdit || system;
+  const readOnly = !canEdit || isSystemRole(role);
 
   useEffect(() => {
     onDirtyChange(dirty);
@@ -167,9 +166,6 @@ export function IamRolePermissionsTab({
 
   return (
     <>
-      {system ? (
-        <UiAlert tone="info">{t("iam.roleUi.systemNote")}</UiAlert>
-      ) : null}
       {stale && !reviewing ? (
         <UiAlert tone="warning" title={t("iam.roleUi.conflictTitle")}>
           {t("iam.roleUi.conflictBody")}

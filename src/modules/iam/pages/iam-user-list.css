@@ -1,19 +1,19 @@
 /* IAM-01 Người dùng: khung, bảng và phân trang theo IN-01 (inbound-list.css). Ở đây khai
    hàng lọc bốn ô, bề rộng cột và ô người dùng. */
-.hn-inbound-list.hn-iam-user-list {
+.hn-inbound-list.hn-directory-list.hn-iam-user-list {
   gap: 12px;
 }
-.hn-inbound-list.hn-iam-user-list .hn-inbound-filters {
+.hn-inbound-list.hn-directory-list.hn-iam-user-list .hn-inbound-filters {
   grid-template-columns: minmax(220px, 1.7fr) repeat(3, minmax(0, 1fr));
 }
-.hn-inbound-list.hn-iam-user-list
+.hn-inbound-list.hn-directory-list.hn-iam-user-list
   .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
   grid-template-columns:
     minmax(200px, 1.5fr) repeat(3, minmax(0, 1fr))
     max-content;
 }
 /* IN-01 xếp lại từng ô theo thứ tự riêng ở tablet; ở đây các ô chảy tự nhiên. */
-.hn-inbound-list.hn-iam-user-list
+.hn-inbound-list.hn-directory-list.hn-iam-user-list
   .hn-inbound-filters
   > .hn-inbound-filter:nth-child(n) {
   grid-column: auto;
@@ -65,7 +65,9 @@
    giữ một dòng, dài thì cắt "…" (rê chuột xem đủ); tên được xuống hai dòng vì phần cuối
    tên thường là phần phân biệt. */
 @container hn-inbound (min-width: 561px) {
-  .hn-inbound-list.hn-iam-user-list .hn-inbound-table :is(th, td) {
+  .hn-inbound-list.hn-directory-list.hn-iam-user-list
+    .hn-inbound-table
+    :is(th, td) {
     padding-inline: 10px;
   }
   .hn-iam-user-list .hn-inbound-table .hn-inbound-col-actions {
@@ -84,18 +86,18 @@
 }
 /* Không đủ một hàng: ô tìm lên hàng riêng, ba ô chọn chia đều hàng dưới. */
 @container hn-inbound (max-width: 900px) {
-  .hn-inbound-list.hn-iam-user-list .hn-inbound-filters,
-  .hn-inbound-list.hn-iam-user-list
+  .hn-inbound-list.hn-directory-list.hn-iam-user-list .hn-inbound-filters,
+  .hn-inbound-list.hn-directory-list.hn-iam-user-list
     .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .hn-inbound-list.hn-iam-user-list
+  .hn-inbound-list.hn-directory-list.hn-iam-user-list
     .hn-inbound-filters
     > .hn-inbound-search:nth-child(n) {
     grid-column: 1 / -1;
   }
   /* Có nút "Xóa lọc" thì nút đứng cạnh ô tìm, bảng không bị đẩy xuống. */
-  .hn-inbound-list.hn-iam-user-list
+  .hn-inbound-list.hn-directory-list.hn-iam-user-list
     .hn-inbound-filters:has(> .hn-inbound-clear-filters)
     > .hn-inbound-search:nth-child(n) {
     grid-column: 1 / 3;
@@ -111,7 +113,7 @@
     .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .hn-inbound-list.hn-iam-user-list
+  .hn-inbound-list.hn-directory-list.hn-iam-user-list
     .hn-inbound-filters:has(> .hn-inbound-clear-filters)
     > .hn-inbound-search:nth-child(n) {
     grid-column: 1;
