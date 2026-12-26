@@ -18,16 +18,14 @@ import { toast } from "sonner";
 import dayjs from "dayjs";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { useLogout } from "@/modules/auth/hooks/use-logout";
-import {
-  ROUTES,
-  WARRANTY_OVERDUE_ROUTE,
-} from "@/shared/constants/routes";
+import { ROUTES, WARRANTY_OVERDUE_ROUTE } from "@/shared/constants/routes";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { useT } from "@/shared/i18n/useT";
 import { checkDate, pastDateBounds } from "@/shared/validation/date-rules";
 import type { SkuTypeFilter } from "../types";
 import type { MessageKey } from "@/shared/i18n/messages";
 import "../dashboard-overview.css";
+import { OverviewScreen } from "../screen/OverviewScreen";
 import { OverviewFilters } from "../overview/OverviewFilters";
 import {
   OverviewKpiGrid,
@@ -113,7 +111,23 @@ function periodDelta(
   return { text: fmtDelta(current), trend: trendOf(current) };
 }
 
+/**
+ * Màn Tổng quan người dùng mở là MAP-01 (router luôn thêm `?screen=MAP-01`).
+ * Hai bảng chi tiết `view=work|thresholds` và bản dựng cũ vẫn ở component dưới.
+ */
 export default function DashboardPage() {
+  const params = new URLSearchParams(useLocation().search);
+  const detail = ["work", "thresholds", "transaction"].includes(
+    params.get("view") ?? "",
+  );
+  return params.get("screen") === "MAP-01" && !detail ? (
+    <OverviewScreen />
+  ) : (
+    <ClassicDashboard />
+  );
+}
+
+function ClassicDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const logout = useLogout();

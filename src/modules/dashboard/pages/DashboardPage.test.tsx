@@ -709,42 +709,92 @@ describe("DashboardPage — biểu đồ theo kỳ KPI", () => {
   });
 });
 
-describe("DashboardPage MAP-01 — filter chart độc lập", () => {
-  it("preserves chart, reporting period, table page and page size when active queries refresh", async () => {
-    const days = Array.from({ length: 14 }, (_, index) =>
-      dayjs(today)
-        .subtract(13 - index, "day")
-        .format("YYYY-MM-DD"),
-    );
-    let currentOverview = {
-      ...overview,
-      flow_daily: days.map((date) => ({ ...overview.flow_daily[0], date })),
-      stock_trend: days.map((date) => ({ date, closing_qty: 1234 })),
+describe("DashboardPage MAP-01 — màn Tổng quan kho", () => {
+  const MAP = "/dashboard?screen=MAP-01";
+  const figure = (label: string) =>
+    screen.getByText(label).closest("div")?.textContent;
+  const callsTo = (url: string) =>
+    mockedGet.mock.calls.filter(([called]) => called === url);
+  const openPeriod = () =>
+    fireEvent.click(screen.getByRole("button", { name: /7 ngày/ }));
+
+  it("mở với kỳ 7 ngày, chỉ gọi ba nguồn của màn", async () => {
+    mockedGet.mockImplementation((url: string) => routeResponses(url));
+    renderDashboard(MAP);
+    expect(await screen.findByText("Tồn khả dụng")).toBeInTheDocument();
+    const params = {
+      from_date: dayjs().subtract(6, "day").format("YYYY-MM-DD"),
+      to_date: today,
     };
-    mockedGet.mockImplementation((url: string) => {
-      if (url === API_ENDPOINTS.REPORTS_DASHBOARD_OVERVIEW)
-        return Promise.resolve(currentOverview);
-      if (url === OPERATIONS_REPORT_ENDPOINTS.XNT_DAILY)
-        return Promise.resolve({
-          days: days.map((date) => ({ ...xntDaily.days[0], date })),
-        });
-      return routeResponses(url);
-    });
-    const { container, queryClient } = renderDashboard(
-      "/dashboard?screen=MAP-01",
+    expect(mockedGet).toHaveBeenCalledWith(
+      API_ENDPOINTS.REPORTS_DASHBOARD_OVERVIEW,
+      expect.objectContaining({ params }),
     );
-    await screen.findByRole("img", { name: "Biểu đồ nhập xuất tồn kho" });
-    fireEvent.click(screen.getByRole("button", { name: /7 ngày gần nhất/ }));
-    fireEvent.click(
-      screen.getByRole("menuitemradio", { name: "14 ngày gần nhất" }),
+    expect(mockedGet).toHaveBeenCalledWith(
+      API_ENDPOINTS.REPORTS_XNT_ENHANCED,
+      expect.objectContaining({ params: { ...params, view: "dashboard" } }),
     );
-    await screen.findByRole("img", { name: "Biểu đồ nhập xuất tồn kho" });
-    const stockValue = () =>
-      container.querySelector('[data-kpi-id="DASH-KPI-01"] strong');
-    currentOverview = {
-      ...currentOverview,
+    expect(callsTo(API_ENDPOINTS.INVENTORY_RECONCILIATION)).toHaveLength(1);
+    expect(callsTo(API_ENDPOINTS.DASHBOARD_KPI)).toHaveLength(0);
+    expect(callsTo(OPERATIONS_REPORT_ENDPOINTS.XNT_DAILY)).toHaveLength(0);
+  });
+
+  it("thẻ số khớp nguồn: tồn, nhập, xuất, linh kiện, quá hạn thật và đối soát", async () => {
+    mockedGet.mockImplementation((url: string) => routeResponses(url));
+    renderDashboard(MAP);
+    await screen.findByText("Tồn khả dụng");
+    await waitFor(() => expect(figure("Tồn khả dụng")).toContain("2 SKU"));
+    expect(figure("Tồn khả dụng")).toContain("1.234");
+    expect(figure("Nhập 7 ngày")).toContain("300hôm nay 300");
+    expect(figure("Xuất 7 ngày")).toContain("90hôm nay 90");
+    expect(figure("Linh kiện bảo hành")).toContain("30");
+    expect(figure("Bảo hành quá hạn")).toContain("137");
+    expect(figure("Sự cố đối soát")).toContain("5");
+    // Máy chủ chỉ gửi một phần hồ sơ trễ: màn phải nói rõ, không coi là đủ.
+    expect(
+      screen.getByText("Chia 1 hồ sơ trễ lâu nhất theo số ngày"),
+    ).toBeInTheDocument();
+  });
+
+  it("đổi kỳ thì cả màn đọc theo kỳ mới", async () => {
+    mockedGet.mockImplementation((url: string) => routeResponses(url));
+    renderDashboard(MAP);
+    await screen.findByText("Tồn khả dụng");
+    openPeriod();
+    fireEvent.click(await screen.findByRole("button", { name: /30 ngày/ }));
+    const params = {
+      from_date: dayjs().subtract(29, "day").format("YYYY-MM-DD"),
+      to_date: today,
+    };
+    await waitFor(() =>
+      expect(mockedGet).toHaveBeenCalledWith(
+        API_ENDPOINTS.REPORTS_DASHBOARD_OVERVIEW,
+        expect.objectContaining({ params }),
+      ),
+    );
+    expect(mockedGet).toHaveBeenCalledWith(
+      API_ENDPOINTS.REPORTS_XNT_ENHANCED,
+      expect.objectContaining({ params: { ...params, view: "dashboard" } }),
+    );
+    expect(await screen.findByText("Nhập 30 ngày")).toBeInTheDocument();
+  });
+
+  it("cập nhật ngầm đổi số nhưng giữ nguyên kỳ đang chọn", async () => {
+    let current = overview;
+    mockedGet.mockImplementation((url: string) =>
+      url === API_ENDPOINTS.REPORTS_DASHBOARD_OVERVIEW
+        ? Promise.resolve(current)
+        : routeResponses(url),
+    );
+    const { queryClient } = renderDashboard(MAP);
+    await screen.findByText("Tồn khả dụng");
+    openPeriod();
+    fireEvent.click(await screen.findByRole("button", { name: /30 ngày/ }));
+    await screen.findByText("Nhập 30 ngày");
+    current = {
+      ...overview,
       kpi: {
-        ...currentOverview.kpi,
+        ...overview.kpi,
         on_hand: { product: 900, component: 500, total: 1400 },
       },
     };
@@ -754,266 +804,92 @@ describe("DashboardPage MAP-01 — filter chart độc lập", () => {
         refetchType: "active",
       });
     });
-    await waitFor(() => expect(stockValue()).toHaveTextContent("1.400"));
-    expect(screen.getByRole("button", { name: "Biểu đồ" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(
-      screen.getByRole("button", { name: /14 ngày gần nhất/ }),
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Bảng số liệu" }));
-    fireEvent.mouseDown(screen.getByLabelText("Số dòng mỗi trang"));
-    fireEvent.click(screen.getByRole("option", { name: "10 / trang" }));
-    fireEvent.click(screen.getByRole("button", { name: /page 2|trang 2/i }));
-    expect(screen.getByText("Hiển thị 11–14 / 14 bản ghi")).toBeInTheDocument();
-    currentOverview = {
-      ...currentOverview,
-      kpi: {
-        ...currentOverview.kpi,
-        on_hand: { product: 1000, component: 600, total: 1600 },
-      },
-    };
-    await act(async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["dashboard"],
-        refetchType: "active",
-      });
-    });
-    await waitFor(() => expect(stockValue()).toHaveTextContent("1.600"));
-    expect(
-      screen.getByRole("button", { name: "Bảng số liệu" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(
-      screen.getByRole("button", { name: /14 ngày gần nhất/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Số dòng mỗi trang")).toHaveTextContent(
-      "10 / trang",
-    );
-    expect(screen.getByText("Hiển thị 11–14 / 14 bản ghi")).toBeInTheDocument();
+    await waitFor(() => expect(figure("Tồn khả dụng")).toContain("1.400"));
+    expect(screen.getByText("Nhập 30 ngày")).toBeInTheDocument();
   });
 
-  it("chuyển giữa bảng số liệu và biểu đồ với số liệu thật trong cùng kỳ", async () => {
-    window.history.pushState({}, "", "/dashboard?screen=MAP-01");
-    window.location.search = "?screen=MAP-01";
+  it("đổi ngôn ngữ thì chữ trên màn đổi theo và quay lại được", async () => {
     mockedGet.mockImplementation((url: string) => routeResponses(url));
-    renderDashboard();
-
-    expect(
-      await screen.findByRole("img", { name: "Biểu đồ nhập xuất tồn kho" }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Bảng số liệu" }));
-    expect(
-      screen.getByRole("heading", {
-        name: "Bảng số liệu nhập - xuất - tồn kho",
-      }),
-    ).toBeInTheDocument();
-
-    const table = screen.getByRole("table", {
-      name: "Bảng số liệu nhập xuất tồn kho",
-    });
-    expect(
-      screen.queryByRole("img", { name: "Biểu đồ nhập xuất tồn kho" }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(table).getByRole("columnheader", { name: "Nhập SP" }),
-    ).toBeInTheDocument();
-    expect(
-      within(table).getByRole("columnheader", { name: "Nhập LK" }),
-    ).toBeInTheDocument();
-    expect(
-      within(table).getByRole("columnheader", { name: "Xuất SP" }),
-    ).toBeInTheDocument();
-    expect(
-      within(table).getByRole("columnheader", { name: "Xuất LK BH" }),
-    ).toBeInTheDocument();
-    expect(
-      within(table).getByRole("columnheader", { name: "Tồn cuối ngày" }),
-    ).toBeInTheDocument();
-    const rows = within(table).getAllByRole("row");
-    expect(rows).toHaveLength(3);
-    expect(
-      within(rows[1])
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent),
-    ).toEqual([
-      dayjs(today).format("DD/MM/YYYY"),
-      "200",
-      "100",
-      "90",
-      "30",
-      "1.234",
-    ]);
-    expect(
-      within(rows[2])
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent),
-    ).toEqual(["Tổng", "200", "100", "90", "30", "—"]);
-
-    fireEvent.click(screen.getByRole("button", { name: /7 ngày gần nhất/i }));
-    fireEvent.click(
-      screen.getByRole("menuitemradio", { name: "14 ngày gần nhất" }),
-    );
-    expect(
-      await screen.findByRole("table", {
-        name: "Bảng số liệu nhập xuất tồn kho",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /14 ngày gần nhất/i }),
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Biểu đồ" }));
-    expect(
-      screen.queryByRole("table", { name: "Bảng số liệu nhập xuất tồn kho" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: "Biểu đồ nhập xuất tồn kho" }),
-    ).toBeInTheDocument();
-  });
-
-  it("updates snapshot labels and KPI context when switching Vietnamese to English and back", async () => {
-    window.history.pushState({}, "", "/dashboard?screen=MAP-01");
-    window.location.search = "?screen=MAP-01";
-    mockedGet.mockImplementation((url: string) => routeResponses(url));
-    renderDashboard();
-
-    expect(
-      await screen.findByText("2 SKU có tồn · 800 SP · 434 LK"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("200 SP · 100 LK")).toBeInTheDocument();
+    renderDashboard(MAP);
+    await screen.findByText("Công việc cần ưu tiên");
     await act(async () => {
       useLanguageStore.getState().setLanguage("en");
       await ensureEnglishMessages();
     });
-
-    expect(
-      await screen.findByText("Inbound - outbound - stock chart"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Good (morning|afternoon|evening),/)).toBeNull();
-    expect(screen.getByText("Priority work")).toBeInTheDocument();
-    expect(screen.getByText("Stock threshold alerts")).toBeInTheDocument();
-    expect(
-      screen.getByText("2 SKUs in stock · 800 products · 434 components"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("200 products · 100 components"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Priority work")).toBeInTheDocument();
+    expect(screen.getByText("Available stock")).toBeInTheDocument();
+    expect(screen.getByText("Stock limits by warehouse")).toBeInTheDocument();
     act(() => useLanguageStore.getState().setLanguage("vi"));
+    expect(screen.getByText("Công việc cần ưu tiên")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Xem Sự cố đối soát tồn", "/inventory?reconciliation_status=MISMATCH"],
+    ["Xem Hồ sơ bảo hành quá hạn", "/warranty?overdue=1"],
+  ])("%s mở đúng danh sách đã lọc", async (name, route) => {
+    mockedGet.mockImplementation((url: string) => routeResponses(url));
+    renderDashboard(MAP);
+    fireEvent.click(await screen.findByRole("button", { name }));
+    expect(screen.getByTestId("current-location").textContent).toBe(route);
+  });
+
+  it("thiếu warranty.view thì không lộ số và nút bảo hành", async () => {
+    useAuthStore.setState({
+      permissionCodes: ["report.view"],
+      isSuperAdmin: false,
+      isProfileLoaded: true,
+    });
+    mockedGet.mockImplementation((url: string) => routeResponses(url));
+    renderDashboard(MAP);
+    await screen.findByText("Tồn khả dụng");
+    expect(screen.queryByText("Bảo hành quá hạn")).toBeNull();
+    expect(screen.queryByText("Hồ sơ bảo hành quá hạn")).toBeNull();
+    expect(screen.queryByText("137")).toBeNull();
+  });
+
+  it("thiếu report.view thì không gọi nguồn nào và cho đăng xuất", async () => {
+    useAuthStore.setState({
+      permissionCodes: [],
+      isSuperAdmin: false,
+      isProfileLoaded: true,
+    });
+    mockedGet.mockImplementation((url: string) => routeResponses(url));
+    renderDashboard(MAP);
     expect(
-      screen.getByText("2 SKU có tồn · 800 SP · 434 LK"),
+      screen.getByText("Bạn chưa có quyền xem Tổng quan"),
     ).toBeInTheDocument();
-    expect(screen.getByText("200 SP · 100 LK")).toBeInTheDocument();
-    expect(screen.queryByText("Giao dịch gần đây")).toBeNull();
+    expect(mockedGet).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Đăng xuất" }));
+    await waitFor(() => expect(mockedPost).toHaveBeenCalled());
   });
 
-  it("đổi 14 ngày chỉ tải lại chart, KPI Hôm nay và nguồn KPI không đổi", async () => {
-    window.history.pushState({}, "", "/dashboard?screen=MAP-01");
-    window.location.search = "?screen=MAP-01";
-    mockedGet.mockImplementation((url: string) => routeResponses(url));
-    renderDashboard();
-
-    await screen.findByRole("img", { name: "Biểu đồ nhập xuất tồn kho" });
-
-    const kpi = await waitFor(
-      () =>
-        document.querySelector(
-          '[data-kpi-id="DASH-KPI-03"] strong',
-        ) as HTMLElement,
+  it("nguồn chính lỗi thì báo lỗi, không thay số bằng 0", async () => {
+    mockedGet.mockImplementation((url: string) =>
+      url === API_ENDPOINTS.REPORTS_DASHBOARD_OVERVIEW
+        ? Promise.reject(
+            Object.assign(new Error("422"), { response: { status: 422 } }),
+          )
+        : routeResponses(url),
     );
-    expect(kpi).not.toBeNull();
-    const kpiBefore = kpi.textContent;
-
-    fireEvent.click(screen.getByRole("button", { name: /7 ngày gần nhất/i }));
-    fireEvent.click(
-      screen.getByRole("menuitemradio", { name: "14 ngày gần nhất" }),
-    );
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: /14 ngày gần nhất/i }),
-      ).toBeInTheDocument();
-    });
-
-    const chartFrom = dayjs().subtract(13, "day").format("YYYY-MM-DD");
-    await waitFor(() => {
-      expect(mockedGet).toHaveBeenCalledWith(
-        API_ENDPOINTS.REPORTS_DASHBOARD_OVERVIEW,
-        expect.objectContaining({
-          params: { from_date: chartFrom, to_date: today },
-        }),
-      );
-    });
-    expect(mockedGet).toHaveBeenCalledWith(
-      OPERATIONS_REPORT_ENDPOINTS.XNT_DAILY,
-      expect.objectContaining({
-        params: { from_date: chartFrom, to_date: today },
-      }),
-    );
-
-    const xntCalls = mockedGet.mock.calls.filter(
-      ([url]) => url === API_ENDPOINTS.REPORTS_XNT_ENHANCED,
-    );
-    expect(xntCalls.length).toBeGreaterThan(0);
-    for (const [, config] of xntCalls) {
-      expect(config).toEqual(
-        expect.objectContaining({
-          params: { from_date: today, to_date: today, view: "dashboard" },
-        }),
-      );
-    }
-
+    renderDashboard(MAP);
     expect(
-      (
-        document.querySelector(
-          '[data-kpi-id="DASH-KPI-03"] strong',
-        ) as HTMLElement
-      ).textContent,
-    ).toBe(kpiBefore);
+      await screen.findByText("Không thể tải dữ liệu tổng quan"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Tồn khả dụng")).toBeNull();
   });
 
-  it("opens the reconciliation priority action with mismatches selected", async () => {
-    mockedGet.mockImplementation((url: string) => routeResponses(url));
-    renderDashboard("/dashboard?screen=MAP-01");
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Sự cố đối soát tồn/ }),
+  it("định mức lỗi chỉ hỏng thẻ của nó", async () => {
+    mockedGet.mockImplementation((url: string) =>
+      url === API_ENDPOINTS.INVENTORY_RECONCILIATION
+        ? Promise.reject(new Error("offline"))
+        : routeResponses(url),
     );
-    expect(screen.getByTestId("current-location").textContent).toBe(
-      "/inventory?reconciliation_status=MISMATCH",
-    );
-  });
-
-  it("opens the warranty priority action with the overdue filter enabled", async () => {
-    mockedGet.mockImplementation((url: string) => routeResponses(url));
-    renderDashboard("/dashboard?screen=MAP-01");
-    const priority = await waitFor(() => {
-      const element = document.querySelector(".snapshot-priority");
-      expect(element).not.toBeNull();
-      return element as HTMLElement;
-    });
-    fireEvent.click(
-      await within(priority).findByRole("button", {
-        name: /Hồ sơ bảo hành cần xử lý/,
-      }),
-    );
-    expect(screen.getByTestId("current-location").textContent).toBe(
-      "/warranty?overdue=1",
-    );
-  });
-
-  it("khối Công việc cần ưu tiên không còn nút Xem tất cả", async () => {
-    mockedGet.mockImplementation((url: string) => routeResponses(url));
-    renderDashboard("/dashboard?screen=MAP-01");
-
-    const priority = await waitFor(() => {
-      const element = document.querySelector(".snapshot-priority");
-      expect(element).not.toBeNull();
-      return element as HTMLElement;
-    });
+    renderDashboard(MAP);
+    await screen.findByText("Tồn khả dụng");
     expect(
-      within(priority).queryByRole("button", { name: /Xem tất cả/i }),
-    ).not.toBeInTheDocument();
+      await screen.findByText("Chưa tải được phần này."),
+    ).toBeInTheDocument();
+    expect(figure("Tồn khả dụng")).toContain("1.234");
   });
 });
 
@@ -1070,15 +946,13 @@ describe("DashboardPage — background updates and error recovery", () => {
     try {
       focusManager.setFocused(true);
       mockedGet.mockImplementation((url: string) => routeResponses(url));
-      const { container, queryClient } = renderDashboard(
-        "/dashboard?screen=MAP-01",
-      );
+      const { queryClient } = renderDashboard("/dashboard?screen=MAP-01");
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1);
       });
-      expect(
-        container.querySelector('[data-kpi-id="DASH-KPI-01"] strong'),
-      ).toHaveTextContent("1.234");
+      expect(screen.getByText("Tồn khả dụng").closest("div")).toHaveTextContent(
+        "1.234",
+      );
       expect(queryClient.isFetching()).toBe(0);
       const before = mockedGet.mock.calls.length;
       await act(async () => {
