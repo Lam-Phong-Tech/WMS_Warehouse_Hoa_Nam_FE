@@ -139,7 +139,7 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
   },
   "IAM-01": {
     title: "Employees & permissions",
-    description: "Users, roles, data scopes and account status.",
+    description: "Employees, roles, data scopes and account status.",
   },
   "MST-01": {
     title: "Goods & materials",

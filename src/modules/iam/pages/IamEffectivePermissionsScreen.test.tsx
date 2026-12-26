@@ -75,7 +75,7 @@ function setup(overridesError = false) {
 }
 async function pickUser() {
   const picker = screen.getByRole("combobox", {
-    name: "Chọn hoặc tìm người dùng",
+    name: "Chọn hoặc tìm nhân viên",
   });
   if (picker.getAttribute("aria-expanded") !== "true")
     fireEvent.mouseDown(picker);
@@ -87,7 +87,7 @@ describe("IamEffectivePermissionsScreen", () => {
     setup();
     renderWithProviders(<IamEffectivePermissionsScreen />);
     const picker = screen.getByRole("combobox", {
-      name: "Chọn hoặc tìm người dùng",
+      name: "Chọn hoặc tìm nhân viên",
     });
     fireEvent.mouseDown(picker);
     expect(
@@ -136,7 +136,7 @@ describe("IamEffectivePermissionsScreen", () => {
     });
     rerender(<IamEffectivePermissionsScreen onViewUser={onViewUser} />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Xem chi tiết người dùng" }),
+      screen.getByRole("button", { name: "Xem chi tiết nhân viên" }),
     );
     expect(onViewUser).toHaveBeenLastCalledWith(refreshed);
   });
@@ -165,7 +165,7 @@ describe("IamEffectivePermissionsScreen", () => {
     setup();
     renderWithProviders(<IamEffectivePermissionsScreen />);
     const picker = screen.getByRole("combobox", {
-      name: "Chọn hoặc tìm người dùng",
+      name: "Chọn hoặc tìm nhân viên",
     });
     fireEvent.change(picker, { target: { value: "Minh" } });
     await waitFor(() =>
@@ -202,7 +202,7 @@ describe("IamEffectivePermissionsScreen", () => {
     );
     await pickUser();
     fireEvent.click(
-      screen.getByRole("button", { name: "Xem chi tiết người dùng" }),
+      screen.getByRole("button", { name: "Xem chi tiết nhân viên" }),
     );
     expect(onViewUser).toHaveBeenCalledWith(user);
   });

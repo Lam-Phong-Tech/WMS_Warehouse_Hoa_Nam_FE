@@ -123,7 +123,7 @@ describe("IamUserScreen", () => {
     ).toBeInTheDocument();
 
     // Nút dùng icon PlusOutlined + label (redesign "thêm icon full cho các hành động").
-    fireEvent.click(screen.getByRole("button", { name: /Thêm người dùng/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Thêm nhân viên/ }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeInTheDocument();
     expect(dialog.querySelector("#iam-email")).toBeRequired();
@@ -142,7 +142,7 @@ describe("IamUserScreen", () => {
     expect(row).not.toBeNull();
     fireEvent.click(
       within(row as HTMLTableRowElement).getByRole("button", {
-        name: "Chi tiết người dùng",
+        name: "Chi tiết nhân viên",
       }),
     );
 
@@ -168,20 +168,18 @@ describe("IamUserScreen", () => {
     expect(
       screen.getByRole("navigation", { name: /Phân trang/ }),
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Tìm người dùng" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Tìm nhân viên" }), {
       target: { value: "Kho" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
-    expect(screen.getByRole("textbox", { name: "Tìm người dùng" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "Tìm nhân viên" })).toHaveValue(
       "",
     );
   });
 
   it("saves a reviewed profile update with the original optimistic version", async () => {
     render(<IamUserScreen />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Chi tiết người dùng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Chi tiết nhân viên" }));
     fireEvent.click(
       await within(screen.getByRole("dialog")).findByRole("button", {
         name: "Sửa",
@@ -215,7 +213,7 @@ describe("IamUserScreen", () => {
 
   it("returns to the invalid field step instead of leaving hidden errors", async () => {
     render(<IamUserScreen />);
-    fireEvent.click(screen.getByRole("button", { name: /Thêm người dùng/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Thêm nhân viên/ }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(
       await within(dialog).findByRole("tab", { name: "Xem lại & lưu" }),
@@ -232,9 +230,7 @@ describe("IamUserScreen", () => {
   });
   it("labels direct grants and keeps revoke available without unsupported override fields", async () => {
     render(<IamUserScreen />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Chi tiết người dùng" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Chi tiết nhân viên" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(
       await within(dialog).findByRole("tab", { name: "Quyền hiệu lực" }),

@@ -488,8 +488,7 @@ export const SCREEN_META: Record<
   },
   "IAM-01": {
     title: "Danh sách nhân viên và phân quyền",
-    description:
-      "Danh sách người dùng, vai trò, phạm vi dữ liệu và trạng thái.",
+    description: "Danh sách nhân viên, vai trò, phạm vi dữ liệu và trạng thái.",
   },
   "MST-01": {
     title: "Vật tư hàng hóa",

@@ -563,7 +563,7 @@ describe("IamRolePermissionScreen", () => {
     expect(within(review).getByText("Nhân viên 2")).toBeInTheDocument();
     expect(within(review).queryByText("Nhân viên 3")).not.toBeInTheDocument();
     fireEvent.click(
-      within(review).getByRole("button", { name: "Xem danh sách người dùng" }),
+      within(review).getByRole("button", { name: "Xem danh sách nhân viên" }),
     );
     expect(within(review).getByText("Nhân viên 4")).toBeInTheDocument();
     expect(within(review).getByText("Tạo phiếu nhập")).toBeInTheDocument();

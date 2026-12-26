@@ -61,7 +61,7 @@ export const SCREEN_META_ZH = {
   },
   "IAM-01": {
     title: "员工和权限",
-    description: "用户、角色、数据范围和帐户状态。",
+    description: "员工、角色、数据范围和帐户状态。",
   },
   "MST-01": {
     title: "物料商品",
