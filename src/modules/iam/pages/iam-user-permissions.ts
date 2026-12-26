@@ -1,4 +1,7 @@
-import type { IamRole } from "@/modules/iam/types/iam.types";
+import type {
+  IamRole,
+  IamUserPermissionOverride,
+} from "@/modules/iam/types/iam.types";
 
 /** Preview only: route/scope authorization remains on the server. */
 export function applicableIamRoles(
@@ -24,4 +27,58 @@ export function applicableIamRoles(
     if (end !== null && (!Number.isFinite(end) || end < now)) return false;
     return true;
   });
+}
+
+export interface EffectivePermission {
+  permission_key: string;
+  permission_name: string;
+  /** Tên các vai trò đang cấp quyền này; rỗng nếu chỉ được cấp riêng. */
+  roleNames: string[];
+  direct?: IamUserPermissionOverride;
+}
+
+/**
+ * Quyền hiệu lực = quyền của mọi vai trò đang áp dụng cộng quyền cấp riêng.
+ * Ưu tiên danh sách quyền trong danh mục vai trò, thiếu thì dùng bản kèm theo nhân viên.
+ */
+export function effectivePermissions(
+  applicable: IamRole[],
+  catalog: IamRole[],
+  overrides: IamUserPermissionOverride[],
+): EffectivePermission[] {
+  const byKey = new Map<string, EffectivePermission>();
+  applicable.forEach((role) => {
+    const permissions =
+      catalog.find((item) => item.role_id === role.role_id)?.permissions ??
+      role.permissions ??
+      [];
+    permissions.forEach((permission) => {
+      if (permission.status !== "ACTIVE" || permission.is_enforced === false)
+        return;
+      const current = byKey.get(permission.permission_key);
+      if (!current) {
+        byKey.set(permission.permission_key, {
+          permission_key: permission.permission_key,
+          permission_name: permission.permission_name,
+          roleNames: [role.role_name],
+        });
+      } else if (!current.roleNames.includes(role.role_name)) {
+        current.roleNames.push(role.role_name);
+      }
+    });
+  });
+  overrides.forEach((direct) => {
+    const current = byKey.get(direct.permission_key);
+    if (current) current.direct = direct;
+    else
+      byKey.set(direct.permission_key, {
+        permission_key: direct.permission_key,
+        permission_name: direct.permission_name || direct.permission_key,
+        roleNames: [],
+        direct,
+      });
+  });
+  return [...byKey.values()].sort((a, b) =>
+    a.permission_key.localeCompare(b.permission_key),
+  );
 }

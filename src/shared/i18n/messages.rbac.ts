@@ -93,17 +93,18 @@ export const RBAC_VI = {
     roleFilterPartial:
       "Bộ lọc vai trò đang kiểm tra 100 tài khoản đầu tiên phù hợp. Thu hẹp tìm kiếm để xem đầy đủ kết quả.",
     emptyHint: "Thử thay đổi từ khóa hoặc xóa bộ lọc.",
-    roleScope: "Vai trò & phạm vi",
-    overview: "Tổng quan",
-    username: "Tên đăng nhập",
-    adjustAssignment: "Điều chỉnh vai trò",
-    viewPermissions: "Xem tất cả quyền",
-    permissionPreview: "{count} mã quyền từ vai trò và quyền cấp riêng.",
-    effectiveHint:
-      "Quyền từ vai trò và quyền cấp riêng được hiển thị kèm nguồn. Phạm vi và thời hạn gán vai trò được xem tại Tổng quan.",
     permissionsLoadError:
       "Không tải được quyền cấp riêng. Chưa thể xác định đầy đủ quyền của tài khoản.",
-    directGrant: "Cấp riêng",
+    directGrant: "Quyền cấp riêng",
+    grantedOn: "Cấp ngày {date}",
+    searchPermission: "Tìm quyền",
+    noPermissionMatch: "Không có quyền phù hợp.",
+    permissionCount: "{count} quyền",
+    extraRole: "Kiêm nhiệm",
+    termFrom: "Từ {date}",
+    termTo: "Đến {date}",
+    rolesNote:
+      "Quyền của nhân viên là gộp từ các vai trò trên và quyền cấp riêng.",
     statusConfirmTitle: "Ngừng hoạt động tài khoản?",
     discardBody:
       "Thông tin vừa nhập chưa được lưu. Bạn muốn bỏ các thay đổi này?",
@@ -139,8 +140,7 @@ export const RBAC_VI = {
   },
   warehouseAccess: {
     tab: "Phân quyền kho",
-    title: "Phân quyền theo kho",
-    hint: "Xem: thấy dữ liệu của kho. Lập/sửa: được lập và sửa phiếu ở kho. Mặc định mỗi người chỉ lập/sửa ở một kho.",
+    hint: "Xem: thấy dữ liệu của kho. Lập/sửa: được lập và sửa phiếu ở kho đó.",
     roleViewAll: "Vai trò cho xem mọi kho",
     roleWriteAll: "Vai trò cho lập/sửa mọi kho",
     notConfigured:
@@ -155,13 +155,14 @@ export const RBAC_VI = {
     colDefault: "Mặc định",
     colFrom: "Từ ngày",
     colTo: "Đến ngày",
-    colReason: "Lý do ngoại lệ",
+    colTerm: "Thời hạn",
     ariaView: "Cho xem kho {name}",
     ariaWrite: "Cho lập/sửa ở kho {name}",
     ariaDefault: "Đặt {name} làm kho mặc định",
     noLimit: "Không giới hạn",
     notEffective: "Chưa/hết hiệu lực",
     empty: "Chưa gán kho nào.",
+    reasonNote: "Lý do: {reason}",
     reasonLabel: "Lý do cho lập/sửa nhiều kho",
     reasonHint: "Ví dụ: trưởng kho kiêm nhiệm hai kho đến hết tháng.",
     reasonRequired: "Vui lòng nhập lý do (tối thiểu {min} ký tự).",
@@ -273,17 +274,18 @@ export const RBAC_EN = {
     roleFilterPartial:
       "The role filter checks the first 100 matching accounts. Narrow the search for complete results.",
     emptyHint: "Try another search or clear the filters.",
-    roleScope: "Roles & scope",
-    overview: "Overview",
-    username: "Username",
-    adjustAssignment: "Adjust roles",
-    viewPermissions: "View all permissions",
-    permissionPreview: "{count} permission keys from roles and direct grants.",
-    effectiveHint:
-      "Role and direct permissions include their sources. Review assignment scopes and validity in Overview.",
     permissionsLoadError:
       "Direct permissions could not be loaded. The account permission summary is incomplete.",
-    directGrant: "Direct grant",
+    directGrant: "Direct grants",
+    grantedOn: "Granted on {date}",
+    searchPermission: "Search permissions",
+    noPermissionMatch: "No matching permissions.",
+    permissionCount: "{count} permissions",
+    extraRole: "Additional role",
+    termFrom: "From {date}",
+    termTo: "Until {date}",
+    rolesNote:
+      "An employee's permissions combine the roles above and direct grants.",
     statusConfirmTitle: "Deactivate this account?",
     discardBody: "Your changes have not been saved. Discard them?",
     statusConfirmBody:
@@ -317,8 +319,7 @@ export const RBAC_EN = {
   },
   warehouseAccess: {
     tab: "Warehouse access",
-    title: "Access by warehouse",
-    hint: "View: sees the warehouse's data. Create/edit: may create and edit documents in the warehouse. By default each employee creates/edits in one warehouse only.",
+    hint: "View: see the warehouse data. Create/edit: create and edit documents there.",
     roleViewAll: "Role grants view on every warehouse",
     roleWriteAll: "Role grants create/edit on every warehouse",
     notConfigured:
@@ -333,13 +334,14 @@ export const RBAC_EN = {
     colDefault: "Default",
     colFrom: "From",
     colTo: "To",
-    colReason: "Exception reason",
+    colTerm: "Validity",
     ariaView: "Allow viewing warehouse {name}",
     ariaWrite: "Allow create/edit in warehouse {name}",
     ariaDefault: "Make {name} the default warehouse",
     noLimit: "No limit",
     notEffective: "Not in effect",
     empty: "No warehouse assigned.",
+    reasonNote: "Reason: {reason}",
     reasonLabel: "Reason for multi-warehouse create/edit",
     reasonHint:
       "Example: warehouse lead covering both warehouses until month end.",

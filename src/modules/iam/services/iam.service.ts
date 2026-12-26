@@ -170,12 +170,22 @@ export function syncIamRolePermissions(
   );
 }
 
-export function getIamUserPermissionOverrides(
+export async function getIamUserPermissionOverrides(
   userId: string,
 ): Promise<IamUserPermissionOverride[]> {
-  return http.get<IamUserPermissionOverride[]>(
-    `${API_ENDPOINTS.USERS}/${userId}/permissions`,
-  );
+  // BE trả ngày cấp trong `pivot` của quan hệ user_permission.
+  const rows = await http.get<
+    Array<
+      IamUserPermissionOverride & {
+        pivot?: Pick<IamUserPermissionOverride, "granted_at" | "granted_by">;
+      }
+    >
+  >(`${API_ENDPOINTS.USERS}/${userId}/permissions`);
+  return rows.map(({ pivot, ...row }) => ({
+    ...row,
+    granted_at: row.granted_at ?? pivot?.granted_at,
+    granted_by: row.granted_by ?? pivot?.granted_by,
+  }));
 }
 
 /** Hai kho HN/HCM: kho được xem / được lập-sửa / mặc định của người dùng. */

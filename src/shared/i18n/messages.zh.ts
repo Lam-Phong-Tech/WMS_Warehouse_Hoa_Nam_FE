@@ -5412,7 +5412,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
       colValidity: "有效性",
       noRoles: "尚未分配角色。",
       overridesSection: "个人权限 ({count})",
-      grantOverride: "+ 授予权限",
+      grantOverride: "授予权限",
       overridesHintA: "个人权限仅添加到角色权限；他们从不撤销",
       overridesHintB: "角色的权限。",
       colPermission: "许可",

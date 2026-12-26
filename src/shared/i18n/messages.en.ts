@@ -5219,7 +5219,7 @@ export const MESSAGES_EN: MessageTree = {
       colValidity: "Validity",
       noRoles: "No role assigned yet.",
       overridesSection: "Individual permissions ({count})",
-      grantOverride: "+ Grant permission",
+      grantOverride: "Grant permission",
       overridesHintA:
         "Individual permissions only ADD to role permissions; they never revoke",
       overridesHintB: "a role's permissions.",

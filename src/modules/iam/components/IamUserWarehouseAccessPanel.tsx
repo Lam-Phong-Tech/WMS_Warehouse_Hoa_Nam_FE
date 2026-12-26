@@ -12,7 +12,7 @@ import type {
 import { normalizeError } from "@/shared/api/api-error";
 import { ActionButton } from "@/shared/components/actions";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
-import { UiAlert, UiStatusBadge, UiTextField } from "@/shared/ui";
+import { UiAlert, UiIcon, UiStatusBadge, UiTextField } from "@/shared/ui";
 import { formatDate } from "@/shared/utils/format-date";
 
 /**
@@ -85,7 +85,15 @@ function validityLabel(
   t: TranslateFn,
 ): string {
   if (!from && !to) return t("iam.warehouseAccess.noLimit");
-  return `${from ? formatDate(from) : "…"} – ${to ? formatDate(to) : "…"}`;
+  return `${from ? formatDate(from) : "…"} → ${to ? formatDate(to) : "…"}`;
+}
+
+function Mark({ on, label }: { on: boolean; label: string }) {
+  return on ? (
+    <UiIcon name="check" className="hn-iam-detail-yes" aria-label={label} />
+  ) : (
+    "–"
+  );
 }
 
 export function IamUserWarehouseAccessPanel({
@@ -210,11 +218,7 @@ export function IamUserWarehouseAccessPanel({
   ].filter(Boolean) as string[];
 
   return (
-    <div
-      className="hn-iam-warehouse-access"
-      data-testid="iam-warehouse-access"
-    >
-      <p className="muted">{t("iam.warehouseAccess.hint")}</p>
+    <div className="hn-iam-warehouse-access" data-testid="iam-warehouse-access">
       {roleWide.length ? (
         <p className="hn-iam-warehouse-access__badges">
           {roleWide.map((label) => (
@@ -231,25 +235,37 @@ export function IamUserWarehouseAccessPanel({
         </UiAlert>
       ) : null}
 
-      <div className="hn-iam-warehouse-access__table" role="region">
+      <div
+        className="hn-iam-detail-table"
+        role="region"
+        aria-label={t("iam.warehouseAccess.tab")}
+        data-editing={editing}
+      >
         <table>
           <thead>
             <tr>
               <th>{t("iam.warehouseAccess.colWarehouse")}</th>
-              <th>{t("iam.warehouseAccess.colView")}</th>
-              <th>{t("iam.warehouseAccess.colWrite")}</th>
-              <th>{t("iam.warehouseAccess.colDefault")}</th>
-              <th>{t("iam.warehouseAccess.colFrom")}</th>
-              <th>{t("iam.warehouseAccess.colTo")}</th>
-              {!editing ? <th>{t("iam.warehouseAccess.colReason")}</th> : null}
+              <th data-center>{t("iam.warehouseAccess.colView")}</th>
+              <th data-center>{t("iam.warehouseAccess.colWrite")}</th>
+              <th data-center>{t("iam.warehouseAccess.colDefault")}</th>
+              {editing ? (
+                <>
+                  <th>{t("iam.warehouseAccess.colFrom")}</th>
+                  <th>{t("iam.warehouseAccess.colTo")}</th>
+                </>
+              ) : (
+                <th>{t("iam.warehouseAccess.colTerm")}</th>
+              )}
             </tr>
           </thead>
           <tbody>
             {editing
               ? (draft ?? []).map((row) => (
                   <tr key={row.warehouse_id}>
-                    <td>{row.label}</td>
                     <td>
+                      <strong>{row.label}</strong>
+                    </td>
+                    <td data-center>
                       <input
                         type="checkbox"
                         checked={row.can_view}
@@ -263,7 +279,7 @@ export function IamUserWarehouseAccessPanel({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-center>
                       <input
                         type="checkbox"
                         checked={row.can_write}
@@ -277,7 +293,7 @@ export function IamUserWarehouseAccessPanel({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-center>
                       <input
                         type="radio"
                         name={`iam-default-warehouse-${userId}`}
@@ -294,6 +310,7 @@ export function IamUserWarehouseAccessPanel({
                       <IamDateField
                         id={`iam-wa-from-${row.warehouse_id}`}
                         label={t("iam.warehouseAccess.colFrom")}
+                        placeholder={t("iam.warehouseAccess.noLimit")}
                         value={row.effective_from}
                         disabled={!row.can_view}
                         onChange={(value) =>
@@ -305,6 +322,7 @@ export function IamUserWarehouseAccessPanel({
                       <IamDateField
                         id={`iam-wa-to-${row.warehouse_id}`}
                         label={t("iam.warehouseAccess.colTo")}
+                        placeholder={t("iam.warehouseAccess.noLimit")}
                         value={row.effective_to}
                         disabled={!row.can_view}
                         onChange={(value) =>
@@ -320,31 +338,51 @@ export function IamUserWarehouseAccessPanel({
                     data-effective={item.is_effective !== false}
                   >
                     <td>
-                      {warehouseNames.get(item.warehouse_id) ||
-                        item.warehouse_name ||
-                        item.warehouse_code}
-                    </td>
-                    <td>{item.can_view ? "✓" : "–"}</td>
-                    <td>{item.can_write ? "✓" : "–"}</td>
-                    <td>{item.is_default ? "✓" : "–"}</td>
-                    <td colSpan={2}>
-                      {validityLabel(item.effective_from, item.effective_to, t)}
-                      {item.is_effective === false ? (
-                        <>
-                          {" "}
-                          <UiStatusBadge
-                            tone="neutral"
-                            label={t("iam.warehouseAccess.notEffective")}
-                          />
-                        </>
+                      <strong>
+                        {warehouseNames.get(item.warehouse_id) ||
+                          item.warehouse_name ||
+                          item.warehouse_code}
+                      </strong>
+                      {item.exception_reason ? (
+                        <small>
+                          {t("iam.warehouseAccess.reasonNote", {
+                            reason: item.exception_reason,
+                          })}
+                        </small>
                       ) : null}
                     </td>
-                    <td>{item.exception_reason || "–"}</td>
+                    <td data-center>
+                      <Mark
+                        on={item.can_view}
+                        label={t("iam.warehouseAccess.colView")}
+                      />
+                    </td>
+                    <td data-center>
+                      <Mark
+                        on={item.can_write}
+                        label={t("iam.warehouseAccess.colWrite")}
+                      />
+                    </td>
+                    <td data-center>
+                      <Mark
+                        on={item.is_default}
+                        label={t("iam.warehouseAccess.colDefault")}
+                      />
+                    </td>
+                    <td>
+                      {validityLabel(item.effective_from, item.effective_to, t)}
+                      {item.is_effective === false ? (
+                        <UiStatusBadge
+                          tone="neutral"
+                          label={t("iam.warehouseAccess.notEffective")}
+                        />
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
             {!editing && access.items.length === 0 ? (
               <tr>
-                <td colSpan={7} className="muted">
+                <td colSpan={5} className="hn-iam-detail-note">
                   {t("iam.warehouseAccess.empty")}
                 </td>
               </tr>
@@ -364,37 +402,41 @@ export function IamUserWarehouseAccessPanel({
             onChange={(event) => setReason(event.target.value)}
             required
             multiline
-            minRows={2}
             fullWidth
             error={Boolean(reasonError)}
             helperText={reasonError ?? t("iam.warehouseAccess.reasonHint")}
-            slotProps={{ htmlInput: { maxLength: 500 } }}
+            slotProps={{
+              htmlInput: { maxLength: 500 },
+              inputLabel: { shrink: true },
+            }}
             data-testid="iam-warehouse-access-reason"
           />
         </>
       ) : null}
       {errorMessage ? <UiAlert tone="error">{errorMessage}</UiAlert> : null}
 
-      {canManage ? (
-        <div className="hn-iam-warehouse-access__actions">
-          {editing ? (
-            <>
-              <ActionButton
-                kind="cancel"
-                onClick={() => setDraft(null)}
-                disabled={replaceAccess.isPending}
-              >
-                {t("iam.warehouseAccess.cancel")}
-              </ActionButton>
-              <ActionButton
-                kind="save"
-                onClick={save}
-                loading={replaceAccess.isPending}
-              >
-                {t("iam.warehouseAccess.save")}
-              </ActionButton>
-            </>
-          ) : (
+      {editing ? (
+        <div className="hn-iam-detail-actions">
+          <ActionButton
+            kind="cancel"
+            onClick={() => setDraft(null)}
+            disabled={replaceAccess.isPending}
+          >
+            {t("iam.warehouseAccess.cancel")}
+          </ActionButton>
+          <ActionButton
+            kind="save"
+            className="hn-iam-primary"
+            onClick={save}
+            loading={replaceAccess.isPending}
+          >
+            {t("iam.warehouseAccess.save")}
+          </ActionButton>
+        </div>
+      ) : (
+        <div className="hn-iam-detail-actions">
+          <p className="hn-iam-detail-note">{t("iam.warehouseAccess.hint")}</p>
+          {canManage ? (
             <ActionButton
               kind="edit"
               onClick={startEdit}
@@ -405,9 +447,9 @@ export function IamUserWarehouseAccessPanel({
             >
               {t("iam.warehouseAccess.edit")}
             </ActionButton>
-          )}
+          ) : null}
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

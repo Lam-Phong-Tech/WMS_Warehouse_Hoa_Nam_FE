@@ -806,25 +806,27 @@ for (const { width, theme } of cases) {
         exact: true,
       }),
     ).toBeVisible();
-    await expect(detail.locator(".hn-iam-assignment-card")).toHaveCount(2);
+    await expect(detail.locator(".hn-iam-detail-table tbody tr")).toHaveCount(
+      2,
+    );
     await page.screenshot({
       path: `${screenshotRoot}/user-detail-${width}-${theme}.png`,
       fullPage: false,
     });
-    await detail
-      .getByRole("tab", { name: "Quyền hiệu lực", exact: true })
-      .click();
+    await detail.getByRole("tab", { name: /^Quyền hiệu lực \(\d+\)$/ }).click();
     const directPermission = detail
-      .locator(".hn-iam-effective-list article")
-      .filter({ hasText: "Xuất báo cáo" });
+      .locator("section[data-direct] li")
+      .filter({ hasText: "Xuất dữ liệu báo cáo" });
     await expect(
       detail.getByText("report.export", { exact: true }),
     ).toHaveCount(0);
-    await expect(directPermission).toContainText("Xuất báo cáo");
-    await expect(directPermission).toContainText("Theo dõi báo cáo");
-    await expect(directPermission).toContainText(
-      /Cấp riêng|Cấp trực tiếp|Cấp bổ sung/,
-    );
+    await expect(directPermission).toBeVisible();
+    await detail.getByRole("textbox", { name: "Tìm quyền" }).fill("Xuất dữ");
+    await expect(
+      detail
+        .locator("section:not([data-direct]) li")
+        .filter({ hasText: "Xuất dữ liệu báo cáo" }),
+    ).toContainText("Theo dõi báo cáo");
     await drawerGeometry(page, detail);
     await page.screenshot({
       path: `${screenshotRoot}/user-effective-${width}-${theme}.png`,

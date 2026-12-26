@@ -1,5 +1,12 @@
-import { applicableIamRoles } from "./iam-user-permissions";
-import { IamUserAvatar } from "@/modules/iam/components/IamUserAvatar";
+import {
+  applicableIamRoles,
+  effectivePermissions,
+} from "./iam-user-permissions";
+import { permissionLabel } from "./iam-permission-label";
+import {
+  IamUserDetailDrawer,
+  type IamUserDetailTab,
+} from "@/modules/iam/components/IamUserDetailDrawer";
 import { IamUserTable } from "@/modules/iam/components/IamUserTable";
 import { IamUserFormDialog } from "@/modules/iam/components/IamUserFormDialog";
 import {
@@ -13,8 +20,8 @@ import {
   type UserFormField,
   type UserFormState,
 } from "@/modules/iam/components/iam-user-form";
-import { IamUserWarehouseAccessPanel } from "@/modules/iam/components/IamUserWarehouseAccessPanel";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
+import { useLanguageStore } from "@/shared/i18n/language.store";
 import {
   useEffect,
   useMemo,
@@ -24,19 +31,14 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Box,
   Stack,
   UiAlert,
   UiAutocomplete,
-  UiDescriptions,
   UiDialog,
   UiDrawer,
-  UiTabs,
   UiIcon,
   UiSelect,
-  UiStatusBadge,
   UiTextField,
-  type UiStatusTone,
 } from "@/shared/ui";
 import {
   useCreateIamUser,
@@ -63,22 +65,13 @@ import {
 } from "@/shared/api/api-error";
 import { resolveApiPagination } from "@/shared/components/mvp/mvp-pagination";
 import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
-import {
-  IAM_SCOPE_TYPE_LABELS,
-  IAM_USER_STATUS_LABELS,
-  businessLabel,
-} from "@/shared/constants/business-labels";
 import { useAuthStore } from "@/shared/store/auth.store";
 import {
   formatDate,
   formatDateTime,
   parseDateTime,
 } from "@/shared/utils/format-date";
-import {
-  ActionButton,
-  ActionIconButton,
-  RowActionButton,
-} from "@/shared/components/actions";
+import { ActionButton, ActionIconButton } from "@/shared/components/actions";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { DepartmentManagerModal } from "@/modules/iam/components/DepartmentManagerModal";
 import "@/modules/inbound/pages/inbound-list.css";
@@ -130,21 +123,6 @@ function passwordRuleError(
   return null;
 }
 
-function statusLabel(status: IamUserStatus) {
-  return businessLabel(IAM_USER_STATUS_LABELS, status);
-}
-
-/** Tông màu UiStatusBadge cho trạng thái người dùng trong Dialog chi tiết. */
-function statusBadgeTone(status: IamUserStatus): UiStatusTone {
-  if (status === "ACTIVE") return "success";
-  if (status === "LOCKED") return "error";
-  return "warning";
-}
-
-function scopeTypeLabel(scopeType?: string | null): string {
-  return businessLabel(IAM_SCOPE_TYPE_LABELS, scopeType);
-}
-
 function scopeLabel(
   role: IamRole | undefined,
   warehouseNames: Map<string, string>,
@@ -167,10 +145,12 @@ function toDateInputValue(value?: string | null): string {
 }
 
 function effectiveWindowLabel(pivot: IamRolePivot | undefined, t: TranslateFn) {
-  const hasFrom = Boolean(pivot?.effective_from);
-  const hasTo = Boolean(pivot?.effective_to);
-  if (!hasFrom && !hasTo) return t("iam.user.unlimited");
-  return `${hasFrom ? formatDate(pivot?.effective_from) : EMPTY_TEXT} → ${hasTo ? formatDate(pivot?.effective_to) : EMPTY_TEXT}`;
+  const from = pivot?.effective_from ? formatDate(pivot.effective_from) : "";
+  const to = pivot?.effective_to ? formatDate(pivot.effective_to) : "";
+  if (from && to) return `${from} → ${to}`;
+  if (from) return t("iam.userUi.termFrom", { date: from });
+  if (to) return t("iam.userUi.termTo", { date: to });
+  return t("iam.user.unlimited");
 }
 
 /** Ghi chú thời hạn dưới tên vai trò: chưa tới ngày thì ghi đủ khoảng, còn lại chỉ ghi ngày hết. */
@@ -193,24 +173,6 @@ function formatLastLogin(value: string | null | undefined, t: TranslateFn) {
   return value ? formatDateTime(value) : t("iam.user.neverLoggedIn");
 }
 
-/** Tiêu đề khối trong Dialog (thay Typography subtitle2). */
-function SectionTitle({
-  children,
-  mb = 2,
-}: {
-  children: ReactNode;
-  mb?: number;
-}) {
-  return (
-    <Box
-      className="hn-iam-section-title"
-      sx={{ fontWeight: 700, fontSize: 14, mb, color: "text.primary" }}
-    >
-      {children}
-    </Box>
-  );
-}
-
 export interface IamUserScreenProps {
   /** Deep-link IAM-02 mở cửa sổ tạo người dùng trên IAM-01. */
   openCreateOnMount?: boolean;
@@ -224,6 +186,7 @@ export function IamUserScreen({
   navigation,
 }: IamUserScreenProps) {
   const t = useT();
+  const language = useLanguageStore((state) => state.language);
   const permissionCodes = useAuthStore((state) => state.permissionCodes);
   const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
   const currentUserId = useAuthStore((state) => state.profile?.user_id);
@@ -261,8 +224,7 @@ export function IamUserScreen({
   const [revokeReason, setRevokeReason] = useState("");
   const [revokeError, setRevokeError] = useState("");
   const [revokeReasonError, setRevokeReasonError] = useState("");
-  /** Khối "Quyền hiệu lực" trong Dialog chi tiết (thay MUI Accordion). */
-  const [detailTab, setDetailTab] = useState("overview");
+  const [detailTab, setDetailTab] = useState<IamUserDetailTab>("roles");
   /** Ô lỗi đầu tiên cần đưa con trỏ tới sau khi bấm lưu. */
   const [invalid, setInvalid] = useState<{ field: UserFormField } | null>(null);
   const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
@@ -362,36 +324,14 @@ export function IamUserScreen({
     editingUser && currentUserId && editingUser.user_id === currentUserId,
   );
 
-  /**
-   * REQ-019: "Quyền hiệu lực" = union permission_key của mọi vai trò đang gắn.
-   * Nguồn dữ liệu rẻ nhất có sẵn: GET /roles trả kèm permissions từng role
-   * (IamRolePermissionScreen cũng dựa vào đây) — ưu tiên permissions nhúng
-   * trong user.roles nếu response user có, fallback tra theo role_id.
-   */
   const applicableRoles = useMemo(
     () => applicableIamRoles(viewingUser?.roles ?? [], roles),
     [viewingUser, roles],
   );
-  const effectivePermissionKeys = useMemo(() => {
-    if (!viewingUser) return [];
-    const keys = new Set<string>();
-    applicableRoles.forEach((userRole) => {
-      const permissions =
-        roles.find((role) => role.role_id === userRole.role_id)?.permissions ??
-        userRole.permissions ??
-        [];
-      permissions
-        .filter(
-          (permission) =>
-            permission.status === "ACTIVE" && permission.is_enforced !== false,
-        )
-        .forEach((permission) => keys.add(permission.permission_key));
-    });
-    // Yêu cầu #2/#4: quyền cấp riêng cộng thêm vào quyền theo role, nên "Quyền
-    // hiệu lực" hiển thị ở đây phải là hợp của cả hai, không chỉ quyền theo role.
-    overrides.forEach((override) => keys.add(override.permission_key));
-    return [...keys].sort((a, b) => a.localeCompare(b));
-  }, [viewingUser, roles, overrides, applicableRoles]);
+  const effective = useMemo(
+    () => effectivePermissions(applicableRoles, roles, overrides),
+    [applicableRoles, roles, overrides],
+  );
 
   const grantablePermissions = useMemo(() => {
     const grantedIds = new Set(overrides.map((o) => o.permission_id));
@@ -400,9 +340,11 @@ export function IamUserScreen({
         permission.status === "ACTIVE" &&
         permission.is_enforced !== false &&
         !grantedIds.has(permission.permission_id) &&
-        !effectivePermissionKeys.includes(permission.permission_key),
+        !effective.some(
+          (item) => item.permission_key === permission.permission_key,
+        ),
     );
-  }, [permissionsQuery.data, overrides, effectivePermissionKeys]);
+  }, [permissionsQuery.data, overrides, effective]);
 
   const openGrantModal = () => {
     setGrantPermissionId("");
@@ -549,7 +491,7 @@ export function IamUserScreen({
   };
 
   const openView = (user: IamUser) => {
-    setDetailTab("overview");
+    setDetailTab("roles");
     setViewingUser(user);
   };
 
@@ -1008,274 +950,46 @@ export function IamUserScreen({
         onClose={closeModal}
       />
 
-      <UiDrawer
-        className="hn-iam-dialog hn-iam-user-drawer"
+      <IamUserDetailDrawer
         open={
           Boolean(viewingUser) &&
           !isModalOpen &&
           !isGrantModalOpen &&
           !revokingPermissionId
         }
-        onClose={closeView}
-        width={720}
-        slotProps={{ paper: { role: "dialog", "aria-modal": true } }}
-        title={
-          <span className="hn-iam-drawer-title">
-            {t("iam.user.detailTitle")}
-            <ActionIconButton
-              kind="close"
-              label={t("common.close")}
-              onClick={closeView}
-            />
-          </span>
+        user={viewingUser}
+        department={
+          viewingUser?.department || viewingUser?.department_id
+            ? departmentLabel(viewingUser)
+            : t("iam.user.noDepartment")
         }
-      >
-        {viewingUser ? (
-          <>
-            <div className="hn-iam-profile-header">
-              <div className="hn-iam-identity">
-                <IamUserAvatar user={viewingUser} large />
-                <div>
-                  <h2>{viewingUser.display_name}</h2>
-                  <UiStatusBadge
-                    tone={statusBadgeTone(viewingUser.status)}
-                    label={statusLabel(viewingUser.status)}
-                  />
-                </div>
-              </div>
-              {canManageUsers ? (
-                <ActionButton kind="edit" onClick={() => openEdit(viewingUser)}>
-                  {t("iam.user.edit")}
-                </ActionButton>
-              ) : null}
-            </div>
-            <UiTabs
-              value={detailTab}
-              onChange={setDetailTab}
-              items={[
-                { key: "overview", label: t("iam.userUi.overview") },
-                { key: "effective", label: t("iam.userUi.effectiveTitle") },
-                { key: "warehouses", label: t("iam.warehouseAccess.tab") },
-              ]}
-            />
-            {detailTab === "warehouses" ? (
-              <div className="hn-iam-detail-sections">
-                <section>
-                  <SectionTitle>{t("iam.warehouseAccess.title")}</SectionTitle>
-                  <IamUserWarehouseAccessPanel
-                    userId={viewingUser.user_id}
-                    warehouses={warehouses}
-                    canManage={canManageUsers}
-                    isSelf={Boolean(
-                      currentUserId && viewingUser.user_id === currentUserId,
-                    )}
-                  />
-                </section>
-              </div>
-            ) : detailTab === "overview" ? (
-              <div className="hn-iam-detail-sections">
-                <section>
-                  <SectionTitle>{t("iam.user.sectionAccount")}</SectionTitle>
-                  <UiDescriptions
-                    columns={2}
-                    items={[
-                      {
-                        label: t("auth.fields.email"),
-                        value: viewingUser.email || EMPTY_TEXT,
-                      },
-                      {
-                        label: t("iam.user.fieldPhone"),
-                        value: viewingUser.phone || EMPTY_TEXT,
-                      },
-                      {
-                        label: t("iam.user.colDepartment"),
-                        value: departmentLabel(viewingUser),
-                      },
-                      {
-                        label: t("iam.user.colLastLogin"),
-                        value: formatLastLogin(viewingUser.last_login_at, t),
-                      },
-                    ]}
-                  />
-                </section>
-                <section>
-                  <div className="hn-iam-section-heading">
-                    <SectionTitle mb={0}>
-                      {t("iam.userUi.roleScope")}
-                    </SectionTitle>
-                    {canManageUsers ? (
-                      <ActionButton
-                        kind="edit"
-                        onClick={() => openEdit(viewingUser)}
-                      >
-                        {t("iam.userUi.adjustAssignment")}
-                      </ActionButton>
-                    ) : null}
-                  </div>
-                  <div className="hn-iam-assignment-list">
-                    {viewingUser.roles?.length ? (
-                      viewingUser.roles.map((role) => (
-                        <article
-                          key={role.role_id}
-                          className="hn-iam-assignment-card"
-                        >
-                          <strong>{role.role_name}</strong>
-                          <UiStatusBadge
-                            tone="neutral"
-                            label={scopeTypeLabel(role.scope_type)}
-                          />
-                          <dl>
-                            <div>
-                              <dt>{t("iam.user.fieldDataScope")}</dt>
-                              <dd>{scopeLabel(role, warehouseNames, t)}</dd>
-                            </div>
-                            <div>
-                              <dt>{t("iam.user.colValidity")}</dt>
-                              <dd>{effectiveWindowLabel(role.pivot, t)}</dd>
-                            </div>
-                          </dl>
-                        </article>
-                      ))
-                    ) : (
-                      <p className="muted">{t("iam.user.noRoles")}</p>
-                    )}
-                  </div>
-                </section>
-                <section>
-                  <div className="hn-iam-section-heading">
-                    <SectionTitle mb={0}>
-                      {t("iam.userUi.effectiveTitle")}
-                    </SectionTitle>
-                    <ActionButton
-                      kind="view"
-                      onClick={() => setDetailTab("effective")}
-                    >
-                      {t("iam.userUi.viewPermissions")}
-                    </ActionButton>
-                  </div>
-                  <p className="muted">
-                    {t("iam.userUi.permissionPreview", {
-                      count: effectivePermissionKeys.length,
-                    })}
-                  </p>
-                </section>
-              </div>
-            ) : (
-              <div className="hn-iam-detail-sections">
-                <section>
-                  <div className="hn-iam-section-heading">
-                    <SectionTitle mb={0}>
-                      {t("iam.userUi.effectiveTitle")}
-                    </SectionTitle>
-                    {canManageUsers ? (
-                      <ActionButton kind="grant" onClick={openGrantModal}>
-                        {t("iam.user.grantOverride")}
-                      </ActionButton>
-                    ) : null}
-                  </div>
-                  <p className="muted">{t("iam.userUi.effectiveHint")}</p>
-                  {overridesQuery.isLoading ? (
-                    <p>{t("iam.user.loadingData")}</p>
-                  ) : overridesQuery.error ? (
-                    <UiAlert
-                      tone="error"
-                      action={
-                        <ActionButton
-                          kind="refresh"
-                          onClick={() => overridesQuery.refetch()}
-                        >
-                          {t("iam.user.retry")}
-                        </ActionButton>
-                      }
-                    >
-                      {t("iam.userUi.permissionsLoadError")}
-                    </UiAlert>
-                  ) : null}
-                  {rolesQuery.isLoading ? (
-                    <p>{t("iam.user.loadingData")}</p>
-                  ) : roleError ? (
-                    <UiAlert tone="error">{roleError}</UiAlert>
-                  ) : null}
-                  <div className="hn-iam-effective-list">
-                    {effectivePermissionKeys.length ? (
-                      effectivePermissionKeys.map((key) => {
-                        const roleSources = applicableRoles.filter((role) =>
-                          (
-                            roles.find((item) => item.role_id === role.role_id)
-                              ?.permissions ??
-                            role.permissions ??
-                            []
-                          ).some(
-                            (permission) =>
-                              permission.permission_key === key &&
-                              permission.status === "ACTIVE" &&
-                              permission.is_enforced !== false,
-                          ),
-                        );
-                        const direct = overrides.find(
-                          (permission) => permission.permission_key === key,
-                        );
-                        const label =
-                          direct?.permission_name ||
-                          roles
-                            .flatMap((role) => role.permissions ?? [])
-                            .find(
-                              (permission) =>
-                                permission.permission_key === key &&
-                                permission.status === "ACTIVE" &&
-                                permission.is_enforced !== false,
-                            )?.permission_name ||
-                          permissionsQuery.data?.find(
-                            (permission) =>
-                              permission.permission_key === key &&
-                              permission.status === "ACTIVE" &&
-                              permission.is_enforced !== false,
-                          )?.permission_name ||
-                          key;
-                        return (
-                          <article key={key}>
-                            <div>
-                              <strong>{label}</strong>
-                              <span className="muted">
-                                {roleSources
-                                  .map((role) => role.role_name)
-                                  .join(" · ")}
-                                {direct
-                                  ? `${roleSources.length ? " · " : ""}${t("iam.userUi.directGrant")}`
-                                  : ""}
-                              </span>
-                              {direct?.granted_at ? (
-                                <small>
-                                  {t("iam.user.colGrantedAt")}:{" "}
-                                  {formatDateTime(direct.granted_at)}
-                                </small>
-                              ) : null}
-                            </div>
-                            {direct && canManageUsers ? (
-                              <RowActionButton
-                                kind="revoke"
-                                label={t("iam.user.revoke")}
-                                onClick={() =>
-                                  openRevokeConfirm(direct.permission_id)
-                                }
-                              />
-                            ) : null}
-                          </article>
-                        );
-                      })
-                    ) : !overridesQuery.isLoading &&
-                      !overridesQuery.error &&
-                      !rolesQuery.isLoading &&
-                      !roleError ? (
-                      <p className="muted">{t("iam.user.noEffective")}</p>
-                    ) : null}
-                  </div>
-                </section>
-              </div>
-            )}
-          </>
-        ) : null}
-      </UiDrawer>
+        lastLogin={formatLastLogin(viewingUser?.last_login_at, t)}
+        tab={detailTab}
+        onTabChange={setDetailTab}
+        roles={(viewingUser?.roles ?? []).map((role) => ({
+          id: role.role_id,
+          name: role.role_name,
+          scope: scopeLabel(role, warehouseNames, t),
+          term: effectiveWindowLabel(role.pivot, t),
+          applicable: applicableRoles.includes(role),
+        }))}
+        permissions={effective}
+        permissionsLoading={overridesQuery.isLoading || rolesQuery.isLoading}
+        overridesFailed={Boolean(overridesQuery.error)}
+        onRetryOverrides={() => void overridesQuery.refetch()}
+        rolesError={roleError}
+        warehouses={warehouses}
+        canManage={canManageUsers}
+        isSelf={Boolean(
+          currentUserId && viewingUser?.user_id === currentUserId,
+        )}
+        onEdit={() => {
+          if (viewingUser) openEdit(viewingUser);
+        }}
+        onGrant={openGrantModal}
+        onRevoke={openRevokeConfirm}
+        onClose={closeView}
+      />
 
       <UiDrawer
         className="hn-iam-dialog"
@@ -1337,7 +1051,7 @@ export function IamUserScreen({
             options={grantablePermissions.map((permission) => ({
               value: permission.permission_id,
               label:
-                permission.permission_name +
+                permissionLabel(permission, t, language) +
                 " (" +
                 permission.permission_key +
                 ")",

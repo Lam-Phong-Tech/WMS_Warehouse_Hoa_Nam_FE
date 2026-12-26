@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { applicableIamRoles } from "./iam-user-permissions";
+import {
+  applicableIamRoles,
+  effectivePermissions,
+} from "./iam-user-permissions";
 import type { IamRole } from "@/modules/iam/types/iam.types";
 const base: IamRole = {
   role_id: "r",
@@ -44,5 +47,60 @@ describe("IAM permission source preview", () => {
     expect(applicableIamRoles([role], [base])[0].pivot?.scope_ref).toBe(
       "warehouse-1",
     );
+  });
+});
+
+describe("effectivePermissions", () => {
+  const permission = (key: string, extra = {}) => ({
+    permission_id: key,
+    permission_key: key,
+    permission_name: key,
+    status: "ACTIVE" as const,
+    ...extra,
+  });
+  const direct = (key: string) => ({
+    user_permission_id: `up-${key}`,
+    permission_id: key,
+    permission_key: key,
+    permission_name: key,
+  });
+
+  it("gộp quyền trùng giữa các vai trò, ghi đủ nguồn và bỏ quyền đã ngừng", () => {
+    const catalog: IamRole[] = [
+      {
+        ...base,
+        role_id: "a",
+        role_name: "A",
+        permissions: [
+          permission("inbound.view"),
+          permission("old.view", { status: "INACTIVE" }),
+          permission("ghost.view", { is_enforced: false }),
+        ],
+      },
+      {
+        ...base,
+        role_id: "b",
+        role_name: "B",
+        permissions: [permission("inbound.view")],
+      },
+    ];
+    const result = effectivePermissions(
+      [
+        { ...base, role_id: "a", role_name: "A" },
+        { ...base, role_id: "b", role_name: "B" },
+      ],
+      catalog,
+      [direct("inbound.view"), direct("report.export")],
+    );
+    expect(
+      result.map((row) => [
+        row.permission_key,
+        row.roleNames,
+        row.direct?.user_permission_id,
+      ]),
+    ).toEqual([
+      ["inbound.view", ["A", "B"], "up-inbound.view"],
+      ["report.export", [], "up-report.export"],
+    ]);
   });
 });

@@ -188,7 +188,9 @@ describe("IamUserScreen", () => {
     expect(screen.queryByRole("button", { name: /Thêm nhân viên/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Xem Nguyễn Văn Kho" }));
     expect(
-      within(screen.getByRole("dialog")).getByText("Chi tiết nhân viên"),
+      screen.getByRole("dialog", {
+        name: "Chi tiết nhân viên: Nguyễn Văn Kho",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -301,17 +303,42 @@ describe("IamUserScreen", () => {
     );
     expect(password).toHaveAttribute("type", "password");
   });
-  it("labels direct grants and keeps revoke available without unsupported override fields", async () => {
+  it("chi tiết nhân viên: vai trò chính, vai trò kiêm nhiệm và thời hạn trong một bảng", async () => {
+    render(<IamUserScreen />);
+    fireEvent.click(screen.getByText("Nguyễn Văn Kho"));
+    const dialog = screen.getByRole("dialog");
+    const main = (await within(dialog).findByText("Nhân viên kho")).closest(
+      "tr",
+    )!;
+    expect(within(main).getByText("Vai trò chính")).toBeInTheDocument();
+    expect(
+      within(main).getByText("01-01-2026 → 31-12-2035"),
+    ).toBeInTheDocument();
+    const extra = within(dialog).getByText("Theo dõi báo cáo").closest("tr")!;
+    expect(within(extra).getByText("Kiêm nhiệm")).toBeInTheDocument();
+    expect(within(dialog).getByText("Phòng Kho vận")).toBeInTheDocument();
+  });
+
+  it("tách quyền cấp riêng lên đầu và cho thu hồi ngay tại dòng", async () => {
     render(<IamUserScreen />);
     fireEvent.click(screen.getByText("Nguyễn Văn Kho"));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(
-      await within(dialog).findByRole("tab", { name: "Quyền hiệu lực" }),
+      await within(dialog).findByRole("tab", { name: "Quyền hiệu lực (1)" }),
     );
-    expect(await within(dialog).findByText("Cấp riêng")).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: "Thu hồi" }),
+      await within(dialog).findByText("Quyền cấp riêng"),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText("Xuất báo cáo")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Xuất dữ liệu báo cáo"),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Thu hồi Xuất dữ liệu báo cáo",
+      }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Thu hồi quyền cấp riêng" }),
+    ).toBeInTheDocument();
   });
 });

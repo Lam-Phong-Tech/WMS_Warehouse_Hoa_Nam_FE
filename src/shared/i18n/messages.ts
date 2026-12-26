@@ -5191,7 +5191,7 @@ export const MESSAGES_VI = {
       colValidity: "Hiệu lực",
       noRoles: "Chưa gán vai trò nào.",
       overridesSection: "Quyền cấp riêng ({count})",
-      grantOverride: "+ Cấp quyền",
+      grantOverride: "Cấp quyền riêng",
       overridesHintA:
         "Quyền cấp riêng chỉ CỘNG THÊM vào quyền theo vai trò, không thu",
       overridesHintB: "hồi quyền của vai trò.",

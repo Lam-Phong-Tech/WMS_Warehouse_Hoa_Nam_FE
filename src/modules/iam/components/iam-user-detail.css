@@ -1,0 +1,406 @@
+/* Chi tiết nhân viên (mẫu 2): ngăn phải, đầu xanh đậm cùng kiểu menu tài khoản. */
+.hn-iam-user-detail .ui-drawer-header {
+  padding: 20px 24px;
+  border-bottom: 0;
+  background: linear-gradient(135deg, #00395c, #0a5f8c);
+  color: #fff;
+}
+.hn-iam-user-detail .ui-drawer-header > div > div {
+  width: 100%;
+  margin-left: 0;
+}
+.hn-iam-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+}
+.hn-iam-detail-head .hn-iam-avatar {
+  width: 64px;
+  height: 64px;
+  margin-top: 8px;
+  background: #fff;
+  color: #00395c;
+  font-size: 22px;
+}
+.hn-iam-detail-who {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hn-iam-detail-who h2 {
+  margin: 0;
+  color: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+.hn-iam-detail-who p {
+  margin: 0 0 6px;
+  color: #d6e8f3;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.hn-iam-detail-head-actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.hn-iam-detail-head-actions .MuiIconButton-root {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.hn-iam-detail-head-actions .MuiIconButton-root:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.hn-iam-detail-head-actions .MuiButton-root,
+.hn-iam-detail-head-actions .MuiButton-root:hover {
+  border: 0;
+  background: #fff;
+  color: #00395c;
+}
+.hn-iam-detail-head-actions :is(.MuiButton-root, .MuiIconButton-root) i {
+  color: inherit;
+}
+.hn-iam-detail-head-actions
+  :is(.MuiButton-root, .MuiIconButton-root):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.hn-iam-detail-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 16px 32px;
+  margin: 0 0 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ops-line);
+}
+.hn-iam-detail-facts > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.hn-iam-detail-facts i {
+  grid-row: 1 / 3;
+  margin-top: 4px;
+  color: var(--ops-link);
+}
+.hn-iam-detail-facts dt {
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.hn-iam-detail-facts dd {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.hn-iam-user-detail .MuiTabs-root {
+  border-bottom: 1px solid var(--ops-line);
+}
+.hn-iam-user-detail .MuiTab-root.Mui-selected {
+  color: var(--ops-link);
+}
+.hn-iam-user-detail .MuiTabs-indicator {
+  background: var(--ops-link);
+}
+.hn-iam-detail-panel,
+.hn-iam-warehouse-access {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.hn-iam-detail-panel {
+  padding-top: 18px;
+}
+.hn-iam-detail-note {
+  margin: 0;
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.hn-iam-warehouse-access__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+/* Bảng trong ngăn: cùng quy tắc viền với bảng danh sách (đầu bảng vạch liền, thân vạch đứt). */
+.hn-iam-detail-table {
+  overflow-x: auto;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+}
+.hn-iam-detail-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+.hn-iam-detail-table :is(th, td) {
+  padding: 10px 12px;
+  color: var(--ops-text);
+  line-height: 22px;
+  text-align: left;
+  vertical-align: middle;
+}
+.hn-iam-detail-table th {
+  border-bottom: 2px solid var(--ops-link);
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hn-iam-detail-table th + th {
+  border-left: 1px solid color-mix(in srgb, var(--ops-divider) 35%, transparent);
+}
+.hn-iam-detail-table td + td {
+  border-left: 1px dashed
+    color-mix(in srgb, var(--ops-divider) 45%, transparent);
+}
+.hn-iam-detail-table tr + tr td {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-iam-detail-table [data-center] {
+  text-align: center;
+}
+.hn-iam-detail-table strong {
+  color: var(--ops-heading);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hn-iam-detail-table small {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.hn-iam-detail-table .MuiChip-root {
+  margin-left: 8px;
+}
+.hn-iam-detail-table tr[data-effective="false"] td {
+  color: var(--ops-muted);
+}
+.hn-iam-detail-yes {
+  color: var(--ops-success);
+}
+.hn-iam-detail-table[data-editing="true"] table {
+  min-width: 660px;
+}
+.hn-iam-detail-table[data-editing="true"] td {
+  padding-block: 6px;
+}
+.hn-iam-detail-table[data-editing="true"] td:nth-child(n + 5) {
+  width: 142px;
+  padding-inline: 6px;
+}
+.hn-iam-detail-table .hn-iam-date-field .ant-picker {
+  padding-inline: 8px 6px;
+}
+.hn-iam-detail-table .hn-iam-date-field .ant-picker .ant-picker-input > input {
+  font-size: 13px;
+}
+.hn-iam-detail-table .hn-iam-date-field .ant-picker-suffix {
+  margin-inline-start: 2px;
+}
+.hn-iam-detail-table .hn-iam-date-label {
+  display: none;
+}
+.hn-iam-detail-table input:is([type="checkbox"], [type="radio"]) {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--ops-primary);
+}
+.hn-iam-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.hn-iam-detail-actions > p {
+  flex: 1 1 260px;
+}
+:is(.hn-iam-detail-actions, .hn-iam-detail-toolbar)
+  > .MuiButton-root:not(.hn-iam-primary) {
+  flex: none;
+  border: 1px solid var(--ops-line);
+  background: var(--ops-surface);
+  color: var(--ops-heading);
+}
+:is(.hn-iam-detail-actions, .hn-iam-detail-toolbar)
+  > .MuiButton-root:not(.hn-iam-primary):hover {
+  background: var(--ops-pale);
+}
+
+.hn-iam-detail-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.hn-iam-detail-toolbar .MuiFormControl-root {
+  flex: 1 1 220px;
+}
+.hn-iam-detail-toolbar .MuiInputBase-root {
+  gap: 8px;
+  padding-left: 12px;
+}
+.hn-iam-detail-toolbar .MuiInputBase-input {
+  padding-left: 0;
+}
+.hn-iam-detail-permissions {
+  overflow: hidden;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+}
+.hn-iam-detail-permissions section + section {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-iam-detail-permissions section[data-direct] {
+  background: var(--ops-pale);
+}
+.hn-iam-detail-permissions h3 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.hn-iam-detail-permissions section[data-direct] h3,
+.hn-iam-detail-permissions h3 > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.hn-iam-detail-permissions h3 > button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hn-iam-detail-permissions h3 > button:disabled {
+  cursor: default;
+}
+.hn-iam-detail-permissions h3 > button:hover:not(:disabled) {
+  background: var(--ops-canvas);
+}
+.hn-iam-detail-permissions button:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: -2px;
+}
+.hn-iam-detail-permissions h3 span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hn-iam-detail-permissions h3 em {
+  color: var(--ops-muted);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+}
+.hn-iam-detail-permissions h3 i {
+  color: var(--ops-muted);
+  transition: transform 0.14s ease;
+}
+.hn-iam-detail-permissions [aria-expanded="true"] i {
+  transform: rotate(180deg);
+}
+.hn-iam-detail-permissions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hn-iam-detail-permissions li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  padding: 8px 16px 8px 28px;
+  border-top: 1px dashed color-mix(in srgb, var(--ops-divider) 45%, transparent);
+  color: var(--ops-text);
+  font-size: 14px;
+  line-height: 22px;
+}
+.hn-iam-detail-permissions li > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hn-iam-detail-permissions li small {
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.hn-iam-detail-permissions li > small {
+  max-width: 45%;
+  text-align: right;
+}
+.hn-iam-detail-permissions li > span > small {
+  display: block;
+}
+.hn-iam-detail-permissions li > button {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ops-danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hn-iam-detail-permissions li > button:hover {
+  background: color-mix(in srgb, var(--ops-danger) 10%, transparent);
+}
+
+@media (max-width: 560px) {
+  .hn-iam-user-detail .ui-drawer-header {
+    padding: 16px;
+  }
+  .hn-iam-detail-head {
+    gap: 12px;
+  }
+  .hn-iam-detail-head .hn-iam-avatar {
+    width: 48px;
+    height: 48px;
+    margin-top: 0;
+    font-size: 17px;
+  }
+  .hn-iam-detail-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hn-iam-user-detail .MuiTab-root {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .hn-iam-detail-permissions li {
+    padding-left: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hn-iam-detail-permissions h3 i {
+    transition: none;
+  }
+}
