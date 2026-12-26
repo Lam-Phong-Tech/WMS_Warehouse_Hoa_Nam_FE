@@ -30,6 +30,7 @@ vi.mock("@/modules/iam/hooks/use-iam", () => ({
           username: "nvkho01",
           phone: "0901234567",
           email: "nvkho01@gmail.com",
+          department_id: "dept-1",
           status: "ACTIVE",
           version: 2,
           last_login_at: "2026-08-10T08:14:00+07:00",
@@ -39,6 +40,18 @@ vi.mock("@/modules/iam/hooks/use-iam", () => ({
               role_code: "WAREHOUSE_STAFF",
               role_name: "Nhân viên kho",
               scope_type: "WAREHOUSE",
+              status: "ACTIVE",
+              pivot: {
+                scope_ref: null,
+                effective_from: "2026-01-01",
+                effective_to: "2035-12-31",
+              },
+            },
+            {
+              role_id: "role-report",
+              role_code: "REPORT_VIEWER",
+              role_name: "Theo dõi báo cáo",
+              scope_type: "FUNCTION",
               status: "ACTIVE",
               pivot: { scope_ref: null },
             },
@@ -138,13 +151,7 @@ describe("IamUserScreen", () => {
 
   it("opens edit with server data and optimistic-lock version", async () => {
     render(<IamUserScreen />);
-    const row = screen.getByText("Nguyễn Văn Kho").closest("tr");
-    expect(row).not.toBeNull();
-    fireEvent.click(
-      within(row as HTMLTableRowElement).getByRole("button", {
-        name: "Chi tiết người dùng",
-      }),
-    );
+    fireEvent.click(screen.getByText("Nguyễn Văn Kho"));
 
     fireEvent.click(
       await within(screen.getByRole("dialog")).findByRole("button", {
@@ -156,6 +163,52 @@ describe("IamUserScreen", () => {
       "Nguyễn Văn Kho",
     );
     expect(dialog.querySelector("#iam-email")).toHaveValue("nvkho01@gmail.com");
+  });
+
+  it("nút Sửa trên dòng mở thẳng biểu mẫu sửa", () => {
+    render(<IamUserScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Sửa Nguyễn Văn Kho" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Sửa người dùng")).toBeInTheDocument();
+    expect(dialog.querySelector("#iam-email")).toHaveValue("nvkho01@gmail.com");
+  });
+
+  it("người chỉ được xem thấy nút Xem, không thấy nút thêm và sửa", () => {
+    useAuthStore.setState({
+      isSuperAdmin: false,
+      permissionCodes: ["iam.user.view"],
+    });
+    render(<IamUserScreen />);
+    expect(screen.queryByRole("button", { name: /^Sửa/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Thêm người dùng/ }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Xem Nguyễn Văn Kho" }));
+    expect(
+      within(screen.getByRole("dialog")).getByText("Chi tiết người dùng"),
+    ).toBeInTheDocument();
+  });
+
+  it("hiện phòng ban, email và thời hạn vai trò đúng cột", () => {
+    render(<IamUserScreen />);
+    const row = screen.getByText("Nguyễn Văn Kho").closest("tr")!;
+    expect(
+      screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+    ).toEqual([
+      "#",
+      "Người dùng",
+      "Phòng ban",
+      "Vai trò",
+      "Phạm vi",
+      "Đăng nhập cuối",
+      "Trạng thái",
+      "Chức năng",
+    ]);
+    expect(within(row).getByText("nvkho01@gmail.com")).toBeInTheDocument();
+    expect(within(row).getByText("Phòng Kho vận")).toBeInTheDocument();
+    expect(
+      within(row).getByText("+1 vai trò · đến 31-12-2035"),
+    ).toBeInTheDocument();
   });
 
   it("converts legacy IAM-02 into the IAM-01 create modal", () => {
@@ -179,9 +232,7 @@ describe("IamUserScreen", () => {
 
   it("saves a reviewed profile update with the original optimistic version", async () => {
     render(<IamUserScreen />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Chi tiết người dùng" }),
-    );
+    fireEvent.click(screen.getByText("Nguyễn Văn Kho"));
     fireEvent.click(
       await within(screen.getByRole("dialog")).findByRole("button", {
         name: "Sửa",
@@ -232,9 +283,7 @@ describe("IamUserScreen", () => {
   });
   it("labels direct grants and keeps revoke available without unsupported override fields", async () => {
     render(<IamUserScreen />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Chi tiết người dùng" }),
-    );
+    fireEvent.click(screen.getByText("Nguyễn Văn Kho"));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(
       await within(dialog).findByRole("tab", { name: "Quyền hiệu lực" }),

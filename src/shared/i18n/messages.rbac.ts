@@ -24,7 +24,6 @@ export const RBAC_VI = {
   },
   roleUi: {
     title: "Vai trò & quyền",
-    subtitle: "Cấu hình quyền theo vai trò và kiểm tra phạm vi áp dụng.",
     create: "Tạo vai trò",
     history: "Lịch sử thay đổi",
     roleTypeCustom: "Vai trò tùy chỉnh",
@@ -104,16 +103,18 @@ export const RBAC_VI = {
   },
   userUi: {
     title: "Người dùng",
-    subtitle: "Quản lý tài khoản, vai trò và phạm vi dữ liệu.",
+    listTitle: "Danh sách người dùng",
+    filters: "Bộ lọc người dùng",
+    extraRoleShort: "+{count} vai trò",
+    roleUntil: "đến {date}",
+    range: "Hiển thị {from} – {to} / {total} người dùng",
+    view: "Xem",
     effectiveTitle: "Quyền hiệu lực",
-    effectiveSubtitle:
-      "Chọn tài khoản để xem nguồn quyền từ vai trò và quyền cấp riêng.",
     accountCount: "{count} tài khoản",
     all: "Tất cả",
     clearFilters: "Xóa lọc",
     roleFilterPartial:
       "Bộ lọc vai trò đang kiểm tra 100 tài khoản đầu tiên phù hợp. Thu hẹp tìm kiếm để xem đầy đủ kết quả.",
-    extraRoleCount: "+{count} vai trò khác",
     emptyHint: "Thử thay đổi từ khóa hoặc xóa bộ lọc.",
     roleScope: "Vai trò & phạm vi",
     review: "Xem lại & lưu",
@@ -224,7 +225,6 @@ export const RBAC_EN = {
   },
   roleUi: {
     title: "Roles & permissions",
-    subtitle: "Configure role permissions and review their scope.",
     create: "Create role",
     history: "Change history",
     roleTypeCustom: "Custom role",
@@ -308,16 +308,18 @@ export const RBAC_EN = {
   },
   userUi: {
     title: "Users",
-    subtitle: "Manage accounts, roles and data access scopes.",
+    listTitle: "User list",
+    filters: "User filters",
+    extraRoleShort: "+{count} roles",
+    roleUntil: "until {date}",
+    range: "Showing {from} – {to} / {total} users",
+    view: "View",
     effectiveTitle: "Effective permissions",
-    effectiveSubtitle:
-      "Choose an account to review role and direct permission sources.",
     accountCount: "{count} accounts",
     all: "All",
     clearFilters: "Clear filters",
     roleFilterPartial:
       "The role filter checks the first 100 matching accounts. Narrow the search for complete results.",
-    extraRoleCount: "+{count} other roles",
     emptyHint: "Try another search or clear the filters.",
     roleScope: "Roles & scope",
     review: "Review & save",

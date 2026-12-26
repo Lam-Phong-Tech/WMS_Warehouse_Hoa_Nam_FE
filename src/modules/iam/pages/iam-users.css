@@ -132,10 +132,10 @@
   line-height: 22px;
 }
 .hn-iam-page .MuiTab-root.Mui-selected {
-  color: var(--iam-cta);
+  color: var(--iam-ink);
 }
 .hn-iam-page .MuiTabs-indicator {
-  background: var(--iam-cta);
+  background: var(--iam-link);
   height: 2px;
 }
 .hn-iam-page .MuiTab-root:hover {
@@ -144,7 +144,7 @@
 .hn-iam-screen {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
   max-width: 100%;
 }

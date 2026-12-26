@@ -1,11 +1,13 @@
 import { applicableIamRoles } from "./iam-user-permissions";
 import { IamUserAvatar } from "@/modules/iam/components/IamUserAvatar";
+import { IamUserTable } from "@/modules/iam/components/IamUserTable";
 import { IamDateField } from "@/modules/iam/components/IamDateField";
 import { IamUserWarehouseAccessPanel } from "@/modules/iam/components/IamUserWarehouseAccessPanel";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -20,13 +22,11 @@ import {
   UiDescriptions,
   UiDialog,
   UiDrawer,
-  UiPagination,
   UiTabs,
   UiIcon,
   UiSelect,
   UiStatusBadge,
   UiTextField,
-  InputAdornment,
   type UiStatusTone,
 } from "@/shared/ui";
 import {
@@ -53,11 +53,7 @@ import {
   resolveFormErrors,
 } from "@/shared/api/api-error";
 import { resolveApiPagination } from "@/shared/components/mvp/mvp-pagination";
-import { mvpRowNumber } from "@/shared/components/mvp/MvpSelectionCell";
-import { SortableTh } from "@/shared/components/data-display/SortableTh";
-import { TruncatedText } from "@/shared/components/data-display/TruncatedText";
-import { rowActivationProps } from "@/shared/components/data-display/row-activation";
-import { useClientSort } from "@/shared/components/data-display/useClientSort";
+import { useFitPageToViewport } from "@/shared/hooks/useFitPageToViewport";
 import {
   IAM_SCOPE_TYPE_LABELS,
   IAM_USER_STATUS_LABELS,
@@ -77,6 +73,9 @@ import {
 } from "@/shared/components/actions";
 import { EMPTY_TEXT } from "@/shared/constants/display";
 import { DepartmentManagerModal } from "@/modules/iam/components/DepartmentManagerModal";
+import "@/modules/inbound/pages/inbound-list.css";
+import "@/modules/master-data/pages/directory-list.css";
+import "./iam-user-list.css";
 import { validatePhone } from "@/shared/constants/validation.constants";
 import { isValidEmail } from "@/modules/auth/schemas/login.schema";
 import {
@@ -100,6 +99,7 @@ const REASON_MAX_LENGTH = 2000;
 const EFFECTIVE_DATE_BOUNDS = defaultDateBounds();
 const EFFECTIVE_DATE_INPUT = dateInputBounds(EFFECTIVE_DATE_BOUNDS);
 
+const NO_USERS: IamUser[] = [];
 const STATUS_OPTIONS: Array<{ value: IamUserStatus; label: string }> = [
   { value: "ACTIVE", label: IAM_USER_STATUS_LABELS.ACTIVE },
   { value: "INACTIVE", label: IAM_USER_STATUS_LABELS.INACTIVE },
@@ -227,6 +227,22 @@ function effectiveWindowLabel(pivot: IamRolePivot | undefined, t: TranslateFn) {
   return `${hasFrom ? formatDate(pivot?.effective_from) : EMPTY_TEXT} → ${hasTo ? formatDate(pivot?.effective_to) : EMPTY_TEXT}`;
 }
 
+/** Ghi chú thời hạn dưới tên vai trò: chưa tới ngày thì ghi đủ khoảng, còn lại chỉ ghi ngày hết. */
+function roleTerm(pivot: IamRolePivot | undefined, t: TranslateFn) {
+  if (!pivot?.effective_from && !pivot?.effective_to) return null;
+  const full = effectiveWindowLabel(pivot, t);
+  const notStarted =
+    Boolean(pivot.effective_from) &&
+    parseDateTime(pivot.effective_from).isAfter(new Date());
+  if (notStarted) return { short: full, full };
+  return {
+    short: pivot.effective_to
+      ? t("iam.userUi.roleUntil", { date: formatDate(pivot.effective_to) })
+      : "",
+    full,
+  };
+}
+
 function formatLastLogin(value: string | null | undefined, t: TranslateFn) {
   return value ? formatDateTime(value) : t("iam.user.neverLoggedIn");
 }
@@ -270,7 +286,6 @@ function SectionTitle({
 export interface IamUserScreenProps {
   /** Deep-link IAM-02 mở cửa sổ tạo người dùng trên IAM-01. */
   openCreateOnMount?: boolean;
-  mode?: "users" | "effective";
   initialRoleFilter?: string;
   navigation?: ReactNode;
   initialViewingUser?: IamUser | null;
@@ -278,7 +293,6 @@ export interface IamUserScreenProps {
 
 export function IamUserScreen({
   openCreateOnMount = false,
-  mode = "users",
   initialRoleFilter = "",
   navigation,
   initialViewingUser = null,
@@ -289,6 +303,9 @@ export function IamUserScreen({
   const currentUserId = useAuthStore((state) => state.profile?.user_id);
   const canManageUsers =
     isSuperAdmin || permissionCodes.includes("iam.user.manage");
+
+  const pageRef = useRef<HTMLDivElement>(null);
+  useFitPageToViewport(pageRef);
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState(initialRoleFilter);
@@ -412,20 +429,6 @@ export function IamUserScreen({
   const displayedUsers = roleFilter
     ? roleFilteredUsers.slice((page - 1) * perPage, page * perPage)
     : users;
-
-  const {
-    sortedRows: sortedUsers,
-    sortState,
-    requestSort,
-    originalIndexOf,
-  } = useClientSort(displayedUsers, {
-    name: (user) => user.display_name,
-    department: (user) => departmentLabel(user),
-    role: (user) => user.roles?.[0]?.role_name,
-    scope: (user) => scopeLabel(user.roles?.[0], warehouseNames, t),
-    status: (user) => user.status,
-    lastLogin: (user) => user.last_login_at ?? undefined,
-  });
 
   const selectedRole = useMemo(
     () => roles.find((role) => role.role_id === formState.roleId),
@@ -634,7 +637,7 @@ export function IamUserScreen({
   };
 
   const openView = (user: IamUser) => {
-    setDetailTab(mode === "effective" ? "effective" : "overview");
+    setDetailTab("overview");
     setViewingUser(user);
   };
 
@@ -883,123 +886,127 @@ export function IamUserScreen({
 
   return (
     <div
-      className="hn-mvp-source-screen hn-iam-screen"
+      ref={pageRef}
+      className="hn-mvp-source-screen hn-iam-screen hn-inbound-list hn-directory-list hn-iam-user-list"
       data-mvp-screen="IAM-01"
     >
-      <header className="hn-iam-page-heading">
+      <header className="hn-inbound-header">
         <div>
-          <h1>
-            {t(
-              mode === "effective"
-                ? "iam.userUi.effectiveTitle"
-                : "iam.userUi.title",
-            )}
-          </h1>
-          <p>
-            {t(
-              mode === "effective"
-                ? "iam.userUi.effectiveSubtitle"
-                : "iam.userUi.subtitle",
-            )}
-          </p>
+          <h1>{t("iam.userUi.listTitle")}</h1>
         </div>
-        <div className="hn-iam-actions">
-          {canManageUsers && mode === "users" ? (
-            <>
-              <ActionButton
-                kind="settings"
-                onClick={() => setDepartmentManagerOpen(true)}
-              >
-                {t("iam.user.manageDepartments")}
-              </ActionButton>
-              <ActionButton
-                kind="create"
-                className="hn-iam-primary"
-                onClick={openCreate}
-                disabled={rolesQuery.isLoading || roles.length === 0}
-              >
-                {t("iam.user.create")}
-              </ActionButton>
-            </>
-          ) : null}
-        </div>
+        {canManageUsers ? (
+          <div className="hn-inbound-header-actions">
+            <ActionButton
+              kind="settings"
+              onClick={() => setDepartmentManagerOpen(true)}
+            >
+              {t("iam.user.manageDepartments")}
+            </ActionButton>
+            <ActionButton
+              kind="create"
+              icon={<UiIcon name="plus" />}
+              className="hn-iam-primary hn-inbound-create"
+              onClick={openCreate}
+              disabled={rolesQuery.isLoading || roles.length === 0}
+            >
+              {t("iam.user.create")}
+            </ActionButton>
+          </div>
+        ) : null}
       </header>
       {navigation}
       <section
-        className="hn-iam-users-panel"
-        aria-label={t("iam.userUi.title")}
+        className="hn-inbound-search-panel"
+        aria-label={t("iam.userUi.filters")}
       >
-        <div className="hn-iam-user-filters">
-          <UiTextField
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder={t("iam.user.searchPlaceholder")}
-            slotProps={{
-              htmlInput: { "aria-label": t("iam.user.searchAria") },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <UiIcon name="search" size="md" />
-                  </InputAdornment>
-                ),
-              },
-            }}
-            fullWidth
-          />
-          <UiSelect
-            value={roleFilter}
-            onChange={(value) => {
-              setRoleFilter(value);
-              setPage(1);
-            }}
-            disabled={rolesQuery.isLoading}
-            aria-label={t("iam.user.roleFilterAria")}
-            placeholder={t("iam.user.roleFilterPlaceholder")}
-            fullWidth
-            menuClassName="hn-iam-menu"
-            options={roles.map((role) => ({
-              value: role.role_id,
-              label: role.role_name,
-            }))}
-          />
-          <UiSelect
-            value={departmentFilter}
-            onChange={(value) => {
-              setDepartmentFilter(value);
-              setPage(1);
-            }}
-            disabled={departmentsQuery.isLoading}
-            aria-label={t("iam.user.departmentFilterAria")}
-            placeholder={t("iam.user.departmentFilterPlaceholder")}
-            fullWidth
-            menuClassName="hn-iam-menu"
-            options={departments.map((department) => ({
-              value: department.department_id,
-              label: department.department_name,
-            }))}
-          />
-          <UiSelect
-            value={statusFilter}
-            onChange={(value) => {
-              setStatusFilter(value as IamUserStatus | "");
-              setPage(1);
-            }}
-            aria-label={t("iam.user.statusFilterAria")}
-            placeholder={t("iam.user.statusFilterPlaceholder")}
-            fullWidth
-            menuClassName="hn-iam-menu"
-            options={STATUS_OPTIONS.map((status) => ({
-              value: status.value,
-              label: status.label,
-            }))}
-          />
+        <div className="hn-inbound-filters">
+          <div className="hn-inbound-filter hn-inbound-search">
+            <div className="hn-inbound-search-field">
+              <UiIcon name="search" />
+              <UiTextField
+                fullWidth
+                value={search}
+                placeholder={t("iam.user.searchPlaceholder")}
+                slotProps={{
+                  htmlInput: { "aria-label": t("iam.user.searchAria") },
+                }}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+              {search ? (
+                <button
+                  type="button"
+                  className="hn-inbound-search-clear"
+                  aria-label={t("shared.table.clearSearch")}
+                  onClick={() => {
+                    setSearch("");
+                    setPage(1);
+                  }}
+                >
+                  <UiIcon name="cross-small" size="sm" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              aria-label={t("iam.user.roleFilterAria")}
+              filterLabel={t("iam.user.colRole")}
+              placeholder={t("iam.userUi.all")}
+              menuClassName="hn-inbound-menu"
+              value={roleFilter}
+              onChange={(value) => {
+                setRoleFilter(value);
+                setPage(1);
+              }}
+              disabled={rolesQuery.isLoading}
+              options={roles.map((role) => ({
+                value: role.role_id,
+                label: role.role_name,
+              }))}
+            />
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              aria-label={t("iam.user.departmentFilterAria")}
+              filterLabel={t("iam.user.colDepartment")}
+              placeholder={t("iam.userUi.all")}
+              menuClassName="hn-inbound-menu"
+              value={departmentFilter}
+              onChange={(value) => {
+                setDepartmentFilter(value);
+                setPage(1);
+              }}
+              disabled={departmentsQuery.isLoading}
+              options={departments.map((department) => ({
+                value: department.department_id,
+                label: department.department_name,
+              }))}
+            />
+          </div>
+          <div className="hn-inbound-filter">
+            <UiSelect
+              fullWidth
+              aria-label={t("iam.user.statusFilterAria")}
+              filterLabel={t("iam.user.colStatus")}
+              placeholder={t("iam.userUi.all")}
+              menuClassName="hn-inbound-menu"
+              value={statusFilter}
+              onChange={(value) => {
+                setStatusFilter(value as IamUserStatus | "");
+                setPage(1);
+              }}
+              options={STATUS_OPTIONS}
+            />
+          </div>
           {search || roleFilter || departmentFilter || statusFilter ? (
-            <ActionIconButton
-              kind="clear"
-              label={t("iam.userUi.clearFilters")}
+            <button
+              type="button"
+              className="hn-inbound-clear-filters"
               onClick={() => {
                 setSearch("");
                 setRoleFilter("");
@@ -1007,181 +1014,53 @@ export function IamUserScreen({
                 setStatusFilter("");
                 setPage(1);
               }}
-            />
+            >
+              {t("iam.userUi.clearFilters")}
+            </button>
           ) : null}
         </div>
-        {listError ? (
-          <UiAlert
-            tone="error"
-            action={
-              <ActionButton kind="refresh" onClick={() => usersQuery.refetch()}>
-                {t("iam.user.retry")}
-              </ActionButton>
-            }
-          >
-            {listError}
-          </UiAlert>
-        ) : null}
-        {roleError ? <UiAlert tone="error">{roleError}</UiAlert> : null}
-        {roleFilter && pagination.total > users.length ? (
-          <UiAlert tone="warning">{t("iam.userUi.roleFilterPartial")}</UiAlert>
-        ) : null}
-        <div
-          className="hn-iam-user-table"
-          role="region"
-          aria-label={t("iam.tab.users")}
-          tabIndex={0}
-          aria-busy={usersQuery.isLoading}
+      </section>
+      {listError ? (
+        <UiAlert
+          tone="error"
+          action={
+            <ActionButton kind="refresh" onClick={() => usersQuery.refetch()}>
+              {t("iam.user.retry")}
+            </ActionButton>
+          }
         >
-          <table>
-            <colgroup>
-              {[5, 25, 19, 17, 16, 12, 6].map((width, index) => (
-                <col key={index} style={{ width: `${width}%` }} />
-              ))}
-            </colgroup>
-            <thead>
-              <tr>
-                <th className="stt-col">#</th>
-                <SortableTh
-                  label={t("iam.user.colUser")}
-                  sortKey="name"
-                  sortState={sortState}
-                  onSort={requestSort}
-                />
-                <SortableTh
-                  label={t("iam.user.colRole")}
-                  sortKey="role"
-                  sortState={sortState}
-                  onSort={requestSort}
-                />
-                <SortableTh
-                  label={t("iam.user.colScope")}
-                  sortKey="scope"
-                  sortState={sortState}
-                  onSort={requestSort}
-                />
-                <SortableTh
-                  label={t("iam.user.colStatus")}
-                  sortKey="status"
-                  sortState={sortState}
-                  onSort={requestSort}
-                />
-                <SortableTh
-                  label={t("iam.user.colLastLogin")}
-                  sortKey="lastLogin"
-                  sortState={sortState}
-                  onSort={requestSort}
-                  sortType="value"
-                />
-                <th aria-label={t("iam.user.actionsAria")} />
-              </tr>
-            </thead>
-            <tbody>
-              {usersQuery.isLoading ? (
-                <tr>
-                  <td colSpan={7}>{t("iam.user.loadingData")}</td>
-                </tr>
-              ) : listError ? null : sortedUsers.length ? (
-                sortedUsers.map((user) => (
-                  <tr
-                    key={user.user_id}
-                    {...rowActivationProps(() => openView(user))}
-                  >
-                    <td className="stt-col" data-label="#">
-                      {mvpRowNumber(page, perPage, originalIndexOf(user))}
-                    </td>
-                    <td
-                      className="hn-iam-identity-cell"
-                      data-label={t("iam.user.colUser")}
-                    >
-                      <div className="hn-iam-identity">
-                        <IamUserAvatar user={user} />
-                        <div>
-                          <strong>
-                            <TruncatedText lines={2}>
-                              {user.display_name}
-                            </TruncatedText>
-                          </strong>
-                          <TruncatedText
-                            lines={2}
-                            className="muted hn-iam-department-caption"
-                          >
-                            {departmentLabel(user)}
-                          </TruncatedText>
-                        </div>
-                      </div>
-                    </td>
-                    <td data-label={t("iam.user.colRole")}>
-                      <TruncatedText lines={2}>
-                        {user.roles?.[0]?.role_name ?? t("iam.user.unassigned")}
-                      </TruncatedText>
-                      {(user.roles?.length ?? 0) > 1 ? (
-                        <span className="muted">
-                          {t("iam.userUi.extraRoleCount", {
-                            count: (user.roles?.length ?? 1) - 1,
-                          })}
-                        </span>
-                      ) : null}
-                      {user.roles?.[0]?.pivot?.effective_from ||
-                      user.roles?.[0]?.pivot?.effective_to ? (
-                        <span
-                          className="muted"
-                          style={{ display: "block", fontSize: 12 }}
-                        >
-                          {t("iam.user.colValidity")}:{" "}
-                          {effectiveWindowLabel(user.roles[0].pivot, t)}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td data-label={t("iam.user.colScope")}>
-                      <TruncatedText lines={2}>
-                        {scopeLabel(user.roles?.[0], warehouseNames, t)}
-                      </TruncatedText>
-                    </td>
-                    <td data-label={t("iam.user.colStatus")}>
-                      <UiStatusBadge
-                        tone={statusBadgeTone(user.status)}
-                        label={statusLabel(user.status)}
-                      />
-                    </td>
-                    <td data-label={t("iam.user.colLastLogin")}>
-                      {formatLastLogin(user.last_login_at, t)}
-                    </td>
-                    <td className="hn-iam-row-actions">
-                      <RowActionButton
-                        kind="view"
-                        label={t("iam.user.detailTitle")}
-                        onClick={() => openView(user)}
-                      />
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={7}>
-                    <div className="hn-iam-empty">
-                      <UiIcon name="search" size="lg" />
-                      <strong>{t("iam.user.empty")}</strong>
-                      <span>{t("iam.userUi.emptyHint")}</span>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="hn-iam-users-pagination">
-          <UiPagination
-            page={page}
-            pageSize={perPage}
-            total={total}
-            onPageChange={setPage}
-            onPageSizeChange={(size) => {
-              setPerPage(size);
-              setPage(1);
-            }}
-          />
-        </div>
+          {listError}
+        </UiAlert>
+      ) : null}
+      {roleError ? <UiAlert tone="error">{roleError}</UiAlert> : null}
+      {roleFilter && pagination.total > users.length ? (
+        <UiAlert tone="warning">{t("iam.userUi.roleFilterPartial")}</UiAlert>
+      ) : null}
+      <section
+        className="hn-inbound-list-card"
+        aria-label={t("iam.userUi.listTitle")}
+      >
+        <IamUserTable
+          users={listError ? NO_USERS : displayedUsers}
+          total={total}
+          page={page}
+          perPage={perPage}
+          loading={usersQuery.isLoading}
+          fetching={Boolean(usersQuery.isFetching)}
+          failed={Boolean(listError)}
+          canManage={canManageUsers}
+          departmentLabel={departmentLabel}
+          scopeLabel={(user) => scopeLabel(user.roles?.[0], warehouseNames, t)}
+          lastLoginLabel={(user) => formatLastLogin(user.last_login_at, t)}
+          roleTerm={(user) => roleTerm(user.roles?.[0]?.pivot, t)}
+          onView={openView}
+          onEdit={openEdit}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPerPage(size);
+            setPage(1);
+          }}
+        />
       </section>
 
       <UiDrawer

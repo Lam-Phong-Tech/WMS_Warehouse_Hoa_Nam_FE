@@ -803,7 +803,6 @@ export function IamRolePermissionScreen({
       <header className="hn-iam-role-page-header">
         <div>
           <h1>{t("iam.roleUi.title")}</h1>
-          <p>{t("iam.roleUi.subtitle")}</p>
         </div>
         <div className="hn-iam-role-page-actions">
           <ActionButton

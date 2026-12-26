@@ -172,8 +172,7 @@ test("users filters, paging and explicit status confirmation", async ({
 }) => {
   await openFixture(page, "users", 1440, "light");
   const root = page.locator(".hn-iam-screen");
-  await expect(root.locator(".hn-iam-user-summary")).toHaveCount(0);
-  await root.locator(".hn-iam-users-pagination").getByRole("combobox").click();
+  await root.locator(".hn-inbound-pagination").getByRole("combobox").click();
   await page.getByRole("option", { name: "20 / trang", exact: true }).click();
   await expect
     .poll(() =>
@@ -202,7 +201,7 @@ test("users filters, paging and explicit status confirmation", async ({
   await page
     .getByRole("option", { name: "Theo dõi báo cáo", exact: true })
     .click();
-  await expect(root.locator(".hn-iam-row-actions button")).toHaveCount(1);
+  await expect(root.locator("tbody tr")).toHaveCount(1);
   await root.getByRole("button", { name: "Xóa lọc", exact: true }).click();
   await root
     .getByRole("textbox", { name: "Tìm người dùng" })
@@ -211,7 +210,7 @@ test("users filters, paging and explicit status confirmation", async ({
     root.getByText("Không có người dùng phù hợp bộ lọc.", { exact: true }),
   ).toBeVisible();
   await root.getByRole("button", { name: "Xóa lọc", exact: true }).click();
-  await root.locator(".hn-iam-row-actions button").first().click();
+  await root.locator("tbody tr").first().click();
   await page
     .getByRole("dialog", { name: /^Chi tiết người dùng/ })
     .getByRole("button", { name: "Sửa", exact: true })
@@ -528,7 +527,7 @@ test("users create and profile edit preserve real assignment and If-Match contra
   await page.evaluate(() => {
     window.__iamRequests = [];
   });
-  await root.locator(".hn-iam-row-actions button").first().click();
+  await root.locator("tbody tr").first().click();
   const detail = page.getByRole("dialog", { name: /^Chi tiết người dùng/ });
   await detail.getByRole("button", { name: "Sửa", exact: true }).click();
   const edit = page.getByRole("dialog", { name: /^Sửa người dùng/ });
@@ -841,10 +840,10 @@ for (const { width, theme } of cases) {
   }) => {
     await openFixture(page, "users", width, theme);
     const root = page.locator(".hn-iam-screen");
-    const arrow = root.locator(".hn-iam-row-actions button").first();
+    const arrow = root.locator("tbody tr").first();
     await expect(arrow).toBeVisible();
     await expect(
-      root.getByRole("heading", { name: "Người dùng", exact: true }),
+      root.getByRole("heading", { name: "Danh sách người dùng", exact: true }),
     ).toBeVisible();
     await expect(
       root.getByRole("combobox", { name: "Lọc theo vai trò" }),
@@ -857,7 +856,7 @@ for (const { width, theme } of cases) {
     ).toBeVisible();
     await noPageOverflow(page);
     if (width >= 768)
-      await expect(root.locator("thead th").last()).toHaveText("");
+      await expect(root.locator("thead th").last()).toHaveText("Chức năng");
     await page.screenshot({
       path: `${screenshotRoot}/users-list-${width}-${theme}.png`,
       fullPage: false,

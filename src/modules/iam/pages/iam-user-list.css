@@ -1,0 +1,135 @@
+/* IAM-01 Người dùng: khung, bảng và phân trang theo IN-01 (inbound-list.css). Ở đây khai
+   hàng lọc bốn ô, bề rộng cột và ô người dùng. */
+.hn-inbound-list.hn-iam-user-list {
+  gap: 12px;
+}
+.hn-inbound-list.hn-iam-user-list .hn-inbound-filters {
+  grid-template-columns: minmax(220px, 1.7fr) repeat(3, minmax(0, 1fr));
+}
+.hn-inbound-list.hn-iam-user-list
+  .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+  grid-template-columns:
+    minmax(200px, 1.5fr) repeat(3, minmax(0, 1fr))
+    max-content;
+}
+/* IN-01 xếp lại từng ô theo thứ tự riêng ở tablet; ở đây các ô chảy tự nhiên. */
+.hn-inbound-list.hn-iam-user-list
+  .hn-inbound-filters
+  > .hn-inbound-filter:nth-child(n) {
+  grid-column: auto;
+  grid-row: auto;
+}
+.hn-iam-user-list .hn-iam-col-user {
+  min-width: 232px;
+}
+.hn-iam-user-list .hn-iam-col-department {
+  min-width: 128px;
+}
+.hn-iam-user-list .hn-iam-col-role {
+  min-width: 148px;
+}
+.hn-iam-user-list .hn-iam-col-scope {
+  min-width: 120px;
+}
+.hn-iam-user-list .hn-iam-col-last-login {
+  min-width: 130px;
+}
+.hn-iam-user-list .hn-iam-col-status {
+  min-width: 134px;
+}
+.hn-iam-user-list .hn-inbound-status {
+  white-space: nowrap;
+}
+.hn-iam-user-list .hn-iam-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+.hn-iam-user-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--ops-heading);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hn-iam-user-sub {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+/* Tám cột: lề ô 10px để vừa màn 1440 khi menu đang mở, không phải cuộn ngang. Email
+   giữ một dòng, dài thì cắt "…" (rê chuột xem đủ); tên được xuống hai dòng vì phần cuối
+   tên thường là phần phân biệt. */
+@container hn-inbound (min-width: 561px) {
+  .hn-inbound-list.hn-iam-user-list .hn-inbound-table :is(th, td) {
+    padding-inline: 10px;
+  }
+  .hn-iam-user-list .hn-inbound-table .hn-inbound-col-actions {
+    width: 112px;
+    min-width: 112px;
+  }
+  .hn-iam-user-list .hn-iam-identity > div {
+    contain: inline-size;
+  }
+  .hn-iam-user-list .hn-iam-identity .hn-iam-user-sub {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+/* Không đủ một hàng: ô tìm lên hàng riêng, ba ô chọn chia đều hàng dưới. */
+@container hn-inbound (max-width: 900px) {
+  .hn-inbound-list.hn-iam-user-list .hn-inbound-filters,
+  .hn-inbound-list.hn-iam-user-list
+    .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hn-inbound-list.hn-iam-user-list
+    .hn-inbound-filters
+    > .hn-inbound-search:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+  /* Có nút "Xóa lọc" thì nút đứng cạnh ô tìm, bảng không bị đẩy xuống. */
+  .hn-inbound-list.hn-iam-user-list
+    .hn-inbound-filters:has(> .hn-inbound-clear-filters)
+    > .hn-inbound-search:nth-child(n) {
+    grid-column: 1 / 3;
+  }
+  .hn-iam-user-list .hn-inbound-clear-filters {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@container hn-inbound (max-width: 560px) {
+  .hn-inbound-list.hn-directory-list.hn-iam-user-list .hn-inbound-filters,
+  .hn-inbound-list.hn-directory-list.hn-iam-user-list
+    .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hn-inbound-list.hn-iam-user-list
+    .hn-inbound-filters:has(> .hn-inbound-clear-filters)
+    > .hn-inbound-search:nth-child(n) {
+    grid-column: 1;
+  }
+  .hn-iam-user-list .hn-inbound-clear-filters {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .hn-iam-user-list .hn-inbound-header-actions > * {
+    flex: 1 1 max-content;
+    min-width: 0;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+  .hn-iam-user-list .hn-iam-user-sub {
+    display: inline;
+  }
+  .hn-iam-user-list .hn-iam-identity .hn-iam-user-sub {
+    display: block;
+  }
+}

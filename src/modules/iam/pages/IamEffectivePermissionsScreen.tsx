@@ -237,7 +237,6 @@ export function IamEffectivePermissionsScreen({
       <header className="hn-iam-page-heading">
         <div>
           <h1>{t("iam.userUi.effectiveTitle")}</h1>
-          <p>{t("iam.userUi.effectiveSubtitle")}</p>
         </div>
       </header>
       {navigation}
@@ -410,7 +409,9 @@ export function IamEffectivePermissionsScreen({
                   <table className="hn-effective-table">
                     <thead>
                       <tr>
-                        <th className="stt-col">{t("shared.table.rowNumber")}</th>
+                        <th className="stt-col">
+                          {t("shared.table.rowNumber")}
+                        </th>
                         <th>{t("iam.effectiveUi.permission")}</th>
                         <th>{t("iam.user.colStatus")}</th>
                         <th>{t("iam.effectiveUi.source")}</th>

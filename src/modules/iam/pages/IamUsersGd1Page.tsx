@@ -12,10 +12,6 @@ import {
   type UiTabItem,
   useUiConfirm,
 } from "@/shared/ui";
-import {
-  SafetyCertificateOutlined,
-  UserOutlined,
-} from "@/shared/components/icons";
 import { IamRolePermissionScreen } from "@/modules/iam/pages/IamRolePermissionScreen";
 import { IamUserScreen } from "@/modules/iam/pages/IamUserScreen";
 import { useCan } from "@/shared/components/permission";
@@ -23,19 +19,6 @@ import { WMS_PERMISSION_CATALOG as P } from "@/shared/constants/wms-permissions"
 
 export interface IamUsersGd1PageProps {
   openCreateOnMount?: boolean;
-}
-
-/** Nhãn tab kèm icon — UiTabs nhận label ReactNode nên icon ghép ngay trong label. */
-function TabLabel({ icon, text }: { icon: React.ReactNode; text: string }) {
-  return (
-    <Box
-      component="span"
-      sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}
-    >
-      {icon}
-      <span>{text}</span>
-    </Box>
-  );
 }
 
 export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
@@ -57,28 +40,8 @@ export function IamUsersGd1Page({ openCreateOnMount }: IamUsersGd1PageProps) {
   const activeTab = tab === "roles" && !showRolesTab ? "users" : tab;
 
   const tabItems: UiTabItem[] = [
-    {
-      key: "users",
-      label: (
-        <TabLabel
-          icon={<UserOutlined style={{ fontSize: 15 }} />}
-          text={t("iam.userUi.title")}
-        />
-      ),
-    },
-    ...(showRolesTab
-      ? [
-          {
-            key: "roles",
-            label: (
-              <TabLabel
-                icon={<SafetyCertificateOutlined style={{ fontSize: 15 }} />}
-                text={t("iam.roleUi.title")}
-              />
-            ),
-          },
-        ]
-      : []),
+    { key: "users", label: t("iam.userUi.title") },
+    ...(showRolesTab ? [{ key: "roles", label: t("iam.roleUi.title") }] : []),
     { key: "effective", label: t("iam.userUi.effectiveTitle") },
   ];
 
