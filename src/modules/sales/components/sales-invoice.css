@@ -64,27 +64,37 @@
 }
 .hn-sales__lower {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
   gap: 24px;
   align-items: start;
   margin-top: 24px;
 }
+/* Ngăn kéo thu nhỏ: nhãn dài xuống 2 dòng thì các ô cùng hàng vẫn thẳng nhau. */
+.hn-sales__lower > .MuiGrid-container {
+  container-type: inline-size;
+}
+@container (max-width: 600px) {
+  .hn-sales__lower > .MuiGrid-container > .MuiGrid-root {
+    align-self: end;
+  }
+}
 .hn-sales__sums {
+  container-type: inline-size;
   --il-line: var(--ops-line);
   --il-surface: var(--ops-surface);
   margin: 0;
-  padding: 16px;
+  padding: 20px 24px;
   border: 1px solid var(--ops-line);
   border-radius: var(--ops-radius-card);
   color: var(--ops-heading);
-  font-size: 14px;
+  font-size: 16px;
 }
 .hn-sales__sums > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 34px;
+  min-height: 44px;
 }
 .hn-sales__sums dt {
   display: flex;
@@ -99,21 +109,38 @@
   font-variant-numeric: tabular-nums;
 }
 .hn-sales__sums .hn-inbound-lines__in {
-  width: 64px;
+  width: 94px;
+  height: 40px;
+  font-size: 16px;
 }
 .hn-sales__sums .hn-inbound-lines__in.wide {
-  width: 110px;
+  width: 160px;
+}
+/* Khung hẹp: thu ô nhập để dòng cước vẫn nằm trên một hàng. */
+@container (max-width: 440px) {
+  .hn-sales__sums .hn-inbound-lines__in {
+    width: 52px;
+  }
+  .hn-sales__sums .hn-inbound-lines__in.wide {
+    width: 96px;
+  }
+  .hn-sales__sums dd .hn-inbound-lines__in.wide {
+    width: 160px;
+  }
 }
 .hn-sales__sums .is-grand {
   margin-block: 4px;
   border-block: 1px solid var(--ops-line);
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
+}
+.hn-sales__sums > div:last-child {
+  font-size: 18px;
 }
 .hn-sales__sums p {
   margin: 0 0 6px;
   color: var(--ops-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .hn-sales__sums .hn-sales__debt {
   display: flex;
