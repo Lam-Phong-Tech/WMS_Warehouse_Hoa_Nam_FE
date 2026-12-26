@@ -1,20 +1,20 @@
 /* AGY-01: khung, bảng và phân trang theo IN-01 (inbound-list.css, directory-list.css). Ở đây khai
    hàng lọc, bề rộng cột và ô MISA. Lớp dùng chung với form nằm ở customer-form.css. */
-.hn-inbound-list.hn-customer-list .hn-inbound-filters {
+.hn-inbound-list.hn-directory-list.hn-customer-list .hn-inbound-filters {
   grid-template-columns: minmax(220px, 1.7fr) repeat(2, minmax(160px, 1fr));
 }
-.hn-inbound-list.hn-customer-list
+.hn-inbound-list.hn-directory-list.hn-customer-list
   .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
   grid-template-columns:
     minmax(220px, 1.7fr) repeat(2, minmax(160px, 1fr))
     max-content;
 }
-.hn-inbound-list.hn-customer-misa .hn-inbound-filters {
+.hn-inbound-list.hn-directory-list.hn-customer-misa .hn-inbound-filters {
   grid-template-columns:
     minmax(200px, 1.5fr) minmax(150px, 1fr) minmax(130px, 0.8fr)
     minmax(216px, 1.1fr);
 }
-.hn-inbound-list.hn-customer-misa
+.hn-inbound-list.hn-directory-list.hn-customer-misa
   .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
   grid-template-columns:
     minmax(200px, 1.5fr) minmax(150px, 1fr) minmax(130px, 0.8fr)
@@ -31,7 +31,9 @@
 }
 /* Tám, chín cột: lề ô 12px để vừa màn 1440 khi menu đang mở, không phải cuộn ngang. */
 @container hn-inbound (min-width: 561px) {
-  .hn-inbound-list.hn-customer-list .hn-inbound-table :is(th, td) {
+  .hn-inbound-list.hn-directory-list.hn-customer-list
+    .hn-inbound-table
+    :is(th, td) {
     padding-inline: 12px;
   }
 }
@@ -93,12 +95,12 @@
 
 /* Không đủ một hàng: ô tìm lên hàng riêng, các ô chọn chia đều hàng dưới. */
 @container hn-inbound (max-width: 1000px) {
-  .hn-inbound-list.hn-customer-misa .hn-inbound-filters,
-  .hn-inbound-list.hn-customer-misa
+  .hn-inbound-list.hn-directory-list.hn-customer-misa .hn-inbound-filters,
+  .hn-inbound-list.hn-directory-list.hn-customer-misa
     .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .hn-inbound-list.hn-customer-misa
+  .hn-inbound-list.hn-directory-list.hn-customer-misa
     .hn-inbound-filters
     > .hn-inbound-search:nth-child(n) {
     grid-column: 1 / -1;
@@ -110,7 +112,7 @@
     .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .hn-inbound-list.hn-customer-list
+  .hn-inbound-list.hn-directory-list.hn-customer-list
     .hn-inbound-filters
     > .hn-inbound-search:nth-child(n) {
     grid-column: 1 / -1;
@@ -169,7 +171,11 @@
 .hn-kh-sub.is-warning {
   color: var(--ops-warning-text);
 }
-.hn-inbound-list.hn-customer-misa .hn-inbound-table tbody tr.is-selected > td {
+.hn-inbound-list.hn-directory-list.hn-customer-misa
+  .hn-inbound-table
+  tbody
+  tr.is-selected
+  > td {
   background: var(--ops-pale);
 }
 .hn-customer-misa tr.is-selected .hn-kh-tag {
@@ -211,13 +217,20 @@
   cursor: default;
 }
 @container hn-inbound (max-width: 560px) {
-  .hn-inbound-list.hn-customer-misa .hn-inbound-table tbody tr {
+  .hn-inbound-list.hn-directory-list.hn-customer-misa
+    .hn-inbound-table
+    tbody
+    tr {
     grid-template-columns: 32px minmax(0, 1fr) auto;
   }
-  .hn-inbound-list.hn-customer-misa .hn-inbound-table tbody tr > td {
+  .hn-inbound-list.hn-directory-list.hn-customer-misa
+    .hn-inbound-table
+    tbody
+    tr
+    > td {
     grid-column: 2 / -1;
   }
-  .hn-inbound-list.hn-customer-misa
+  .hn-inbound-list.hn-directory-list.hn-customer-misa
     .hn-inbound-table
     tbody
     tr
@@ -227,21 +240,24 @@
     width: auto;
     min-width: 0;
   }
-  .hn-inbound-list.hn-customer-misa
+  .hn-inbound-list.hn-directory-list.hn-customer-misa
     .hn-inbound-table
     tbody
     tr
     > td.hn-inbound-code {
     grid-column: 2;
   }
-  .hn-inbound-list.hn-customer-misa
+  .hn-inbound-list.hn-directory-list.hn-customer-misa
     .hn-inbound-table
     tbody
     tr
     > td.hn-inbound-actions-cell {
     grid-column: 3;
   }
-  .hn-inbound-list.hn-customer-misa .hn-inbound-table tbody tr.is-selected {
+  .hn-inbound-list.hn-directory-list.hn-customer-misa
+    .hn-inbound-table
+    tbody
+    tr.is-selected {
     background: var(--ops-pale);
   }
   .hn-kh-sources {
@@ -256,7 +272,7 @@
     z-index: 5;
     box-shadow: var(--ops-shadow-floating);
   }
-  .hn-inbound-list.hn-customer-misa:has(.is-floating) {
+  .hn-inbound-list.hn-directory-list.hn-customer-misa:has(.is-floating) {
     padding-bottom: 72px;
   }
 }

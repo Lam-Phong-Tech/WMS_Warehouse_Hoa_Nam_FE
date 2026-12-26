@@ -1,0 +1,120 @@
+/* Form Thêm/Sửa nhân viên: hộp giữa màn hình, hai cột, nhãn trên ô. */
+.hn-iam-user-form .MuiDialog-paper {
+  width: min(980px, calc(100% - 40px));
+  max-height: calc(100dvh - 40px);
+  margin: 20px;
+  overflow: hidden;
+}
+.hn-iam-user-form.hn-iam-dialog .MuiDialogTitle-root {
+  flex: none;
+  padding: 14px 64px 14px 24px;
+  border-bottom: 1px solid var(--ops-line);
+  color: var(--ops-heading);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+.hn-iam-user-form .MuiDialogTitle-root + .MuiDialogContent-root {
+  padding: 0;
+}
+.hn-iam-user-form .MuiDialogActions-root {
+  flex: none;
+  gap: 12px;
+  padding: 14px 24px;
+}
+.hn-iam-user-form .MuiDialog-paper > .MuiIconButton-root {
+  width: 36px;
+  height: 36px;
+  top: 10px;
+  right: 24px;
+  border-radius: 6px;
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+}
+.hn-iam-user-form
+  .MuiDialogActions-root
+  > .MuiButton-root:not(.hn-iam-primary) {
+  border: 1px solid var(--ops-line);
+  background: var(--ops-surface);
+  color: var(--ops-heading);
+}
+.hn-iam-user-form
+  .MuiDialogActions-root
+  > .MuiButton-root:not(.hn-iam-primary):hover {
+  background: var(--ops-pale);
+}
+.hn-iam-user-form-note {
+  margin-right: auto;
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.hn-iam-user-form-note b {
+  color: var(--ops-danger);
+}
+.hn-iam-user-form-message {
+  padding: 16px 24px 0;
+}
+.hn-iam-user-form-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.hn-iam-user-form-columns > section {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 24px;
+}
+.hn-iam-user-form-columns > section + section {
+  border-left: 1px solid var(--ops-line);
+}
+.hn-iam-user-form-columns h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.hn-iam-user-form-columns h3 i {
+  color: var(--ops-link);
+}
+.hn-iam-user-form-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px 16px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .hn-iam-user-form .MuiDialog-paper {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: 12px;
+  }
+  .hn-iam-user-form.hn-iam-dialog .MuiDialogTitle-root {
+    padding-left: 16px;
+  }
+  .hn-iam-user-form .MuiDialogActions-root,
+  .hn-iam-user-form-columns > section {
+    padding-inline: 16px;
+  }
+  .hn-iam-user-form-message {
+    padding-inline: 16px;
+  }
+  .hn-iam-user-form-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hn-iam-user-form-columns > section + section {
+    border-top: 1px solid var(--ops-line);
+    border-left: 0;
+  }
+}
+@media (max-width: 480px) {
+  .hn-iam-user-form-note {
+    flex-basis: 100%;
+  }
+}

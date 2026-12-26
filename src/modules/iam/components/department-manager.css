@@ -1,0 +1,133 @@
+/* Quản lý phòng ban: danh sách trong ngăn bên phải, form mở ngay tại dòng. */
+.hn-iam-department-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.hn-iam-department-toolbar .MuiFormControl-root {
+  flex: 1 1 0;
+}
+.hn-iam-department-toolbar .MuiInputBase-root {
+  gap: 8px;
+  padding-left: 12px;
+}
+.hn-iam-department-toolbar .MuiInputBase-input {
+  padding-left: 0;
+}
+.hn-iam-department-toolbar .MuiButton-root {
+  flex: none;
+}
+.hn-iam-department-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  overflow: hidden;
+  list-style: none;
+}
+.hn-iam-department-list > li + li {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-iam-department-list > li[data-open="true"] {
+  background: var(--ops-canvas);
+}
+.hn-iam-department-list > li > h3 {
+  margin: 0;
+  padding: 12px 16px 0;
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.hn-iam-department-list > li > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ops-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hn-iam-department-list > li > button:hover:not(:disabled) {
+  background: var(--ops-pale);
+}
+.hn-iam-department-list > li > button:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: -2px;
+}
+.hn-iam-department-list > li > button:disabled {
+  cursor: default;
+}
+.hn-iam-department-list button > span:first-child {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hn-iam-department-list button strong {
+  display: block;
+  color: var(--ops-heading);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.hn-iam-department-list button small {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.hn-iam-department-list button > i {
+  flex: none;
+  color: var(--ops-muted);
+  transition: transform 0.14s ease;
+}
+.hn-iam-department-list button[aria-expanded="true"] > i {
+  transform: rotate(180deg);
+}
+.hn-iam-department-form {
+  display: grid;
+  gap: 14px;
+  padding: 8px 16px 16px;
+}
+.hn-iam-department-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px 16px;
+  align-items: start;
+}
+.hn-iam-department-form .MuiInputBase-root {
+  background: var(--ops-surface);
+}
+.hn-iam-department-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.hn-iam-department-actions > .MuiButton-root:not(.hn-iam-primary) {
+  border: 1px solid var(--ops-line);
+  background: var(--ops-surface);
+  color: var(--ops-heading);
+}
+.hn-iam-department-actions > .MuiButton-root:not(.hn-iam-primary):hover {
+  background: var(--ops-pale);
+}
+.hn-iam-department-list > .hn-iam-department-empty {
+  padding: 24px 16px;
+  color: var(--ops-muted);
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .hn-iam-department-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hn-iam-department-list button > i {
+    transition: none;
+  }
+}

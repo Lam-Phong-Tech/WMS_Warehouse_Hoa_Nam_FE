@@ -313,6 +313,8 @@ export function installIamAuditTransport() {
     window.__iamRequests.push({ method: "GET", url });
     if (/^\/roles\//.test(url))
       return roles.find((role) => url.endsWith(role.role_id)) as never;
+    if (/^\/users\/[^/]+$/.test(url))
+      return users.find((user) => url.endsWith(`/${user.user_id}`)) as never;
     if (/^\/users\/[^/]+\/permissions$/.test(url))
       return [
         {

@@ -1,0 +1,37 @@
+/* Form IAM có nhãn đứng yên trên ô thay cho nhãn nổi trong viền. */
+.hn-iam-label-above .MuiFormLabel-root.MuiInputLabel-root.MuiInputLabel-shrink,
+.hn-iam-label-above .hn-iam-date-label {
+  position: static;
+  max-width: 100%;
+  margin-bottom: 5px;
+  color: var(--ops-heading);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  transform: none;
+  white-space: normal;
+}
+.hn-iam-label-above .hn-iam-date-field {
+  gap: 0;
+}
+.hn-iam-label-above .MuiOutlinedInput-notchedOutline legend {
+  max-width: 0;
+}
+.hn-iam-label-above .MuiInputBase-adornedEnd {
+  padding-right: 8px;
+}
+.hn-iam-label-above
+  .MuiAutocomplete-root
+  .MuiOutlinedInput-root
+  .MuiAutocomplete-endAdornment {
+  right: 2px;
+}
+.hn-iam-label-above .MuiFormHelperText-root,
+.hn-iam-label-above .hn-iam-date-help {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+.hn-iam-label-above .MuiFormLabel-asterisk {
+  color: var(--ops-danger);
+}

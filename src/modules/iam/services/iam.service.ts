@@ -45,6 +45,18 @@ export async function getIamUsers(
   return { data: result.data, meta: result.meta };
 }
 
+/** Trang vai trò cần đủ nhân viên để đếm và liệt kê người giữ vai trò. */
+export function getAllIamUsers(): Promise<IamUser[]> {
+  return readAllApiPages<IamUser>(
+    (page) => getIamUsers({ page, per_page: 100 }),
+    (user) => user.user_id,
+  );
+}
+
+export function getIamUser(userId: string): Promise<IamUser> {
+  return http.get<IamUser>(`${API_ENDPOINTS.USERS}/${userId}`);
+}
+
 export async function getIamRoles(
   params: IamRoleListParams = {},
 ): Promise<IamPageResult<IamRole>> {
@@ -156,6 +168,29 @@ export function updateIamRole(
   return http.patch<IamRole>(`${API_ENDPOINTS.ROLES}/${roleId}`, payload);
 }
 
+/**
+ * BE tạo vai trò trước, gán quyền ở lượt gọi thứ hai. Lượt sau lỗi thì vai trò
+ * vẫn đã có, nên trả lỗi kèm vai trò để màn hình mở tiếp chứ không tạo lại.
+ */
+export async function createIamRoleWithPermissions(
+  payload: IamRolePayload,
+  permissionIds: string[],
+  reason: string,
+): Promise<{ role: IamRole; permissionsError?: unknown }> {
+  const role = await createIamRole(payload);
+  if (!permissionIds.length) return { role };
+  try {
+    return {
+      role: await syncIamRolePermissions(role.role_id, {
+        permission_ids: permissionIds,
+        reason,
+      }),
+    };
+  } catch (permissionsError) {
+    return { role, permissionsError };
+  }
+}
+
 export function deleteIamRole(roleId: string): Promise<void> {
   return http.delete<void>(`${API_ENDPOINTS.ROLES}/${roleId}`);
 }
@@ -170,12 +205,22 @@ export function syncIamRolePermissions(
   );
 }
 
-export function getIamUserPermissionOverrides(
+export async function getIamUserPermissionOverrides(
   userId: string,
 ): Promise<IamUserPermissionOverride[]> {
-  return http.get<IamUserPermissionOverride[]>(
-    `${API_ENDPOINTS.USERS}/${userId}/permissions`,
-  );
+  // BE trả ngày cấp trong `pivot` của quan hệ user_permission.
+  const rows = await http.get<
+    Array<
+      IamUserPermissionOverride & {
+        pivot?: Pick<IamUserPermissionOverride, "granted_at" | "granted_by">;
+      }
+    >
+  >(`${API_ENDPOINTS.USERS}/${userId}/permissions`);
+  return rows.map(({ pivot, ...row }) => ({
+    ...row,
+    granted_at: row.granted_at ?? pivot?.granted_at,
+    granted_by: row.granted_by ?? pivot?.granted_by,
+  }));
 }
 
 /** Hai kho HN/HCM: kho được xem / được lập-sửa / mặc định của người dùng. */
@@ -270,6 +315,32 @@ export function assignIamUserRole(
     }));
   return http.post<IamUser>(`${API_ENDPOINTS.USERS}/${userId}/roles`, {
     roles: [primary, ...extras],
+    reason,
+  });
+}
+
+/**
+ * Thêm/gỡ một vai trò của nhân viên từ trang Vai trò & quyền. BE thay TOÀN BỘ
+ * danh sách nên phải đọc bản mới nhất rồi gửi lại đủ các vai trò, giữ nguyên
+ * phạm vi và thời hạn của những vai trò không đổi. `change` trả về đúng mảng
+ * đã nhận khi không có gì để đổi.
+ */
+export async function changeIamUserRoles(
+  userId: string,
+  change: (current: IamUserRoleAssignment[]) => IamUserRoleAssignment[],
+  reason: string,
+): Promise<void> {
+  const user = await getIamUser(userId);
+  const current = (user.roles ?? []).map((role) => ({
+    role_id: role.role_id,
+    scope_ref: role.pivot?.scope_ref ?? null,
+    effective_from: role.pivot?.effective_from ?? null,
+    effective_to: role.pivot?.effective_to ?? null,
+  }));
+  const roles = change(current);
+  if (roles === current) return;
+  await http.post<IamUser>(`${API_ENDPOINTS.USERS}/${userId}/roles`, {
+    roles,
     reason,
   });
 }

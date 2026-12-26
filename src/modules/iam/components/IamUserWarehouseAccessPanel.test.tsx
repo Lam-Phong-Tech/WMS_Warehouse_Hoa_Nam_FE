@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IamUserWarehouseAccessPanel } from "@/modules/iam/components/IamUserWarehouseAccessPanel";
 
@@ -65,6 +66,26 @@ describe("IamUserWarehouseAccessPanel", () => {
     renderPanel();
     expect(screen.getByText("Kho Hà Nội")).toBeInTheDocument();
     expect(screen.getByText("Vai trò cho xem mọi kho")).toBeInTheDocument();
+  });
+
+  it("báo chưa phân quyền kho bằng pop up một lần, không lặp lại khi hủy điều chỉnh", () => {
+    const info = vi.spyOn(toast, "info");
+    const configured = access.current;
+    access.current = { ...configured, configured: false, items: [] };
+    try {
+      renderPanel();
+      const note =
+        "Chưa phân quyền theo kho: nhân viên đang theo phạm vi dữ liệu của vai trò.";
+      expect(info).toHaveBeenCalledWith(note, { id: "iam-warehouse-access" });
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+      expect(screen.getByText("Chưa gán kho nào.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Điều chỉnh kho/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+      expect(info).toHaveBeenCalledTimes(1);
+    } finally {
+      access.current = configured;
+      info.mockRestore();
+    }
   });
 
   it("requires a reason before granting create/edit in two warehouses", async () => {

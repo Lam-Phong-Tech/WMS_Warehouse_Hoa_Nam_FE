@@ -1,7 +1,10 @@
 import { useInterfacePreferencesStore } from "@/shared/store/interface-preferences.store";
 /** Single composition root for the existing MUI and Ant Design themes. */
 import { App as AntdApp, ConfigProvider } from "antd";
-import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
+import {
+  StyledEngineProvider,
+  ThemeProvider as MuiThemeProvider,
+} from "@mui/material/styles";
 import viVN from "antd/locale/vi_VN";
 import enUS from "antd/locale/en_US";
 import zhCN from "antd/locale/zh_CN";
@@ -54,10 +57,12 @@ export function AppThemeProvider({ children }: AppThemeProviderProps) {
     };
   }, [language, t]);
   return (
-    <MuiThemeProvider theme={muiTheme}>
-      <ConfigProvider theme={antdTheme} locale={locale}>
-        <AntdApp>{children}</AntdApp>
-      </ConfigProvider>
-    </MuiThemeProvider>
+    <StyledEngineProvider injectFirst>
+      <MuiThemeProvider theme={muiTheme}>
+        <ConfigProvider theme={antdTheme} locale={locale}>
+          <AntdApp>{children}</AntdApp>
+        </ConfigProvider>
+      </MuiThemeProvider>
+    </StyledEngineProvider>
   );
 }

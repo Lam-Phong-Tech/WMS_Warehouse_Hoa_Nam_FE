@@ -420,7 +420,7 @@
   gap: 10px;
   padding: 0 14px 14px;
 }
-.snapshot-threshold-alerts button {
+.snapshot-thresholds .snapshot-threshold-alerts button {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -433,7 +433,7 @@
   cursor: pointer;
   text-align: left;
 }
-.snapshot-threshold-alerts button:first-child {
+.snapshot-thresholds .snapshot-threshold-alerts button:first-child {
   border-color: #f0d0cc;
   background: #fff5f4;
   color: #a7392e;

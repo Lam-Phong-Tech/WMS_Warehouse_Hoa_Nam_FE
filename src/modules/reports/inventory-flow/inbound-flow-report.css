@@ -1831,7 +1831,7 @@
     font-size: 18px;
   }
   .inbound-date-field .hn-vuexy-date-field span[data-date-value],
-  .inbound-filter-combobox__trigger {
+  .hn-inbound-report .inbound-filter-combobox__trigger {
     font-size: 18px;
   }
   .inbound-filter-note {
@@ -2564,7 +2564,7 @@
 }
 
 .inbound-date-field .hn-vuexy-date-field,
-.inbound-filter-combobox__trigger {
+.hn-inbound-report .inbound-filter-combobox__trigger {
   min-height: var(--ops-control-height);
   font-size: 14px;
 }

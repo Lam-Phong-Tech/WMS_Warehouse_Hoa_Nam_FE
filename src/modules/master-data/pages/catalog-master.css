@@ -503,6 +503,9 @@ body:has(.hn-catalog-dialog) .MuiAutocomplete-popper {
 
 .hn-catalog-dialog .MuiFormLabel-root {
   color: var(--catalog-text);
+}
+/* Nhãn đã thu lên viền giữ cỡ của MUI (thu nhỏ bằng transform). */
+.hn-catalog-dialog .MuiFormLabel-root:not(.MuiInputLabel-shrink) {
   font-size: 14px;
 }
 
