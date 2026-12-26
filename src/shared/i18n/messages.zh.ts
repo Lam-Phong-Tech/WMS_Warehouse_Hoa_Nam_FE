@@ -5183,7 +5183,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
     department: {
       title: "管理部门",
       fieldCode: "部门代码",
-      codePlaceholder: "例如 PB01",
+      codePlaceholder: "例如 01",
       fieldName: "部门名称",
       namePlaceholder: "例如销售部",
       fieldStatus: "状态",
