@@ -108,11 +108,9 @@ export const ZH_SUPPLEMENT_IAM: Record<string, string> = {
     "角色和直接权限包含其来源。请在概览中检查分配范围和有效期。",
   "iam.userUi.effectiveTitle": "有效权限",
   "iam.userUi.emptyHint": "请尝试其他搜索或清除筛选。",
-  "iam.userUi.next": "继续",
   "iam.userUi.overview": "概览",
   "iam.userUi.permissionPreview": "来自角色和直接授权的 {count} 个权限代码。",
   "iam.userUi.permissionsLoadError": "无法加载直接权限。账号权限摘要不完整。",
-  "iam.userUi.review": "检查并保存",
   "iam.userUi.roleFilterPartial":
     "角色筛选仅检查前 100 个匹配账号。请缩小搜索范围以获得完整结果。",
   "iam.userUi.roleScope": "角色与范围",

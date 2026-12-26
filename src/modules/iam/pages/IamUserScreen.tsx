@@ -1,7 +1,18 @@
 import { applicableIamRoles } from "./iam-user-permissions";
 import { IamUserAvatar } from "@/modules/iam/components/IamUserAvatar";
 import { IamUserTable } from "@/modules/iam/components/IamUserTable";
-import { IamDateField } from "@/modules/iam/components/IamDateField";
+import { IamUserFormDialog } from "@/modules/iam/components/IamUserFormDialog";
+import {
+  ACCOUNT_EMAIL_MAX_LENGTH,
+  DISPLAY_NAME_MAX_LENGTH,
+  EMPTY_FORM,
+  REASON_MAX_LENGTH,
+  REASON_MIN_LENGTH,
+  STATUS_OPTIONS,
+  USER_FORM_FIELDS,
+  type UserFormField,
+  type UserFormState,
+} from "@/modules/iam/components/iam-user-form";
 import { IamUserWarehouseAccessPanel } from "@/modules/iam/components/IamUserWarehouseAccessPanel";
 import { useT, type TranslateFn } from "@/shared/i18n/useT";
 import {
@@ -14,8 +25,6 @@ import {
 } from "react";
 import {
   Box,
-  Grid,
-  MenuItem,
   Stack,
   UiAlert,
   UiAutocomplete,
@@ -65,7 +74,6 @@ import {
   formatDateTime,
   parseDateTime,
 } from "@/shared/utils/format-date";
-import { guardBackdropClose } from "@/shared/utils/dialogGuard";
 import {
   ActionButton,
   ActionIconButton,
@@ -90,73 +98,11 @@ import {
   defaultDateBounds,
 } from "@/shared/validation/date-rules";
 
-/** BE StoreUserRequest: display_name max:255. */
-const DISPLAY_NAME_MAX_LENGTH = 255;
-/** BE Grant/Revoke/AssignUserRoleRequest: reason min:5 max:2000. */
-const REASON_MIN_LENGTH = 5;
-const REASON_MAX_LENGTH = 2000;
 /** Cửa sổ hiệu lực vai trò: mốc chung 2000 → hôm nay + 10 năm. */
 const EFFECTIVE_DATE_BOUNDS = defaultDateBounds();
 const EFFECTIVE_DATE_INPUT = dateInputBounds(EFFECTIVE_DATE_BOUNDS);
 
 const NO_USERS: IamUser[] = [];
-const STATUS_OPTIONS: Array<{ value: IamUserStatus; label: string }> = [
-  { value: "ACTIVE", label: IAM_USER_STATUS_LABELS.ACTIVE },
-  { value: "INACTIVE", label: IAM_USER_STATUS_LABELS.INACTIVE },
-  { value: "LOCKED", label: IAM_USER_STATUS_LABELS.LOCKED },
-];
-
-const ACCOUNT_EMAIL_MAX_LENGTH = 200;
-
-type UserFormState = {
-  displayName: string;
-  phone: string;
-  email: string;
-  /** REQ-011: department_id — optional, "" nghĩa là không thuộc phòng ban nào. */
-  departmentId: string;
-  roleId: string;
-  /** Mục 14: vai trò kiêm nhiệm ngoài vai trò chính (multi-role). */
-  additionalRoleIds: string[];
-  scopeRef: string;
-  effectiveFrom: string;
-  effectiveTo: string;
-  status: IamUserStatus;
-  password: string;
-  /** Yêu cầu nghiệp vụ: mọi lần sửa vai trò/quyền phải ghi lại lý do để truy vết. */
-  reason: string;
-};
-
-const EMPTY_FORM: UserFormState = {
-  displayName: "",
-  phone: "",
-  email: "",
-  departmentId: "",
-  roleId: "",
-  additionalRoleIds: [],
-  scopeRef: "",
-  effectiveFrom: "",
-  effectiveTo: "",
-  status: "ACTIVE",
-  password: "",
-  reason: "",
-};
-
-/**
- * Các ô nhập có chỗ hiển thị lỗi riêng (`error` + `helperText`) trong modal.
- * Lỗi server thuộc field nằm ngoài danh sách này sẽ rơi về banner tổng —
- * xem `resolveFormErrors`. Tên field ở dạng camelCase vì `extractFieldErrors`
- * đã chuyển snake_case của BE (`display_name`) sang camelCase (`displayName`).
- */
-const USER_FORM_FIELDS = [
-  "displayName",
-  "phone",
-  "email",
-  "roleId",
-  "effectiveFrom",
-  "effectiveTo",
-  "password",
-  "reason",
-] as const satisfies readonly (keyof UserFormState)[];
 
 /**
  * Luật mật khẩu tạm/đặt lại của admin: dùng CÙNG rule mật khẩu mạnh với tự
@@ -247,24 +193,6 @@ function formatLastLogin(value: string | null | undefined, t: TranslateFn) {
   return value ? formatDateTime(value) : t("iam.user.neverLoggedIn");
 }
 
-/** Ghi chú phụ (caption) dưới một control trong Dialog. */
-function FieldHint({
-  children,
-  mt = 0.75,
-}: {
-  children: ReactNode;
-  mt?: number;
-}) {
-  return (
-    <Box
-      className="hn-iam-field-hint"
-      sx={{ mt, fontSize: 12, color: "text.secondary" }}
-    >
-      {children}
-    </Box>
-  );
-}
-
 /** Tiêu đề khối trong Dialog (thay Typography subtitle2). */
 function SectionTitle({
   children,
@@ -339,7 +267,8 @@ export function IamUserScreen({
   const [revokeReasonError, setRevokeReasonError] = useState("");
   /** Khối "Quyền hiệu lực" trong Dialog chi tiết (thay MUI Accordion). */
   const [detailTab, setDetailTab] = useState("overview");
-  const [formStep, setFormStep] = useState("account");
+  /** Ô lỗi đầu tiên cần đưa con trỏ tới sau khi bấm lưu. */
+  const [invalid, setInvalid] = useState<{ field: UserFormField } | null>(null);
   const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -432,11 +361,6 @@ export function IamUserScreen({
   const displayedUsers = roleFilter
     ? roleFilteredUsers.slice((page - 1) * perPage, page * perPage)
     : users;
-
-  const selectedRole = useMemo(
-    () => roles.find((role) => role.role_id === formState.roleId),
-    [formState.roleId, roles],
-  );
 
   const isEditingSelf = Boolean(
     editingUser && currentUserId && editingUser.user_id === currentUserId,
@@ -571,39 +495,25 @@ export function IamUserScreen({
     }
   };
 
-  const resetForm = () => {
-    setFormState({
-      ...EMPTY_FORM,
-      roleId: roles[0]?.role_id ?? "",
-    });
+  /** Mở form thêm mới; vai trò để trống để người tạo phải tự chọn. */
+  const startCreate = () => {
+    setEditingUser(null);
+    setFormDirty(false);
+    setFormState(EMPTY_FORM);
+    setFormError("");
+    setFieldErrors({});
+    setInvalid(null);
+    setIsModalOpen(true);
   };
 
   const openCreate = () => {
-    if (!canManageUsers) return;
-    setEditingUser(null);
-    setFormDirty(false);
-    setFormStep("account");
-    resetForm();
-    setFormError("");
-    setFieldErrors({});
-    setIsModalOpen(true);
+    if (canManageUsers) startCreate();
   };
 
-  const defaultRoleId = roles[0]?.role_id ?? "";
   useEffect(() => {
-    if (!openCreateOnMount || !canManageUsers) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- State follows a changed external input or route.
-    setEditingUser(null);
-    setFormDirty(false);
-    setFormStep("account");
-    setFormState({
-      ...EMPTY_FORM,
-      roleId: defaultRoleId,
-    });
-    setFormError("");
-    setFieldErrors({});
-    setIsModalOpen(true);
-  }, [canManageUsers, openCreateOnMount, defaultRoleId]);
+    if (openCreateOnMount && canManageUsers) startCreate();
+  }, [canManageUsers, openCreateOnMount]);
 
   const hasUserData = Boolean(usersQuery.data);
   useEffect(() => {
@@ -619,13 +529,13 @@ export function IamUserScreen({
     const primaryRole = user.roles?.[0];
     setFormDirty(false);
     setEditingUser(user);
-    setFormStep("account");
+    setInvalid(null);
     setFormState({
       displayName: user.display_name,
       phone: user.phone ?? "",
       email: user.email ?? "",
       departmentId: user.department_id ?? "",
-      roleId: primaryRole?.role_id ?? roles[0]?.role_id ?? "",
+      roleId: primaryRole?.role_id ?? "",
       // Vai trò kiêm nhiệm = mọi role hiện có trừ role chính (role đầu tiên).
       additionalRoleIds: (user.roles ?? [])
         .slice(1)
@@ -664,7 +574,6 @@ export function IamUserScreen({
     setDiscardOpen(false);
     setFormDirty(false);
     setIsModalOpen(false);
-    setEditingUser(null);
     setFormError("");
     setFieldErrors({});
   };
@@ -681,6 +590,12 @@ export function IamUserScreen({
       delete next[key];
       return next;
     });
+  };
+
+  /** Đưa con trỏ tới ô lỗi đầu tiên theo thứ tự trên form. */
+  const focusFirstInvalid = (errors: Partial<Record<string, string>>) => {
+    const field = USER_FORM_FIELDS.find((key) => errors[key]);
+    setInvalid(field ? { field } : null);
   };
 
   const validateForm = (): boolean => {
@@ -759,15 +674,7 @@ export function IamUserScreen({
       });
     }
     setFieldErrors(errors);
-    if (Object.keys(errors).length) {
-      setFormStep(
-        errors.displayName || errors.email || errors.phone
-          ? "account"
-          : errors.roleId || errors.effectiveFrom || errors.effectiveTo
-            ? "access"
-            : "review",
-      );
-    }
+    focusFirstInvalid(errors);
     return Object.keys(errors).length === 0;
   };
 
@@ -856,7 +763,6 @@ export function IamUserScreen({
       }
       setFormDirty(false);
       setIsModalOpen(false);
-      setEditingUser(null);
       setViewingUser(null);
     } catch (error) {
       // Lỗi nào gắn được vào ô nhập thì hiện ngay dưới ô đó (vd email trùng),
@@ -868,20 +774,32 @@ export function IamUserScreen({
       );
       setFieldErrors((current) => ({ ...current, ...serverFieldErrors }));
       setFormError(message ?? "");
-      if (Object.keys(serverFieldErrors).length)
-        setFormStep(
-          serverFieldErrors.displayName ||
-            serverFieldErrors.email ||
-            serverFieldErrors.phone
-            ? "account"
-            : serverFieldErrors.roleId ||
-                serverFieldErrors.effectiveFrom ||
-                serverFieldErrors.effectiveTo
-              ? "access"
-              : "review",
-        );
+      focusFirstInvalid(serverFieldErrors);
     }
   };
+
+  const departmentOptions = [
+    // Giữ được lựa chọn hiện tại khi phòng ban đã INACTIVE (danh mục dropdown
+    // chỉ nạp phòng ban ACTIVE).
+    ...(formState.departmentId &&
+    !departments.some(
+      (department) => department.department_id === formState.departmentId,
+    )
+      ? [
+          {
+            value: formState.departmentId,
+            label:
+              departmentNames.get(formState.departmentId) ??
+              (editingUser?.department?.department_name ||
+                formState.departmentId),
+          },
+        ]
+      : []),
+    ...departments.map((department) => ({
+      value: department.department_id,
+      label: department.department_name,
+    })),
+  ];
 
   const listError = usersQuery.error
     ? getApiErrorMessage(usersQuery.error, t("iam.user.errLoadUsers"))
@@ -1069,439 +987,30 @@ export function IamUserScreen({
         />
       </section>
 
-      <UiDrawer
-        className="hn-iam-dialog hn-iam-user-drawer"
+      <IamUserFormDialog
         open={isModalOpen}
-        onClose={guardBackdropClose(closeModal)}
-        width={720}
-        slotProps={{ paper: { role: "dialog", "aria-modal": true } }}
-        title={
-          <Stack
-            direction="row"
-            sx={{ alignItems: "center", justifyContent: "space-between" }}
-          >
-            <span>
-              {editingUser
-                ? t("iam.user.dialogEdit")
-                : t("iam.user.dialogCreate")}
-            </span>
-            <ActionIconButton
-              kind="close"
-              label={t("common.close")}
-              onClick={closeModal}
-              disabled={isSaving}
-            />
-          </Stack>
-        }
-        actions={
-          <>
-            <ActionButton
-              kind="cancel"
-              onClick={closeModal}
-              disabled={isSaving}
-            >
-              {t("iam.user.cancel")}
-            </ActionButton>
-            {formStep !== "review" ? (
-              <ActionButton
-                kind="next"
-                onClick={() =>
-                  setFormStep(formStep === "account" ? "access" : "review")
-                }
-              >
-                {t("iam.userUi.next")}
-              </ActionButton>
-            ) : (
-              <ActionButton
-                kind="save"
-                className="hn-iam-primary"
-                disabled={isSaving}
-                type="submit"
-                form="iam-user-form"
-              >
-                {isSaving ? t("iam.user.saving") : t("iam.user.submit")}
-              </ActionButton>
-            )}
-          </>
-        }
-      >
-        <div className="hn-iam-editor-step-tabs">
-          <UiTabs
-            value={formStep}
-            onChange={setFormStep}
-            items={[
-              { key: "account", label: t("iam.user.sectionAccount") },
-              { key: "access", label: t("iam.userUi.roleScope") },
-              { key: "review", label: t("iam.userUi.review") },
-            ]}
-          />
-        </div>
-        <form id="iam-user-form" onSubmit={handleSubmit} noValidate>
-          {formError ? (
-            <Box sx={{ marginBottom: "14px" }}>
-              <UiAlert tone="error">{formError}</UiAlert>
-            </Box>
-          ) : null}
-
-          <Grid container spacing={2} className="hn-iam-editor-sections">
-            <Grid size={12} hidden={formStep !== "account"}>
-              <Box
-                className="hn-iam-form-section"
-                sx={{
-                  border: "1px solid",
-                  borderColor: "divider",
-                  borderRadius: "var(--ops-radius-card)",
-                  p: 2,
-                  height: "100%",
-                }}
-              >
-                <SectionTitle>{t("iam.user.sectionAccount")}</SectionTitle>
-                <Stack spacing={2}>
-                  <UiTextField
-                    id="iam-display-name"
-                    label={t("iam.user.fieldDisplayName")}
-                    required
-                    fullWidth
-                    value={formState.displayName}
-                    onChange={(event) =>
-                      updateField("displayName", event.target.value)
-                    }
-                    autoFocus
-                    disabled={isSaving}
-                    error={Boolean(fieldErrors.displayName)}
-                    helperText={fieldErrors.displayName}
-                    slotProps={{
-                      htmlInput: { maxLength: DISPLAY_NAME_MAX_LENGTH },
-                    }}
-                  />
-                  <UiTextField
-                    id="iam-phone"
-                    label={t("iam.user.fieldPhone")}
-                    fullWidth
-                    value={formState.phone}
-                    onChange={(event) =>
-                      updateField(
-                        "phone",
-                        event.target.value.replace(/\D/g, "").slice(0, 10),
-                      )
-                    }
-                    disabled={isSaving}
-                    error={Boolean(fieldErrors.phone)}
-                    helperText={fieldErrors.phone}
-                    slotProps={{
-                      htmlInput: { inputMode: "numeric", maxLength: 10 },
-                    }}
-                  />
-                  <UiTextField
-                    id="iam-email"
-                    label={t("auth.fields.email")}
-                    type="email"
-                    required
-                    fullWidth
-                    value={formState.email}
-                    onChange={(event) =>
-                      updateField("email", event.target.value)
-                    }
-                    autoComplete="off"
-                    disabled={isSaving}
-                    error={Boolean(fieldErrors.email)}
-                    helperText={fieldErrors.email}
-                    slotProps={{
-                      htmlInput: { maxLength: ACCOUNT_EMAIL_MAX_LENGTH },
-                    }}
-                  />
-                  <UiAutocomplete
-                    menuClassName="hn-iam-menu"
-                    data-testid="iam-department"
-                    label={t("iam.user.colDepartment")}
-                    value={formState.departmentId || null}
-                    onChange={(next) =>
-                      updateField(
-                        "departmentId",
-                        next == null ? "" : String(next),
-                      )
-                    }
-                    disabled={isSaving || departmentsQuery.isLoading}
-                    placeholder={t("iam.user.noDepartment")}
-                    options={[
-                      // Giữ được lựa chọn hiện tại khi phòng ban đã INACTIVE
-                      // (danh mục dropdown chỉ nạp phòng ban ACTIVE).
-                      ...(formState.departmentId &&
-                      !departments.some(
-                        (department) =>
-                          department.department_id === formState.departmentId,
-                      )
-                        ? [
-                            {
-                              value: formState.departmentId,
-                              label:
-                                departmentNames.get(formState.departmentId) ??
-                                (editingUser?.department?.department_name ||
-                                  formState.departmentId),
-                            },
-                          ]
-                        : []),
-                      ...departments.map((department) => ({
-                        value: department.department_id,
-                        label: department.department_name,
-                      })),
-                    ]}
-                  />
-                  <UiTextField
-                    id="iam-status"
-                    select
-                    slotProps={{
-                      select: {
-                        MenuProps: {
-                          slotProps: { paper: { className: "hn-iam-menu" } },
-                        },
-                      },
-                    }}
-                    label={t("iam.user.colStatus")}
-                    required
-                    fullWidth
-                    value={formState.status}
-                    onChange={(event) =>
-                      updateField("status", event.target.value as IamUserStatus)
-                    }
-                    disabled={isSaving}
-                  >
-                    {STATUS_OPTIONS.map((status) => (
-                      <MenuItem key={status.value} value={status.value}>
-                        {status.label}
-                      </MenuItem>
-                    ))}
-                  </UiTextField>
-                </Stack>
-              </Box>
-            </Grid>
-
-            <Grid size={12} hidden={formStep !== "access"}>
-              <Box
-                className="hn-iam-form-section"
-                sx={{
-                  border: "1px solid",
-                  borderColor: "divider",
-                  borderRadius: "var(--ops-radius-card)",
-                  p: 2,
-                  height: "100%",
-                }}
-              >
-                <SectionTitle>{t("iam.user.sectionPermissions")}</SectionTitle>
-                <Stack spacing={2}>
-                  <div>
-                    <UiAutocomplete
-                      menuClassName="hn-iam-menu"
-                      data-testid="iam-role"
-                      label={t("iam.user.colRole")}
-                      required
-                      value={formState.roleId || null}
-                      onChange={(next) =>
-                        updateField("roleId", next == null ? "" : String(next))
-                      }
-                      disabled={isSaving || roles.length === 0 || isEditingSelf}
-                      error={Boolean(fieldErrors.roleId)}
-                      helperText={fieldErrors.roleId}
-                      placeholder={t("iam.user.pickRole")}
-                      options={roles.map((role) => ({
-                        value: role.role_id,
-                        label: role.role_name,
-                      }))}
-                    />
-                    {isEditingSelf ? (
-                      <FieldHint>{t("iam.user.noSelfRoleChange")}</FieldHint>
-                    ) : null}
-                  </div>
-                  <div>
-                    <UiAutocomplete
-                      menuClassName="hn-iam-menu"
-                      data-testid="iam-extra-roles"
-                      multiple
-                      label={t("iam.user.fieldExtraRoles")}
-                      value={formState.additionalRoleIds}
-                      onChange={(next) =>
-                        updateField("additionalRoleIds", next.map(String))
-                      }
-                      disabled={isSaving || roles.length === 0 || isEditingSelf}
-                      placeholder={
-                        formState.additionalRoleIds.length === 0
-                          ? t("iam.user.noExtraRoles")
-                          : undefined
-                      }
-                      options={roles
-                        .filter((role) => role.role_id !== formState.roleId)
-                        .map((role) => ({
-                          value: role.role_id,
-                          label: role.role_name,
-                        }))}
-                    />
-                    <FieldHint>{t("iam.user.extraRolesHint")}</FieldHint>
-                  </div>
-                  <div>
-                    {/*
-                      Không đánh dấu bắt buộc: scopeRef rỗng = "Toàn hệ thống"
-                      là lựa chọn hợp lệ (BE roles.*.scope_ref nullable), nên
-                      dấu * chỉ khiến người dùng tưởng phải chọn một kho.
-                    */}
-                    <UiAutocomplete
-                      menuClassName="hn-iam-menu"
-                      data-testid="iam-scope"
-                      label={t("iam.user.fieldDataScope")}
-                      value={formState.scopeRef}
-                      onChange={(next) =>
-                        updateField(
-                          "scopeRef",
-                          next == null ? "" : String(next),
-                        )
-                      }
-                      disabled={isSaving || isEditingSelf}
-                      options={[
-                        // "Toàn hệ thống" là lựa chọn THẬT (scopeRef rỗng),
-                        // không phải placeholder — phải chọn lại được.
-                        { value: "", label: t("iam.user.scopeAllSystem") },
-                        ...warehouses.map((warehouse) => ({
-                          value: warehouse.id,
-                          label: warehouse.label,
-                        })),
-                      ]}
-                    />
-                    <FieldHint>
-                      {t("iam.user.scopeHint", {
-                        scope: scopeTypeLabel(selectedRole?.scope_type),
-                      })}
-                    </FieldHint>
-                  </div>
-                  <IamDateField
-                    id="iam-effective-from"
-                    label={t("iam.user.fieldValidFrom")}
-                    value={formState.effectiveFrom}
-                    onChange={(value) => updateField("effectiveFrom", value)}
-                    disabled={isSaving || isEditingSelf}
-                    error={Boolean(fieldErrors.effectiveFrom)}
-                    helperText={
-                      fieldErrors.effectiveFrom ?? t("iam.user.dateHelper")
-                    }
-                    min={EFFECTIVE_DATE_INPUT.min}
-                    max={EFFECTIVE_DATE_INPUT.max}
-                  />
-                  <IamDateField
-                    id="iam-effective-to"
-                    label={t("iam.user.fieldValidTo")}
-                    value={formState.effectiveTo}
-                    onChange={(value) => updateField("effectiveTo", value)}
-                    disabled={isSaving || isEditingSelf}
-                    error={Boolean(fieldErrors.effectiveTo)}
-                    helperText={
-                      fieldErrors.effectiveTo ?? t("iam.user.dateHelper")
-                    }
-                    min={
-                      formState.effectiveFrom &&
-                      formState.effectiveFrom > EFFECTIVE_DATE_INPUT.min
-                        ? formState.effectiveFrom
-                        : EFFECTIVE_DATE_INPUT.min
-                    }
-                    max={EFFECTIVE_DATE_INPUT.max}
-                  />
-                </Stack>
-              </Box>
-            </Grid>
-            <Grid size={12} hidden={formStep !== "review"}>
-              <section className="hn-iam-review-section">
-                <SectionTitle>{t("iam.userUi.review")}</SectionTitle>
-                <UiDescriptions
-                  columns={2}
-                  items={[
-                    {
-                      label: t("iam.user.fieldDisplayName"),
-                      value: formState.displayName || EMPTY_TEXT,
-                    },
-                    {
-                      label: t("auth.fields.email"),
-                      value: formState.email || EMPTY_TEXT,
-                    },
-                    {
-                      label: t("iam.user.colRole"),
-                      value: selectedRole?.role_name || EMPTY_TEXT,
-                    },
-                    {
-                      label: t("iam.user.fieldDataScope"),
-                      value: formState.scopeRef
-                        ? warehouseNames.get(formState.scopeRef) ||
-                          t("iam.user.unknownWarehouse")
-                        : t("iam.user.scopeAllSystem"),
-                    },
-                    {
-                      label: t("iam.user.colValidity"),
-                      value: effectiveWindowLabel(
-                        {
-                          effective_from: formState.effectiveFrom || null,
-                          effective_to: formState.effectiveTo || null,
-                        },
-                        t,
-                      ),
-                    },
-                    {
-                      label: t("iam.user.colStatus"),
-                      value: statusLabel(formState.status),
-                    },
-                  ]}
-                />
-                <Stack spacing={2} sx={{ mt: 2 }}>
-                  {" "}
-                  <UiTextField
-                    id="iam-password"
-                    label={
-                      editingUser
-                        ? t("iam.user.fieldPasswordReset")
-                        : t("iam.user.fieldPasswordNew")
-                    }
-                    required={!editingUser}
-                    type="password"
-                    fullWidth
-                    value={formState.password}
-                    onChange={(event) =>
-                      updateField("password", event.target.value)
-                    }
-                    autoComplete="new-password"
-                    placeholder={
-                      editingUser
-                        ? t("iam.user.passwordKeepHint")
-                        : t("iam.user.passwordMinHint")
-                    }
-                    disabled={isSaving}
-                    error={Boolean(fieldErrors.password)}
-                    helperText={
-                      fieldErrors.password ?? t("iam.user.passwordRuleHint")
-                    }
-                    slotProps={{
-                      htmlInput: { maxLength: NEW_PASSWORD_MAX_LENGTH },
-                    }}
-                  />
-                  <UiTextField
-                    id="iam-reason"
-                    label={t("iam.user.fieldUpdateReason")}
-                    required
-                    multiline
-                    minRows={2}
-                    fullWidth
-                    value={formState.reason}
-                    onChange={(event) =>
-                      updateField("reason", event.target.value)
-                    }
-                    placeholder={t("iam.user.updateReasonPlaceholder")}
-                    disabled={isSaving}
-                    error={Boolean(fieldErrors.reason)}
-                    helperText={
-                      fieldErrors.reason ?? t("iam.user.updateReasonHint")
-                    }
-                    slotProps={{ htmlInput: { maxLength: REASON_MAX_LENGTH } }}
-                  />
-                </Stack>
-              </section>
-            </Grid>
-          </Grid>
-        </form>
-      </UiDrawer>
+        editing={Boolean(editingUser)}
+        editingSelf={isEditingSelf}
+        saving={isSaving}
+        form={formState}
+        errors={fieldErrors}
+        message={formError}
+        departments={departmentOptions}
+        departmentsLoading={departmentsQuery.isLoading}
+        roles={roles.map((role) => ({
+          value: role.role_id,
+          label: role.role_name,
+        }))}
+        warehouses={warehouses.map((warehouse) => ({
+          value: warehouse.id,
+          label: warehouse.label,
+        }))}
+        dateBounds={EFFECTIVE_DATE_INPUT}
+        invalid={invalid}
+        onChange={updateField}
+        onSubmit={handleSubmit}
+        onClose={closeModal}
+      />
 
       <UiDrawer
         className="hn-iam-dialog hn-iam-user-drawer"
@@ -1601,10 +1110,7 @@ export function IamUserScreen({
                     {canManageUsers ? (
                       <ActionButton
                         kind="edit"
-                        onClick={() => {
-                          openEdit(viewingUser);
-                          setFormStep("access");
-                        }}
+                        onClick={() => openEdit(viewingUser)}
                       >
                         {t("iam.userUi.adjustAssignment")}
                       </ActionButton>

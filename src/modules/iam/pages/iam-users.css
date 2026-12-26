@@ -506,22 +506,11 @@
 .hn-iam-dialog .MuiDialogActions-root > :not(:first-of-type) {
   margin-left: 0;
 }
-.hn-iam-dialog .hn-iam-form-section {
-  min-width: 0;
-  border-color: var(--iam-line);
-  border-radius: var(--ops-radius-card);
-  background: var(--iam-surface);
-}
 .hn-iam-dialog .hn-iam-section-title {
   color: var(--iam-ink);
   font-size: 14px;
   line-height: 22px;
   font-weight: 600;
-}
-.hn-iam-dialog .hn-iam-field-hint {
-  color: var(--iam-muted);
-  font-size: 12px;
-  line-height: 18px;
 }
 .hn-iam-dialog .MuiFormControl-root,
 .hn-iam-dialog .MuiAutocomplete-root {
@@ -840,9 +829,6 @@
   }
   .hn-iam-dialog .MuiDialogActions-root {
     padding-inline: 14px;
-  }
-  .hn-iam-dialog .hn-iam-form-section {
-    padding: 14px;
   }
   .hn-iam-dialog
     .MuiDialogContent-root

@@ -88,25 +88,11 @@
 .hn-iam-user-drawer [data-ui-drawer-body] > div {
   min-width: 0;
 }
-.hn-iam-user-drawer .hn-iam-editor-sections {
-  margin-top: 20px;
-}
-.hn-iam-user-drawer .hn-iam-editor-sections > [hidden] {
-  display: none;
-}
-.hn-iam-user-drawer .hn-iam-form-section {
-  padding: 0;
-  border: 0;
-  height: auto;
-}
 .hn-iam-user-drawer .hn-iam-section-title {
   font-size: 18px;
   line-height: 26px;
   color: var(--ops-heading);
   font-weight: 600;
-}
-.hn-iam-user-drawer .hn-iam-review-section {
-  min-width: 0;
 }
 .hn-iam-profile-header {
   display: flex;
@@ -254,27 +240,4 @@
 }
 .hn-iam-user-drawer .MuiTabs-indicator {
   background: var(--ops-link);
-}
-
-@media (max-width: 560px) {
-  .hn-iam-editor-step-tabs .MuiTabs-scrollButtons {
-    display: none;
-  }
-  .hn-iam-editor-step-tabs .MuiTabs-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
-  }
-  .hn-iam-editor-step-tabs .MuiTab-root {
-    min-width: 0;
-    max-width: none;
-    min-height: 56px;
-    padding: 8px 6px;
-    white-space: normal;
-    font-size: 13px;
-    line-height: 18px;
-  }
-  .hn-iam-editor-step-tabs .MuiTabs-scroller {
-    overflow-x: clip !important;
-  }
 }

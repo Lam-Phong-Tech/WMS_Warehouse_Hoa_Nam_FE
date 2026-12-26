@@ -218,14 +218,10 @@ test("users filters, paging and explicit status confirmation", async ({
   const edit = page.getByRole("dialog", { name: /^Sửa nhân viên/ });
   await edit.locator("#iam-status").click();
   await page.getByRole("option", { name: "Tạm ngưng", exact: true }).click();
-  await edit
-    .getByRole("tab", { name: "Vai trò & phạm vi", exact: true })
-    .click();
-  await edit.getByRole("combobox", { name: "Vai trò", exact: true }).click();
+  await edit.getByRole("combobox", { name: "Vai trò chính" }).click();
   await page
     .getByRole("option", { name: "Nhân viên kho", exact: true })
     .click();
-  await edit.getByRole("tab", { name: "Xem lại & lưu", exact: true }).click();
   await edit
     .locator("#iam-reason")
     .fill("Điều chuyển vai trò và tạm ngừng tài khoản theo quyết định");
@@ -313,6 +309,21 @@ async function noPageOverflow(page: Page) {
       () => document.documentElement.scrollWidth <= innerWidth + 1,
     ),
   ).toBe(true);
+}
+
+async function dialogGeometry(page: Page, dialog: Locator) {
+  await expect(dialog).toBeVisible();
+  const viewport = page.viewportSize()!;
+  const bounds = (await dialog.boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.y).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+  expect(
+    await dialog
+      .locator(".MuiDialogContent-root")
+      .evaluate((node) => node.scrollWidth - node.clientWidth),
+  ).toBeLessThanOrEqual(1);
 }
 
 async function drawerGeometry(page: Page, drawer: Locator) {
@@ -475,10 +486,7 @@ test("users create and profile edit preserve real assignment and If-Match contra
     .fill("Nhân viên kiểm tra trình duyệt");
   await create.locator("#iam-email").fill("browser.fixture@example.com");
   await create.locator("#iam-phone").fill("0901234567");
-  await create
-    .getByRole("tab", { name: "Vai trò & phạm vi", exact: true })
-    .click();
-  await create.getByRole("combobox", { name: "Vai trò", exact: true }).click();
+  await create.getByRole("combobox", { name: "Vai trò chính" }).click();
   await page
     .getByRole("option", { name: "Nhân viên kho", exact: true })
     .click();
@@ -488,7 +496,6 @@ test("users create and profile edit preserve real assignment and If-Match contra
   await page
     .getByRole("option", { name: "Kho tổng Hoa Nam", exact: true })
     .click();
-  await create.getByRole("tab", { name: "Xem lại & lưu", exact: true }).click();
   await create.locator("#iam-password").fill("BrowserFixture!2026");
   await create
     .locator("#iam-reason")
@@ -532,7 +539,6 @@ test("users create and profile edit preserve real assignment and If-Match contra
   await detail.getByRole("button", { name: "Sửa", exact: true }).click();
   const edit = page.getByRole("dialog", { name: /^Sửa nhân viên/ });
   await edit.locator("#iam-phone").fill("0912345678");
-  await edit.getByRole("tab", { name: "Xem lại & lưu", exact: true }).click();
   await edit
     .locator("#iam-reason")
     .fill("Cập nhật số điện thoại, giữ nguyên quyền và phạm vi");
@@ -835,7 +841,7 @@ test("audit filters, server pagination, empty state and local selected export", 
 });
 
 for (const { width, theme } of cases) {
-  test(`users ${width} ${theme}: list, grouped detail, additive permissions and staged editor`, async ({
+  test(`users ${width} ${theme}: list, grouped detail, additive permissions and two-column editor`, async ({
     page,
   }) => {
     await openFixture(page, "users", width, theme);
@@ -901,97 +907,38 @@ for (const { width, theme } of cases) {
     });
     await detail.getByRole("button", { name: "Sửa", exact: true }).click();
     const editor = page.getByRole("dialog", { name: /^Sửa nhân viên/ });
-    await drawerGeometry(page, editor);
-    if (width <= 390) {
-      const steps = editor.locator(".hn-iam-editor-step-tabs");
-      for (const label of [
-        "Thông tin tài khoản",
-        "Vai trò & phạm vi",
-        "Xem lại & lưu",
-      ]) {
-        const tab = steps.getByRole("tab", { name: label, exact: true });
-        await expect(tab).toBeVisible();
-        const bounds = await tab.boundingBox();
-        expect(bounds!.x).toBeGreaterThanOrEqual(0);
-        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-        expect(
-          await tab.evaluate(
-            (node) =>
-              node.scrollWidth <= node.clientWidth + 1 &&
-              node.scrollHeight <= node.clientHeight + 1,
-          ),
-        ).toBe(true);
-      }
-      await expect(steps.locator(".MuiTabs-scrollButtons:visible")).toHaveCount(
-        0,
-      );
-      await page.screenshot({
-        path: `${screenshotRoot}/user-edit-account-${width}-${theme}.png`,
-        fullPage: false,
-      });
+    await dialogGeometry(page, editor);
+    const [account, access] = await Promise.all(
+      ["Thông tin tài khoản", "Vai trò và phạm vi"].map((name) =>
+        editor.getByRole("region", { name, exact: true }).boundingBox(),
+      ),
+    );
+    // Hai cột cạnh nhau khi đủ rộng, xếp dọc trên điện thoại.
+    if (width > 760)
+      expect(access!.x).toBeGreaterThanOrEqual(account!.x + account!.width);
+    else expect(access!.y).toBeGreaterThanOrEqual(account!.y + account!.height);
+    for (const id of [
+      "display-name",
+      "email",
+      "password",
+      "role-id",
+      "reason",
+    ]) {
+      const field = editor.locator(`#iam-${id}`);
+      await field.scrollIntoViewIfNeeded();
+      await expect(field).toBeVisible();
     }
-    await expect(
-      editor.getByLabel("Họ và tên", { exact: false }),
-    ).toBeVisible();
-    await expect(editor.locator("#iam-password")).not.toBeVisible();
-    await editor
-      .getByRole("tab", { name: "Vai trò & phạm vi", exact: true })
-      .click();
-    await expect(
-      editor.getByRole("combobox", { name: "Vai trò", exact: true }),
-    ).toBeVisible();
-    await drawerGeometry(page, editor);
-    await page.screenshot({
-      path: `${screenshotRoot}/user-assignment-${width}-${theme}.png`,
-      fullPage: false,
-    });
-    await editor
-      .getByRole("tab", { name: "Xem lại & lưu", exact: true })
-      .click();
-    await expect(editor.locator("#iam-password")).toBeVisible();
-    await expect(editor.locator("#iam-reason")).toBeVisible();
-    await drawerGeometry(page, editor);
-    const actionButtons = editor.locator("[data-ui-drawer-actions] > button");
-    const cancelBounds = await actionButtons.first().boundingBox();
-    const saveBounds = await actionButtons.last().boundingBox();
+    const cancelBounds = await editor
+      .getByRole("button", { name: "Hủy", exact: true })
+      .boundingBox();
+    const saveBounds = await editor
+      .getByRole("button", { name: "Lưu nhân viên", exact: true })
+      .boundingBox();
     expect(
       saveBounds!.x - cancelBounds!.x - cancelBounds!.width,
     ).toBeGreaterThanOrEqual(8);
-    if (theme === "dark") {
-      const contrast = await editor
-        .getByRole("tab", { name: "Xem lại & lưu", exact: true })
-        .evaluate((tab) => {
-          const rgb = (color: string) =>
-            (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-          const luminance = (channels: number[]) =>
-            channels
-              .map((channel) => {
-                const value = channel / 255;
-                return value <= 0.04045
-                  ? value / 12.92
-                  : ((value + 0.055) / 1.055) ** 2.4;
-              })
-              .reduce(
-                (sum, value, index) =>
-                  sum + value * [0.2126, 0.7152, 0.0722][index],
-                0,
-              );
-          const text = luminance(rgb(getComputedStyle(tab).color));
-          const background = luminance(
-            rgb(
-              getComputedStyle(tab.closest(".MuiDrawer-paper")!)
-                .backgroundColor,
-            ),
-          );
-          return (
-            (Math.max(text, background) + 0.05) /
-            (Math.min(text, background) + 0.05)
-          );
-        });
-      expect(contrast).toBeGreaterThanOrEqual(4.5);
-    }
     await page.screenshot({
-      path: `${screenshotRoot}/user-edit-review-${width}-${theme}.png`,
+      path: `${screenshotRoot}/user-edit-${width}-${theme}.png`,
       fullPage: false,
     });
     await closeDrawer(page, editor);

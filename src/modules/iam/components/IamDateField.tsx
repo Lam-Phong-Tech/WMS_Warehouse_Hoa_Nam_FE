@@ -5,6 +5,8 @@ import { UiDatePicker } from "@/shared/ui/forms/UiDatePicker";
 export interface IamDateFieldProps {
   id: string;
   label: string;
+  /** Mặc định DD/MM/YYYY. */
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -30,6 +32,7 @@ function popupContainer(trigger: HTMLElement) {
 export function IamDateField({
   id,
   label,
+  placeholder = "DD/MM/YYYY",
   value,
   onChange,
   disabled = false,
@@ -52,7 +55,7 @@ export function IamDateField({
         value={parseIsoDate(value)}
         onChange={(next) => onChange(next?.format("YYYY-MM-DD") ?? "")}
         format="DD/MM/YYYY"
-        placeholder="DD/MM/YYYY"
+        placeholder={placeholder}
         minDate={parseIsoDate(min)}
         maxDate={parseIsoDate(max)}
         disabled={disabled}

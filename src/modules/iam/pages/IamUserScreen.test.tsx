@@ -249,14 +249,10 @@ describe("IamUserScreen", () => {
         name: "Sửa",
       }),
     );
-    let dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("dialog");
     fireEvent.change(await within(dialog).findByLabelText("Họ và tên *"), {
       target: { value: "Tên mới" },
     });
-    fireEvent.click(
-      await within(dialog).findByRole("tab", { name: "Xem lại & lưu" }),
-    );
-    dialog = screen.getByRole("dialog");
     fireEvent.change(dialog.querySelector("#iam-reason")!, {
       target: { value: "Cập nhật thông tin liên hệ" },
     });
@@ -275,22 +271,35 @@ describe("IamUserScreen", () => {
     );
   });
 
-  it("returns to the invalid field step instead of leaving hidden errors", async () => {
+  it("thêm nhân viên: không chọn sẵn vai trò, báo lỗi dưới ô và đưa con trỏ tới ô lỗi đầu tiên", async () => {
     render(<IamUserScreen />);
     fireEvent.click(screen.getByRole("button", { name: /Thêm nhân viên/ }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.click(
-      await within(dialog).findByRole("tab", { name: "Xem lại & lưu" }),
-    );
+    const role = within(dialog).getByRole("combobox", {
+      name: /Vai trò chính/,
+    });
+    expect(role).toHaveValue("");
     fireEvent.submit(dialog.querySelector("form")!);
-    expect(
-      within(dialog).getByRole("tab", { name: "Thông tin tài khoản" }),
-    ).toHaveAttribute("aria-selected", "true");
-    expect(within(dialog).getByLabelText("Họ và tên *")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    const name = within(dialog).getByLabelText("Họ và tên *");
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(role).toHaveAccessibleDescription("Vui lòng chọn vai trò.");
     expect(createSpy).not.toHaveBeenCalled();
+  });
+  it("hiện và ẩn mật khẩu tạm ngay trên ô", () => {
+    render(<IamUserScreen />);
+    fireEvent.click(screen.getByRole("button", { name: /Thêm nhân viên/ }));
+    const dialog = screen.getByRole("dialog");
+    const password = within(dialog).getByLabelText("Mật khẩu tạm *");
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Hiện mật khẩu" }),
+    );
+    expect(password).toHaveAttribute("type", "text");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Ẩn mật khẩu" }),
+    );
+    expect(password).toHaveAttribute("type", "password");
   });
   it("labels direct grants and keeps revoke available without unsupported override fields", async () => {
     render(<IamUserScreen />);

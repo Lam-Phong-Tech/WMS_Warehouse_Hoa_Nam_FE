@@ -209,6 +209,8 @@ Chân bảng có viền trên `1px solid --ops-line`, padding `14px 16px`. Nhóm
 
 Dùng **drawer bên phải** cho xem chi tiết, chỉnh sửa hoặc quy trình nhiều phần cần giữ ngữ cảnh trang danh sách. Dùng dialog ở giữa cho quyết định ngắn, xác nhận thao tác nguy hiểm hoặc form thật sự ngắn. Drawer điều hướng mobile là một thành phần khác, không áp kích thước drawer nghiệp vụ cho menu.
 
+**Ngoại lệ đã chốt (26/12/2026):** form Thêm/Sửa nhân viên (`IamUserFormDialog`) dùng dialog ở giữa rộng `980px`, hai cột Thông tin tài khoản | Vai trò và phạm vi, không chia bước; dưới `760px` xếp một cột. Màn chi tiết nhân viên vẫn dùng drawer bên phải.
+
 | Phần        | Quy tắc                                                                                                                                                                                                                                                               |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Chiều rộng  | Edit thường khoảng `480px`, detail thường khoảng `640px` theo kit; tác vụ nhiều bước/bảng có thể mở đến khoảng `800–820px` khi có lý do. Luôn `max-width: 100vw`; trên điện thoại chiếm đủ bề ngang.                                                                  |
