@@ -5,9 +5,9 @@
  * hợp cả 4 check của SRS §7.5. Khi lệch nằm ở sổ phụ thì Chênh lệch = 0 mà badge
  * vẫn đỏ — nếu màn hình không nói lệch ở đâu, người đọc kết luận dữ liệu sai.
  *
- * Trên bản port 1:1 mockup 8.2, chỗ trả lời câu hỏi đó là bảng "Top SKU chênh
- * lệch đối soát" với cột "Lệch ở". Test khoá: SKU lệch ở sổ serial phải xuất
- * hiện ở bảng đó kèm đúng tên phép kiểm, còn SKU khớp cả 4 check thì không.
+ * Trên mẫu chốt 26/12/2026, chỗ trả lời câu hỏi đó là dòng của chính SKU ở bảng
+ * "Đối soát tồn", ngay dưới số chênh lệch. Test khoá: SKU lệch ở sổ serial phải
+ * hiện đúng tên phép kiểm, còn SKU khớp cả 4 check thì không có lý do nào.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -71,15 +71,13 @@ const RECONCILIATION_ROWS = [
   },
 ];
 
-/** Dòng của bảng "SKU cần làm rõ" — chỉ bảng đó mới có cột "Lệch ở". */
-function varianceRowOf(code: string): HTMLElement {
-  const row = [...document.querySelectorAll("tbody tr")].find(
-    (candidate) =>
-      (candidate.textContent ?? "").includes(code) &&
-      (candidate.textContent ?? "").includes("Sổ"),
+/** Dòng của một SKU ở bảng "Đối soát tồn". */
+function rowOf(code: string): HTMLElement {
+  const row = [...document.querySelectorAll("tbody tr")].find((candidate) =>
+    (candidate.textContent ?? "").includes(code),
   );
   if (row === undefined) {
-    throw new Error(`Không tìm thấy dòng ${code} ở bảng Top SKU chênh lệch`);
+    throw new Error(`Không tìm thấy dòng ${code} ở bảng Đối soát tồn`);
   }
   return row as HTMLElement;
 }
@@ -118,17 +116,18 @@ describe("RPT-02 · vì sao Chênh lệch 0 mà vẫn Lệch", () => {
     ]);
     await screen.findByTestId("wwhn-258-report-screen");
     // Bảng dựng sau khi payload đối soát về; chờ đúng dòng thay vì đọc DOM sớm.
-    await waitFor(() => expect(varianceRowOf("SKU-SERIAL")).toBeTruthy());
+    await waitFor(() => expect(rowOf("SKU-SERIAL")).toBeTruthy());
 
-    const mismatched = varianceRowOf("SKU-SERIAL");
-    expect(within(mismatched).getByText("Sổ serial")).toBeInTheDocument();
-    // Chênh lệch sổ cái vẫn là 0 — đúng dữ liệu, và badge tổng hợp mới là "Lệch".
+    const mismatched = rowOf("SKU-SERIAL");
+    expect(within(mismatched).getByText(/Sổ serial/)).toBeInTheDocument();
+    // Chênh lệch sổ cái vẫn là 0 — đúng dữ liệu, còn nhãn tổng hợp báo cần xem.
     expect(within(mismatched).getByText("0")).toBeInTheDocument();
+    expect(within(mismatched).getByText("Cần kiểm tra")).toBeInTheDocument();
 
-    // Đúng MỘT SKU lệch: SKU-OK khớp cả 4 check nên không lọt vào bảng này.
-    expect(screen.getByText("1 SKU lệch")).toBeInTheDocument();
-    expect(() => varianceRowOf("SKU-OK")).toThrow();
-    // Bảng chi tiết vẫn hiển thị SKU-OK với badge "Khớp" (bảng + lát cắt).
-    expect(screen.getAllByText("Khớp").length).toBeGreaterThan(0);
+    // SKU-OK khớp cả 4 check: nhãn "Khớp", không kèm lý do lệch nào.
+    const matched = rowOf("SKU-OK");
+    expect(within(matched).getByText("Khớp")).toBeInTheDocument();
+    expect(within(matched).queryByText(/Sổ/)).toBeNull();
+    expect(screen.getAllByText("Cần kiểm tra")).toHaveLength(1);
   });
 });

@@ -317,3 +317,15 @@ Kiểm tra tối thiểu desktop, tablet, mobile 320px, sáng/tối, nội dung 
 Tất cả luồng tải báo cáo XLSX trong ứng dụng dùng bộ định dạng chung tại `src/shared/utils/report-excel-style.ts`, sau bước chọn phạm vi/nội dung và kiểm tra quyền hiện có. Nền tài liệu luôn sáng: tiêu đề và đầu bảng xanh đậm `004E74`, chữ trắng; dữ liệu chữ `12344B`, hàng xen kẽ `EAF5F8`, viền nhẹ `D9E8EF`. Calibri 11, tiêu đề 18 đậm, cột đủ rộng, nội dung dài xuống dòng; trạng thái dùng màu ngữ nghĩa. Cố định hàng tiêu đề/cột nhận diện, bật lọc và lặp đầu bảng khi in ngang A4.
 
 Giữ nguyên mã, số 0 đầu, giá trị số, trạng thái nguồn, dữ liệu che và nội dung đã chọn. Ngày thuần giữ ngày chứng từ; timestamp có múi giờ hiển thị theo Việt Nam UTC+7 dưới dạng ngày giờ Excel. Không dịch chuyển ô trong workbook có công thức. Thư viện ghi file chỉ tải khi người dùng xuất báo cáo.
+
+## 14. Tổng quan và Báo cáo — mẫu chốt ngày 26/12/2026
+
+Màn Tổng quan và bảy màn Báo cáo dùng chung bộ khung `src/modules/reports/kit/`: đầu trang, chọn kỳ, dải số liệu, thẻ, biểu đồ, bảng trong thẻ và phân trang. Màn mới mở rộng bộ khung này, không dựng khung thứ hai. Mỗi màn nằm ở `src/modules/reports/screens/<màn>/` (Tổng quan ở `src/modules/dashboard/screen/`); phần tính số liệu tách khỏi component và có kiểm thử riêng.
+
+- Đầu trang chỉ có tiêu đề và các điều khiển. Không có dòng mô tả dưới tiêu đề, không có dòng ngày hoặc giờ cập nhật. Riêng nhóm này thay quy tắc mô tả ngắn ở mục 3.
+- Menu Báo cáo có bảy mục: Nhập kho, Xuất kho, Tồn kho & đối soát, Lịch sử & truy vết, Bảo hành & linh kiện, Nhãn đóng gói, Nhập dữ liệu. Mỗi màn giữ một mã quyền riêng; màn gộp hiện đúng phần mà quyền cho xem.
+- Màu biểu đồ lấy từ token `--ops-chart-*` trong `operations.css`, có bản riêng cho nền tối. Thứ tự màu cố định theo ý nghĩa: `1` là nhập hoặc chỉ số chính, `2` là xuất hoặc chỉ số đối chiếu, `3` và `4` là nhóm phụ. Màu đỏ, vàng, xanh lá trạng thái chỉ dùng khi con số có ý nghĩa cảnh báo.
+- Từ hai chuỗi trở lên phải có chú giải. Trục tung bắt đầu từ 0, trừ biểu đồ đường tồn kho. Mỗi biểu đồ chỉ có một trục giá trị. Rê chuột hoặc focus vào cột thì hiện số chính xác.
+- Biểu đồ, dải số và bảng của cùng một màn đọc cùng một tập dòng, nên tổng luôn khớp nhau. Phần dữ liệu máy chủ không gửi thì ghi rõ hoặc bỏ, không hiện số 0 thay thế.
+- Thẻ nửa trang giữ bảng ở bề rộng tối thiểu 520px và cuộn trong khung; các hàng thẻ xếp một cột khi khung nội dung hẹp.
+- Xem nhanh cả bảy màn với dữ liệu giả: `npx vite --config e2e/fixtures/vite.report-screens.config.ts`. Dữ liệu giả chỉ nằm trong `e2e/fixtures/report-screens/`, không đưa vào ứng dụng.

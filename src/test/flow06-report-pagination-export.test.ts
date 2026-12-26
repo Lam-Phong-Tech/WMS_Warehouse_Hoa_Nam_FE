@@ -39,10 +39,14 @@ describe("Flow 06 report pagination/export alignment", () => {
       "PackingLabelReportPage",
       "WarrantyReportPage",
       "RecipientReportPage",
-      "PendingEvidenceReportPage",
     ]) {
       expect(router).toContain(page);
     }
+    // RPT-08 đã gộp vào "Lịch sử & truy vết": đường dẫn cũ chuyển hướng sang đó.
+    expect(router).toMatch(
+      /path: ROUTES\.REPORTS_PENDING_EVIDENCE,\s*element: <HistoryReportRedirect \/>/,
+    );
+    expect(router).toContain("`${ROUTES.REPORTS_TRACEABILITY}?");
   });
 
   /**

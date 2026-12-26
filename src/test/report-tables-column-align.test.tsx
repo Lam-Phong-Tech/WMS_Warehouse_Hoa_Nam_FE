@@ -1,6 +1,8 @@
 /**
- * TIÊU ĐỀ CỘT PHẢI CÙNG CĂN LỀ VỚI DỮ LIỆU — cho các bảng TỰ DỰNG của hai bản
- * port RPT-01 và RPT-02.
+ * TIÊU ĐỀ CỘT PHẢI CÙNG CĂN LỀ VỚI DỮ LIỆU — cho các bảng của RPT-01 và RPT-02.
+ *
+ * Từ mẫu chốt 26/12/2026 hai màn dựng bảng bằng bộ khung chung
+ * (`reports/kit/report-table.tsx`, class `hn-rk-table`); phép đo giữ nguyên.
  *
  * VÌ SAO CÓ (phản hồi người dùng 2026-09-03, lần thứ hai về cùng triệu chứng):
  * hai màn này không dùng `ResponsiveDataTable` mà dựng `<table className=
@@ -20,6 +22,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import dayjs from "dayjs";
 import { renderWithProviders } from "@/test/test-utils";
 import { cleanupTestState } from "@/test/setup";
 
@@ -44,7 +47,8 @@ import { ROUTES } from "@/shared/constants/routes";
 import InventoryFlowReportPage from "@/modules/reports/pages/InventoryFlowReportPage";
 import StockReconcileReportPage from "@/modules/reports/pages/StockReconcileReportPage";
 
-const TODAY = "2026-08-20";
+/** Màn mở sẵn 7 ngày gần nhất nên dữ liệu phải nằm ở ngày chạy test. */
+const TODAY = dayjs().format("YYYY-MM-DD");
 
 const PAYLOAD: Record<string, unknown> = {
   "/reports/inventory-xnt-enhanced": {
@@ -67,6 +71,44 @@ const PAYLOAD: Record<string, unknown> = {
         reversal_unlinked_net: 0,
         reversal_net: -3,
         closing: 105,
+      },
+    ],
+  },
+  // Bảng theo mã hàng và bảng phiếu của RPT-01 dựng từ sổ kho và chứng từ.
+  "/reports/inventory-ledger": {
+    rows: [
+      {
+        id: "mv-1",
+        occurred_at: `${TODAY} 09:15:00`,
+        movement_type: "RECEIPT",
+        product_code: "SKU-A",
+        qty_delta: 20,
+        source_id: "doc-1",
+      },
+    ],
+  },
+  "/reports/document-history": {
+    rows: [
+      {
+        id: "doc-1",
+        document_no: "PN-0001",
+        doc_type: "INBOUND",
+        counterpart: "NCC Alpha",
+        document_date: TODAY,
+        status: "POSTED",
+        posted_at: `${TODAY} 10:00:00`,
+        created_by_name: "Nguyễn Kho",
+        lines: [
+          {
+            id: "l-1",
+            line_no: 1,
+            product_code: "SKU-A",
+            product_name: "Máy A",
+            expected_qty: 20,
+            scanned_qty: 20,
+            posted_qty: 20,
+          },
+        ],
       },
     ],
   },
@@ -154,10 +196,13 @@ describe("Bảng tự dựng của bản port · tiêu đề cùng căn lề v�
       async (url: unknown) =>
         (PAYLOAD[String(url)] ?? { rows: [], lines: [] }) as never,
     );
-    vi.mocked(http.getPage).mockImplementation(async (url: unknown) => ({
-      data: (PAGE_PAYLOAD[String(url)] ?? []) as never,
-      meta: { current_page: 1, last_page: 1, total: 1 },
-    }));
+    vi.mocked(http.getPage).mockImplementation(async (url: unknown) => {
+      const data = PAGE_PAYLOAD[String(url)] ?? [];
+      return {
+        data: data as never,
+        meta: { current_page: 1, last_page: 1, total: data.length },
+      };
+    });
     useAuthStore.setState({
       isSuperAdmin: false,
       permissionCodes: ["report.view", "report.export", "REPORT_EXPORT"],
@@ -168,14 +213,14 @@ describe("Bảng tự dựng của bản port · tiêu đề cùng căn lề v�
     cleanupTestState();
   });
 
-  it("RPT-01 · mọi .report-table", async () => {
+  it("RPT-01 · mọi bảng", async () => {
     renderWithProviders(<InventoryFlowReportPage />, [
       ROUTES.REPORTS_INVENTORY_FLOW,
     ]);
-    await screen.findByText("SKU-A");
+    await screen.findAllByText("SKU-A");
 
     const tables = Array.from(
-      document.querySelectorAll<HTMLTableElement>("table.report-table"),
+      document.querySelectorAll<HTMLTableElement>("table.hn-rk-table"),
     );
     expect(tables.length).toBeGreaterThan(0);
     let checked = 0;
@@ -187,14 +232,14 @@ describe("Bảng tự dựng của bản port · tiêu đề cùng căn lề v�
     expect(checked).toBeGreaterThan(0);
   });
 
-  it("RPT-02 · mọi .report-table (gồm bảng 'SKU cần làm rõ')", async () => {
+  it("RPT-02 · mọi bảng", async () => {
     renderWithProviders(<StockReconcileReportPage />, [
       ROUTES.REPORTS_STOCK_RECONCILE,
     ]);
     await screen.findAllByText("SKU-A");
 
     const tables = Array.from(
-      document.querySelectorAll<HTMLTableElement>("table.report-table"),
+      document.querySelectorAll<HTMLTableElement>("table.hn-rk-table"),
     );
     expect(tables.length).toBeGreaterThan(0);
     let checked = 0;

@@ -44,6 +44,7 @@ import { ROUTES } from "@/shared/constants/routes";
 import WarrantyReportPage from "@/modules/reports/pages/WarrantyReportPage";
 
 const RAW_CUSTOMER = {
+  warranty_case_id: "wc-0001",
   case_no: "BH-0001",
   identification_status: "IDENTIFIED",
   model: "KT-2000",
@@ -81,19 +82,22 @@ function grant(permissionCodes: string[]) {
 
 async function openWarrantyTab() {
   renderWithProviders(<WarrantyReportPage />, [ROUTES.REPORTS_WARRANTY]);
-  // Mã case xuất hiện ở cả bảng 6.5 (linh kiện theo hồ sơ) lẫn bảng 6.6 (danh
-  // sách hồ sơ) nên chờ theo TẬP phần tử, không phải một phần tử duy nhất.
   return screen.findAllByText("BH-0001");
 }
 
-/** Mở modal đối soát của dòng đầu tiên bằng nút ở cột Thao tác. */
+/** Mở chi tiết phiếu bằng chính thẻ phiếu ở dạng cột. */
 async function openRowDetail() {
-  const viewButtons = await screen.findAllByRole("button", {
-    name: /Đối soát/i,
-  });
-  fireEvent.click(viewButtons[0]);
+  fireEvent.click(await screen.findByRole("button", { name: /BH-0001/ }));
   return screen.findByRole("dialog");
 }
+
+/** Lý do xuất và nút tải nằm trong ngăn mở từ nút "Xuất báo cáo". */
+async function openExportDrawer() {
+  fireEvent.click(screen.getByRole("button", { name: "Xuất báo cáo" }));
+  return screen.findByRole("dialog");
+}
+
+const submitButton = () => screen.getByRole("button", { name: "Xuất Excel" });
 
 describe("WWHN-258 · báo cáo bảo hành — gate PII theo quyền", () => {
   beforeEach(() => {
@@ -113,6 +117,14 @@ describe("WWHN-258 · báo cáo bảo hành — gate PII theo quyền", () => {
           row_count: 1,
           download_url: "/api/v1/reports/export/wwhn258-job-1/download",
           error_message: null,
+        };
+      }
+      // Chi tiết phiếu đọc hồ sơ riêng, máy chủ giả cũng trả PII THÔ.
+      if (url === "/warranty-cases/wc-0001") {
+        return {
+          ...RAW_CUSTOMER,
+          id: "wc-0001",
+          warranty_case_code: RAW_CUSTOMER.case_no,
         };
       }
       return warrantyPayload();
@@ -144,6 +156,7 @@ describe("WWHN-258 · báo cáo bảo hành — gate PII theo quyền", () => {
   it("thiếu warranty.pii.export: không có ô lý do và thông điệp nói rõ vì sao", async () => {
     grant(["report.view", ...EXPORT_CODES]);
     await openWarrantyTab();
+    await openExportDrawer();
 
     expect(screen.queryByTestId("report-pii-reason")).not.toBeInTheDocument();
     expect(
@@ -156,6 +169,7 @@ describe("WWHN-258 · báo cáo bảo hành — gate PII theo quyền", () => {
   it("có warranty.pii.export: ô lý do xuất hiện và hướng dẫn ngưỡng 5 ký tự", async () => {
     grant(["report.view", ...EXPORT_CODES, "warranty.pii.export"]);
     await openWarrantyTab();
+    await openExportDrawer();
 
     expect(screen.getByTestId("report-pii-reason")).toBeInTheDocument();
     expect(
@@ -164,37 +178,52 @@ describe("WWHN-258 · báo cáo bảo hành — gate PII theo quyền", () => {
   });
 
   it("thiếu warranty.pii.view: khách hàng bị mask ở cả bảng lẫn modal chi tiết", async () => {
-    grant(["report.view", ...EXPORT_CODES]);
+    // Chi tiết phiếu tự đòi `warranty.view`; có quyền đó mà thiếu quyền PII thì
+    // tên và số điện thoại vẫn phải che.
+    grant(["report.view", ...EXPORT_CODES, "warranty.view"]);
     await openWarrantyTab();
 
-    // Ngoài bảng: không lộ PII thô.
-    expect(screen.queryByText("Nguyễn Văn A")).not.toBeInTheDocument();
-    expect(screen.queryByText("0901234567")).not.toBeInTheDocument();
+    // Tên khách đứng chung dòng với serial trên thẻ nên tìm theo cả trang:
+    // không chỗ nào được lộ PII thô, và giá trị đã che vẫn hiện đúng.
+    const expectMasked = () => {
+      expect(document.body.textContent).not.toContain("Nguyễn Văn A");
+      expect(document.body.textContent).not.toContain("0901234567");
+      expect(document.body.textContent).toContain("N*** V*** A***");
+    };
+    expectMasked();
+    fireEvent.click(screen.getByRole("button", { name: "Dạng bảng" }));
+    expect(screen.getByRole("table")).toHaveTextContent("N*** V*** A***");
+    expectMasked();
+    fireEvent.click(screen.getByRole("button", { name: "Dạng cột" }));
 
-    // Bản 7 tab hiển thị Khách hàng/SĐT ở CẢ bảng 6.6 lẫn hộp thoại chi tiết
-    // (yêu cầu nghiệp vụ mục 6.6 liệt hai cột này), nên assert theo tập phần tử
-    // thay vì một phần tử duy nhất — điều phải giữ là: không chỗ nào lộ PII thô,
-    // và giá trị đã che vẫn hiện đúng.
     await openRowDetail();
-    expect(screen.queryByText("Nguyễn Văn A")).not.toBeInTheDocument();
-    expect(screen.queryByText("0901234567")).not.toBeInTheDocument();
+    await screen.findAllByText("*******567");
+    expectMasked();
     expect(screen.getAllByText("*******567").length).toBeGreaterThan(0);
   });
 
   it("có warranty.pii.view: modal chi tiết hiển thị khách hàng đầy đủ", async () => {
-    grant(["report.view", ...EXPORT_CODES, "warranty.pii.view"]);
+    grant([
+      "report.view",
+      ...EXPORT_CODES,
+      "warranty.view",
+      "warranty.pii.view",
+    ]);
     await openWarrantyTab();
-    await openRowDetail();
+    const detail = within(await openRowDetail());
 
-    expect(screen.getAllByText(/Nguyễn Văn A/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/0901234567/).length).toBeGreaterThan(0);
+    expect((await detail.findAllByText(/Nguyễn Văn A/)).length).toBeGreaterThan(
+      0,
+    );
+    expect(detail.getAllByText(/0901234567/).length).toBeGreaterThan(0);
   });
 
   it("không có quyền xuất PII thì payload export không bao giờ mang reason", async () => {
     grant(["report.view", ...EXPORT_CODES]);
     await openWarrantyTab();
+    await openExportDrawer();
 
-    fireEvent.click(screen.getByRole("button", { name: /Xuất XLSX/ }));
+    fireEvent.click(submitButton());
 
     await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
     const body = vi.mocked(http.post).mock.calls[0][1] as {
@@ -208,6 +237,7 @@ describe("WWHN-258 · báo cáo bảo hành — gate PII theo quyền", () => {
   it("lý do dưới 5 ký tự: chặn tại client, không gọi BE để ăn 422", async () => {
     grant(["report.view", ...EXPORT_CODES, "warranty.pii.export"]);
     await openWarrantyTab();
+    await openExportDrawer();
 
     fireEvent.change(screen.getByTestId("report-pii-reason"), {
       target: { value: "abc" },
@@ -216,18 +246,19 @@ describe("WWHN-258 · báo cáo bảo hành — gate PII theo quyền", () => {
     expect(
       await screen.findByText(/Lý do xuất PII phải có ít nhất 5 ký tự/),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Xuất XLSX/ }));
+    fireEvent.click(submitButton());
     expect(http.post).not.toHaveBeenCalled();
   });
 
   it("lý do hợp lệ: reason đi kèm filters của POST /reports/export", async () => {
     grant(["report.view", ...EXPORT_CODES, "warranty.pii.export"]);
     await openWarrantyTab();
+    await openExportDrawer();
 
     fireEvent.change(screen.getByTestId("report-pii-reason"), {
       target: { value: "Doi soat bao hanh quy 3" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Xuất XLSX/ }));
+    fireEvent.click(submitButton());
 
     await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
     const [, body, config] = vi.mocked(http.post).mock.calls[0] as [
@@ -263,7 +294,7 @@ describe("WWHN-258 · phản hồi dữ liệu lớn và 403 export", () => {
     expect(
       within(banner).getByText(/vượt giới hạn 10\.000 dòng mỗi tệp/),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: /Xuất XLSX/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Xuất báo cáo" })).toBeDisabled();
   });
 
   it("BE trả 403: dựng surface permission-denied riêng, không lẫn vào lỗi mạng", async () => {
@@ -280,8 +311,9 @@ describe("WWHN-258 · phản hồi dữ liệu lớn và 403 export", () => {
       },
     });
     await openWarrantyTab();
+    await openExportDrawer();
 
-    fireEvent.click(screen.getByRole("button", { name: /Xuất XLSX/ }));
+    fireEvent.click(submitButton());
 
     const denied = await screen.findByTestId("report-export-permission-denied");
     expect(denied).toHaveAttribute("data-ui-state", "permission-denied");

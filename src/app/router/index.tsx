@@ -41,7 +41,6 @@ import {
   PrivacyPolicyPage,
   OutboundPage,
   PackingLabelReportPage,
-  PendingEvidenceReportPage,
   PhysicalCodesPage,
   MfaSetupPage,
   ProfilePage,
@@ -116,6 +115,21 @@ function DashboardCanonicalRoute() {
   }
 
   return routeEl(ROUTES.DASHBOARD, <DashboardPage />);
+}
+
+/**
+ * RPT-08 đã gộp vào "Lịch sử & truy vết". Dấu trang và liên kết cũ vẫn mở được,
+ * giữ nguyên mọi tham số; quyền do route đích kiểm tra.
+ */
+function HistoryReportRedirect() {
+  const params = new URLSearchParams(useLocation().search);
+  params.set("screen", "RPT-03");
+  return (
+    <Navigate
+      to={`${ROUTES.REPORTS_TRACEABILITY}?${params.toString()}`}
+      replace
+    />
+  );
 }
 
 export const router = createBrowserRouter([
@@ -374,10 +388,7 @@ export const router = createBrowserRouter([
           },
           {
             path: ROUTES.REPORTS_PENDING_EVIDENCE,
-            element: routeEl(
-              ROUTES.REPORTS_PENDING_EVIDENCE,
-              <PendingEvidenceReportPage />,
-            ),
+            element: <HistoryReportRedirect />,
           },
           // REQ-017: màn demo /component-catalog là công cụ nội bộ cho DEV —
           // không đăng ký route ở bản production (access.ts + menu.tsx gate

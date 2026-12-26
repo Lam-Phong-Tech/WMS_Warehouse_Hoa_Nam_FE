@@ -10,6 +10,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
+import dayjs from "dayjs";
 import {
   cleanupCreatedQueryClients,
   renderWithProviders,
@@ -37,6 +38,8 @@ const VIETNAMESE_LETTER =
   /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 
 const LABEL_ID = "ls-1";
+/** Màn mở sẵn 7 ngày gần nhất nên dữ liệu phải nằm trong kỳ đó. */
+const TODAY = dayjs().format("YYYY-MM-DD");
 
 /** Payload đúng shape BE — có ô trống để `EMPTY_TEXT` thật sự được render. */
 const PAYLOAD: Record<string, unknown> = {
@@ -46,7 +49,7 @@ const PAYLOAD: Record<string, unknown> = {
         id: LABEL_ID,
         label_code: "PL-PX-0001",
         outbound_no: "PX-0001",
-        outbound_date: "2026-09-01",
+        outbound_date: TODAY,
         // recipient rỗng ⇒ bảng phải in EMPTY_TEXT (một trong những chỗ hay
         // sót tiếng Việt nhất vì nó không đi qua t()).
         recipient: "",
@@ -57,7 +60,7 @@ const PAYLOAD: Record<string, unknown> = {
         total_attempts: 1,
         failed_count: 0,
         reprint_count: 0,
-        created_at: "2026-09-01 08:00:00",
+        created_at: `${TODAY} 08:00:00`,
       },
     ],
     summary: {},
@@ -76,8 +79,8 @@ const PAGE_PAYLOAD: Record<string, unknown[]> = {
       error_code: "PAPER_OUT",
       error_message: null,
       reason: null,
-      requested_at: "2026-09-02T09:00:00+07:00",
-      created_at: "2026-09-02 09:00:00",
+      requested_at: `${TODAY}T09:00:00+07:00`,
+      created_at: `${TODAY} 09:00:00`,
     },
   ],
   "/printer-configs": [
@@ -167,9 +170,7 @@ describe.each(["en", "zh"] as const)("rendered interface in %s", (language) => {
     const table = await screen.findByRole("table");
     // `FAILED` (trigger PostgreSQL) và `PRINT_FAILED` (nghiệp vụ) về cùng nhãn.
     await waitFor(() =>
-      expect(table).toHaveTextContent(
-        language === "en" ? "Print failed" : "打印失败",
-      ),
+      expect(table).toHaveTextContent(language === "en" ? "Failed" : "失败"),
     );
     expect(table).not.toHaveTextContent("FAILED");
   });

@@ -57,9 +57,9 @@ export const NAV_LABELS_EN: Record<string, string> = {
   "RPT-01": "Inbound report",
   "RPT-01B": "Outbound report",
   "RPT-02": "Inventory & reconciliation",
-  "RPT-03": "Goods traceability",
-  "RPT-04": "Data entry / matching & errors",
-  "RPT-05": "Packing labels – print / reprint",
+  "RPT-03": "History & traceability",
+  "RPT-04": "Data imports",
+  "RPT-05": "Packing labels",
   "RPT-06": "Warranty & components",
   "RPT-07": "Issues by recipient / agency",
   "RPT-08": "Inbound – outbound history",
@@ -247,18 +247,18 @@ export const SCREEN_META_EN: Record<string, ScreenMetaText> = {
     description: "Current stock composition and reconciliation rate by period.",
   },
   "RPT-03": {
-    title: "Goods traceability",
-    description: "Trace product lifecycles by physical code or SKU.",
+    title: "History & traceability",
+    description:
+      "Every stock transaction in the period and the life of each code.",
   },
   "RPT-04": {
-    title: "Data entry / matching & errors",
+    title: "Data imports",
     description:
-      "Import/Scan results over time and the most common error codes.",
+      "Import results by source and day, with the most common errors.",
   },
   "RPT-05": {
-    title: "Packing labels – Print / Reprint",
-    description:
-      "Label print results over time and the printers failing most often.",
+    title: "Packing labels",
+    description: "Label print results by day, reprints and failed labels.",
   },
   "RPT-06": {
     title: "Warranty & components",

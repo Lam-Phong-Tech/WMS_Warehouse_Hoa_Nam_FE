@@ -28,11 +28,16 @@
  * chỉ giữ cột thuần của CHIỀU mình cộng cột Hoàn tác. Bộ test giữ nguyên lý do
  * tồn tại — assert đúng ô người dùng THẤY trên cùng fixture hợp đồng BE — và
  * chạy trên CẢ hai trang để không chiều nào render lệch cột mà lọt lưới.
+ *
+ * PHẠM VI ĐÃ ĐỔI LẦN BA (mẫu chốt 26/12/2026): Nhập kho và Xuất kho đọc theo
+ * chứng từ và sổ kho; bảng theo mã hàng của báo cáo XNT chuyển sang tab
+ * "Nhập – Xuất – Tồn" của Tồn kho & đối soát (Tồn đầu · Nhập · Xuất sản phẩm ·
+ * Xuất linh kiện · Hàng đảo · Tồn cuối), phương trình cân đối nằm ở đầu trang.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/test/test-utils";
 import { cleanupTestState } from "@/test/setup";
 
@@ -60,7 +65,7 @@ import { useAuthStore } from "@/shared/store/auth.store";
 import { API_ENDPOINTS } from "@/shared/api/endpoints";
 import { ROUTES } from "@/shared/constants/routes";
 import InventoryFlowReportPage from "@/modules/reports/pages/InventoryFlowReportPage";
-import OutboundFlowReportPage from "@/modules/reports/pages/OutboundFlowReportPage";
+import StockReconcileReportPage from "@/modules/reports/pages/StockReconcileReportPage";
 
 /**
  * Một dòng XNT đúng shape `lines[]` của `buildXnt()`. Mỗi giá trị số xuất
@@ -86,7 +91,8 @@ const XNT_LINE = {
   component_issue_reversal: 6,
   component_issue_net: 7,
   reversal_unlinked_net: 0,
-  reversal_net: -2,
+  // = -receipt_reversal + issue_reversal + component_issue_reversal + unlinked
+  reversal_net: 8,
   // closing = 100 + 18 - 50 - 7 + 0 (công thức NET của BE)
   closing: 61,
 };
@@ -100,28 +106,30 @@ function xntPayload() {
   };
 }
 
-/** Mở màn RPT-01 (nhập kho) và chờ dòng SKU của fixture xuất hiện trong bảng. */
-async function openXntScreen() {
-  renderWithProviders(<InventoryFlowReportPage />, [
-    ROUTES.REPORTS_INVENTORY_FLOW,
+/** Mở màn RPT-02, tab "Nhập – Xuất – Tồn", và chờ dòng SKU của fixture. */
+async function openFlowTab() {
+  renderWithProviders(<StockReconcileReportPage />, [
+    ROUTES.REPORTS_STOCK_RECONCILE,
   ]);
-  return screen.findByText("PRD-QA19-01");
+  fireEvent.click(
+    await screen.findByRole("tab", { name: /Nhập – Xuất – Tồn/ }),
+  );
+  return screen.findByRole("columnheader", { name: "Tồn cuối" });
 }
 
-/** Mở màn RPT-01B (xuất kho) — cùng fixture, khác chiều hiển thị. */
-async function openOutboundScreen() {
-  renderWithProviders(<OutboundFlowReportPage />, [
-    ROUTES.REPORTS_OUTBOUND_FLOW,
-  ]);
-  return screen.findByText("PRD-QA19-01");
-}
-
-/** Nội dung từng ô của dòng SKU đang hiển thị. */
-function cellsOfSkuRow(): Array<string | undefined> {
-  const row = screen.getByText("PRD-QA19-01").closest("tr");
-  expect(row).not.toBeNull();
-  return Array.from((row as HTMLElement).children).map((cell) =>
-    cell.textContent?.trim(),
+/** Cặp "tên cột → nội dung ô" của dòng SKU, nên tráo cột nào cũng lộ. */
+function skuRowByColumn(): Record<string, string> {
+  const table = screen
+    .getByRole("columnheader", { name: "Tồn cuối" })
+    .closest("table") as HTMLTableElement;
+  const names = [...table.querySelectorAll("thead th")].map(
+    (cell) => cell.textContent?.trim() ?? "",
+  );
+  const cells = table.querySelectorAll("tbody tr")[0].children;
+  return Object.fromEntries(
+    names
+      .map((name, index) => [name, cells[index].textContent?.trim() ?? ""])
+      .filter(([name]) => name !== ""),
   );
 }
 
@@ -134,7 +142,10 @@ describe("WWHN-240 · màn XNT render đúng số BE trả về", () => {
         ? xntPayload()
         : { rows: [], lines: [], pagination: { total: 0 } },
     );
-    vi.mocked(http.getPage).mockResolvedValue({ data: [], meta: {} });
+    vi.mocked(http.getPage).mockResolvedValue({
+      data: [],
+      meta: { current_page: 1, last_page: 1, total: 0 },
+    });
     useAuthStore.setState({
       isSuperAdmin: false,
       permissionCodes: ["report.view", "report.export", "REPORT_EXPORT"],
@@ -145,69 +156,50 @@ describe("WWHN-240 · màn XNT render đúng số BE trả về", () => {
     cleanupTestState();
   });
 
-  it("gọi đúng endpoint canonical /reports/inventory-xnt-enhanced", async () => {
-    await openXntScreen();
-
-    const calls = vi.mocked(http.get).mock.calls.map(([endpoint]) => endpoint);
-    expect(calls).toContain(API_ENDPOINTS.REPORTS_XNT_ENHANCED);
+  it.each([
+    ["Nhập kho", <InventoryFlowReportPage />, ROUTES.REPORTS_INVENTORY_FLOW],
+    ["Tồn kho", <StockReconcileReportPage />, ROUTES.REPORTS_STOCK_RECONCILE],
+  ])("trang %s đọc đúng hai endpoint XNT và sổ kho", async (_, page, path) => {
+    renderWithProviders(page, [path]);
+    await waitFor(() => {
+      const calls = vi
+        .mocked(http.get)
+        .mock.calls.map(([endpoint]) => endpoint);
+      expect(calls).toContain("/reports/inventory-xnt-enhanced");
+      expect(calls).toContain("/reports/inventory-ledger");
+    });
     expect(API_ENDPOINTS.REPORTS_XNT_ENHANCED).toBe(
       "/reports/inventory-xnt-enhanced",
     );
-  });
-
-  it("gọi /reports/inventory-ledger cho drill-down và hai biểu đồ theo ngày", async () => {
-    await openXntScreen();
-
-    const calls = vi.mocked(http.get).mock.calls.map(([endpoint]) => endpoint);
-    expect(calls).toContain(API_ENDPOINTS.REPORTS_INVENTORY_LEDGER);
     expect(API_ENDPOINTS.REPORTS_INVENTORY_LEDGER).toBe(
       "/reports/inventory-ledger",
     );
   });
 
-  it("trang NHẬP: từng ô cột thuần đúng số BE trả về, không tráo/mất cột", async () => {
-    await openXntScreen();
+  it("từng cột của mã hàng đúng số BE trả về, không tráo/mất cột", async () => {
+    await openFlowTab();
 
-    // Thứ tự cột: STT · SKU/Tên hàng · Loại · Đơn vị · Nhập thuần · Hoàn tác ·
-    // Thao tác. Cột STT đứng đầu ở MỌI bảng báo cáo (thêm ngoài mockup 8.1).
-    // Loại/Đơn vị đến từ danh mục `/products` — fixture để trống danh mục nên
-    // hai ô đó hiển thị "Chưa có" theo quy ước EMPTY_TEXT.
-    expect(cellsOfSkuRow()).toEqual([
-      "1",
-      "PRD-QA19-01Máy KT-2000",
-      "Chưa có",
-      "Chưa có",
-      "18",
-      "0",
-      "Đối soát",
-    ]);
+    expect(skuRowByColumn()).toMatchObject({
+      "Mã hàng / tên hàng": "PRD-QA19-01Máy KT-2000",
+      "Tồn đầu": "100",
+      Nhập: "21",
+      "Xuất SP": "55",
+      "Xuất LK": "13",
+      "Hàng đảo": "+8",
+      "Tồn cuối": "61",
+    });
   });
 
-  it("trang XUẤT: cột Xuất SP / Xuất LK đúng số BE trả về, không tráo/mất cột", async () => {
-    await openOutboundScreen();
+  it("phương trình đầu trang in đúng BA-03 trên cùng bộ số", async () => {
+    await openFlowTab();
 
-    // Thứ tự cột: STT · SKU/Tên hàng · Loại · Đơn vị · Xuất SP · Xuất LK ·
-    // Hoàn tác · Thao tác.
-    expect(cellsOfSkuRow()).toEqual([
-      "1",
-      "PRD-QA19-01Máy KT-2000",
-      "Chưa có",
-      "Chưa có",
-      "50",
-      "7",
-      "0",
-      "Đối soát",
-    ]);
-  });
-
-  it("hộp thoại Đối soát SKU in đúng phương trình BA-03 trên cùng bộ số", async () => {
-    await openXntScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Đối soát" }));
-
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("PRD-QA19-01 · Máy KT-2000");
-    // Dấu trừ của mockup là U+2212, không phải dấu gạch nối.
-    expect(dialog).toHaveTextContent("100 + 18 − 50 − 7 + 0 = 61");
+    const equation = document.querySelector(".hn-rk-equation") as HTMLElement;
+    const parts = [...equation.querySelectorAll("dd")].map(
+      (part) =>
+        `${part.dataset.sign ?? ""}${part.querySelector("b")?.textContent}`,
+    );
+    // Dấu trừ hiển thị là U+2212, không phải dấu gạch nối.
+    expect(parts).toEqual(["100", "+21", "−55", "−13", "++8", "=61"]);
   });
 
   it("bất biến WWHN-240 giữ trên chính fixture: closing = opening + Σnet + unlinked, net = gross - reversal", () => {
@@ -229,6 +221,13 @@ describe("WWHN-240 · màn XNT render đúng số BE trả về", () => {
         XNT_LINE.issue_net -
         XNT_LINE.component_issue_net +
         XNT_LINE.reversal_unlinked_net,
+    );
+    expect(XNT_LINE.closing).toBe(
+      XNT_LINE.opening +
+        XNT_LINE.receipt_gross -
+        XNT_LINE.issue_gross -
+        XNT_LINE.component_issue_gross +
+        XNT_LINE.reversal_net,
     );
   });
 

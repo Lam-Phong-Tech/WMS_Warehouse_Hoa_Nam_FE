@@ -77,7 +77,11 @@ describe("WMS route access contract", () => {
       [ROUTES.REPORTS_INVENTORY_FLOW]: ["report.inventory_flow.view"],
       [ROUTES.REPORTS_OUTBOUND_FLOW]: ["report.outbound_flow.view"],
       [ROUTES.REPORTS_STOCK_RECONCILE]: ["report.stock_reconcile.view"],
-      [ROUTES.REPORTS_TRACEABILITY]: ["report.traceability.view"],
+      // Màn gộp RPT-03 và RPT-08 nên nhận một trong hai quyền.
+      [ROUTES.REPORTS_TRACEABILITY]: [
+        "report.traceability.view",
+        "report.io_history.view",
+      ],
       [ROUTES.REPORTS_IMPORT_QUALITY]: ["report.import_quality.view"],
       [ROUTES.REPORTS_PACKING_LABEL]: ["report.packing_label.view"],
       [ROUTES.REPORTS_WARRANTY]: ["report.warranty.view"],
