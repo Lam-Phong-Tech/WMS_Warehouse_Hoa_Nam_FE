@@ -30,7 +30,6 @@
 .hn-system-shell main:has(.hn-war04) {
   background: var(--ops-canvas);
 }
-.hn-system-shell main:has(.hn-war04) section[aria-labelledby="hn-page-title"],
 .hn-system-shell main:has(.hn-war04) nav[aria-label="Breadcrumb"] {
   display: none;
 }
