@@ -12,6 +12,7 @@ import {
   hasAnyWmsPermission,
 } from "@/shared/constants/wms-permissions";
 import { normalizeError } from "@/shared/api/api-error";
+import type { NumberRule } from "@/shared/validation/number-rules";
 import type {
   PvFulfillmentMethod,
   PvOrderStatus,
@@ -41,6 +42,13 @@ export const STATUS_TONE: Record<PvOrderStatus, string> = {
 export const FLOW_STEPS: Record<PvFulfillmentMethod, PvOrderStatus[]> = {
   DELIVERY: ["NEW", "CONFIRMED", "PREPARING", "SHIPPING", "DONE"],
   PICKUP: ["NEW", "CONFIRMED", "PREPARING", "READY", "DONE"],
+};
+
+/** Khớp giới hạn của BE: PATCH pv-admin/orders/{id}/prices. */
+export const QUOTE_PRICE_RULE: NumberRule = {
+  integer: true,
+  min: 1,
+  max: 9_999_999_999,
 };
 
 export function key(path: string): MessageKey {

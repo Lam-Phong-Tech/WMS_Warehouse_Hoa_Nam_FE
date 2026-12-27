@@ -1,19 +1,27 @@
 /** Các phần nội dung của drawer chi tiết đơn App PV (PvOrderDrawer). */
 import type { ReactNode } from "react";
-import { UiButton, UiIcon } from "@/shared/ui";
+import { UiButton, UiIcon, UiPriceField } from "@/shared/ui";
 import {
   CheckOutlined,
   CloseCircleOutlined,
+  TagOutlined,
   EditOutlined,
   FileTextOutlined,
 } from "@/shared/components/icons";
 import { useT } from "@/shared/i18n/useT";
 import { EMPTY_TEXT } from "@/shared/constants/display";
+import { checkNumber } from "@/shared/validation/number-rules";
 import type {
   PvOrderDetail,
   PvOrderEvent,
+  PvOrderItem,
 } from "@/modules/pv-orders/types/pv-orders.types";
-import { FLOW_STEPS, key, useFormatters } from "./pv-orders-utils";
+import {
+  FLOW_STEPS,
+  QUOTE_PRICE_RULE,
+  key,
+  useFormatters,
+} from "./pv-orders-utils";
 
 export function SectionHeading({
   children,
@@ -87,12 +95,17 @@ export function OrderTasks({
   done,
   disabled,
   onToggle,
+  quoteTask,
+  onQuote,
 }: {
   order: PvOrderDetail;
   tasks: string[];
   done: string[];
   disabled: boolean;
   onToggle: (task: string) => void;
+  /** Việc tự hoàn thành theo dữ liệu giá, kèm nút mở tab nhập giá. */
+  quoteTask: string;
+  onQuote: () => void;
 }) {
   const t = useT();
   if (tasks.length === 0) return null;
@@ -105,17 +118,31 @@ export function OrderTasks({
           total: steps.length,
         })}
       </SectionHeading>
-      {tasks.map((task) => (
-        <label key={task}>
-          <input
-            type="checkbox"
-            checked={done.includes(task)}
-            disabled={disabled}
-            onChange={() => onToggle(task)}
-          />
-          {t(key(`pvOrders.task.${task}`))}
-        </label>
-      ))}
+      {tasks.map((task) => {
+        const auto = task === quoteTask;
+        return (
+          <div key={task} className="hn-pvo-tasks__row">
+            <label>
+              <input
+                type="checkbox"
+                checked={done.includes(task)}
+                disabled={disabled || auto}
+                onChange={() => onToggle(task)}
+              />
+              {t(key(`pvOrders.task.${task}`))}
+            </label>
+            {auto && !disabled ? (
+              <button type="button" onClick={onQuote}>
+                {t(
+                  done.includes(task)
+                    ? "pvOrders.drawer.reviewPrices"
+                    : "pvOrders.drawer.enterPrices",
+                )}
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -248,10 +275,42 @@ export function OrderNotes({
   );
 }
 
-export function OrderItems({ order }: { order: PvOrderDetail }) {
+export function OrderItems({
+  order,
+  canQuote,
+  drafts,
+  saving,
+  onDraftChange,
+  onSubmit,
+}: {
+  order: PvOrderDetail;
+  canQuote: boolean;
+  drafts: Record<string, string>;
+  saving: boolean;
+  onDraftChange: (itemId: string, value: string) => void;
+  onSubmit: () => void;
+}) {
   const t = useT();
   const fmt = useFormatters();
   const unpriced = order.items.filter((item) => item.unit_price === null);
+  const quotable = canQuote
+    ? order.items.filter((item) => item.price_quotable)
+    : [];
+  const draftOf = (item: PvOrderItem) =>
+    drafts[item.id] ??
+    (item.unit_price === null ? "" : String(item.unit_price));
+  const errorOf = (item: PvOrderItem) => {
+    const check = checkNumber(draftOf(item), QUOTE_PRICE_RULE);
+    if (!check.ok) return check.message;
+    // Giá đã lưu thì sửa được chứ không bỏ trống được.
+    return check.value === null && item.unit_price !== null
+      ? t("shared.validation.numberRequired")
+      : undefined;
+  };
+  const changed = quotable.some(
+    (item) => draftOf(item) !== "" && Number(draftOf(item)) !== item.unit_price,
+  );
+  const invalid = quotable.some((item) => errorOf(item));
   const labels = {
     qty: t("pvOrders.drawer.colQty"),
     price: t("pvOrders.drawer.colPrice"),
@@ -273,7 +332,14 @@ export function OrderItems({ order }: { order: PvOrderDetail }) {
       >
         {t("pvOrders.drawer.products")}
       </SectionHeading>
-      <div className="hn-pvo-lines">
+      <form
+        className="hn-pvo-lines"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (changed && !invalid && !saving) onSubmit();
+        }}
+      >
         <table data-testid="pvo-order-items">
           <thead>
             <tr>
@@ -296,7 +362,27 @@ export function OrderItems({ order }: { order: PvOrderDetail }) {
                   {fmt.number(item.quantity)}
                 </td>
                 <td className="is-num" data-label={labels.price}>
-                  {price(item.unit_price)}
+                  {quotable.includes(item) ? (
+                    <UiPriceField
+                      className="hn-pvo-price-input"
+                      value={draftOf(item)}
+                      onChange={(value) => onDraftChange(item.id, value)}
+                      rule={QUOTE_PRICE_RULE}
+                      disabled={saving}
+                      error={Boolean(errorOf(item))}
+                      helperText={errorOf(item)}
+                      placeholder={t("pvOrders.common.noPrice")}
+                      slotProps={{
+                        htmlInput: {
+                          "aria-label": t("pvOrders.drawer.priceOf", {
+                            product: item.product_name,
+                          }),
+                        },
+                      }}
+                    />
+                  ) : (
+                    price(item.unit_price)
+                  )}
                 </td>
                 <td className="is-num" data-label={labels.total}>
                   {price(item.line_total)}
@@ -305,6 +391,19 @@ export function OrderItems({ order }: { order: PvOrderDetail }) {
             ))}
           </tbody>
         </table>
+        {quotable.length > 0 ? (
+          <div className="hn-pvo-lines__quote">
+            <span>{t("pvOrders.drawer.quoteHint")}</span>
+            <UiButton
+              type="submit"
+              appearance="filled"
+              disabled={!changed || invalid || saving}
+              loading={saving}
+            >
+              {t("pvOrders.drawer.savePrices")}
+            </UiButton>
+          </div>
+        ) : null}
         <div className="hn-pvo-lines__foot">
           {unpriced.length > 0 ? (
             <p>
@@ -321,7 +420,7 @@ export function OrderItems({ order }: { order: PvOrderDetail }) {
             <dd className="is-grand">{fmt.money(order.total)}</dd>
           </dl>
         </div>
-      </div>
+      </form>
     </section>
   );
 }
@@ -333,6 +432,7 @@ const EVENT_MARKERS: Record<
   CREATED: { icon: <FileTextOutlined /> },
   STATUS: { icon: <CheckOutlined /> },
   NOTE: { icon: <EditOutlined /> },
+  PRICE: { icon: <TagOutlined /> },
   CANCELLED: { icon: <CloseCircleOutlined />, tone: "is-cancelled" },
 };
 
@@ -344,6 +444,7 @@ export function OrderHistory({ events }: { events: PvOrderEvent[] }) {
     if (event.type === "CREATED") return t("pvOrders.drawer.evCreated");
     if (event.type === "CANCELLED") return t("pvOrders.drawer.evCancelled");
     if (event.type === "NOTE") return t("pvOrders.drawer.evNote");
+    if (event.type === "PRICE") return t("pvOrders.drawer.evPrice");
     return t("pvOrders.drawer.evStatus", {
       status: event.to_status
         ? t(key(`pvOrders.status.${event.to_status}`))

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   listPvPickupPoints: vi.fn(),
   addPvOrderNote: vi.fn(),
   cancelPvOrder: vi.fn(),
+  quotePvOrderPrices: vi.fn(),
 }));
 
 vi.mock("@/modules/pv-orders/services/pv-orders.service", () => ({
@@ -24,6 +25,7 @@ vi.mock("@/modules/pv-orders/services/pv-orders.service", () => ({
   listPvPickupPoints: mocks.listPvPickupPoints,
   cancelPvOrder: mocks.cancelPvOrder,
   addPvOrderNote: mocks.addPvOrderNote,
+  quotePvOrderPrices: mocks.quotePvOrderPrices,
   listPvCustomers: vi.fn(),
   getPvCustomer: vi.fn(),
   listPvQuoteRequests: vi.fn(),
@@ -96,6 +98,7 @@ const DETAIL: PvOrderDetail = {
       unit_price: 700000,
       quantity: 3,
       line_total: 2100000,
+      price_quotable: false,
     },
   ],
   events: [],
@@ -351,6 +354,88 @@ describe("PvOrdersPage", () => {
       .filter((text) => /Ghi chú|Khách đặt/.test(text ?? ""));
     expect(entries[0]).toContain("Khách hẹn chiều");
     expect(entries[1]).toContain("Khách đặt đơn trên App PV");
+  });
+
+  const UNPRICED: PvOrderDetail = {
+    ...DETAIL,
+    has_unpriced_items: true,
+    items: [
+      DETAIL.items[0],
+      {
+        ...DETAIL.items[0],
+        id: "i2",
+        line_no: 2,
+        sku_code: "KIM-02",
+        product_name: "Kìm cắt",
+        unit_price: null,
+        line_total: null,
+        price_quotable: true,
+      },
+    ],
+  };
+
+  it("saves quoted prices only for products without a published price", async () => {
+    signInWith(["pv.order.view", "pv.order.process"]);
+    mocks.getPvOrder.mockResolvedValue(UNPRICED);
+    const saved = {
+      ...UNPRICED,
+      version: 2,
+      total: 2850000,
+      has_unpriced_items: false,
+      items: [
+        UNPRICED.items[0],
+        { ...UNPRICED.items[1], unit_price: 250000, line_total: 750000 },
+      ],
+    };
+    mocks.quotePvOrderPrices.mockImplementation(async () => {
+      mocks.getPvOrder.mockResolvedValue(saved);
+      return saved;
+    });
+    renderWithProviders(<PvOrdersPage />);
+    await userEvent.click(await screen.findByText("PV-2612-00001"));
+
+    const task = await screen.findByRole("checkbox", { name: /giá/i });
+    expect(task).toBeDisabled();
+    expect(task).not.toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Nhập giá" }));
+
+    expect(
+      screen.queryByRole("textbox", { name: "Đơn giá Máy khoan pin" }),
+    ).not.toBeInTheDocument();
+    const input = screen.getByRole("textbox", { name: "Đơn giá Kìm cắt" });
+    const save = screen.getByRole("button", { name: "Lưu giá" });
+    expect(save).toBeDisabled();
+    await userEvent.type(input, "0");
+    expect(save).toBeDisabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, "250000");
+    expect(input).toHaveValue("250.000");
+    await userEvent.click(save);
+
+    await waitFor(() =>
+      expect(mocks.quotePvOrderPrices).toHaveBeenCalledWith(ROW.id, 1, [
+        { id: "i2", unit_price: 250000 },
+      ]),
+    );
+    await waitFor(() => expect(save).toBeDisabled());
+    await userEvent.click(screen.getByRole("tab", { name: /Tổng quan/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: /giá/i })).toBeChecked(),
+    );
+  });
+
+  it("shows prices as text to roles that cannot process orders", async () => {
+    signInWith(["pv.order.view"]);
+    mocks.getPvOrder.mockResolvedValue(UNPRICED);
+    renderWithProviders(<PvOrdersPage />);
+    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByRole("tab", { name: /Sản phẩm/ }));
+
+    const table = screen.getByTestId("pvo-order-items");
+    expect(within(table).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Lưu giá" }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps a note being typed and the ticked tasks while switching tabs", async () => {

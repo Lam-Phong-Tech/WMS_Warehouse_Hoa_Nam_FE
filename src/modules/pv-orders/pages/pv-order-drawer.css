@@ -163,6 +163,29 @@ html[data-theme="dark"]
   padding: 4px 0;
   cursor: pointer;
 }
+.hn-pvo-tasks__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.hn-pvo-tasks__row button {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ops-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hn-pvo-tasks__row button:hover {
+  background: var(--ops-pale);
+}
+.hn-pvo-tasks__row button:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 1px;
+}
 .hn-pvo-tasks label:has(input:disabled) {
   cursor: default;
 }
@@ -258,6 +281,28 @@ html[data-theme="dark"]
 }
 .hn-pvo-lines__product {
   overflow-wrap: anywhere;
+}
+.hn-pvo-price-input {
+  width: 150px;
+}
+.hn-pvo-price-input input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hn-pvo-price-input .MuiFormHelperText-root {
+  margin-inline: 0;
+  white-space: normal;
+}
+.hn-pvo-lines__quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ops-line);
+  color: var(--ops-muted);
+  font-size: 13px;
 }
 .hn-pvo-no-price {
   color: var(--wms-warning-text);
@@ -471,6 +516,9 @@ html[data-theme="dark"]
   }
   .hn-pvo-lines td.is-num:nth-child(3) {
     text-align: left;
+  }
+  .hn-pvo-price-input {
+    width: 100%;
   }
   .hn-pvo-lines td[data-label]::before {
     content: attr(data-label);

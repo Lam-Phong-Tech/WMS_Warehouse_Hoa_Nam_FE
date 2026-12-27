@@ -72,11 +72,13 @@ export interface PvOrderItem {
   unit_price: number | null;
   quantity: number;
   line_total: number | null;
+  /** Lúc đặt chưa có giá App PV và đơn còn mở: nhân viên nhập/sửa được giá. */
+  price_quotable: boolean;
 }
 
 export interface PvOrderEvent {
   id: string;
-  type: "CREATED" | "STATUS" | "NOTE" | "CANCELLED";
+  type: "CREATED" | "STATUS" | "NOTE" | "PRICE" | "CANCELLED";
   from_status: PvOrderStatus | null;
   to_status: PvOrderStatus | null;
   note: string | null;

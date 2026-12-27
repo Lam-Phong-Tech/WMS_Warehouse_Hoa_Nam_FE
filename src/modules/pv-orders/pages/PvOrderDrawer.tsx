@@ -17,11 +17,13 @@ import { ActionButton, ActionIconButton } from "@/shared/components/actions";
 import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
 import { useT } from "@/shared/i18n/useT";
 import { getMutationErrorMessage } from "@/shared/api/api-error";
+import { checkNumber } from "@/shared/validation/number-rules";
 import { ScanNotice } from "@/modules/inbound/components/InboundScanParts";
 import {
   useAddPvOrderNote,
   useCancelPvOrder,
   usePvOrder,
+  useQuotePvOrderPrices,
   useTransitionPvOrder,
 } from "@/modules/pv-orders/hooks/use-pv-orders";
 import type {
@@ -39,6 +41,7 @@ import {
   OrderTasks,
 } from "./PvOrderDrawerSections";
 import {
+  QUOTE_PRICE_RULE,
   STATUS_TONE,
   isStale,
   key,
@@ -56,15 +59,24 @@ const CANCEL_REASONS: PvCancelReason[] = [
   "OTHER",
 ];
 
+/** Tự hoàn thành khi mọi sản phẩm đã có giá, không tích tay. */
+const QUOTE_TASK = "quotePrice";
+
 /** Việc cần làm ở mỗi bước (đơn đang ở trạng thái X, cần làm gì để sang bước sau). */
 function tasksFor(order: PvOrderDetail): string[] {
+  const tasks = stepTasks(order);
+  // Còn hiện sau khi đã lưu giá để thấy việc này đã xong.
+  const quoting =
+    order.status === "NEW" &&
+    (order.has_unpriced_items ||
+      order.items.some((item) => item.price_quotable));
+  return quoting ? [...tasks, QUOTE_TASK] : tasks;
+}
+
+function stepTasks(order: PvOrderDetail): string[] {
   switch (order.status) {
     case "NEW":
-      return [
-        "callCustomer",
-        "checkStock",
-        ...(order.has_unpriced_items ? ["quotePrice"] : []),
-      ];
+      return ["callCustomer", "checkStock"];
     case "CONFIRMED":
       return ["pickItems", "checkQuality"];
     case "PREPARING":
@@ -120,6 +132,7 @@ function OrderDetail({
   const transition = useTransitionPvOrder();
   const cancel = useCancelPvOrder();
   const addNote = useAddPvOrderNote();
+  const quote = useQuotePvOrderPrices();
   const [tab, setTab] = useState<DrawerTab>("overview");
   // Gắn với bước đang đứng: đơn đổi bước thì danh sách việc làm lại từ đầu.
   const [progress, setProgress] = useState<{
@@ -127,12 +140,17 @@ function OrderDetail({
     done: string[];
   }>({ status: null, done: [] });
   const [note, setNote] = useState("");
+  // Giá đang gõ theo id dòng hàng; giữ ở đây để đổi tab không mất.
+  const [prices, setPrices] = useState<Record<string, string>>({});
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState<PvCancelReason | "">("");
   const [cancelNote, setCancelNote] = useState("");
 
   const tasks = order ? tasksFor(order) : [];
-  const doneTasks = progress.status === order?.status ? progress.done : [];
+  const ticked = progress.status === order?.status ? progress.done : [];
+  const doneTasks = tasks.filter((task) =>
+    task === QUOTE_TASK ? !order?.has_unpriced_items : ticked.includes(task),
+  );
   const allDone =
     tasks.length > 0 && tasks.every((task) => doneTasks.includes(task));
 
@@ -140,9 +158,9 @@ function OrderDetail({
     if (!order) return;
     setProgress({
       status: order.status,
-      done: doneTasks.includes(task)
-        ? doneTasks.filter((item) => item !== task)
-        : [...doneTasks, task],
+      done: ticked.includes(task)
+        ? ticked.filter((item) => item !== task)
+        : [...ticked, task],
     });
   };
 
@@ -207,7 +225,31 @@ function OrderDetail({
     );
   };
 
-  const busy = transition.isPending || cancel.isPending;
+  const submitPrices = () => {
+    if (!order) return;
+    const items = order.items.flatMap((item) => {
+      const draft = item.price_quotable ? prices[item.id] : undefined;
+      const check = checkNumber(draft, QUOTE_PRICE_RULE);
+      return check.ok && check.value !== null && check.value !== item.unit_price
+        ? [{ id: item.id, unit_price: check.value }]
+        : [];
+    });
+    if (items.length === 0) return;
+    quote.mutate(
+      { id: order.id, version: order.version, items },
+      {
+        onSuccess: (saved) => {
+          setPrices({});
+          toast.success(
+            t("pvOrders.drawer.pricesSaved", { total: fmt.money(saved.total) }),
+          );
+        },
+        onError,
+      },
+    );
+  };
+
+  const busy = transition.isPending || cancel.isPending || quote.isPending;
   const title = order
     ? t("pvOrders.drawer.title", { code: order.code })
     : t("pvOrders.orders.title");
@@ -295,6 +337,8 @@ function OrderDetail({
                       done={doneTasks}
                       disabled={!perms.canProcess || busy}
                       onToggle={toggleTask}
+                      quoteTask={QUOTE_TASK}
+                      onQuote={() => setTab("items")}
                     />
                     {order.pii_masked ? (
                       <ScanNotice tone="warning">
@@ -314,7 +358,16 @@ function OrderDetail({
                     />
                   </>
                 ) : tab === "items" ? (
-                  <OrderItems order={order} />
+                  <OrderItems
+                    order={order}
+                    canQuote={perms.canProcess}
+                    drafts={prices}
+                    saving={quote.isPending}
+                    onDraftChange={(id, value) =>
+                      setPrices((current) => ({ ...current, [id]: value }))
+                    }
+                    onSubmit={submitPrices}
+                  />
                 ) : (
                   <OrderHistory events={order.events} />
                 )}

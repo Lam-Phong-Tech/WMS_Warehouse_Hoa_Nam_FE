@@ -16,6 +16,7 @@ import {
   listPvOrders,
   listPvPickupPoints,
   listPvQuoteRequests,
+  quotePvOrderPrices,
   savePvFulfillmentSettings,
   transitionPvOrder,
   updatePvPickupPoint,
@@ -101,6 +102,18 @@ export function useAddPvOrderNote() {
   return useMutation({
     mutationFn: (input: { id: string; note: string }) =>
       addPvOrderNote(input.id, input.note),
+    onSuccess: invalidate,
+  });
+}
+
+export function useQuotePvOrderPrices() {
+  const invalidate = useInvalidateOrders();
+  return useMutation({
+    mutationFn: (input: {
+      id: string;
+      version: number;
+      items: { id: string; unit_price: number }[];
+    }) => quotePvOrderPrices(input.id, input.version, input.items),
     onSuccess: invalidate,
   });
 }

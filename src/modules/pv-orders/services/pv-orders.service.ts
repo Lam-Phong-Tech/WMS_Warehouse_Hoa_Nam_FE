@@ -31,6 +31,8 @@ export const PV_ORDER_ENDPOINTS = {
     `/pv-admin/orders/${encodeURIComponent(id)}/cancel`,
   ORDER_NOTES: (id: string) =>
     `/pv-admin/orders/${encodeURIComponent(id)}/notes`,
+  ORDER_PRICES: (id: string) =>
+    `/pv-admin/orders/${encodeURIComponent(id)}/prices`,
   CUSTOMERS: "/pv-admin/customers",
   CUSTOMER: (id: string) => `/pv-admin/customers/${encodeURIComponent(id)}`,
   QUOTES: "/pv-admin/quote-requests",
@@ -98,6 +100,19 @@ export function addPvOrderNote(id: string, note: string) {
   return http.post<PvOrderDetail>(PV_ORDER_ENDPOINTS.ORDER_NOTES(id), {
     note,
   });
+}
+
+/** Lưu giá đã báo khách; BE tính lại tạm tính, phí giao và tổng tiền. */
+export function quotePvOrderPrices(
+  id: string,
+  version: number,
+  items: { id: string; unit_price: number }[],
+) {
+  return http.patch<PvOrderDetail>(
+    PV_ORDER_ENDPOINTS.ORDER_PRICES(id),
+    { items },
+    ifMatch(version),
+  );
 }
 
 export function listPvCustomers(params: {
