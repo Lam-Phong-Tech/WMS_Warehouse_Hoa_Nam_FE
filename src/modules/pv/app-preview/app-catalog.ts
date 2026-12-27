@@ -93,9 +93,9 @@ export const categoriesOf = (
 export const formatPrice = (value: number): string =>
   `${new Intl.NumberFormat("vi-VN").format(value)} ₫`;
 
-/** "20 V" → số to, đơn vị nhỏ như trong app; giá trị không bắt đầu bằng số thì để nguyên. */
+/** "20 V", "3.4/3.6kg" → số to, đơn vị nhỏ như trong app; giá trị không bắt đầu bằng số thì để nguyên. */
 export function splitSpec(value: string): [string, string] {
-  const match = /^([\d.,–-]+)\s*(\S.*)?$/u.exec(value.trim());
+  const match = /^([\d.,/–-]+)\s*(\S.*)?$/u.exec(value.trim());
   return match ? [match[1], match[2] ?? ""] : [value, ""];
 }
 

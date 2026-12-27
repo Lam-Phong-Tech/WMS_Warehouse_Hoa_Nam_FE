@@ -200,7 +200,7 @@
   min-height: 321px;
   padding: 6px var(--pva-edge) 4px;
 }
-.pva-slide > :is(h1, h2) {
+.pva .pva-slide > :is(h1, h2) {
   grid-column: 1 / -1;
   max-width: 20ch;
   font-size: clamp(27px, 7.6vw, 30px);
@@ -984,7 +984,7 @@
   .pva-slide {
     min-height: 456px;
   }
-  .pva-slide > :is(h1, h2) {
+  .pva .pva-slide > :is(h1, h2) {
     font-size: clamp(38px, 5.6vw, 54px);
   }
   .pva-slide__media {

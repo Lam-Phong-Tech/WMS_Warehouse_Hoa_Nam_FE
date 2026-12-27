@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/shared/i18n/useT";
 import { PvErrorState } from "@/modules/pv/components/PvErrorState";
 import {
+  useCategoryCovers,
   useCategoryId,
   useStoreCategories,
   useStoreList,
@@ -27,12 +28,10 @@ function CategoryPicks({
   category,
   onOpen,
   onAll,
-  onCover,
 }: {
   category: PvStoreCategory;
   onOpen: (id: string) => void;
   onAll: () => void;
-  onCover: (code: string, url: string) => void;
 }) {
   const t = useT();
   const id = useCategoryId(category.code);
@@ -48,10 +47,6 @@ function CategoryPicks({
     Boolean(id.data),
   );
   const items = (products.data?.data ?? []).map((p) => itemOfPv(p, prices));
-  const cover = items.find((item) => item.image)?.image;
-  useEffect(() => {
-    if (cover) onCover(category.code, cover);
-  }, [category.code, cover, onCover]);
 
   const error = id.error ?? products.error;
   if (error)
@@ -97,7 +92,6 @@ export function AppCategories({
 }) {
   const t = useT();
   const all = useStoreCategories();
-  const [covers, setCovers] = useState<Record<string, string>>({});
   const domains = APP_DOMAINS.filter(({ code }) =>
     all.data?.some((category) => category.domain === code),
   );
@@ -134,11 +128,14 @@ export function AppCategories({
       });
   }, [index]);
 
-  const [addCover] = useState(
-    () => (code: string, url: string) =>
-      setCovers((known) => (known[code] ? known : { ...known, [code]: url })),
+  const covers = useCategoryCovers(
+    categories
+      .filter(
+        ({ code, product_count }) => !categoryImage(code) && product_count,
+      )
+      .map(({ code }) => code),
   );
-  const imageOf = (code: string) => categoryImage(code) ?? covers[code];
+  const imageOf = (code: string) => categoryImage(code) ?? covers.get(code);
 
   return (
     <div className="pva-page">
@@ -221,7 +218,6 @@ export function AppCategories({
               category={picked}
               onOpen={onOpen}
               onAll={() => onList({ category: picked.code })}
-              onCover={addCover}
             />
           ) : null}
         </>

@@ -65,6 +65,27 @@ export function useCategoryId(code: string) {
   });
 }
 
+/** Ảnh đại diện cho nhóm hàng không có ảnh đóng gói sẵn: lấy từ sản phẩm của nhóm. */
+export function useCategoryCovers(codes: string[]): Map<string, string> {
+  const results = useQueries({
+    queries: codes.map((code) => ({
+      queryKey: key("category-cover", code),
+      queryFn: async () => {
+        const products = await getStoreProducts({ category: code, limit: 4 });
+        return products.flatMap((product) => product.images)[0]?.url ?? null;
+      },
+      retry: shouldRetryPublic,
+      staleTime: STATIC_STALE_MS,
+    })),
+  });
+  return new Map(
+    codes.flatMap((code, index) => {
+      const url = results[index]?.data;
+      return url ? [[code, url] as const] : [];
+    }),
+  );
+}
+
 /**
  * Danh sách sản phẩm: `/pv/products` cho tồn kho, bộ lọc và phân trang, rồi hỏi
  * giá App PV theo đúng các mã vừa nhận. Lỗi giá không làm hỏng danh sách.
