@@ -41,8 +41,64 @@
 .hn-outbound-detail__label-actions > button {
   justify-self: start;
 }
-.hn-inbound-print-table .hn-outbound-print-unit {
+.hn-outbound-print-company {
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+/* Mỗi mục một dòng: địa chỉ nằm ngay dưới tên khách hàng. */
+.hn-outbound-print .hn-inbound-print-meta {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hn-outbound-print .hn-inbound-print-meta dt {
+  flex: none;
+}
+.hn-outbound-print .hn-inbound-print-table th {
+  text-align: center;
+  vertical-align: middle;
+}
+.hn-outbound-print .hn-inbound-print-table .is-center {
+  text-align: center;
+}
+.hn-outbound-print .hn-inbound-print-table .is-code {
   white-space: nowrap;
+}
+.hn-outbound-print .hn-inbound-print-table tr {
+  break-inside: avoid;
+}
+.hn-outbound-print-lines :is(th:first-child, td:first-child) {
+  width: 40px;
+}
+.hn-outbound-print-lines tr:first-child > th:last-child {
+  width: 90px;
+}
+.hn-outbound-print-sign > div {
+  break-inside: avoid;
+}
+.hn-outbound-print-lines .is-total td {
+  font-weight: 700;
+  text-align: center;
+}
+.hn-outbound-print-codes h2 {
+  margin: 20px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.hn-outbound-print-codes tr > :first-child {
+  width: 40px;
+}
+.hn-outbound-print-codes tr > :nth-child(3) {
+  width: 62%;
+}
+.hn-outbound-print-codes .is-product {
+  break-after: avoid;
+}
+.hn-outbound-print-codes .is-product td {
+  font-weight: 700;
+}
+.hn-outbound-print-serials {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+  gap: 2px 12px;
 }
 /* Hàng ở hai kho thì in liền hai phiếu, mỗi phiếu một trang. */
 .hn-inbound-print-doc + .hn-inbound-print-doc {

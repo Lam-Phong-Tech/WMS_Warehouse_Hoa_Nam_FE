@@ -6,7 +6,7 @@
 import type { SalesInvoice } from "@/modules/sales/services/sales-invoice.service";
 import type { SalesPrintTemplate } from "./sales-print-templates";
 
-const COMPANY_NAME = "CÔNG TY CỔ PHẦN THƯƠNG MẠI ĐIỆN MÁY HOA NAM";
+export const COMPANY_NAME = "CÔNG TY CỔ PHẦN THƯƠNG MẠI ĐIỆN MÁY HOA NAM";
 
 export interface SheetCell {
   text: string;
