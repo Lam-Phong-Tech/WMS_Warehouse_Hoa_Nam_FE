@@ -137,6 +137,8 @@
     "exceljs": "4.4.0",
     "js-cookie": "^3.0.8",
     "jsbarcode": "^3.12.3",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "^5.0.2",
     "laravel-echo": "^2.4.0",
     "pusher-js": "^8.6.0",
     "qrcode": "^1.5.4",
