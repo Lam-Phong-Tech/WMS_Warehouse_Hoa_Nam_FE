@@ -2,8 +2,8 @@
  * Zalo mini app PV — đơn hàng, khách hàng, yêu cầu tư vấn, điểm nhận & giao hàng.
  * Bám mockup Hoa_Nam_UIUX_V2/zalo_miniapp_PV/quan_ly_zalo_miniapp_PV.html:
  * cột trái (#, mã, khách) + cột nút sửa ghim, phần giữa cuộn ngang, không đổ
- * bóng cột ghim; drawer phương án D (timeline bước + việc cần làm) có nút mở
- * rộng toàn màn hình.
+ * bóng cột ghim; drawer có nút mở rộng toàn màn hình. Riêng đơn hàng dùng
+ * pv-orders-list.css và pv-order-drawer.css.
  */
 .pvo-page,
 .pvo-drawer,
@@ -61,12 +61,6 @@
 .pvo-heading p {
   color: var(--pvo-muted);
   font-size: 13px;
-}
-
-.pvo-heading-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 
 /* KPI */
@@ -350,7 +344,7 @@
   font-size: 13px;
 }
 
-/* Drawer — phương án D, mở rộng toàn màn hình */
+/* Drawer, mở rộng toàn màn hình */
 .pvo-drawer .MuiDrawer-paper {
   width: min(920px, 100vw);
   overflow: visible;
@@ -426,22 +420,10 @@
   padding: 20px 24px;
 }
 
-.pvo-drawer-body.is-dmode {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 24px;
-}
-
 .pvo-drawer.is-expanded .pvo-drawer-head,
 .pvo-drawer.is-expanded .pvo-drawer-body,
 .pvo-drawer.is-expanded .pvo-drawer-foot {
   padding-left: 44px;
-}
-
-@media (max-width: 760px) {
-  .pvo-drawer-body.is-dmode {
-    grid-template-columns: 1fr;
-  }
 }
 
 .pvo-drawer-foot {
@@ -456,152 +438,6 @@
 
 .pvo-drawer-foot .pvo-spacer {
   flex: 1;
-}
-
-/* Timeline bước */
-.pvo-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pvo-step {
-  position: relative;
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  gap: 10px;
-  padding-bottom: 18px;
-}
-
-.pvo-step::before {
-  content: "";
-  position: absolute;
-  top: 28px;
-  bottom: 0;
-  left: 13px;
-  width: 2px;
-  background: var(--pvo-line);
-}
-
-.pvo-step:last-child::before {
-  display: none;
-}
-
-.pvo-step-dot {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 2px solid var(--pvo-line);
-  border-radius: 50%;
-  background: var(--pvo-card);
-  color: var(--pvo-muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.pvo-step[data-state="done"] .pvo-step-dot {
-  border-color: var(--pvo-success);
-  background: var(--pvo-success);
-  color: var(--wms-on-primary);
-}
-
-.pvo-step[data-state="done"]::before {
-  background: var(--pvo-success);
-}
-
-.pvo-step[data-state="current"] .pvo-step-dot {
-  border-color: var(--pvo-navy);
-  color: var(--pvo-navy);
-}
-
-.pvo-step[data-state="cancelled"] .pvo-step-dot {
-  border-color: var(--pvo-danger);
-  color: var(--pvo-danger);
-}
-
-.pvo-step strong {
-  display: block;
-  color: var(--pvo-heading);
-  font-size: 14px;
-}
-
-.pvo-step span {
-  color: var(--pvo-muted);
-  font-size: 12px;
-}
-
-/* Việc cần làm */
-.pvo-task {
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--pvo-navy) 30%, var(--pvo-line));
-  border-radius: var(--ops-radius-card);
-  background: color-mix(in srgb, var(--pvo-pale) 70%, transparent);
-}
-
-.pvo-task h3 {
-  margin-bottom: 8px;
-  color: var(--pvo-heading);
-  font-size: 14px;
-}
-
-.pvo-task label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 0;
-  cursor: pointer;
-}
-
-.pvo-task input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--pvo-navy);
-}
-
-.pvo-task p {
-  margin-top: 6px;
-  color: var(--pvo-muted);
-  font-size: 12px;
-}
-
-/* Accordion */
-.pvo-acc {
-  margin-bottom: 12px;
-  border: 1px solid var(--pvo-line);
-  border-radius: var(--ops-radius-card);
-  overflow: hidden;
-}
-
-.pvo-acc > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--pvo-head);
-  cursor: pointer;
-  list-style: none;
-  font-weight: 700;
-  color: var(--pvo-heading);
-}
-
-.pvo-acc > summary::-webkit-details-marker {
-  display: none;
-}
-
-.pvo-acc > summary span {
-  color: var(--pvo-muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.pvo-acc-body {
-  padding: 14px 16px;
 }
 
 .pvo-kv {
@@ -648,41 +484,6 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.pvo-totals {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 16px;
-  margin-top: 10px;
-  justify-content: end;
-  text-align: right;
-}
-
-.pvo-totals .grand {
-  color: var(--pvo-heading);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.pvo-events {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pvo-events li {
-  padding: 8px 0;
-  border-bottom: 1px dashed var(--pvo-line);
-}
-
-.pvo-events li:last-child {
-  border-bottom: 0;
-}
-
-.pvo-events time {
-  color: var(--pvo-muted);
-  font-size: 12px;
 }
 
 .pvo-note-form {

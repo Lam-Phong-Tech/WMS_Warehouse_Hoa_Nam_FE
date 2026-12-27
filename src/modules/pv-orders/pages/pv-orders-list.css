@@ -1,0 +1,150 @@
+/*
+ * PV-ORD-01 — phần riêng của Đơn hàng App PV trên khung danh sách IN-01
+ * (inbound-list.css): bộ lọc 3 ô chọn, độ rộng cột, viên trạng thái, card mobile.
+ */
+@container hn-inbound (min-width: 980px) {
+  .hn-pvo-list .hn-inbound-filters {
+    grid-template-columns:
+      minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.1fr)
+      max-content;
+  }
+  .hn-pvo-list .hn-inbound-filters:has(> .hn-inbound-clear-filters) {
+    grid-template-columns:
+      minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.1fr)
+      max-content max-content;
+  }
+}
+
+/* Độ rộng tối thiểu từng cột; bảng rộng hơn khung thì cuộn ngang. */
+.hn-pvo-list .hn-inbound-table .hn-pvo-col-code {
+  min-width: 160px;
+}
+.hn-pvo-list .hn-inbound-table .hn-pvo-col-status {
+  min-width: 150px;
+}
+.hn-pvo-list .hn-inbound-table .hn-pvo-col-customer {
+  min-width: 160px;
+}
+.hn-pvo-list .hn-inbound-table .hn-pvo-col-items {
+  min-width: 220px;
+}
+.hn-pvo-list .hn-inbound-table .hn-pvo-col-receive {
+  min-width: 200px;
+}
+.hn-pvo-list .hn-inbound-table .hn-pvo-col-date {
+  min-width: 150px;
+}
+.hn-pvo-list .hn-inbound-table :is(.hn-pvo-col-total, .hn-pvo-total-cell) {
+  text-align: right;
+}
+.hn-pvo-list .hn-inbound-table .hn-pvo-total-cell,
+.hn-pvo-list .hn-inbound-table .hn-pvo-created-cell {
+  white-space: nowrap;
+}
+
+/* Mã chính theo chuẩn bảng: Inter 15/22, đậm 600. */
+.hn-pvo-list .hn-inbound-code button {
+  font-size: 15px;
+  font-weight: 600;
+}
+.hn-pvo-main,
+.hn-pvo-sub {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hn-pvo-sub {
+  color: var(--ops-muted);
+  font-size: 12px;
+  line-height: 20px;
+}
+.hn-pvo-unpriced {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: var(--wms-warning-soft);
+  color: var(--wms-warning-text);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.hn-pvo-status {
+  white-space: nowrap;
+}
+.hn-pvo-status > i {
+  background: currentColor;
+}
+.hn-pvo-status[data-tone="primary"] {
+  color: var(--ops-link);
+}
+.hn-pvo-status[data-tone="warning"] {
+  background: var(--wms-warning-soft);
+  color: var(--wms-warning-text);
+}
+.hn-pvo-status[data-tone="success"] {
+  background: var(--ops-success-soft);
+  color: var(--ops-success);
+}
+.hn-pvo-status[data-tone="danger"] {
+  background: var(--wms-error-soft);
+  color: var(--wms-error-text);
+}
+
+/* Màn hẹp: mỗi đơn là một card — mã + trạng thái, khách + tiền, hàng, nơi nhận. */
+@container hn-inbound (max-width: 560px) {
+  .hn-inbound-list.hn-pvo-list .hn-inbound-table tbody td {
+    padding: 0;
+    border-left: 0;
+  }
+  .hn-pvo-list .hn-inbound-table tbody tr {
+    padding-inline: 12px;
+  }
+  .hn-pvo-list
+    .hn-inbound-table
+    tbody
+    td:is(.hn-col-pinned, .hn-col-pinned-right) {
+    position: static;
+    box-shadow: none;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-inbound-code {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-pvo-status-cell {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-pvo-customer-cell {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-pvo-total-cell {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-pvo-items-cell {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-pvo-receive-cell {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-pvo-requested-cell {
+    grid-column: 1;
+    grid-row: 5;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-inbound-actions-cell {
+    grid-column: 2;
+    grid-row: 5;
+  }
+  .hn-pvo-list .hn-inbound-table .hn-pvo-created-cell {
+    display: none;
+  }
+}

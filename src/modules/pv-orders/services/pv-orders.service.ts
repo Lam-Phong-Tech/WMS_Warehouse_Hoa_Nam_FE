@@ -9,7 +9,6 @@ import type {
   PvOrderFilters,
   PvOrderRow,
   PvOrderStatus,
-  PvOrderSummary,
   PvPageResult,
   PvPickupPoint,
   PvPickupPointPayload,
@@ -25,7 +24,6 @@ import type {
  */
 export const PV_ORDER_ENDPOINTS = {
   ORDERS: "/pv-admin/orders",
-  ORDERS_SUMMARY: "/pv-admin/orders/summary",
   ORDER: (id: string) => `/pv-admin/orders/${encodeURIComponent(id)}`,
   ORDER_TRANSITIONS: (id: string) =>
     `/pv-admin/orders/${encodeURIComponent(id)}/transitions`,
@@ -64,14 +62,6 @@ async function page<T>(url: string, params: object): Promise<PvPageResult<T>> {
 
 export function listPvOrders(filters: PvOrderFilters) {
   return page<PvOrderRow>(PV_ORDER_ENDPOINTS.ORDERS, filters);
-}
-
-export function getPvOrdersSummary(
-  filters: Omit<PvOrderFilters, "status" | "page" | "per_page">,
-) {
-  return http.get<PvOrderSummary>(PV_ORDER_ENDPOINTS.ORDERS_SUMMARY, {
-    params: clean(filters),
-  });
 }
 
 export function getPvOrder(id: string) {

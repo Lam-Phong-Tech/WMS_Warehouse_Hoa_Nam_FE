@@ -106,15 +106,6 @@ export interface PvOrderDetail extends PvOrderRow {
   events: PvOrderEvent[];
 }
 
-export interface PvOrderSummary {
-  by_status: Record<PvOrderStatus, number>;
-  total: number;
-  today_new: number;
-  today_revenue: number;
-  pending_action: number;
-  due_today: number;
-}
-
 export interface PvOrderFilters {
   q?: string;
   status?: PvOrderStatus | "";
