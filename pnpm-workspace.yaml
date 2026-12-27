@@ -1,0 +1,4 @@
+# jspdf kéo theo core-js; script cài đặt của nó chỉ in lời kêu gọi tài trợ nên không cho chạy.
+# pnpm 11 dừng cài đặt nếu gói có script mà chưa khai ở đây.
+allowBuilds:
+  core-js: false
