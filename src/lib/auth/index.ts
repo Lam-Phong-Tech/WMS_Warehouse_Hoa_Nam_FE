@@ -28,7 +28,9 @@ export { useLogout } from "@/modules/auth/hooks/use-logout";
  *   `wms_refresh_token` (Path=/api/v1/auth) do BE đặt. JSON của login/refresh/MFA
  *   verify không chứa nó; FE không lưu, không đọc, không gửi nó. Sau F5,
  *   `bootstrapAuth` gọi POST /auth/refresh với body rỗng — trình duyệt tự gửi cookie.
- * - Cookie `erp-auth` (JS đọc được): chỉ hồ sơ/contexts không nhạy cảm, xoá khi logout.
+ * - Hồ sơ, contexts và quyền: chỉ trong bộ nhớ JS, lấy lại từ máy chủ sau mỗi lần F5.
+ * - Cookie `hn-session-hint` (JS đọc được): chỉ là số 1, báo trình duyệt này đã đăng nhập để
+ *   /login biết cần thử khôi phục phiên. Xoá khi logout. Xem `shared/lib/session-hint.ts`.
  *
  * Refresh chạy single-flight trong tab và xếp hàng giữa các tab bằng Web Locks
  * (`refreshSession` ở shared/api/axios.ts) để hai tab cùng F5 không bị BE coi là

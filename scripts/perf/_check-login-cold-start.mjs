@@ -8,7 +8,7 @@
  * thể đụng vào request đăng nhập:
  *   1. service worker cài lần đầu + `clients.claim()` → `controllerchange`;
  *   2. `bootstrapAuth` gọi POST /auth/refresh khi còn dấu vết phiên cũ (cookie
- *      `erp-auth`) — nếu refresh trả 401 SAU khi login đã xong, nó xoá luôn phiên mới;
+ *      `hn-session-hint`) — nếu refresh trả 401 SAU khi login đã xong, nó xoá luôn phiên mới;
  *   3. chế độ máy quét (VITE_SCANNER_KIOSK_MODE=true, đang bật trên UAT) tự áp bản
  *      cập nhật service worker → reload trang ngay giữa lúc người dùng đăng nhập.
  *
@@ -427,11 +427,11 @@ async function scenarioHint(browser, server, args, origin) {
   const rows = [];
   for (let i = 1; i <= args.hintIterations; i += 1) {
     const context = await browser.newContext();
-    // Dấu vết phiên cũ (hồ sơ không nhạy cảm do zustand persist ghi) → bootstrap sẽ refresh.
+    // Dấu vết phiên cũ (session-hint.ts) → bootstrap sẽ refresh.
     await context.addCookies([
       {
-        name: "erp-auth",
-        value: encodeURIComponent(JSON.stringify({ state: { user: USER, contexts: [] }, version: 0 })),
+        name: "hn-session-hint",
+        value: "1",
         url: origin,
       },
     ]);
@@ -445,7 +445,7 @@ async function scenarioHint(browser, server, args, origin) {
     let submittedAt = null;
     try {
       await page.goto(`${origin}/login`, { waitUntil: "commit" });
-      hintVisible = await page.evaluate(() => document.cookie.includes("erp-auth")).catch(() => null);
+      hintVisible = await page.evaluate(() => document.cookie.includes("hn-session-hint")).catch(() => null);
       submittedAt = await typeCredentials(page, `ok.hint${i}@example.test`);
       if (!(await waitUntil(page, hasOutcome, 10_000))) problems.push("không có kết quả đăng nhập sau 10 s");
       const deadline = Date.now() + 6_000;

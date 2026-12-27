@@ -8,6 +8,7 @@ import { mark } from "@/shared/perf/marks";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { runtimeConfig } from "@/shared/config/env";
 import { startWorkSession } from "@/shared/lib/session-idle";
+import { hasSessionHint, removeLegacyProfileCookie } from "@/shared/lib/session-hint";
 import { getErrorCode, type ApiErrorResponse } from "@/shared/types/api-response";
 import { rememberSessionReplacementNotice, replacementDetailsFromResponse } from "@/modules/auth/utils/session-replacement-notice";
 
@@ -22,11 +23,6 @@ function responseStatus(error: unknown): number | undefined {
 function isInvalidSession(error: unknown): boolean {
   const status = responseStatus(error);
   return status === 401 || status === 403 || status === 422;
-}
-
-async function clearSessionHint(): Promise<void> {
-  useAuthStore.getState().logout();
-  await Promise.resolve(useAuthStore.persist.clearStorage());
 }
 
 /**
@@ -50,7 +46,7 @@ const PUBLIC_PATH_PREFIXES = [
  * vãng lai đều tạo một dòng lỗi trong log BE.
  *
  * SAU: chỉ thử khi CÓ LÝ DO tin rằng phiên tồn tại —
- *   (a) còn dấu vết phiên đã đăng nhập (cookie `erp-auth` giữ `user`), hoặc
+ *   (a) còn dấu hiệu đã đăng nhập trên trình duyệt này (`session-hint.ts`), hoặc
  *   (b) đang vào một đường dẫn CẦN đăng nhập (kể cả khi không còn dấu vết:
  *       cookie refresh là HttpOnly nên JavaScript không đọc được, phải thử mới
  *       biết — giữ nguyên hành vi fail-closed của ProtectedRoute).
@@ -59,7 +55,7 @@ const PUBLIC_PATH_PREFIXES = [
  * vết phiên. Mọi trường hợp khác vẫn thử y như trước.
  */
 function shouldAttemptRefresh(): boolean {
-  if (useAuthStore.getState().user !== null) return true;
+  if (hasSessionHint()) return true;
   if (typeof window === "undefined") return true;
   const path = window.location.pathname;
   return !PUBLIC_PATH_PREFIXES.some(
@@ -68,25 +64,14 @@ function shouldAttemptRefresh(): boolean {
 }
 
 async function runBootstrap(): Promise<void> {
-  // ĐỌC dấu vết phiên TRƯỚC mọi setState. Middleware `persist` của zustand ghi
-  // `partialize(state)` xuống cookie ở MỌI lần setState và không chờ hydrate: gọi
-  // setState trước thì cookie `erp-auth` bị ghi đè bằng `user: null` trong bộ nhớ
-  // ngay trước khi được đọc — dấu vết phiên luôn mất và nhánh (a) của
-  // `shouldAttemptRefresh` không bao giờ đúng. Đo 10/09/2026
-  // (`scripts/perf/_check-login-cold-start.mjs`, kịch bản hint): mở /login khi
-  // còn phiên thì bootstrap không hề refresh, dù cookie vẫn đọc được lúc tải trang.
-  await Promise.resolve(useAuthStore.persist.rehydrate());
+  removeLegacyProfileCookie();
   useAuthStore.setState({ isBootstrapped: false, bootstrapError: null });
 
   // TẠM THỜI cho máy quét/nghiệm thu local: đi qua endpoint login thật để
   // backend cấp JWT + HttpOnly refresh cookie cho tài khoản SUPER_ADMIN. Không
   // giả mạo token hay nền quyền ở FE. Chỉ chạy khi chưa có dấu vết phiên;
   // phiên đã có vẫn đi qua refresh như luồng bình thường.
-  const persistedUser = useAuthStore.getState().user;
-  const persistedUserIsSuperAdmin = Boolean(
-    persistedUser?.roles?.some((role) => role.role_code === "SUPER_ADMIN"),
-  );
-  if (runtimeConfig.temporaryAutoLogin && !persistedUserIsSuperAdmin) {
+  if (runtimeConfig.temporaryAutoLogin && !hasSessionHint()) {
     const email = runtimeConfig.temporaryAutoLoginEmail;
     const password = runtimeConfig.temporaryAutoLoginPassword;
 
@@ -165,7 +150,7 @@ async function runBootstrap(): Promise<void> {
       if (getErrorCode(data) === "AUTH_SESSION_REPLACED") {
         rememberSessionReplacementNotice(replacementDetailsFromResponse(data));
       }
-      await clearSessionHint();
+      useAuthStore.getState().logout();
     } else {
       // Network/5xx/contract lỗi không được giả mạo thành "chưa đăng nhập".
       // Giữ persisted user/context hint để UI có thể retry thay vì destructive logout.
