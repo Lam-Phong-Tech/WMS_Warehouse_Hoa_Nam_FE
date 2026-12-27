@@ -25,7 +25,6 @@ export function useChangePassword() {
       toast.success(tStatic("auth.changePassword.success"));
       queryClient.clear();
       logoutLocal();
-      useAuthStore.persist.clearStorage();
       navigate(ROUTES.LOGIN, { replace: true });
     },
     // Không toast lỗi ở đây: màn đổi mật khẩu tự hiển thị lỗi field dưới đúng ô

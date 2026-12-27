@@ -1,11 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { SalesInvoice } from "@/modules/sales/services/sales-invoice.service";
-import { SalesInvoicePrint } from "./SalesInvoicePrint";
+import { PrintSheets } from "@/shared/print/PrintSheets";
+import { buildPrintSheet } from "./sales-print-sheet";
 import {
   suggestPrintTemplate,
   type SalesPrintTemplate,
 } from "./sales-print-templates";
+
+/** Bản in ra máy in của một hay nhiều chứng từ. */
+const SalesInvoicePrint = ({
+  invoices,
+  template,
+  onDone,
+}: {
+  invoices: SalesInvoice[];
+  template: SalesPrintTemplate;
+  onDone: () => void;
+}) => (
+  <PrintSheets
+    sheets={invoices.map((item) => buildPrintSheet(item, template))}
+    title="Toa hàng"
+    onDone={onDone}
+  />
+);
 
 const line = {
   line_no: 1,

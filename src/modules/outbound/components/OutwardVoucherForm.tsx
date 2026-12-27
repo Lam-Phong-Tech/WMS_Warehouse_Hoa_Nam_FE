@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -27,7 +26,6 @@ import {
 import { useActiveWarehouses } from "@/shared/data/reference-queries";
 import { useDialogExit } from "@/shared/utils/useDialogExit";
 import { businessNow, businessToday } from "@/shared/utils/date-time";
-import { printElement } from "@/shared/utils/print-html";
 import { useT } from "@/shared/i18n/useT";
 import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
 import {
@@ -78,7 +76,7 @@ import {
   OUTWARD_REASON,
   type OutwardFormState,
 } from "./outward-draft";
-import { OutboundIssuePrintDocument } from "./OutboundIssuePrintDocument";
+import { OutboundPrintDialog } from "./OutboundPrintDialog";
 import {
   useAllowedOutwardActions,
   useOutwardActionLabels,
@@ -156,7 +154,6 @@ export function OutwardVoucherForm({
     SentOutwardVoucher["documents"]
   > | null>(null);
   const [printing, setPrinting] = useState<OutboundDetail[] | null>(null);
-  const printRef = useRef<HTMLDivElement>(null);
   const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const sendKey = useRef({ body: "", key: "" });
   const alertsRef = useRef<HTMLDivElement>(null);
@@ -440,19 +437,12 @@ export function OutwardVoucherForm({
     setErrorShown((current) => current + 1);
   };
 
-  /** In phiếu của kho vừa sinh ra; hai kho thì in liền hai phiếu. */
+  /** Mở hộp chọn mẫu in cho phiếu của kho vừa sinh ra; hai kho thì gồm cả hai phiếu. */
   const print = async (issueIds: string[]) => {
     try {
-      const details = await Promise.all(issueIds.map(fetchOutboundDetail));
-      flushSync(() => setPrinting(details));
-      if (printRef.current)
-        await printElement(printRef.current, {
-          title: `Phieu_xuat_${details.map((row) => row.document.code).join("_")}`,
-        });
+      setPrinting(await Promise.all(issueIds.map(fetchOutboundDetail)));
     } catch {
       toast.error(t("inbound.print.error"));
-    } finally {
-      setPrinting(null);
     }
   };
 
@@ -1061,16 +1051,10 @@ export function OutwardVoucherForm({
         </UiDialog>
       ) : null}
       {printing ? (
-        <div className="hn-inbound-print-host" aria-hidden="true">
-          <div ref={printRef}>
-            {printing.map((detail) => (
-              <OutboundIssuePrintDocument
-                key={detail.document.id}
-                detail={detail}
-              />
-            ))}
-          </div>
-        </div>
+        <OutboundPrintDialog
+          details={printing}
+          onClose={() => setPrinting(null)}
+        />
       ) : null}
     </>
   );

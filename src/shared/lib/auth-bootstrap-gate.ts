@@ -2,7 +2,7 @@
  * CỔNG CHỜ KHỞI ĐỘNG PHIÊN (10/09/2026).
  *
  * `/login` render ngay, KHÔNG chờ `bootstrapAuth`. Khi trình duyệt còn dấu vết
- * phiên cũ (cookie `erp-auth`), bootstrap đang gọi `/auth/refresh` đúng lúc người
+ * phiên cũ (cookie `hn-session-hint`), bootstrap đang gọi `/auth/refresh` đúng lúc người
  * dùng gõ mật khẩu. Hai thao tác cùng ĐỔI PHIÊN mà chạy song song thì:
  *  - refresh trả 401 SAU khi đăng nhập xong → `logout()` xoá luôn phiên vừa tạo,
  *    người dùng bị đá về /login mà không có thông báo nào;

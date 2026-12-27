@@ -303,7 +303,8 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     fireEvent.click(within(row).getByRole("button", { name: /Thao tác khác/ }));
     fireEvent.click(screen.getByRole("menuitem", { name: "In phiếu" }));
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getAllByRole("radio")).toHaveLength(4);
+    const templates = dialog.getByRole("radiogroup", { name: "Mẫu in" });
+    expect(within(templates).getAllByRole("radio")).toHaveLength(4);
     // Chứng từ có cước nên mẫu 1 được chọn sẵn.
     expect(dialog.getByRole("radio", { name: /Mẫu 1/ })).toBeChecked();
     expect(print).not.toHaveBeenCalled();

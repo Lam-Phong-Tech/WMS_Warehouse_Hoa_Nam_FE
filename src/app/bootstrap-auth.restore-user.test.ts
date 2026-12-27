@@ -130,13 +130,12 @@ describe("bootstrapAuth restores identity from the authenticated refresh profile
   it.each([401, 403, 422])(
     "clears the hint when refresh rejects the session with %i",
     async (status) => {
+      Cookies.set("hn-session-hint", "1", { path: "/" });
       refreshMock.mockRejectedValue({ response: { status } });
       await bootstrapAuth();
       expect(useAuthStore.getState().isAuthenticated).toBe(false);
       expect(useAuthStore.getState().user).toBeNull();
-      const hint = Cookies.get("erp-auth");
-      if (hint)
-        expect(JSON.parse(hint).state).toEqual({ user: null, contexts: [] });
+      expect(Cookies.get("hn-session-hint")).toBeUndefined();
     },
   );
 });

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -27,7 +26,6 @@ import {
 } from "@/shared/api/post-issue-contract";
 import { invalidateStockDerived } from "@/shared/cache/invalidation";
 import { guardBackdropClose } from "@/shared/utils/dialogGuard";
-import { printElement } from "@/shared/utils/print-html";
 import { useDialogExit } from "@/shared/utils/useDialogExit";
 import { useT } from "@/shared/i18n/useT";
 import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
@@ -63,7 +61,7 @@ import {
 } from "@/modules/outbound/services/alignedOutboundService";
 import { OutboundEditInfoModal } from "./OutboundEditInfoModal";
 import { OutboundIssueOverview } from "./OutboundIssueOverview";
-import { OutboundIssuePrintDocument } from "./OutboundIssuePrintDocument";
+import { OutboundPrintDialog } from "./OutboundPrintDialog";
 import { OutboundScanExcelImport } from "./OutboundScanExcelImport";
 import { OutboundScannedCodes } from "./OutboundScannedCodes";
 import { OutwardVoucherForm } from "./OutwardVoucherForm";
@@ -139,7 +137,6 @@ export function AlignedOutboundDetailModal({
   const [shortError, setShortError] = useState("");
   const [source, setSource] = useState<SalesInvoice | null>(null);
   const [printing, setPrinting] = useState(false);
-  const printRef = useRef<HTMLDivElement>(null);
   const postKeyRef = useRef<string | null>(null);
 
   const detailQuery = useQuery({
@@ -498,15 +495,7 @@ export function AlignedOutboundDetailModal({
       </ActionButton>
     ) : undefined;
 
-  const print = () => {
-    if (!doc || printing) return;
-    flushSync(() => setPrinting(true));
-    if (!printRef.current) return setPrinting(false);
-    printElement(printRef.current, { title: `Phieu_xuat_${doc.code}` })
-      .catch(() => toast.error(t("inbound.print.error")))
-      .finally(() => setPrinting(false));
-  };
-
+  const printDetails = useMemo(() => (detail ? [detail] : []), [detail]);
   const working =
     importing ||
     scanMutation.isPending ||
@@ -944,8 +933,7 @@ export function AlignedOutboundDetailModal({
                   kind="print"
                   appearance="tonal"
                   className="hn-scan-soft"
-                  disabled={printing}
-                  onClick={print}
+                  onClick={() => setPrinting(true)}
                 >
                   {copy("In phiếu xuất", "Print issue slip")}
                 </ActionButton>
@@ -968,16 +956,15 @@ export function AlignedOutboundDetailModal({
               ) : null}
             </footer>
           ) : null}
-          {printing && detail ? (
-            <div className="hn-inbound-print-host" aria-hidden="true">
-              <div ref={printRef}>
-                <OutboundIssuePrintDocument detail={detail} />
-              </div>
-            </div>
-          ) : null}
         </div>
       </Drawer>
 
+      {printing && detail ? (
+        <OutboundPrintDialog
+          details={printDetails}
+          onClose={() => setPrinting(false)}
+        />
+      ) : null}
       {importOpen && detail ? (
         <OutboundScanExcelImport
           detail={detail}

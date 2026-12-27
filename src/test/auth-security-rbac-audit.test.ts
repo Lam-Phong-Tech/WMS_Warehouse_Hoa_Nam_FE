@@ -100,21 +100,16 @@ function makeError(
 describe("QA1.1: 401 Unauthenticated — Token Expired / Missing", () => {
   const originalLocation = window.location;
   let logoutMock: () => void;
-  let clearStorageMock: () => void;
 
   beforeEach(() => {
     logoutMock = vi.fn();
-    clearStorageMock = vi.fn();
     useAuthStore.getState().logout();
     useAuthStore.setState({ isBootstrapped: true });
-    // Mock useAuthStore.getState().logout and persist.clearStorage
+    // Mock useAuthStore.getState().logout
     vi.spyOn(useAuthStore, "getState").mockReturnValue({
       ...useAuthStore.getState(),
       logout: logoutMock,
     });
-    vi.spyOn(useAuthStore.persist, "clearStorage").mockImplementation(
-      clearStorageMock,
-    );
     Object.defineProperty(window, "location", {
       configurable: true,
       value: { ...originalLocation, pathname: "/employees", assign: vi.fn() },

@@ -27,24 +27,6 @@
   color: var(--ops-warning-text);
   font-weight: 600;
 }
-.hn-outbound-print-no {
-  margin: 0 0 14px;
-  text-align: center;
-}
-.hn-outbound-print-sign {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: 28px;
-  padding-bottom: 80px;
-  text-align: center;
-}
 .hn-outbound-detail__label-actions > button {
   justify-self: start;
-}
-.hn-inbound-print-table .hn-outbound-print-unit {
-  white-space: nowrap;
-}
-/* Hàng ở hai kho thì in liền hai phiếu, mỗi phiếu một trang. */
-.hn-inbound-print-doc + .hn-inbound-print-doc {
-  break-before: page;
 }
