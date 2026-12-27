@@ -33,3 +33,13 @@ export const PV_API_ENDPOINTS = {
    */
   ADMIN_PRODUCT_IMAGES: "/pv-admin/product-images",
 } as const;
+
+/** Nhóm API công khai mà Zalo mini app App PV đang dùng (`/api/v1/public/*`). */
+export const PV_STOREFRONT_ENDPOINTS = {
+  CONFIG: "/public/config",
+  CATEGORIES: "/public/categories",
+  PRODUCTS: "/public/products",
+  PRODUCT: (slug: string) => `/public/products/${encodeURIComponent(slug)}`,
+  RELATED: (slug: string) =>
+    `/public/products/${encodeURIComponent(slug)}/related`,
+} as const;

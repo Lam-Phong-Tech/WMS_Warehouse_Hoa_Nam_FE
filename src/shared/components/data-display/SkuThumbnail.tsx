@@ -8,7 +8,7 @@
  *
  * Ba quyết định gói ở đây để không phải lặp lại ở từng màn:
  *  1. `objectFit: contain` — ảnh catalog là 2400×1800 nền trắng; `cover` sẽ cắt
- *     cụt đầu/đuôi máy (đúng lý do đã ghi ở PvProductCard).
+ *     cụt đầu/đuôi máy (xem thêm app-preview.css).
  *  2. Ảnh hỏng/URL chết -> tự chuyển về ô giữ chỗ, KHÔNG để icon vỡ của trình
  *     duyệt lọt vào bảng.
  *  3. `loading="lazy"` + kích thước cố định: bảng 100 dòng không kéo về 100 ảnh

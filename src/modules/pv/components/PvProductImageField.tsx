@@ -135,7 +135,7 @@ export function PvProductImageField({
           // người xem ("Untitled", "image", "IMG_20260910_0930", "Screenshot…")
           // mà vẫn điền sẵn vào ô rồi lên App PV. Để trống cho người nhập tự mô
           // tả; trống thì thẻ sản phẩm dùng tên sản phẩm làm văn bản thay thế
-          // (PvProductCard, PvProductCatalogPage).
+          // (app-preview.css, pv-product-catalog.css).
           alt_text: null,
           is_primary: false,
         });

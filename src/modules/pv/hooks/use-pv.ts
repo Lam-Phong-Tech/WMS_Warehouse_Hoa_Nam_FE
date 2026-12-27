@@ -75,16 +75,20 @@ export const pvKeys = {
  * thêm, nên tuyệt đối không retry 429; 4xx khác cũng không đáng retry vì chúng
  * là lỗi tham số/không tìm thấy, gọi lại vẫn cho cùng kết quả.
  */
-function shouldRetryPublic(failureCount: number, error: unknown): boolean {
+export function shouldRetryPublic(
+  failureCount: number,
+  error: unknown,
+): boolean {
   const status = (error as PublicApiError)?.status;
   if (status !== undefined && status >= 400 && status < 500) return false;
   return failureCount < 2;
 }
 
-export function usePvProducts(query: PvProductQuery) {
+export function usePvProducts(query: PvProductQuery, enabled = true) {
   return useQuery({
     queryKey: pvKeys.products(query),
     queryFn: () => getPvProducts(query),
+    enabled,
     retry: shouldRetryPublic,
     // NFR-SRS-016: read model tồn kho có max staleness <= 60s. Giữ staleTime
     // dưới ngưỡng đó để cache của client không tự tạo ra dữ liệu quá hạn.
