@@ -25,7 +25,7 @@ import { PvCustomersPage } from "@/modules/pv-orders/pages/PvCustomersPage";
 
 const ORDER: PvOrderRow = {
   id: "o1",
-  code: "PV-2612-00003",
+  code: "DHPV-00003",
   status: "SHIPPING",
   fulfillment_method: "DELIVERY",
   customer_id: "c1",
@@ -66,8 +66,8 @@ const DETAIL: PvCustomerDetail = {
   pii_masked: false,
   orders: [
     ORDER,
-    { ...ORDER, id: "o2", code: "PV-2612-00002", status: "DONE" },
-    { ...ORDER, id: "o3", code: "PV-2612-00001", status: "CANCELLED" },
+    { ...ORDER, id: "o2", code: "DHPV-00002", status: "DONE" },
+    { ...ORDER, id: "o3", code: "DHPV-00001", status: "CANCELLED" },
   ],
 };
 
@@ -177,7 +177,7 @@ describe("PvCustomersPage", () => {
     expect(within(orders).getByText("Đang giao")).toBeInTheDocument();
 
     await userEvent.click(
-      within(orders).getByRole("button", { name: "PV-2612-00003" }),
+      within(orders).getByRole("button", { name: "DHPV-00003" }),
     );
     await waitFor(() => expect(mocks.getPvOrder).toHaveBeenCalledWith("o1"));
   });

@@ -41,7 +41,7 @@ import { PvOrdersPage } from "@/modules/pv-orders/pages/PvOrdersPage";
 
 const ROW: PvOrderRow = {
   id: "11111111-1111-4111-8111-111111111111",
-  code: "PV-2612-00001",
+  code: "DHPV-00001",
   status: "NEW",
   fulfillment_method: "PICKUP",
   customer_id: "22222222-2222-4222-8222-222222222222",
@@ -136,7 +136,7 @@ describe("PvOrdersPage", () => {
     renderWithProviders(<PvOrdersPage />);
 
     const table = await screen.findByTestId("pvo-orders-table");
-    const row = (await within(table).findByText("PV-2612-00001")).closest(
+    const row = (await within(table).findByText("DHPV-00001")).closest(
       "tr",
     )!;
     expect(within(row).getByText("Nguyễn Văn A")).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe("PvOrdersPage", () => {
   it("has no refresh button, overview button, KPI cards or status tabs", async () => {
     signInWith(["pv.order.view"]);
     renderWithProviders(<PvOrdersPage />);
-    await screen.findByText("PV-2612-00001");
+    await screen.findByText("DHPV-00001");
 
     expect(
       screen.queryByRole("button", { name: /Làm mới|Tổng quan/ }),
@@ -182,7 +182,7 @@ describe("PvOrdersPage", () => {
   it("filters by status and clears back to all orders", async () => {
     signInWith(["pv.order.view"]);
     renderWithProviders(<PvOrdersPage />);
-    await screen.findByText("PV-2612-00001");
+    await screen.findByText("DHPV-00001");
     expect(
       screen.queryByRole("button", { name: "Xóa lọc" }),
     ).not.toBeInTheDocument();
@@ -212,7 +212,7 @@ describe("PvOrdersPage", () => {
         {
           ...ROW,
           id: "done",
-          code: "PV-2612-00002",
+          code: "DHPV-00002",
           status: "DONE",
           next_status: null,
         },
@@ -222,24 +222,24 @@ describe("PvOrdersPage", () => {
     signInWith(["pv.order.view", "pv.order.process"]);
     const { unmount } = renderWithProviders(<PvOrdersPage />);
     expect(
-      await screen.findByRole("button", { name: "Xử lý PV-2612-00001" }),
+      await screen.findByRole("button", { name: "Xử lý DHPV-00001" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Xem PV-2612-00002" }),
+      screen.getByRole("button", { name: "Xem DHPV-00002" }),
     ).toBeInTheDocument();
     unmount();
 
     signInWith(["pv.order.view"]);
     renderWithProviders(<PvOrdersPage />);
     expect(
-      await screen.findByRole("button", { name: "Xem PV-2612-00001" }),
+      await screen.findByRole("button", { name: "Xem DHPV-00001" }),
     ).toBeInTheDocument();
   });
 
   it("enables the next-step button only after every task is ticked", async () => {
     signInWith(["pv.order.view", "pv.order.process"]);
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
 
     const next = await screen.findByTestId("pvo-next");
     expect(next).toBeDisabled();
@@ -261,7 +261,7 @@ describe("PvOrdersPage", () => {
   it("starts the task list over when the order moves to the next step", async () => {
     signInWith(["pv.order.view", "pv.order.process"]);
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
     await screen.findByText("Việc cần làm · bước 1/5");
 
     mocks.getPvOrder.mockResolvedValue({
@@ -322,10 +322,10 @@ describe("PvOrdersPage", () => {
     });
     signInWith(["pv.order.view", "pv.order.process"]);
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
 
     const drawer = await screen.findByRole("dialog", {
-      name: "Đơn PV-2612-00001",
+      name: "Đơn DHPV-00001",
     });
     expect(
       await within(drawer).findByText("Khách hàng và giao nhận"),
@@ -392,7 +392,7 @@ describe("PvOrdersPage", () => {
       return saved;
     });
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
 
     const task = await screen.findByRole("checkbox", { name: /giá/i });
     expect(task).toBeDisabled();
@@ -428,7 +428,7 @@ describe("PvOrdersPage", () => {
     signInWith(["pv.order.view"]);
     mocks.getPvOrder.mockResolvedValue(UNPRICED);
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
     await userEvent.click(await screen.findByRole("tab", { name: /Sản phẩm/ }));
 
     const table = screen.getByTestId("pvo-order-items");
@@ -442,7 +442,7 @@ describe("PvOrdersPage", () => {
     mocks.addPvOrderNote.mockResolvedValue(DETAIL);
     signInWith(["pv.order.view", "pv.order.process"]);
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
     await userEvent.type(
       await screen.findByRole("textbox", { name: "Ghi chú nội bộ" }),
       "Giao sau 17h",
@@ -473,7 +473,7 @@ describe("PvOrdersPage", () => {
     mocks.cancelPvOrder.mockResolvedValue(DETAIL);
     signInWith(["pv.order.view", "pv.order.cancel"]);
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
     await userEvent.click(
       await screen.findByRole("button", { name: "Hủy đơn" }),
     );
@@ -503,7 +503,7 @@ describe("PvOrdersPage", () => {
     mocks.getPvOrder.mockRejectedValue(new Error("offline"));
     signInWith(["pv.order.view"]);
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
 
     const drawer = await screen.findByRole("dialog");
     const retry = await within(drawer).findByRole("button", {
@@ -519,7 +519,7 @@ describe("PvOrdersPage", () => {
   it("hides processing actions from read-only roles", async () => {
     signInWith(["pv.order.view"]);
     renderWithProviders(<PvOrdersPage />);
-    await userEvent.click(await screen.findByText("PV-2612-00001"));
+    await userEvent.click(await screen.findByText("DHPV-00001"));
     await screen.findByText("Khách hàng và giao nhận");
     for (const box of screen.getAllByRole("checkbox")) {
       expect(box).toBeDisabled();

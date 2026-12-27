@@ -7034,7 +7034,7 @@ export const MESSAGES_VI = {
     },
     orders: {
       title: "Đơn hàng App PV",
-      searchPlaceholder: "Mã đơn (PV-...) hoặc số điện thoại",
+      searchPlaceholder: "Mã đơn (DHPV-...) hoặc số điện thoại",
       createdFrom: "Đặt từ ngày",
       createdTo: "Đến ngày",
       colCode: "Mã đơn",

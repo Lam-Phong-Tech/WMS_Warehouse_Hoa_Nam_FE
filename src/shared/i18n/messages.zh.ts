@@ -7076,7 +7076,7 @@ const MESSAGES_ZH_BASE: MessageTree = {
     },
     orders: {
       title: "App PV 订单",
-      searchPlaceholder: "订单号（PV-...）或电话号码",
+      searchPlaceholder: "订单号（DHPV-...）或电话号码",
       createdFrom: "下单起始日",
       createdTo: "下单截止日",
       colCode: "订单号",

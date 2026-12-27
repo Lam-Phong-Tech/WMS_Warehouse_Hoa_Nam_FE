@@ -7050,7 +7050,7 @@ export const MESSAGES_EN: MessageTree = {
     },
     orders: {
       title: "PV App orders",
-      searchPlaceholder: "Order code (PV-...) or phone number",
+      searchPlaceholder: "Order code (DHPV-...) or phone number",
       createdFrom: "Ordered from",
       createdTo: "Ordered to",
       colCode: "Order code",
