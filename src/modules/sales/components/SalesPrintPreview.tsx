@@ -1,5 +1,5 @@
 /** Ô xem trước trong hộp Chọn mẫu in: tờ A4 cho bản in và PDF, bảng tính cho Excel. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { UiIcon, UiIconButton } from "@/shared/ui";
 import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
 import { SalesPrintSheet } from "./SalesPrintSheet";
@@ -8,6 +8,7 @@ import type { PrintSheet } from "./sales-print-sheet";
 
 /** Bề ngang giấy A4 tính ra px. */
 const PAPER_WIDTH = (210 * 96) / 25.4;
+const EXCEL_MIN_ZOOM = 0.72;
 
 export function SalesPrintPreview({
   sheets,
@@ -64,7 +65,7 @@ export function SalesPrintPreview({
       </div>
       <div className="si-preview__view" ref={view} tabIndex={0}>
         {excel ? (
-          <ExcelPreview sheet={sheet} />
+          <ExcelPreview sheet={sheet} width={width} />
         ) : (
           <div
             className="si-preview__paper"
@@ -78,7 +79,19 @@ export function SalesPrintPreview({
   );
 }
 
-function ExcelPreview({ sheet }: { sheet: PrintSheet }) {
+function ExcelPreview({ sheet, width }: { sheet: PrintSheet; width: number }) {
+  const table = useRef<HTMLTableElement>(null);
+  // Thu nhỏ cho đủ cột tới Thành tiền; khung quá hẹp thì dừng ở cỡ còn đọc được và cuộn ngang.
+  useLayoutEffect(() => {
+    const element = table.current;
+    if (!element) return;
+    element.style.zoom = "1";
+    const natural = element.offsetWidth;
+    if (natural > width)
+      element.style.zoom = String(
+        Math.max(EXCEL_MIN_ZOOM, (width - 3) / natural),
+      );
+  }, [sheet, width]);
   const grid = buildExcelGrid(sheet);
   const covered = new Set<string>();
   grid.forEach((row, rowIndex) =>
@@ -91,7 +104,7 @@ function ExcelPreview({ sheet }: { sheet: PrintSheet }) {
   );
   const columns = Array.from({ length: sheet.columnCount }, (_, i) => i + 1);
   return (
-    <table className="si-preview__grid">
+    <table className="si-preview__grid" ref={table}>
       <thead>
         <tr>
           <th />
