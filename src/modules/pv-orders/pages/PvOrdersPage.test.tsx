@@ -136,9 +136,7 @@ describe("PvOrdersPage", () => {
     renderWithProviders(<PvOrdersPage />);
 
     const table = await screen.findByTestId("pvo-orders-table");
-    const row = (await within(table).findByText("DHPV-00001")).closest(
-      "tr",
-    )!;
+    const row = (await within(table).findByText("DHPV-00001")).closest("tr")!;
     expect(within(row).getByText("Nguyễn Văn A")).toBeInTheDocument();
     expect(within(row).getByText("0912345678")).toBeInTheDocument();
     expect(

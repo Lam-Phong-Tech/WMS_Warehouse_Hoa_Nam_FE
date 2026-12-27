@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { useWarehouseDirectory } from "@/shared/data/reference-queries";
 import {
   keepPreviousData,
   useMutation,
@@ -221,4 +223,17 @@ export function useSavePvFulfillmentSettings() {
     }) => savePvFulfillmentSettings(input.version, input.settings),
     onSuccess: invalidate,
   });
+}
+
+/** Kho cho ô chọn. */
+export function useWarehouseOptions() {
+  const query = useWarehouseDirectory();
+  return useMemo(
+    () =>
+      (query.data ?? []).map((row) => ({
+        value: String(row.id ?? ""),
+        label: String(row.name ?? row.code ?? row.id ?? ""),
+      })),
+    [query.data],
+  );
 }

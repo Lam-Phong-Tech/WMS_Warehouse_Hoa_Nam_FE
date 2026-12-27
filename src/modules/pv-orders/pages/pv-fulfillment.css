@@ -1,0 +1,399 @@
+/*
+ * PV-STO-01 — Điểm nhận & giao hàng: thanh tab kèm nút lưu, lưới sáu nhóm cấu
+ * hình, form trong ngăn sửa điểm nhận. Khung bảng dùng pv-orders-list.css.
+ */
+.hn-pvo-tabrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: -8px;
+  border-bottom: 1px solid var(--ops-line);
+}
+.hn-pvo-tabrow .MuiTabs-root {
+  margin-bottom: -1px;
+  border-bottom: 0;
+}
+.hn-pvo-tabrow .MuiTab-root {
+  min-width: 0;
+  padding: 12px 14px;
+  color: var(--ops-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.hn-pvo-tabrow .MuiTab-root.Mui-selected {
+  color: var(--ops-link);
+}
+.hn-pvo-tabrow .MuiTabs-indicator {
+  background-color: var(--ops-link);
+}
+/* Chỉ có hai tab: vuốt ngang được, không cần mũi tên cuộn. */
+.hn-pvo-tabrow .MuiTabs-scrollButtons {
+  display: none;
+}
+.hn-pvo-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.hn-pvo-tab em {
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--ops-pale);
+  color: var(--ops-link);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 20px;
+}
+.hn-pvo-tab i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wms-warning-text);
+}
+.hn-pvo-cfg-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px auto;
+}
+.hn-pvo-cfg-actions > span {
+  color: var(--wms-warning-text);
+  font-size: 13px;
+}
+
+/* Quy tắc nút của danh sách nhập kho đặt chữ theo màu trang. */
+.hn-inbound-list .MuiButton-root.hn-pvo-cfg-save:not(:disabled) {
+  color: var(--wms-on-primary);
+}
+
+/* Bảng cửa hàng */
+@container hn-inbound (min-width: 621px) {
+  .hn-pvo-points .hn-inbound-filters.hn-inbound-filters {
+    grid-template-columns:
+      minmax(0, 340px) minmax(0, 260px) max-content
+      minmax(max-content, 1fr);
+  }
+  .hn-pvo-points .hn-inbound-filters.hn-inbound-filters > * {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .hn-pvo-points .hn-inbound-filters.hn-inbound-filters > .hn-pvo-add {
+    grid-column: 4;
+    justify-self: end;
+  }
+}
+.hn-pvo-list .hn-inbound-table .hn-pvo-col-store {
+  min-width: 260px;
+}
+.hn-pvo-points .hn-pvo-items-cell :is(.hn-pvo-main, .hn-pvo-sub) {
+  max-width: 285px;
+}
+.hn-pvo-orders-cell a {
+  color: var(--ops-link);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Cấu hình */
+.hn-pvo-cfg {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ops-text);
+  font-size: 14px;
+  line-height: 22px;
+}
+.hn-inbound-list.is-fit-viewport > .hn-pvo-cfg {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.hn-pvo-cfg__preview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+}
+.hn-pvo-cfg__preview[data-tone="warning"] {
+  background: var(--wms-warning-soft);
+  color: var(--wms-warning-text);
+}
+.hn-pvo-cfg__preview span {
+  color: var(--ops-muted);
+}
+.hn-pvo-cfg__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.hn-pvo-cfg__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 18px 14px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-card);
+  background: var(--ops-surface);
+}
+.hn-pvo-cfg__card h2 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.hn-pvo-cfg__card > p {
+  margin: auto 0 0;
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.hn-pvo-cfg__label {
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-pvo-unit {
+  color: var(--ops-muted);
+}
+.hn-pvo-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.hn-pvo-check:has(input:disabled) {
+  cursor: default;
+}
+.hn-pvo-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ops-link);
+}
+.hn-pvo-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 8px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hn-pvo-slots li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 4px;
+}
+.hn-pvo-slots__range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.hn-pvo-slots__range input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.hn-pvo-slots small,
+.hn-pvo-form__error {
+  grid-column: 1 / -1;
+  color: var(--wms-error-text);
+  font-size: 12px;
+  line-height: 18px;
+}
+.hn-pvo-slots__add {
+  align-self: flex-start;
+}
+.hn-pvo-remove {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ops-radius-control);
+  background: transparent;
+  color: var(--wms-error-text);
+  font-size: 17px;
+  cursor: pointer;
+}
+.hn-pvo-remove > * {
+  display: block;
+}
+.hn-pvo-remove:hover:not(:disabled) {
+  background: var(--wms-error-soft);
+}
+.hn-pvo-remove:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 1px;
+}
+.hn-pvo-remove:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.hn-pvo-wh {
+  display: grid;
+  grid-template-columns: minmax(0, 116px) minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 4px 8px;
+}
+.hn-pvo-wh > span {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Form dùng chung cho cấu hình và ngăn sửa điểm nhận */
+.hn-pvo-form__pair,
+.hn-pvo-form__triple {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px 12px;
+}
+.hn-pvo-form__triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:is(.hn-pvo-cfg, .hn-pvo-form) .MuiFormLabel-root {
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-pvo-cfg .MuiInputBase-root.MuiInputBase-multiline {
+  padding: 10px 12px;
+}
+.hn-pvo-cfg .MuiInputBase-multiline textarea.MuiInputBase-input {
+  padding: 0;
+}
+:is(.hn-pvo-cfg, .hn-pvo-form) .MuiFormHelperText-root {
+  margin-inline: 0;
+}
+.hn-pvo-form > section {
+  display: grid;
+  grid-template-columns: minmax(0, 170px) minmax(0, 1fr);
+  gap: 8px 28px;
+  padding: 20px 0;
+}
+.hn-pvo-form > section:first-child {
+  padding-top: 0;
+}
+.hn-pvo-form > section + section {
+  border-top: 1px solid var(--ops-line);
+}
+.hn-pvo-form h3 {
+  margin: 0;
+  color: var(--ops-heading);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.hn-pvo-form__fields:not(.hn-pvo-form__pair) {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.hn-pvo-form__hint {
+  margin: 0;
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-pvo-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hn-pvo-days button {
+  min-width: 46px;
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-surface);
+  color: var(--ops-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hn-pvo-days button[aria-pressed="true"] {
+  border-color: var(--ops-link);
+  background: var(--ops-pale);
+  color: var(--ops-link);
+}
+.hn-pvo-days button:focus-visible {
+  outline: 2px solid var(--ops-link);
+  outline-offset: 1px;
+}
+
+@container hn-inbound (max-width: 1080px) {
+  .hn-pvo-cfg__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container hn-inbound (max-width: 720px) {
+  .hn-pvo-cfg__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Nút lưu dính đáy màn hình, luôn trong tầm tay khi cuộn qua các nhóm. */
+  .hn-pvo-tabrow {
+    display: contents;
+  }
+  .hn-pvo-tabrow .MuiTabs-root {
+    margin: -8px 0 0;
+    border-bottom: 1px solid var(--ops-line);
+  }
+  .hn-pvo-cfg-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    order: 9;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--ops-line);
+    background: var(--ops-surface);
+  }
+  .hn-pvo-cfg-actions > span {
+    flex-basis: 100%;
+  }
+  .hn-pvo-cfg-actions > button {
+    flex: 1;
+  }
+}
+@container hn-inbound (max-width: 620px) {
+  .hn-pvo-tabrow .MuiTab-root {
+    padding-inline: 8px;
+  }
+  .hn-pvo-cfg .hn-pvo-form__triple {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Màn hẹp: mỗi cửa hàng một khối — mã + trạng thái, tên, giờ mở cửa, số đơn. */
+@container hn-inbound (max-width: 560px) {
+  .hn-pvo-points .hn-inbound-table .hn-pvo-items-cell {
+    grid-row: 2;
+  }
+  .hn-pvo-points .hn-inbound-table .hn-pvo-hours-cell {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .hn-pvo-points .hn-inbound-table .hn-pvo-orders-cell {
+    grid-column: 1;
+    grid-row: 5;
+  }
+}
+@media (max-width: 767px) {
+  .hn-pvo-form > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 380px) {
+  .hn-pvo-form__pair,
+  .hn-pvo-form__triple {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

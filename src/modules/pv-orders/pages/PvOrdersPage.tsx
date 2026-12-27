@@ -6,6 +6,7 @@
  * màn hình. Trạng thái đơn là cột riêng. Danh sách tự làm mới mỗi phút (usePvOrders).
  */
 import { useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { Dayjs } from "dayjs";
 import {
   UiIcon,
@@ -86,7 +87,11 @@ export function PvOrdersPage() {
   const q = useDebounced(search.trim());
   const [status, setStatus] = useState<PvOrderStatus | "">("");
   const [method, setMethod] = useState<PvFulfillmentMethod | "">("");
-  const [pickupPoint, setPickupPoint] = useState("");
+  // Trang Điểm nhận hàng mở danh sách này đã lọc sẵn theo cửa hàng.
+  const [params] = useSearchParams();
+  const [pickupPoint, setPickupPoint] = useState(
+    () => params.get("pickup_point_id") ?? "",
+  );
   const [createdFrom, setCreatedFrom] = useState<Dayjs | null>(null);
   const [createdTo, setCreatedTo] = useState<Dayjs | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);

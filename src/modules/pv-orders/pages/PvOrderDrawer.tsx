@@ -48,7 +48,6 @@ import {
   useFormatters,
   usePvOrderPermissions,
 } from "./pv-orders-utils";
-import "./pv-orders.css";
 
 const CANCEL_REASONS: PvCancelReason[] = [
   "CUSTOMER_REQUEST",

@@ -128,6 +128,18 @@ export function isStale(error: unknown) {
   return status === 409 || status === 412;
 }
 
+/** Lỗi đầu tiên của từng trường trong phản hồi 422. */
+export function firstErrors(
+  errors: Record<string, string[] | string> | undefined,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(errors ?? {}).map(([field, list]) => [
+      field,
+      Array.isArray(list) ? list[0] : list,
+    ]),
+  );
+}
+
 /** Debounce đơn giản cho ô tìm kiếm — tránh gọi API mỗi lần gõ phím. */
 export function useDebounced<T>(value: T, delay = 350): T {
   const [current, setCurrent] = useState(value);
