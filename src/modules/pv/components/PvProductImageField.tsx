@@ -230,27 +230,11 @@ export function PvProductImageField({
 
   return (
     <Stack spacing={1.25}>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 1,
-          flexWrap: "wrap",
-        }}
-      >
-        <Box
-          component="span"
-          sx={{ fontSize: 13, fontWeight: 600, color: S.textHigh }}
-        >
-          {t("pv.productCatalog.imagesLabel")}
-        </Box>
-        <Box component="span" sx={{ fontSize: 12, color: S.textMedium }}>
-          {t("pv.productCatalog.imageCount", {
-            count: value.length,
-            max: PV_IMAGE_MAX,
-          })}
-        </Box>
+      <Box component="span" sx={{ fontSize: 13, color: S.textMedium }}>
+        {t("pv.productCatalog.imageCount", {
+          count: value.length,
+          max: PV_IMAGE_MAX,
+        })}
       </Box>
 
       <Box

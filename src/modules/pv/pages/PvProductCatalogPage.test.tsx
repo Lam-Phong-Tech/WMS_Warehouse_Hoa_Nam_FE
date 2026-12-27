@@ -1,33 +1,29 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderWithProviders } from "@/test/test-utils";
-import { useAuthStore } from "@/shared/store/auth.store";
-import { PinnedSidebarContext } from "@/shared/ui/layout/pinned-sidebar-context";
-import type { PvAdminProfile } from "@/modules/pv/types/pv.types";
+import { useLocation } from "react-router-dom";
+import {
+  cleanupCreatedQueryClients,
+  renderWithProviders,
+} from "@/test/test-utils";
 import { createMockAxiosError } from "@/shared/api/api-error";
+import { useAuthStore } from "@/shared/store/auth.store";
+import { useLanguageStore } from "@/shared/i18n/language.store";
+import type { PvAdminProfile } from "@/modules/pv/types/pv.types";
 
-const {
-  listPvAdminResourcesMock,
-  createPvProfileMock,
-  updatePvProfileMock,
-  getMvpSkusMock,
-  approvePvProfileMock,
-} = vi.hoisted(() => ({
-  listPvAdminResourcesMock: vi.fn(),
-  createPvProfileMock: vi.fn(),
-  updatePvProfileMock: vi.fn(),
-  getMvpSkusMock: vi.fn(),
-  approvePvProfileMock: vi.fn(),
-}));
-
-vi.mock("@/modules/pv/services/pv-admin.service", () => ({
-  listPvAdminResources: listPvAdminResourcesMock,
-  createPvProfile: createPvProfileMock,
-  updatePvProfile: updatePvProfileMock,
-  approvePvProfile: approvePvProfileMock,
+const api = vi.hoisted(() => ({
+  listPvAdminResources: vi.fn(),
   setPvProductPublished: vi.fn(),
+  updatePvProfile: vi.fn(),
+  approvePvProfile: vi.fn(),
+  createPvProfile: vi.fn(),
   createPvIndustry: vi.fn(),
   updatePvIndustry: vi.fn(),
   createPvTag: vi.fn(),
@@ -35,54 +31,104 @@ vi.mock("@/modules/pv/services/pv-admin.service", () => ({
   createPvRule: vi.fn(),
   updatePvRule: vi.fn(),
 }));
-
-vi.mock("@/modules/master-data/services/mvp-master.service", () => ({
-  getMvpSkus: getMvpSkusMock,
-  getMvpAgencies: vi.fn(),
-  getMvpDefects: vi.fn(),
-  getMvpProductCatalogs: vi.fn(),
-  hasMvpSkuStock: vi.fn(),
-  createMvpSku: vi.fn(),
-  updateMvpSku: vi.fn(),
-  setMvpSkuPublished: vi.fn(),
-  createMvpAgency: vi.fn(),
-  updateMvpAgency: vi.fn(),
-  createMvpDefect: vi.fn(),
-  updateMvpDefect: vi.fn(),
+vi.mock("@/modules/pv/services/pv-admin.service", () => api);
+vi.mock("@/modules/pv/services/pv-image.service", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/modules/pv/services/pv-image.service")
+  >()),
+  importPvProductImage: vi.fn(),
 }));
 
 import { PvProductCatalogPage } from "@/modules/pv/pages/PvProductCatalogPage";
+import { importPvProductImage } from "@/modules/pv/services/pv-image.service";
 
-const IMAGE_URL = "https://res.cloudinary.com/demo/image/upload/v1/pv/a.jpg";
+const IMAGE = {
+  url: "https://res.cloudinary.com/demo/image/upload/v1/pv/a.jpg",
+  alt_text: "Ảnh chính",
+  is_primary: true,
+};
+const make = (index: number, patch: Partial<PvAdminProfile> = {}) =>
+  ({
+    id: `profile-${index}`,
+    sku_id: `sku-${index}`,
+    sku_code: `SP-${String(index).padStart(3, "0")}`,
+    sku_name: `Tên kho ${index}`,
+    sku_status: "ACTIVE",
+    display_name: `Sản phẩm ${index}`,
+    description: `Mô tả ${index}`,
+    sort_order: 7,
+    published: false,
+    industry_ids: [],
+    tag_ids: [],
+    images: [],
+    app_price: null,
+    warehouse_price: null,
+    version: 3,
+    ...patch,
+  }) as PvAdminProfile;
 
-const WITH_IMAGE: PvAdminProfile = {
-  id: "33333333-3333-4333-8333-333333333333",
-  sku_id: "11111111-1111-4111-8111-111111111111",
-  sku_code: "SKU-PV-001",
-  sku_name: "Máy khoan cầm tay",
-  sku_status: "ACTIVE",
-  display_name: "Máy khoan cầm tay HN",
-  description: "Mô tả cho khách xem",
-  sort_order: 7,
+const SHOWN = make(1, {
   published: true,
-  industry_ids: [],
-  tag_ids: [],
-  images: [{ url: IMAGE_URL, alt_text: "Ảnh chính", is_primary: true }],
-  version: 3,
-};
+  industry_ids: ["tools"],
+  images: [IMAGE],
+  app_price: 990000,
+  warehouse_price: 1250000,
+});
+const HIDDEN = make(2);
 
-const WITHOUT_IMAGE: PvAdminProfile = {
-  ...WITH_IMAGE,
-  id: "44444444-4444-4444-8444-444444444444",
-  sku_id: "22222222-2222-4222-8222-222222222222",
-  sku_code: "SKU-PV-002",
-  sku_name: "Máy mài góc",
-  display_name: "Máy mài góc HN",
-  published: false,
-  images: [],
-};
+/** Dữ liệu giả của BE: lọc và phân trang như API thật, có 12 sản phẩm. */
+let db: PvAdminProfile[];
 
-function signInWith(permissionCodes: string[]) {
+function list(resource: string, params: Record<string, string> = {}) {
+  if (resource !== "product-profiles") {
+    const data =
+      resource === "industries"
+        ? [{ id: "tools", code: "TOOLS", name: "Dụng cụ", status: "ACTIVE" }]
+        : [];
+    return Promise.resolve({ data, meta: { total: data.length } });
+  }
+  const published =
+    params.published && ["true", "1"].includes(String(params.published));
+  const found = db.filter(
+    (row) =>
+      (!params.published || row.published === published) &&
+      (!params.industry_id || row.industry_ids.includes(params.industry_id)) &&
+      (!params.keyword ||
+        `${row.display_name} ${row.sku_code}`.includes(params.keyword)),
+  );
+  const page = Number(params.page ?? 1);
+  const size = Number(params.per_page ?? 10);
+  return Promise.resolve({
+    data: found.slice((page - 1) * size, page * size),
+    meta: {
+      current_page: page,
+      per_page: size,
+      total: found.length,
+      last_page: Math.max(1, Math.ceil(found.length / size)),
+    },
+  });
+}
+
+/** Ghi vào dữ liệu giả với kiểm tra phiên bản như If-Match của BE. */
+function publish(skuId: string, published: boolean, version: number) {
+  const row = db.find((item) => item.sku_id === skuId)!;
+  if (row.version !== version) return Promise.reject(httpError(412, "Cũ"));
+  db = db.map((item) =>
+    item.sku_id === skuId ? { ...item, published, version: version + 1 } : item,
+  );
+  return Promise.resolve({
+    published_to_app: published,
+    pv_profile_version: version + 1,
+  });
+}
+
+const httpError = (status: number, message: string) =>
+  createMockAxiosError({
+    status,
+    data: { success: false, error_code: `E${status}`, message },
+  });
+
+function signIn(permissionCodes = ["pv.master.manage", "pv.publish"]) {
   useAuthStore.setState({
     isSuperAdmin: false,
     isProfileLoaded: true,
@@ -91,464 +137,554 @@ function signInWith(permissionCodes: string[]) {
   });
 }
 
-/**
- * MST-PV-01 — màn danh mục sản phẩm App PV.
- *
- * Hai thứ được khoá ở đây là hai thứ dễ vỡ trong im lặng nhất:
- *  1. ranh giới quyền pv.master.manage ↔ pv.publish (giống SCR-PV-ADM-01),
- *  2. `images` phải đi kèm payload khi lưu — thiếu nó thì ảnh vừa upload lên
- *     Cloudinary không bao giờ tới BE, và người dùng chỉ phát hiện khi mở lại.
- */
-describe("MST-PV-01 · PvProductCatalogPage", () => {
-  beforeEach(() => {
-    listPvAdminResourcesMock
-      .mockReset()
-      .mockImplementation((resource: string) =>
-        Promise.resolve({
-          data:
-            resource === "product-profiles" ? [WITH_IMAGE, WITHOUT_IMAGE] : [],
-          meta: { current_page: 1, per_page: 20, total: 2, last_page: 1 },
-        }),
-      );
-    createPvProfileMock.mockReset().mockResolvedValue(WITH_IMAGE);
-    updatePvProfileMock.mockReset().mockResolvedValue(WITH_IMAGE);
-    approvePvProfileMock
-      .mockReset()
-      .mockResolvedValue({ ...WITHOUT_IMAGE, published: true, version: 4 });
-    getMvpSkusMock.mockReset().mockResolvedValue({ data: [], meta: {} });
+const lastQuery = () =>
+  api.listPvAdminResources.mock.calls
+    .filter(([resource]) => resource === "product-profiles")
+    .at(-1)?.[1];
+const search = () =>
+  screen.getByRole("textbox", { name: "Tên hoặc mã sản phẩm" });
+const rowOf = (row: PvAdminProfile) =>
+  screen.getByRole("button", { name: row.sku_code }).closest("tr")!;
+const submit = () => screen.getByTestId("pv-catalog-submit");
+
+async function open() {
+  renderWithProviders(<PvProductCatalogPage />);
+  await screen.findByText(SHOWN.display_name);
+}
+async function openDrawer(row: PvAdminProfile) {
+  await open();
+  fireEvent.click(within(rowOf(row)).getByTestId("pv-catalog-edit"));
+  return screen.findByRole("dialog");
+}
+async function chooseFilter(testId: string, label: string) {
+  fireEvent.mouseDown(within(screen.getByTestId(testId)).getByRole("combobox"));
+  fireEvent.click(await screen.findByRole("option", { name: label }));
+}
+
+function LocationProbe() {
+  return <output aria-label="Đường dẫn">{useLocation().pathname}</output>;
+}
+
+beforeEach(() => {
+  signIn();
+  useLanguageStore.setState({ language: "vi" });
+  window.localStorage.clear();
+  db = [
+    SHOWN,
+    HIDDEN,
+    ...Array.from({ length: 10 }, (_, index) => make(index + 3)),
+  ];
+  api.listPvAdminResources.mockReset().mockImplementation(list);
+  api.setPvProductPublished.mockReset().mockImplementation(publish);
+  api.updatePvProfile.mockReset().mockImplementation((id, version, payload) =>
+    Promise.resolve({
+      ...db.find((row) => row.id === id),
+      ...payload,
+      version: version + 1,
+    }),
+  );
+  api.approvePvProfile
+    .mockReset()
+    .mockResolvedValue({ ...HIDDEN, published: true, version: 4 });
+});
+afterEach(() => {
+  cleanup();
+  cleanupCreatedQueryClients();
+});
+
+describe("MST-PV-01 · danh sách", () => {
+  it("hiện ảnh, mã, nhóm, giá App kèm giá kho và công tắc theo trạng thái", async () => {
+    await open();
+    const shown = rowOf(SHOWN);
+    expect(within(shown).getByAltText("Ảnh chính")).toBeInTheDocument();
+    expect(await within(shown).findByText("Dụng cụ")).toBeInTheDocument();
+    expect(within(shown).getByText(/990\.000/)).toBeInTheDocument();
+    expect(within(shown).getByText(/Giá kho: 1\.250\.000/)).toBeInTheDocument();
+    expect(within(shown).getByRole("switch")).toBeChecked();
+
+    const hidden = rowOf(HIDDEN);
+    expect(
+      within(hidden).getByRole("img", { name: "Chưa có ảnh" }),
+    ).toBeInTheDocument();
+    expect(within(hidden).getByText("Liên hệ")).toBeInTheDocument();
+    expect(within(hidden).getByText("Chưa có giá kho")).toBeInTheDocument();
+    expect(within(hidden).getByRole("switch")).not.toBeChecked();
+    expect(screen.getByText("Hiển thị 1 – 10 / 12 sản phẩm")).toBeVisible();
+    // Trạng thái là ô lọc, không còn dãy tab.
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
 
-  it("shortens the visibility column header only while the sidebar is pinned", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-    const { unmount } = renderWithProviders(
-      <PinnedSidebarContext.Provider value={true}>
-        <PvProductCatalogPage />
-      </PinnedSidebarContext.Provider>,
-    );
-    await screen.findByRole("table");
+  it("thay ảnh hỏng bằng ô máy ảnh có chú thích", async () => {
+    await open();
+    fireEvent.error(screen.getByAltText("Ảnh chính"));
     expect(
-      screen.getByRole("columnheader", { name: "Trạng thái" }),
+      screen.getByRole("img", { name: "Ảnh không tải được" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("columnheader", { name: "Trạng thái hiển thị" }),
-    ).not.toBeInTheDocument();
-    unmount();
+  });
 
+  it("mở trang xem trước App PV", async () => {
     renderWithProviders(
-      <PinnedSidebarContext.Provider value={false}>
+      <>
         <PvProductCatalogPage />
-      </PinnedSidebarContext.Provider>,
+        <LocationProbe />
+      </>,
     );
-    await screen.findByRole("table");
-    expect(
-      screen.getByRole("columnheader", { name: "Trạng thái hiển thị" }),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xem trước App PV" }));
+    expect(screen.getByLabelText("Đường dẫn")).toHaveTextContent(/^\/pv$/);
   });
 
-  it("offers hidden profiles including the current page, excludes published profiles, and saves with immediate publication", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-    const hidden = { ...WITHOUT_IMAGE, images: WITH_IMAGE.images };
-    listPvAdminResourcesMock.mockImplementation(async (resource: string) => ({
-      data: resource === "product-profiles" ? [WITH_IMAGE, hidden] : [],
-      meta: { current_page: 1, per_page: 20, total: 2, last_page: 1 },
-    }));
-    renderWithProviders(<PvProductCatalogPage />);
-    await screen.findByRole("table");
-    fireEvent.click(screen.getByTestId("pv-catalog-add"));
-    const picker = screen.getByRole("combobox", { name: /^SKU trong kho/ });
-    fireEvent.mouseDown(picker);
-    expect(
-      await screen.findByRole("option", {
-        name: `${hidden.sku_code} — ${hidden.sku_name}`,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("option", {
-        name: `${WITH_IMAGE.sku_code} — ${WITH_IMAGE.sku_name}`,
-      }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("option", {
-        name: `${hidden.sku_code} — ${hidden.sku_name}`,
-      }),
-    );
-    expect(screen.getByRole("textbox", { name: /^Tên hiển thị/ })).toHaveValue(
-      hidden.display_name,
-    );
-    expect(screen.getByRole("textbox", { name: "Mô tả" })).toHaveValue(
-      hidden.description,
-    );
-    fireEvent.click(screen.getByTestId("pv-catalog-submit"));
+  it("lọc theo từ khóa, nhóm, trạng thái trên toàn bộ sản phẩm và về trang 1", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Go to page 2" }));
+    await waitFor(() => expect(lastQuery()).toMatchObject({ page: "2" }));
+
+    await chooseFilter("pv-catalog-industry-filter", "Dụng cụ");
     await waitFor(() =>
-      expect(approvePvProfileMock).toHaveBeenCalledWith(
-        hidden.sku_id,
-        hidden.version,
-        expect.objectContaining({
-          display_name: hidden.display_name,
-          description: hidden.description,
-          images: hidden.images,
-        }),
+      expect(lastQuery()).toMatchObject({ industry_id: "tools", page: "1" }),
+    );
+    expect(
+      await screen.findByText("Hiển thị 1 – 1 / 1 sản phẩm"),
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
+    await chooseFilter("pv-catalog-published-filter", "Đang ẩn");
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({
+        industry_id: "",
+        published: "false",
+      }),
+    );
+    expect(
+      await screen.findByText("Hiển thị 1 – 10 / 11 sản phẩm"),
+    ).toBeVisible();
+
+    fireEvent.change(search(), { target: { value: "không có" } });
+    expect(
+      await screen.findByText("Không có sản phẩm khớp điều kiện lọc"),
+    ).toBeVisible();
+    expect(lastQuery()).toMatchObject({ keyword: "không có", page: "1" });
+  });
+
+  it("báo lỗi tải và tải lại được", async () => {
+    let failed = false;
+    api.listPvAdminResources.mockImplementation((resource, params) => {
+      if (resource === "product-profiles" && !failed) {
+        failed = true;
+        return Promise.reject(httpError(422, "Hỏng"));
+      }
+      return list(resource, params);
+    });
+    renderWithProviders(<PvProductCatalogPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /Thử lại/i }));
+    expect(await screen.findByText(SHOWN.display_name)).toBeInTheDocument();
+  });
+
+  it("công tắc trên dòng lưu ngay với đúng phiên bản, không mở ngăn sửa", async () => {
+    await open();
+    fireEvent.click(within(rowOf(HIDDEN)).getByRole("switch"));
+    await waitFor(() =>
+      expect(api.setPvProductPublished).toHaveBeenCalledExactlyOnceWith(
+        HIDDEN.sku_id,
+        true,
+        HIDDEN.version,
       ),
     );
-    expect(createPvProfileMock).not.toHaveBeenCalled();
-  });
-
-  it("keeps the approval form open when the selected profile version is stale", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-    approvePvProfileMock.mockRejectedValue(
-      createMockAxiosError({
-        status: 412,
-        data: {
-          success: false,
-          error_code: "STALE_VERSION",
-          message: "Hồ sơ đã thay đổi. Vui lòng tải lại.",
-        },
-      }),
-    );
-    renderWithProviders(<PvProductCatalogPage />);
-    await screen.findByRole("table");
-    fireEvent.click(screen.getByTestId("pv-catalog-add"));
-    fireEvent.mouseDown(
-      screen.getByRole("combobox", { name: /^SKU trong kho/ }),
-    );
-    fireEvent.click(
-      await screen.findByRole("option", {
-        name: `${WITHOUT_IMAGE.sku_code} — ${WITHOUT_IMAGE.sku_name}`,
-      }),
-    );
-    fireEvent.click(screen.getByTestId("pv-catalog-submit"));
-    await waitFor(() => expect(approvePvProfileMock).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(screen.getByTestId("pv-catalog-submit")).toBeEnabled(),
-    );
-    expect(screen.getByRole("textbox", { name: /^Tên hiển thị/ })).toHaveValue(
-      WITHOUT_IMAGE.display_name,
-    );
-    expect(screen.getByTestId("pv-catalog-submit")).toBeEnabled();
-    expect(createPvProfileMock).not.toHaveBeenCalled();
-  });
-
-  it("refreshes SKU eligibility when reopening the add form despite the master cache", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-    const client = new QueryClient({
-      defaultOptions: {
-        queries: { staleTime: 600000, retry: false, gcTime: 0 },
-      },
+    await waitFor(() => {
+      expect(within(rowOf(HIDDEN)).getByRole("switch")).toBeChecked();
+      expect(within(rowOf(HIDDEN)).getByRole("switch")).toBeEnabled();
     });
-    let claimed = false;
-    listPvAdminResourcesMock.mockImplementation(
-      async (resource: string, params: Record<string, string> = {}) => ({
-        data:
-          resource !== "product-profiles"
-            ? []
-            : params.sku_status === "ACTIVE"
-              ? claimed
-                ? []
-                : [WITHOUT_IMAGE]
-              : [WITH_IMAGE, WITHOUT_IMAGE],
-        meta: {},
-      }),
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Lần bấm sau phải dùng phiên bản mới.
+    fireEvent.click(within(rowOf(HIDDEN)).getByRole("switch"));
+    await waitFor(() =>
+      expect(api.setPvProductPublished).toHaveBeenLastCalledWith(
+        HIDDEN.sku_id,
+        false,
+        HIDDEN.version + 1,
+      ),
     );
-    const view = renderWithProviders(
-      <QueryClientProvider client={client}>
-        <PvProductCatalogPage />
-      </QueryClientProvider>,
-    );
-    try {
-      await screen.findByRole("table");
-      fireEvent.click(screen.getByTestId("pv-catalog-add"));
-      fireEvent.mouseDown(
-        screen.getByRole("combobox", { name: /^SKU trong kho/ }),
-      );
-      expect(
-        await screen.findByRole("option", {
-          name: `${WITHOUT_IMAGE.sku_code} — ${WITHOUT_IMAGE.sku_name}`,
-        }),
-      ).toBeInTheDocument();
-      fireEvent.keyDown(
-        screen.getByRole("combobox", { name: /^SKU trong kho/ }),
-        { key: "Escape" },
-      );
-      fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
-      claimed = true;
-      fireEvent.click(screen.getByTestId("pv-catalog-add"));
-      fireEvent.mouseDown(
-        screen.getByRole("combobox", { name: /^SKU trong kho/ }),
-      );
+  });
+
+  it.each([412, 428, 422])(
+    "công tắc bị từ chối (%s) thì về trạng thái cũ và không tự gửi lại",
+    async (status) => {
+      api.setPvProductPublished.mockRejectedValue(httpError(status, "Lỗi"));
+      await open();
+      fireEvent.click(within(rowOf(HIDDEN)).getByRole("switch"));
       await waitFor(() =>
-        expect(
-          screen.queryByRole("option", {
-            name: `${WITHOUT_IMAGE.sku_code} — ${WITHOUT_IMAGE.sku_name}`,
-          }),
-        ).not.toBeInTheDocument(),
+        expect(within(rowOf(HIDDEN)).getByRole("switch")).toBeEnabled(),
       );
-    } finally {
-      view.unmount();
-      client.clear();
-    }
-  });
-
-  it("uses the compact header on tablet widths even when the sidebar is not pinned", async () => {
-    const originalMatchMedia = window.matchMedia;
-    window.matchMedia = ((query: string) => ({
-      matches: query.includes("max-width") && query.includes("979.98"),
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    })) as typeof window.matchMedia;
-
-    try {
-      signInWith(["pv.master.manage", "pv.publish"]);
-      renderWithProviders(
-        <PinnedSidebarContext.Provider value={false}>
-          <PvProductCatalogPage />
-        </PinnedSidebarContext.Provider>,
-      );
-      await screen.findByRole("table");
-      expect(
-        screen.getByRole("columnheader", { name: "Trạng thái" }),
-      ).toBeInTheDocument();
-    } finally {
-      window.matchMedia = originalMatchMedia;
-    }
-  });
-
-  it.each([false, true])(
-    "caps name at 255 and description at 500 characters (editing: %s)",
-    async (editing) => {
-      const user = userEvent.setup();
-      signInWith(["pv.master.manage", "pv.publish"]);
-      renderWithProviders(<PvProductCatalogPage />);
-      if (editing)
-        await user.click((await screen.findAllByTestId("pv-catalog-edit"))[0]);
-      else await user.click(screen.getByTestId("pv-catalog-add"));
-      const name = await screen.findByRole("textbox", {
-        name: /^Tên hiển thị/,
-      });
-      expect(name).toHaveAttribute("maxlength", "255");
-      await user.clear(name);
-      await user.click(name);
-      await user.paste("N".repeat(256));
-      expect(name).toHaveValue("N".repeat(255));
-      const description = screen.getByRole("textbox", {
-        name: "Mô tả",
-      });
-      expect(description).toHaveAttribute("maxlength", "500");
-      await user.clear(description);
-      await user.click(description);
-      await user.paste("D".repeat(501));
-      expect(description).toHaveValue("D".repeat(500));
+      expect(within(rowOf(HIDDEN)).getByRole("switch")).not.toBeChecked();
+      expect(api.setPvProductPublished).toHaveBeenCalledTimes(1);
     },
   );
+});
 
-  it("keeps the product filters while omitting the marked heading, description, and buttons", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-    renderWithProviders(<PvProductCatalogPage />);
-
-    expect(await screen.findByTestId("pv-catalog-search")).toBeInTheDocument();
-    expect(
-      screen.getByTestId("pv-catalog-industry-filter"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByTestId("pv-catalog-published-filter"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Quản lý danh mục sản phẩm hiển thị trên App Preview"),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("Danh sách sản phẩm")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Cập nhật danh sách sản phẩm" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Áp dụng" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Đặt lại" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("vẽ lưới thẻ sản phẩm kèm ảnh đại diện", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-
-    renderWithProviders(<PvProductCatalogPage />);
-
-    // Màn mở ra ở Dạng ngang, lưới thẻ nằm sau một cú bấm.
-    fireEvent.click(screen.getByRole("button", { name: "Bộ lọc" }));
-    fireEvent.click(await screen.findByTestId("pv-catalog-view-card"));
-
-    const cards = await screen.findAllByTestId("pv-catalog-card");
-    expect(cards).toHaveLength(2);
-    expect(screen.getByAltText("Ảnh chính")).toBeInTheDocument();
-    // Sản phẩm chưa có ảnh vẫn lên lưới, kèm nhãn thay cho ảnh trống.
-    expect(screen.getByTestId("pv-catalog-card-no-image")).toBeInTheDocument();
-    // Tên dài phải nằm trong khung cắt 2 dòng và nút Sửa vẫn hiện trong thẻ.
-    const firstName = within(cards[0]).getByText(WITH_IMAGE.display_name);
-    expect(firstName).toHaveClass("pv-catalog-card-name");
-    expect(firstName).toHaveAttribute("title", WITH_IMAGE.display_name);
-    expect(within(cards[0]).getByTestId("pv-catalog-edit")).toBeInTheDocument();
-  });
-
-  /**
-   * Yêu cầu người dùng 07/09/2026: màn này chỉ có một kiểu hiển thị (lưới thẻ),
-   * và vào trang phải mở sẵn ở DẠNG NGANG.
-   *
-   * Khoá luôn cả hai chiều đổi: dạng ngang phải cho ĐÚNG tập sản phẩm đang xem,
-   * công tắc công bố / nút Sửa vẫn dùng được ở đó — nếu không thì đổi kiểu hiển
-   * thị lại mất thao tác.
-   */
-  it("mở trang ở Dạng ngang, đổi qua Dạng hộp thì hiện lưới thẻ", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-
-    renderWithProviders(<PvProductCatalogPage />);
-
-    const table = await screen.findByRole("table");
-    expect(screen.getByTestId("pv-catalog-table")).toBeInTheDocument();
-    expect(screen.queryByTestId("pv-catalog-grid")).not.toBeInTheDocument();
-    // Hai sản phẩm của fixture, không rơi rớt dòng nào khi đổi kiểu hiển thị.
-    expect(within(table).getByText("Máy khoan cầm tay HN")).toBeInTheDocument();
-    expect(within(table).getByText("Máy mài góc HN")).toBeInTheDocument();
-    expect(within(table).getByAltText("Ảnh chính")).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("pv-catalog-publish-switch"),
-    ).not.toBeInTheDocument();
-    expect(screen.getAllByTestId("pv-catalog-edit")).toHaveLength(2);
-
-    fireEvent.click(screen.getByRole("button", { name: "Bộ lọc" }));
-    fireEvent.click(screen.getByTestId("pv-catalog-view-card"));
-    expect(await screen.findByTestId("pv-catalog-grid")).toBeInTheDocument();
-    expect(screen.queryByTestId("pv-catalog-table")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId("pv-catalog-view-table"));
-    expect(await screen.findByTestId("pv-catalog-table")).toBeInTheDocument();
-    expect(screen.queryByTestId("pv-catalog-grid")).not.toBeInTheDocument();
-  });
-
-  it("người chỉ có pv.master.manage không bật/tắt được hiển thị", async () => {
-    signInWith(["pv.master.manage"]);
-
-    renderWithProviders(<PvProductCatalogPage />);
-    expect(screen.getByTestId("pv-catalog-add")).toBeDisabled();
-
-    const editButtons = await screen.findAllByTestId("pv-catalog-edit");
-    fireEvent.click(editButtons[0]);
-    expect(screen.getByTestId("pv-catalog-publish-switch")).toBeDisabled();
-  });
-
-  it("người chỉ có pv.publish không thêm được sản phẩm", async () => {
-    signInWith(["pv.publish"]);
-
-    renderWithProviders(<PvProductCatalogPage />);
-
-    await waitFor(() =>
-      expect(screen.getByTestId("pv-catalog-add")).toBeDisabled(),
+describe("MST-PV-01 · bật tắt hàng loạt", () => {
+  const check = (row: PvAdminProfile) =>
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: `Chọn ${row.display_name}` }),
     );
-  });
+  const button = (name: string) => screen.getByRole("button", { name });
 
-  /**
-   * Hồi quy chính của tính năng: sửa sản phẩm phải gửi `images` (kể cả khi
-   * người dùng không đụng tới ảnh) để BE ghi lại đúng danh sách đang hiển thị
-   * trên form, thay vì bỏ khoá đi và giữ nguyên ảnh cũ một cách ngầm định.
-   */
-  it("lưu sản phẩm gửi kèm danh sách ảnh", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-
-    renderWithProviders(<PvProductCatalogPage />);
-
-    const editButtons = await screen.findAllByTestId("pv-catalog-edit");
-    fireEvent.click(editButtons[0]);
-
-    expect(await screen.findByTestId("pv-image-list")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("pv-catalog-submit"));
-
-    await waitFor(() => expect(updatePvProfileMock).toHaveBeenCalledTimes(1));
-    const [, version, payload] = updatePvProfileMock.mock.calls[0];
-    expect(version).toBe(WITH_IMAGE.version);
-    expect(payload.images).toEqual([
-      { url: IMAGE_URL, alt_text: "Ảnh chính", is_primary: true },
+  it("chỉ gửi sản phẩm chưa ở trạng thái đích, không hỏi lại khi đều đang thấy", async () => {
+    await open();
+    expect(screen.queryByTestId("pv-catalog-bulk")).not.toBeInTheDocument();
+    check(SHOWN);
+    check(HIDDEN);
+    expect(screen.getByText("Đã chọn 2 sản phẩm")).toBeVisible();
+    fireEvent.click(button("Hiển thị trên App"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("pv-catalog-bulk")).not.toBeInTheDocument(),
+    );
+    expect(api.setPvProductPublished.mock.calls).toEqual([
+      [HIDDEN.sku_id, true, HIDDEN.version],
     ]);
-    // Form không còn ô "Thứ tự hiển thị", nhưng giá trị cũ phải đi nguyên vẹn
-    // xuống BE — gửi 0 là xáo lại thứ tự hiển thị của cả danh mục App PV.
-    expect(payload.sort_order).toBe(WITH_IMAGE.sort_order);
+    expect(within(rowOf(HIDDEN)).getByRole("switch")).toBeChecked();
   });
 
-  it("hiện giá kho chỉ đọc, chép sang giá App PV và gửi app_price khi lưu", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-    listPvAdminResourcesMock.mockImplementation((resource: string) =>
-      Promise.resolve({
-        data:
-          resource === "product-profiles"
-            ? [{ ...WITH_IMAGE, warehouse_price: 1250000, app_price: null }]
-            : [],
-        meta: { current_page: 1, per_page: 20, total: 1, last_page: 1 },
-      }),
-    );
+  it("chọn cả danh sách đang lọc gồm trang khác, hỏi lại rồi mới đổi", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn cả trang" }));
+    expect(screen.getByText("Đã chọn 10 sản phẩm")).toBeVisible();
+    fireEvent.click(button("Chọn cả 12 sản phẩm đang lọc"));
+    expect(await screen.findByText("Đã chọn 12 sản phẩm")).toBeVisible();
 
-    renderWithProviders(<PvProductCatalogPage />);
-    fireEvent.click((await screen.findAllByTestId("pv-catalog-edit"))[0]);
-
-    const warehouse = within(
-      await screen.findByTestId("pv-catalog-warehouse-price"),
-    ).getByRole("textbox");
-    expect(warehouse).toBeDisabled();
-    expect((warehouse as HTMLInputElement).value).toMatch(/1\.250\.000/);
-
-    const appPrice = screen.getByTestId("pv-catalog-app-price");
-    expect((appPrice as HTMLInputElement).value).toBe("");
-    fireEvent.click(screen.getByTestId("pv-catalog-use-warehouse-price"));
-    expect((appPrice as HTMLInputElement).value).toBe("1.250.000");
-    fireEvent.change(appPrice, { target: { value: "990.000" } });
-
-    fireEvent.click(screen.getByTestId("pv-catalog-submit"));
-    await waitFor(() => expect(updatePvProfileMock).toHaveBeenCalledTimes(1));
-    expect(updatePvProfileMock.mock.calls[0][2].app_price).toBe(990000);
-  });
-
-  it("không còn ô Thứ tự hiển thị trên form", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-
-    renderWithProviders(<PvProductCatalogPage />);
-
-    fireEvent.click(await screen.findByTestId("pv-catalog-add"));
-
+    fireEvent.click(button("Hiển thị trên App"));
+    let dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Hiển thị 11 sản phẩm trên App PV?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Hủy" }));
     await waitFor(() =>
-      expect(screen.getByTestId("pv-catalog-sku-picker")).toBeVisible(),
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(screen.queryByLabelText(/thứ tự hiển thị/i)).not.toBeInTheDocument();
+    expect(api.setPvProductPublished).not.toHaveBeenCalled();
+
+    fireEvent.click(button("Hiển thị trên App"));
+    dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Hiển thị trên App" }),
+    );
+    await waitFor(() => expect(db.every((row) => row.published)).toBe(true));
+    expect(api.setPvProductPublished).toHaveBeenCalledTimes(11);
   });
 
-  /** Không chọn SKU thì không được gọi API — BE sẽ trả 422 cho payload rỗng. */
-  it("thêm sản phẩm mà chưa chọn SKU thì báo lỗi tại ô, không gọi API", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
-
-    renderWithProviders(<PvProductCatalogPage />);
-
-    fireEvent.click(await screen.findByTestId("pv-catalog-add"));
-    fireEvent.click(await screen.findByTestId("pv-catalog-submit"));
-
-    expect(
-      await screen.findByText(/chọn sku cần đưa lên app pv/i),
-    ).toBeInTheDocument();
-    expect(createPvProfileMock).not.toHaveBeenCalled();
+  it("bỏ kết quả chọn cả khi bộ lọc đã đổi trong lúc đang tải", async () => {
+    await open();
+    check(HIDDEN);
+    let finish!: () => void;
+    api.listPvAdminResources.mockImplementation((resource, params) =>
+      params?.per_page === 100
+        ? new Promise((resolve) => {
+            finish = () => resolve(list(resource, params));
+          })
+        : list(resource, params),
+    );
+    fireEvent.click(button("Chọn cả 12 sản phẩm đang lọc"));
+    await chooseFilter("pv-catalog-published-filter", "Đang hiển thị");
+    await act(async () => finish());
+    expect(screen.queryByTestId("pv-catalog-bulk")).not.toBeInTheDocument();
   });
 
-  /**
-   * Ô ảnh phải LUÔN có vùng tải lên: ảnh đi qua API của hệ thống nên không còn
-   * cấu hình bên thứ ba nào để thiếu. Ô dán URL vẫn giữ cho ảnh sẵn trên CDN khác.
-   */
-  it("ô ảnh luôn có vùng tải lên và ô dán URL", async () => {
-    signInWith(["pv.master.manage", "pv.publish"]);
+  it("lỗi một sản phẩm không chặn sản phẩm còn lại, phiên bản mới dùng ngay", async () => {
+    await open();
+    check(HIDDEN);
+    check(db[2]);
+    check(db[3]);
+    // Bật riêng một dòng đã chọn rồi ẩn cả nhóm: phải gửi phiên bản vừa tăng.
+    fireEvent.click(within(rowOf(HIDDEN)).getByRole("switch"));
+    fireEvent.click(within(rowOf(db[3])).getByRole("switch"));
+    await waitFor(() => {
+      expect(within(rowOf(HIDDEN)).getByRole("switch")).toBeEnabled();
+      expect(within(rowOf(db[3])).getByRole("switch")).toBeEnabled();
+    });
+    api.setPvProductPublished
+      .mockReset()
+      .mockImplementation((id, on, version) =>
+        id === HIDDEN.sku_id
+          ? Promise.reject(httpError(422, "Không được"))
+          : publish(id, on, version),
+      );
+    fireEvent.click(button("Ẩn khỏi App"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("pv-catalog-bulk")).not.toBeInTheDocument(),
+    );
+    expect(api.setPvProductPublished.mock.calls).toEqual([
+      [HIDDEN.sku_id, false, 4],
+      [db[3].sku_id, false, 4],
+    ]);
+    expect(db[1].published).toBe(true);
+    expect(db[3].published).toBe(false);
+  });
 
-    renderWithProviders(<PvProductCatalogPage />);
+  it("chạm giới hạn số lượt thì chờ rồi làm tiếp; mất quyền thì dừng", async () => {
+    await open();
+    check(HIDDEN);
+    check(db[2]);
+    const limited = Object.assign(httpError(429, "Nhanh quá"), {
+      _retryAfterSeconds: 0.01,
+    });
+    api.setPvProductPublished.mockRejectedValueOnce(limited);
+    fireEvent.click(button("Hiển thị trên App"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("pv-catalog-bulk")).not.toBeInTheDocument(),
+    );
+    expect(api.setPvProductPublished).toHaveBeenCalledTimes(3);
+    expect(db[1].published && db[2].published).toBe(true);
 
-    fireEvent.click(await screen.findByTestId("pv-catalog-add"));
+    check(HIDDEN);
+    check(db[2]);
+    api.setPvProductPublished
+      .mockClear()
+      .mockRejectedValueOnce(httpError(403, "Không có quyền"));
+    fireEvent.click(button("Ẩn khỏi App"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("pv-catalog-bulk")).not.toBeInTheDocument(),
+    );
+    expect(api.setPvProductPublished).toHaveBeenCalledTimes(1);
+  });
 
-    expect(await screen.findByTestId("pv-image-dropzone")).toBeInTheDocument();
+  it("ẩn hết trang cuối thì lùi về trang còn sản phẩm", async () => {
+    db = db.map((row) => ({ ...row, published: true }));
+    await open();
+    await chooseFilter("pv-catalog-published-filter", "Đang hiển thị");
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ published: "true" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Go to page 2" }));
+    await screen.findByText("Hiển thị 11 – 12 / 12 sản phẩm");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn cả trang" }));
+    fireEvent.click(button("Ẩn khỏi App"));
     expect(
-      screen.getByLabelText(/hoặc dán url ảnh có sẵn/i),
-    ).toBeInTheDocument();
+      await screen.findByText("Hiển thị 1 – 10 / 10 sản phẩm"),
+    ).toBeVisible();
+  });
+});
+
+describe("MST-PV-01 · quyền", () => {
+  it("chỉ có quyền sửa: không đổi được hiển thị, không chọn hàng loạt, không thêm", async () => {
+    signIn(["pv.master.manage"]);
+    await openDrawer(SHOWN);
+    expect(screen.getByTestId("pv-catalog-publish-switch")).toBeDisabled();
+    expect(
+      screen.getByRole("textbox", { name: /^Tên hiển thị/ }),
+    ).toBeEnabled();
+    expect(screen.getAllByTestId("pv-catalog-row-switch")[0]).toBeDisabled();
+    expect(screen.getByTestId("pv-catalog-add")).toBeDisabled();
+    expect(
+      screen.queryByRole("checkbox", { name: "Chọn cả trang", hidden: true }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("chỉ có quyền hiển thị: đổi được công tắc, khóa phần thông tin", async () => {
+    signIn(["pv.publish"]);
+    await openDrawer(SHOWN);
+    expect(
+      screen.getByRole("textbox", { name: /^Tên hiển thị/ }),
+    ).toBeDisabled();
+    expect(screen.getByTestId("pv-catalog-add")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("pv-catalog-publish-switch"));
+    fireEvent.click(submit());
+    await waitFor(() =>
+      expect(api.setPvProductPublished).toHaveBeenCalledExactlyOnceWith(
+        SHOWN.sku_id,
+        false,
+        SHOWN.version,
+      ),
+    );
+    expect(api.updatePvProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe("MST-PV-01 · ngăn sửa", () => {
+  it("mở từ bất kỳ đâu trên dòng, chưa đổi gì thì không lưu được", async () => {
+    await open();
+    fireEvent.click(screen.getByText(SHOWN.display_name));
+    expect(
+      await screen.findByRole("textbox", { name: /^Tên hiển thị/ }),
+    ).toHaveValue(SHOWN.display_name);
+    expect(submit()).toBeDisabled();
+  });
+
+  it("gửi đủ ảnh, thứ tự cũ và giá mới kèm phiên bản khi lưu", async () => {
+    await openDrawer(SHOWN);
+    const price = screen.getByTestId("pv-catalog-app-price");
+    expect(price).toHaveValue("990.000");
+    expect(screen.getByTestId("pv-catalog-warehouse-price")).toHaveTextContent(
+      "1.250.000",
+    );
+    fireEvent.click(screen.getByTestId("pv-catalog-use-warehouse-price"));
+    expect(price).toHaveValue("1.250.000");
+    fireEvent.change(price, { target: { value: "0880.000 đ" } });
+    expect(price).toHaveValue("880.000");
+    fireEvent.click(submit());
+    await waitFor(() => expect(api.updatePvProfile).toHaveBeenCalledTimes(1));
+    expect(api.updatePvProfile).toHaveBeenCalledWith(SHOWN.id, SHOWN.version, {
+      display_name: SHOWN.display_name,
+      description: SHOWN.description,
+      sort_order: 7,
+      industry_ids: ["tools"],
+      tag_ids: [],
+      images: [IMAGE],
+      app_price: 880000,
+    });
+    expect(api.setPvProductPublished).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("xóa giá thì gửi null để khách thấy Liên hệ", async () => {
+    await openDrawer(SHOWN);
+    fireEvent.change(screen.getByTestId("pv-catalog-app-price"), {
+      target: { value: "" },
+    });
+    fireEvent.click(submit());
+    await waitFor(() => expect(api.updatePvProfile).toHaveBeenCalled());
+    expect(api.updatePvProfile.mock.calls[0][2].app_price).toBeNull();
+  });
+
+  it("đổi thông tin và hiển thị cùng lúc: hiển thị dùng phiên bản vừa lưu, lỗi thì chỉ gửi lại phần còn thiếu", async () => {
+    await openDrawer(SHOWN);
+    fireEvent.change(screen.getByRole("textbox", { name: /^Tên hiển thị/ }), {
+      target: { value: "Tên mới" },
+    });
+    fireEvent.click(screen.getByTestId("pv-catalog-publish-switch"));
+    api.setPvProductPublished
+      .mockReset()
+      .mockRejectedValueOnce(httpError(422, "Không được"))
+      .mockResolvedValue({ published_to_app: false, pv_profile_version: 5 });
+    fireEvent.click(submit());
+    await waitFor(() =>
+      expect(api.setPvProductPublished).toHaveBeenCalledWith(
+        SHOWN.sku_id,
+        false,
+        4,
+      ),
+    );
+    await waitFor(() => expect(submit()).toBeEnabled());
+    fireEvent.click(submit());
+    await waitFor(() =>
+      expect(api.setPvProductPublished).toHaveBeenCalledTimes(2),
+    );
+    expect(api.updatePvProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it("chặn tên trống và giới hạn độ dài tên, mô tả", async () => {
+    const user = userEvent.setup();
+    await openDrawer(SHOWN);
+    const name = screen.getByRole("textbox", { name: /^Tên hiển thị/ });
+    await user.clear(name);
+    await user.click(submit());
+    expect(screen.getByText("Nhập tên hiển thị")).toBeVisible();
+    expect(api.updatePvProfile).not.toHaveBeenCalled();
+    await user.click(name);
+    await user.paste("N".repeat(256));
+    expect(name).toHaveValue("N".repeat(255));
+    const description = screen.getByRole("textbox", { name: "Mô tả" });
+    await user.clear(description);
+    await user.click(description);
+    await user.paste("D".repeat(501));
+    expect(description).toHaveValue("D".repeat(500));
+  });
+
+  it("người khác vừa sửa thì giữ nguyên phần đang gõ và tải lại danh sách", async () => {
+    api.updatePvProfile.mockRejectedValue(httpError(412, "Cũ"));
+    await openDrawer(SHOWN);
+    const name = screen.getByRole("textbox", { name: /^Tên hiển thị/ });
+    fireEvent.change(name, { target: { value: "Tên mới" } });
+    const calls = api.listPvAdminResources.mock.calls.length;
+    fireEvent.click(submit());
+    await waitFor(() =>
+      expect(api.listPvAdminResources.mock.calls.length).toBeGreaterThan(calls),
+    );
+    expect(name).toHaveValue("Tên mới");
+  });
+
+  it("hủy tải ảnh ngay khi đóng và không lẫn sang sản phẩm mở sau", async () => {
+    let finish!: (value: { url: string }) => void;
+    let signal!: AbortSignal;
+    vi.mocked(importPvProductImage).mockImplementation((_url, options) => {
+      signal = options!.signal!;
+      return new Promise((resolve) => {
+        finish = resolve as typeof finish;
+      });
+    });
+    await openDrawer(SHOWN);
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Hoặc dán URL ảnh có sẵn" }),
+      { target: { value: "https://images.example.test/one.png" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Thêm" }));
+    expect(submit()).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(signal.aborted).toBe(true);
+    fireEvent.click(screen.getByText(HIDDEN.display_name));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: /^Tên hiển thị/ }),
+      ).toHaveValue(HIDDEN.display_name),
+    );
+    await act(async () => finish({ url: "https://hoanam.test/stale.png" }));
+    expect(screen.queryByTestId("pv-image-list")).not.toBeInTheDocument();
+  });
+});
+
+describe("MST-PV-01 · thêm sản phẩm", () => {
+  const add = () => fireEvent.click(screen.getByTestId("pv-catalog-add"));
+  const pick = async (row: PvAdminProfile) =>
+    fireEvent.click(
+      await within(await screen.findByTestId("pv-catalog-picker")).findByRole(
+        "button",
+        { name: new RegExp(`${row.sku_code}$`) },
+      ),
+    );
+
+  it("chỉ mời sản phẩm đang ẩn, nạp sẵn thông tin rồi lưu và hiển thị một lần", async () => {
+    await open();
+    add();
+    const picker = await screen.findByTestId("pv-catalog-picker");
+    expect(picker).not.toHaveTextContent(SHOWN.sku_code);
+    expect(lastQuery()).toMatchObject({ published: "0", sku_status: "ACTIVE" });
+    await pick(HIDDEN);
+    expect(screen.getByRole("textbox", { name: /^Tên hiển thị/ })).toHaveValue(
+      HIDDEN.display_name,
+    );
+    fireEvent.click(submit());
+    await waitFor(() =>
+      expect(api.approvePvProfile).toHaveBeenCalledExactlyOnceWith(
+        HIDDEN.sku_id,
+        HIDDEN.version,
+        expect.objectContaining({ display_name: HIDDEN.display_name }),
+      ),
+    );
+    expect(api.createPvProfile).not.toHaveBeenCalled();
+  });
+
+  it("sản phẩm vừa được người khác hiển thị thì quay lại danh sách mới", async () => {
+    api.approvePvProfile.mockRejectedValue(httpError(409, "Đã hiển thị"));
+    await open();
+    add();
+    await pick(HIDDEN);
+    db = db.map((row) =>
+      row.id === HIDDEN.id ? { ...row, published: true } : row,
+    );
+    fireEvent.click(submit());
+    await waitFor(() =>
+      expect(screen.getByTestId("pv-catalog-picker")).not.toHaveTextContent(
+        HIDDEN.sku_code,
+      ),
+    );
+  });
+
+  it("đổi sang sản phẩm khác được trước khi lưu", async () => {
+    await open();
+    add();
+    await pick(HIDDEN);
+    fireEvent.click(screen.getByRole("button", { name: "Chọn sản phẩm khác" }));
+    await pick(db[2]);
+    expect(screen.getByRole("textbox", { name: /^Tên hiển thị/ })).toHaveValue(
+      db[2].display_name,
+    );
   });
 });

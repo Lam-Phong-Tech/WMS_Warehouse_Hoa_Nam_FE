@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tStatic } from "@/shared/i18n/useT";
 import {
@@ -29,6 +30,11 @@ import type {
   PvAdminSimpleMasterPayload,
   PvProductQuery,
 } from "@/modules/pv/types/pv.types";
+import {
+  getRetryAfterSeconds,
+  isRateLimitedError,
+  normalizeError,
+} from "@/shared/api/api-error";
 import type { PublicApiError } from "@/shared/api/public-http";
 import { readAllApiPages } from "@/shared/api/read-all-pages";
 
@@ -306,4 +312,88 @@ export function useSetPvPublished() {
     onSuccess: invalidate,
     onError: () => {},
   });
+}
+
+/** Mọi hồ sơ khớp bộ lọc, đọc hết các trang; thiếu trang nào thì báo lỗi. */
+export function fetchAllPvProfiles(params: Record<string, string>) {
+  return readAllApiPages<PvAdminProfile>(
+    (page) =>
+      listPvAdminResources<PvAdminProfile>("product-profiles", {
+        ...params,
+        page,
+        per_page: 100,
+      }),
+    (row) => row.id,
+  );
+}
+
+export interface PvPublishManyResult {
+  changed: number;
+  failed: { row: PvAdminProfile; error: unknown }[];
+}
+
+const wait = (seconds: number) =>
+  new Promise((resolve) => window.setTimeout(resolve, seconds * 1000));
+
+/**
+ * BE chỉ có API bật/tắt từng sản phẩm nên gọi lần lượt. Chạm giới hạn số lượt ghi mỗi
+ * phút (429) thì chờ đúng thời gian BE báo rồi làm tiếp; hết phiên, mất quyền hoặc mất
+ * mạng thì dừng luôn, phần còn lại tính là chưa đổi.
+ */
+async function publishMany(
+  rows: PvAdminProfile[],
+  published: boolean,
+  onProgress: (done: number) => void,
+): Promise<PvPublishManyResult> {
+  const failed: PvPublishManyResult["failed"] = [];
+  let changed = 0;
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    try {
+      await setPvProductPublished(row.sku_id, published, row.version);
+      changed += 1;
+    } catch (error) {
+      if (isRateLimitedError(error)) {
+        await wait(getRetryAfterSeconds(error) ?? 10);
+        index -= 1;
+        continue;
+      }
+      const status = normalizeError(error).status;
+      if (!status || status === 401 || status === 403) {
+        failed.push(...rows.slice(index).map((rest) => ({ row: rest, error })));
+        break;
+      }
+      failed.push({ row, error });
+    }
+    onProgress(index + 1);
+  }
+  return { changed, failed };
+}
+
+/** Bật/tắt nhiều sản phẩm; `progress` là số đã xử lý, null khi không chạy. */
+export function useSetPvPublishedMany() {
+  const invalidate = useInvalidatePv();
+  const [progress, setProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+  const mutation = useMutation({
+    mutationFn: async (input: {
+      rows: PvAdminProfile[];
+      published: boolean;
+    }) => {
+      const total = input.rows.length;
+      setProgress({ done: 0, total });
+      try {
+        return await publishMany(input.rows, input.published, (done) =>
+          setProgress({ done, total }),
+        );
+      } finally {
+        await invalidate();
+        setProgress(null);
+      }
+    },
+    onError: () => {},
+  });
+  return { run: mutation.mutateAsync, progress };
 }
