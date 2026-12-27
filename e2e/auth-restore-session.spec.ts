@@ -97,10 +97,10 @@ for (const completeRefreshProfile of [true, false]) {
       const before = (await context.cookies()).find(
         (cookie) => cookie.name === "wms_refresh_token",
       )!;
-      await context.clearCookies({ name: "erp-auth" });
+      await context.clearCookies({ name: "hn-session-hint" });
       await page.reload();
       await expect(confirmation).toBeVisible({ timeout: 15_000 });
-      await expect(page).toHaveURL(/\/dashboard\?screen=MAP-01/);
+      await expect(page).toHaveURL("/");
       const after = (await context.cookies()).find(
         (cookie) => cookie.name === "wms_refresh_token",
       )!;
@@ -108,6 +108,14 @@ for (const completeRefreshProfile of [true, false]) {
       expect(after.value).not.toBe(before.value);
       expect(refreshCount).toBe(iteration);
     }
+    // Còn phiên mà mở /login thì vào thẳng bên trong, kể cả tài khoản nhiều quyền (hồ sơ > 4KB).
+    await page.goto("/login");
+    await expect(confirmation).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL("/");
+    expect(refreshCount).toBe(3);
+    const readable = await page.evaluate(() => document.cookie);
+    expect(readable).toContain("hn-session-hint=1");
+    expect(readable).not.toContain("restore");
     if (!completeRefreshProfile) expect(profileReads).toBeGreaterThanOrEqual(2);
     await page.getByRole("button", { name: /Đăng xuất|Log out/i }).click();
     await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
@@ -118,6 +126,8 @@ for (const completeRefreshProfile of [true, false]) {
     ).toBeUndefined();
     await page.reload();
     await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
+    await expect(page.locator('input[name="password"]')).toBeVisible();
+    expect(refreshCount).toBe(3);
   });
 }
 

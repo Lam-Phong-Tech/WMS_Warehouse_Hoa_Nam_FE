@@ -1,14 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const {
-  rehydrateMock,
-  clearStorageMock,
-  setTokenMock,
-  logoutMock,
-  setStateMock,
-} = vi.hoisted(() => ({
-  rehydrateMock: vi.fn(),
-  clearStorageMock: vi.fn(),
+const { setTokenMock, logoutMock, setStateMock } = vi.hoisted(() => ({
   setTokenMock: vi.fn(),
   logoutMock: vi.fn(),
   setStateMock: vi.fn(),
@@ -16,10 +8,6 @@ const {
 
 vi.mock("@/shared/store/auth.store", () => ({
   useAuthStore: {
-    persist: {
-      rehydrate: rehydrateMock,
-      clearStorage: clearStorageMock,
-    },
     getState: () => ({ setToken: setTokenMock, logout: logoutMock }),
     setState: setStateMock,
   },
@@ -36,8 +24,6 @@ describe("bootstrapAuth persistent browser session", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
-    rehydrateMock.mockResolvedValue(undefined);
-    clearStorageMock.mockResolvedValue(undefined);
   });
 
   it("F5: JS memory rỗng vẫn refresh qua HttpOnly cookie và giữ đăng nhập", async () => {
@@ -48,7 +34,6 @@ describe("bootstrapAuth persistent browser session", () => {
     expect(refreshMock).toHaveBeenCalledTimes(1);
     expect(setTokenMock).toHaveBeenCalledWith("<access-from-cookie>");
     expect(logoutMock).not.toHaveBeenCalled();
-    expect(clearStorageMock).not.toHaveBeenCalled();
     expect(setStateMock).toHaveBeenCalledWith({ isBootstrapped: true });
   });
 
@@ -65,7 +50,6 @@ describe("bootstrapAuth persistent browser session", () => {
     await bootstrapAuth();
 
     expect(logoutMock).toHaveBeenCalledTimes(1);
-    expect(clearStorageMock).toHaveBeenCalledTimes(1);
     expect(setTokenMock).not.toHaveBeenCalled();
     expect(setStateMock).toHaveBeenCalledWith({ isBootstrapped: true });
     expect(setStateMock).not.toHaveBeenCalledWith({ bootstrapError: error });
@@ -96,7 +80,6 @@ describe("bootstrapAuth persistent browser session", () => {
 
     expect(refreshMock).toHaveBeenCalledTimes(1);
     expect(logoutMock).toHaveBeenCalledTimes(1);
-    expect(clearStorageMock).toHaveBeenCalledTimes(1);
     expect(setTokenMock).not.toHaveBeenCalled();
   });
 
@@ -107,7 +90,6 @@ describe("bootstrapAuth persistent browser session", () => {
     await bootstrapAuth();
 
     expect(logoutMock).not.toHaveBeenCalled();
-    expect(clearStorageMock).not.toHaveBeenCalled();
     expect(setStateMock).toHaveBeenCalledWith({ bootstrapError: error });
     expect(setStateMock).toHaveBeenCalledWith({ isBootstrapped: true });
   });

@@ -10,10 +10,9 @@ import MockAdapter from "axios-mock-adapter";
  * bộ interceptor chain; chỉ network transport được giả lập.
  */
 
-const { setTokenMock, logoutMock, clearStorageMock } = vi.hoisted(() => ({
+const { setTokenMock, logoutMock } = vi.hoisted(() => ({
   setTokenMock: vi.fn(),
   logoutMock: vi.fn(),
-  clearStorageMock: vi.fn(),
 }));
 
 vi.mock("@/shared/store/auth.store", async () => {
@@ -29,7 +28,6 @@ vi.mock("@/shared/store/auth.store", async () => {
         logout: logoutMock,
         setToken: setTokenMock,
       }),
-      persist: { clearStorage: clearStorageMock },
     },
   };
 });
@@ -59,7 +57,6 @@ describe("axios refresh interceptor — integration (mock ở tầng HTTP adapte
     mock = new MockAdapter(api);
     setTokenMock.mockReset();
     logoutMock.mockReset();
-    clearStorageMock.mockReset();
     memoryStorage.clear();
     useAuthStore.setState((state) => ({ authEpoch: state.authEpoch + 1 }));
     Object.defineProperty(window, "location", {
@@ -204,7 +201,6 @@ describe("axios refresh interceptor — integration (mock ở tầng HTTP adapte
     });
 
     expect(logoutMock).toHaveBeenCalledTimes(1);
-    expect(clearStorageMock).toHaveBeenCalledTimes(1);
     // WWHN-165/QA2-LOGIN-001: về /login, kèm ?redirect= giữ attempted URL để
     // đăng nhập lại quay về đúng chỗ — assertion chấp nhận cả dạng có/không
     // redirect param, miễn là đích luôn là /login (không retry request cũ).
