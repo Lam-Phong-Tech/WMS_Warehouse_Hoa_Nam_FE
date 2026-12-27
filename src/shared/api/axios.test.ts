@@ -1,15 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { logoutMock, clearStorageMock, setTokenMock } = vi.hoisted(() => ({
+const { logoutMock, setTokenMock } = vi.hoisted(() => ({
   logoutMock: vi.fn(),
-  clearStorageMock: vi.fn(),
   setTokenMock: vi.fn(),
 }));
 
 vi.mock("@/shared/store/auth.store", () => ({
   useAuthStore: {
     getState: () => ({ logout: logoutMock, setToken: setTokenMock }),
-    persist: { clearStorage: clearStorageMock },
   },
 }));
 
@@ -231,7 +229,6 @@ describe("axios auth/session interceptor WWHN-165", () => {
 
     await expect(rejectedHandler()(originalError)).rejects.toBe(refreshError);
     expect(logoutMock).toHaveBeenCalledTimes(1);
-    expect(clearStorageMock).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem("hn-wms.session-replaced")).toBeNull();
     // WWHN-165/QA2-LOGIN-001: attempted URL đi kèm ?redirect= để login xong
     // quay lại đúng màn đang làm việc.

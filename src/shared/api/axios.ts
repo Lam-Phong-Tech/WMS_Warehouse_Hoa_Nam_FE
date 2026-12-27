@@ -203,7 +203,6 @@ function refreshAccessToken(): Promise<string> {
 function redirectToLogin(replacement?: unknown) {
   if (replacement !== undefined) rememberSessionReplacementNotice(replacement);
   useAuthStore.getState().logout();
-  useAuthStore.persist.clearStorage();
   if (window.location.pathname !== ROUTES.LOGIN) {
     // WWHN-165/QA2-LOGIN-001: phiên hết hạn giữa chừng vẫn phải giữ attempted
     // URL để đăng nhập lại quay về đúng màn đang làm việc. Chỉ nhận path nội
