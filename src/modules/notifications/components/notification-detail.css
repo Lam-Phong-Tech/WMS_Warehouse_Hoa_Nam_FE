@@ -2,7 +2,9 @@
 .notification-detail .MuiDialog-paper {
   max-width: 520px;
 }
-.notification-detail .MuiDialogTitle-root {
+/* Lặp lớp để thắng quy tắc chung `body:has(.hn-system-shell)` ép chữ xanh đậm. */
+.notification-detail.notification-detail.notification-detail
+  .MuiDialogTitle-root {
   padding-block: 16px;
   border-bottom: 0;
   background: linear-gradient(135deg, #00395c, #0a5f8c);

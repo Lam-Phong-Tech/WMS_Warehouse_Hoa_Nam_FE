@@ -8,7 +8,6 @@ import {
   MenuItem,
   UiIcon,
   UiPagination,
-  UiAlert,
   UiSelect,
   UiTextField,
   UiVuexyDateField,
@@ -42,9 +41,11 @@ import { useOverlayBackDismiss } from "@/shared/hooks/useOverlayBackDismiss";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { useT } from "@/shared/i18n/useT";
 import { InboundDraftModal } from "@/modules/inbound/components/InboundDraftModal";
+import { InboundMisaErrorDialog } from "@/modules/inbound/components/InboundMisaErrorDialog";
 import { InboundOverview } from "@/modules/inbound/components/InboundOverview";
 import { useInboundDocuments } from "@/modules/inbound/hooks/use-inbound";
 import { useInboundMisaSummary } from "@/modules/inbound/hooks/use-inbound-misa";
+import { useMisaErrorNotice } from "@/modules/inbound/hooks/use-misa-error-notice";
 import { InboundScanModal } from "@/modules/inbound/pages/MvpInboundScreens";
 import type { InboundDocument } from "@/modules/inbound/types";
 import { formatQuantity } from "@/shared/utils/format-number";
@@ -149,6 +150,9 @@ function InboundListScreen() {
   const canPrice = useInboundPermission("inbound.price.manage");
   const misaSummary = useInboundMisaSummary();
   const misaErrorCount = canPrice ? (misaSummary.data?.errorCount ?? 0) : 0;
+  const misaNotice = useMisaErrorNotice(
+    misaSummary.data ? misaErrorCount : undefined,
+  );
   const query = useInboundDocuments({
     search: search || undefined,
     status,
@@ -739,28 +743,22 @@ function InboundListScreen() {
         </div>
       </section>
       {misaErrorCount > 0 ? (
-        <div className="hn-inbound-misa-errors">
-          <UiAlert
-            tone="error"
-            title={t("inbound.misa.list.errorTitle", { count: misaErrorCount })}
-            action={
-              misaState === "ERROR" ? undefined : (
-                <ActionButton
-                  kind="view"
-                  appearance="tonal"
-                  onClick={() => {
-                    setMisaState("ERROR");
-                    setPage(1);
-                  }}
-                >
-                  {t("inbound.misa.list.errorView")}
-                </ActionButton>
-              )
-            }
-          >
-            {t("inbound.misa.list.errorBody")}
-          </UiAlert>
-        </div>
+        <InboundMisaErrorDialog
+          // Đang mở phiếu (kể cả từ liên kết ?screen=IN-02/03&id=…) thì chờ đóng phiếu.
+          open={
+            misaNotice.open &&
+            !draftOpen &&
+            scanDocumentId === null &&
+            !searchParams.has("id")
+          }
+          count={misaErrorCount}
+          onClose={misaNotice.dismiss}
+          onView={() => {
+            misaNotice.dismiss();
+            setMisaState("ERROR");
+            setPage(1);
+          }}
+        />
       ) : null}
       <section
         className="hn-inbound-list-card"

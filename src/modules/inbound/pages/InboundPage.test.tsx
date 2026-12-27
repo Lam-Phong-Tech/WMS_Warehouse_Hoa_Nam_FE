@@ -1,5 +1,11 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { useLanguageStore } from "@/shared/i18n/language.store";
 import { ensureEnglishMessages } from "@/shared/i18n/english-messages";
 import { ensureChineseMessages } from "@/shared/i18n/chinese-messages";

@@ -129,6 +129,7 @@ const initialAuth = useAuthStore.getState();
 
 beforeEach(() => {
   queryOverrides = {};
+  window.sessionStorage.clear();
   misaSummary.data = undefined;
   refetch.mockResolvedValue({});
   vi.spyOn(window.history, "back").mockImplementation(() => {});
@@ -489,7 +490,7 @@ describe("Danh sách phiếu nhập · MISA", () => {
     },
   ];
 
-  it("kế toán thấy cột MISA, dải báo lỗi và lọc được phiếu lỗi", async () => {
+  it("kế toán thấy cột MISA, pop-up báo lỗi và lọc được phiếu lỗi", async () => {
     useAuthStore.setState({
       permissionCodes: [
         P.INBOUND_VIEW,
@@ -503,19 +504,58 @@ describe("Danh sách phiếu nhập · MISA", () => {
     queryOverrides = { data: { data: misaRows, meta: { total: 2 } } };
     renderPage();
     expect(
-      screen.getByText("2 phiếu nhập cập nhật sang MISA bị lỗi, cần gửi lại"),
+      screen.getByRole("dialog", {
+        name: "2 phiếu nhập cập nhật sang MISA bị lỗi, cần gửi lại",
+      }),
     ).toBeInTheDocument();
-    expect(row("POSTED").getByText("Lỗi – cần gửi lại")).toBeInTheDocument();
-    expect(row("DRAFT").getByText("Nháp – chưa gửi MISA")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Xem phiếu lỗi" }));
     await waitFor(() =>
       expect(vi.mocked(useInboundDocuments)).toHaveBeenLastCalledWith(
         expect.objectContaining({ misaState: "ERROR", page: 1 }),
       ),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(row("POSTED").getByText("Lỗi – cần gửi lại")).toBeInTheDocument();
+    expect(row("DRAFT").getByText("Nháp – chưa gửi MISA")).toBeInTheDocument();
   });
 
-  it("nhân viên kho không thấy cột, bộ lọc và dải báo lỗi MISA", () => {
+  it("pop-up lỗi MISA đóng rồi thì chỉ hiện lại khi có thêm phiếu lỗi", async () => {
+    useAuthStore.setState({
+      permissionCodes: [P.INBOUND_VIEW, "inbound.price.manage"],
+      isSuperAdmin: false,
+    });
+    const open = (errorCount: number) => {
+      cleanup();
+      misaSummary.data = { warehouseIds: ["WH-1"], errorCount };
+      renderPage();
+    };
+    const notice = () => screen.queryByText(/cập nhật sang MISA bị lỗi/);
+    open(2);
+    fireEvent.click(screen.getAllByRole("button", { name: "Đóng" })[0]);
+    await waitFor(() => expect(notice()).toBeNull());
+    open(2);
+    expect(notice()).toBeNull();
+    // Sửa còn 1 phiếu, sau đó lại phát sinh phiếu lỗi khác.
+    open(1);
+    expect(notice()).toBeNull();
+    open(2);
+    expect(notice()).toBeInTheDocument();
+  });
+
+  it("pop-up lỗi MISA không chen lên phiếu đang mở từ liên kết", async () => {
+    useAuthStore.setState({
+      permissionCodes: [P.INBOUND_VIEW, "inbound.price.manage"],
+      isSuperAdmin: false,
+    });
+    misaSummary.data = { warehouseIds: ["WH-1"], errorCount: 1 };
+    renderPage("/inbound?screen=IN-03&id=POSTED");
+    expect(
+      await screen.findByRole("dialog", { name: "Nhận hàng kiểm thử" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/cập nhật sang MISA bị lỗi/)).toBeNull();
+  });
+
+  it("nhân viên kho không thấy cột, bộ lọc và pop-up báo lỗi MISA", () => {
     misaSummary.data = { warehouseIds: ["WH-1"], errorCount: null };
     renderPage();
     expect(screen.queryByText("MISA")).toBeNull();

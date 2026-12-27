@@ -183,7 +183,9 @@ const EVENT_LOOK: Readonly<Record<string, Look>> = {
   "catalog.misa_linked": ["linked", "success"],
 };
 
-function lookOf(item: NotificationItem): Look {
+type GlyphItem = Pick<NotificationItem, "event_key" | "severity">;
+
+function lookOf(item: GlyphItem): Look {
   if (Object.hasOwn(EVENT_LOOK, item.event_key))
     return EVENT_LOOK[item.event_key];
   if (item.severity === "critical") return ["attention", "danger"];
@@ -191,7 +193,7 @@ function lookOf(item: NotificationItem): Look {
   return ["info", "inbound"];
 }
 
-export function NotificationGlyph({ item }: { item: NotificationItem }) {
+export function NotificationGlyph({ item }: { item: GlyphItem }) {
   const [glyph, tone] = lookOf(item);
   return (
     <span className="notification-glyph" data-tone={tone} aria-hidden="true">

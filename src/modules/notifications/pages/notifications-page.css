@@ -10,6 +10,10 @@
   font-size: 14px;
   line-height: 21px;
 }
+/* Khung chung chừa lề 18px; bỏ đi để tiêu đề sát lên như các danh sách khác. */
+.hn-mvp-screen:has(.notifications-page) {
+  padding: 0;
+}
 .notifications-page button {
   border: 0;
   background: transparent;
