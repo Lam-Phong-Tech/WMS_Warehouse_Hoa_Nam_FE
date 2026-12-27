@@ -15,7 +15,7 @@ import type {
 } from "@/modules/pv-orders/types/pv-orders.types";
 import { FLOW_STEPS, key, useFormatters } from "./pv-orders-utils";
 
-function SectionHeading({
+export function SectionHeading({
   children,
   count,
   aside,
@@ -35,7 +35,7 @@ function SectionHeading({
   );
 }
 
-function Field({
+export function Field({
   label,
   wide = false,
   children,

@@ -14,7 +14,11 @@ import { STATUS_TONE, key } from "./pv-orders-utils";
 export function StatusChip({ status }: { status: PvOrderStatus }) {
   const t = useT();
   return (
-    <span className="pvo-chip" data-tone={STATUS_TONE[status]}>
+    <span
+      className="hn-inbound-status hn-pvo-status"
+      data-tone={STATUS_TONE[status]}
+    >
+      <i aria-hidden="true" />
       {t(key(`pvOrders.status.${status}`))}
     </span>
   );

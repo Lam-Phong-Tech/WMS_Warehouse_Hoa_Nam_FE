@@ -63,39 +63,6 @@
   font-size: 13px;
 }
 
-/* KPI */
-.pvo-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.pvo-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  border: 1px solid var(--pvo-line);
-  border-radius: var(--ops-radius-card);
-  background: var(--pvo-card);
-}
-
-.pvo-kpi strong {
-  color: var(--pvo-heading);
-  font-size: 22px;
-  line-height: 30px;
-}
-
-.pvo-kpi span {
-  color: var(--pvo-muted);
-  font-size: 13px;
-}
-
-.pvo-kpi[data-tone="warning"] strong {
-  color: var(--pvo-warning);
-}
-
 /* Panel */
 .pvo-panel {
   border: 1px solid var(--pvo-line);

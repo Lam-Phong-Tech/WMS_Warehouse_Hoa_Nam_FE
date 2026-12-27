@@ -26,6 +26,8 @@ export interface PvPageMeta {
   per_page?: number;
   last_page?: number;
   total?: number;
+  /** Chỉ có ở danh sách khách hàng: các tỉnh/thành đang có khách. */
+  provinces?: { code: string; name: string }[];
 }
 
 export interface PvPageResult<T> {

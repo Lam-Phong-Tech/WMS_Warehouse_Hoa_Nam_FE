@@ -15,6 +15,31 @@
   }
 }
 
+/* PV-CUS-01 — Khách hàng App PV: một ô tìm, một ô chọn tỉnh. */
+@container hn-inbound (min-width: 621px) {
+  .hn-pvo-customers .hn-inbound-filters.hn-inbound-filters {
+    grid-template-columns: minmax(0, 340px) minmax(0, 280px) max-content;
+  }
+  .hn-pvo-customers .hn-inbound-filters.hn-inbound-filters > * {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+.hn-pvo-list .hn-inbound-table .hn-pvo-col-count {
+  min-width: 110px;
+}
+.hn-pvo-list
+  .hn-inbound-table
+  :is(.hn-pvo-col-count, .hn-pvo-count-cell, .hn-pvo-value-cell) {
+  text-align: right;
+}
+.hn-pvo-list
+  .hn-inbound-table
+  :is(.hn-pvo-phone-cell, .hn-pvo-count-cell, .hn-pvo-value-cell) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Độ rộng tối thiểu từng cột; bảng rộng hơn khung thì cuộn ngang. */
 .hn-pvo-list .hn-inbound-table .hn-pvo-col-code {
   min-width: 160px;
@@ -146,5 +171,29 @@
   }
   .hn-pvo-list .hn-inbound-table .hn-pvo-created-cell {
     display: none;
+  }
+  /* Khách hàng: tên + tổng giá trị, điện thoại + số đơn, tỉnh + nút Xem. */
+  .hn-pvo-customers .hn-inbound-table .hn-pvo-value-cell {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .hn-pvo-customers .hn-inbound-table .hn-pvo-phone-cell {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .hn-pvo-customers .hn-inbound-table .hn-pvo-count-cell {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .hn-pvo-customers .hn-inbound-table .hn-pvo-count-cell::before {
+    content: attr(data-label) ": ";
+    color: var(--ops-muted);
+  }
+  .hn-pvo-customers .hn-inbound-table .hn-pvo-province-cell {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .hn-pvo-customers .hn-inbound-table .hn-inbound-actions-cell {
+    grid-row: 3;
   }
 }

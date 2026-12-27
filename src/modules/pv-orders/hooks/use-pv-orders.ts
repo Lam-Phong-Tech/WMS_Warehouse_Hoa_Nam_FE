@@ -107,6 +107,7 @@ export function useAddPvOrderNote() {
 
 export function usePvCustomers(params: {
   q?: string;
+  province_code?: string;
   page?: number;
   per_page?: number;
 }) {

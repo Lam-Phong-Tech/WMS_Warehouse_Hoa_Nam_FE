@@ -3,13 +3,11 @@
  * tiến trình ngang, ba tab Tổng quan / Sản phẩm / Lịch sử. Khối "Việc cần làm"
  * phải đánh dấu đủ mới mở nút chuyển bước ở chân drawer.
  */
-import { useId, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
-  Drawer,
   UiButton,
   UiDialog,
-  UiIcon,
   UiSelect,
   UiTabPanel,
   UiTabs,
@@ -19,7 +17,6 @@ import { ActionButton, ActionIconButton } from "@/shared/components/actions";
 import { ApiErrorAlert } from "@/shared/components/feedback/ApiErrorAlert";
 import { useT } from "@/shared/i18n/useT";
 import { getMutationErrorMessage } from "@/shared/api/api-error";
-import { guardBackdropClose } from "@/shared/utils/dialogGuard";
 import { ScanNotice } from "@/modules/inbound/components/InboundScanParts";
 import {
   useAddPvOrderNote,
@@ -32,6 +29,7 @@ import type {
   PvOrderDetail,
   PvOrderStatus,
 } from "@/modules/pv-orders/types/pv-orders.types";
+import { PvDetailDrawer } from "./PvDetailDrawer";
 import {
   OrderHistory,
   OrderItems,
@@ -47,11 +45,7 @@ import {
   useFormatters,
   usePvOrderPermissions,
 } from "./pv-orders-utils";
-import "@/modules/inbound/pages/inbound-list.css";
-import "@/modules/inbound/pages/inbound-scan-drawer.css";
 import "./pv-orders.css";
-import "./pv-orders-list.css";
-import "./pv-order-drawer.css";
 
 const CANCEL_REASONS: PvCancelReason[] = [
   "CUSTOMER_REQUEST",
@@ -95,43 +89,17 @@ export function PvOrderDrawer({
   orderId: string | null;
   onClose: () => void;
 }) {
-  const t = useT();
-  const titleId = useId();
-  const [expanded, setExpanded] = useState(false);
-  // Giữ đơn vừa xem trong lúc drawer trượt đóng để nội dung không chớp trống.
-  const [shownId, setShownId] = useState(orderId);
-  if (orderId !== null && orderId !== shownId) setShownId(orderId);
-
   return (
-    <Drawer
-      anchor="right"
-      open={orderId !== null}
-      onClose={guardBackdropClose(onClose)}
-      className={`hn-inbound-scan-drawer hn-pvo-drawer${expanded ? " is-expanded" : ""}`}
-      slotProps={{ paper: { "aria-labelledby": titleId } }}
-    >
-      <button
-        type="button"
-        className="hn-inbound-scan-expand"
-        aria-expanded={expanded}
-        onClick={() => setExpanded((current) => !current)}
-      >
-        <span aria-hidden="true" className="hn-inbound-scan-expand__chev">
-          <UiIcon name="angle-left" size="sm" />
-        </span>
-        <span className="hn-inbound-scan-expand__text">
-          {t(expanded ? "inbound.receive.collapse" : "inbound.receive.expand")}
-        </span>
-      </button>
-      {shownId ? (
+    <PvDetailDrawer openId={orderId} onClose={onClose}>
+      {(shownId, titleId) => (
         <OrderDetail
           key={shownId}
           orderId={shownId}
           titleId={titleId}
           onClose={onClose}
         />
-      ) : null}
-    </Drawer>
+      )}
+    </PvDetailDrawer>
   );
 }
 
