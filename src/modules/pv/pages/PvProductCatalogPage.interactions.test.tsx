@@ -166,7 +166,6 @@ function LocationProbe() {
 
 describe("MST-PV-01 · catalog interactions", () => {
   beforeEach(() => {
-    window.sessionStorage.removeItem("hn-pv-catalog-overview-open");
     signInWith();
     useLanguageStore.setState({ language: "vi" });
     listPvAdminResourcesMock.mockReset().mockImplementation(listResources);
@@ -245,39 +244,6 @@ describe("MST-PV-01 · catalog interactions", () => {
     expect(location).toHaveTextContent(/^\/pv$/);
     expect(window.location.href).toBe(documentUrl);
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
-  });
-
-  it("đóng mở tổng quan danh mục mà vẫn giữ danh sách sản phẩm", async () => {
-    renderWithProviders(<PvProductCatalogPage />);
-    await screen.findByRole("table");
-
-    const list = screen.getByRole("table");
-    const toggle = screen.getByRole("button", { name: "Tổng quan danh mục" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(
-      screen.queryByRole("region", { name: "Tổng quan danh mục" }),
-    ).toBeNull();
-
-    fireEvent.click(toggle);
-    const overview = screen.getByRole("region", { name: "Tổng quan danh mục" });
-    expect(within(overview).getByText("Tổng sản phẩm")).toBeVisible();
-    expect(list).toBeVisible();
-    expect(window.sessionStorage.getItem("hn-pv-catalog-overview-open")).toBe(
-      "true",
-    );
-
-    cleanup();
-    renderWithProviders(<PvProductCatalogPage />);
-    await screen.findByRole("table");
-    const rememberedToggle = screen.getByRole("button", {
-      name: "Tổng quan danh mục",
-    });
-    expect(rememberedToggle).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(rememberedToggle);
-    expect(rememberedToggle).toHaveAttribute("aria-expanded", "false");
-    expect(window.sessionStorage.getItem("hn-pv-catalog-overview-open")).toBe(
-      "false",
-    );
   });
 
   it("keeps search visible and expands display options from the filter button", async () => {
@@ -535,64 +501,6 @@ describe("MST-PV-01 · catalog interactions", () => {
     expect(screen.getByTestId("pv-catalog-table")).toBeInTheDocument();
     expect(searchInput()).toHaveValue("khoan");
     expect(profileCalls()).toHaveLength(callCount);
-  });
-
-  it("distinguishes the server total from visibility and image counts on the loaded page", async () => {
-    renderWithProviders(<PvProductCatalogPage />);
-    await screen.findByRole("table");
-    fireEvent.click(screen.getByRole("button", { name: "Tổng quan danh mục" }));
-    const overview = screen.getByRole("region", { name: "Tổng quan danh mục" });
-    const total = within(overview).getByTitle(
-      /^Tổng kết quả theo từ khóa và trạng thái;.*nhóm sản phẩm lọc trong trang hiện tại/,
-    );
-    expect(within(total).getByText("42")).toBeInTheDocument();
-    const pageStats = within(overview).getAllByTitle("Trong trang hiện tại");
-    expect(pageStats).toHaveLength(3);
-    for (const stat of pageStats) {
-      expect(within(stat).getByText("1")).toBeInTheDocument();
-    }
-    const info = within(overview).getByRole("button", {
-      name: "Thông tin tổng quan danh mục",
-    });
-    expect(
-      within(overview).queryByText(/Thống kê trạng thái trong trang hiện tại/),
-    ).not.toBeInTheDocument();
-    fireEvent.pointerEnter(info, { pointerType: "mouse" });
-    expect(
-      await screen.findByText(/Thống kê trạng thái trong trang hiện tại/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/không làm thay đổi số lượng tồn kho/),
-    ).toBeInTheDocument();
-    fireEvent.pointerLeave(info, { pointerType: "mouse" });
-    await waitFor(() =>
-      expect(
-        screen.queryByText(/Thống kê trạng thái trong trang hiện tại/),
-      ).not.toBeInTheDocument(),
-    );
-
-    fireEvent.pointerDown(info, { pointerType: "touch" });
-    fireEvent.click(info);
-    expect(info).toHaveAttribute("aria-expanded", "true");
-    expect(
-      await screen.findByText(/không làm thay đổi số lượng tồn kho/),
-    ).toBeInTheDocument();
-    fireEvent.pointerDown(document.body, { pointerType: "touch" });
-    await waitFor(() => expect(info).toHaveAttribute("aria-expanded", "false"));
-
-    await chooseFilter("pv-catalog-industry-filter", "Dụng cụ");
-    expect(within(total).getByText("42")).toBeInTheDocument();
-    for (const { label, value } of [
-      { label: "Đang hiển thị", value: "1" },
-      { label: "Đang ẩn", value: "0" },
-      { label: "Chưa có ảnh", value: "0" },
-    ]) {
-      const stat = within(overview)
-        .getAllByTitle("Trong trang hiện tại")
-        .find((item) => within(item).queryByText(label));
-      if (!stat) throw new Error("Missing current-page statistic: " + label);
-      expect(within(stat).getByText(value)).toBeInTheDocument();
-    }
   });
 
   it("recovers from a list error using Retry and shows a distinct filtered no-match state", async () => {

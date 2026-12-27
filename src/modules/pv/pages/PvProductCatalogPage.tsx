@@ -21,8 +21,6 @@ import { useLanguageStore } from "@/shared/i18n/language.store";
 import { localizedEnglish } from "@/shared/i18n/localized-english";
 import { ROUTES } from "@/shared/constants/routes";
 import { PinnedSidebarContext } from "@/shared/ui/layout/pinned-sidebar-context";
-import { PvCatalogSymbol } from "./PvCatalogSymbol";
-import { PvCatalogOverviewInfo } from "./PvCatalogOverviewInfo";
 import "./pv-product-catalog.css";
 import { toast } from "sonner";
 import {
@@ -442,15 +440,6 @@ export function PvProductCatalogPage() {
   const sidebarPinned = useContext(PinnedSidebarContext);
   const isTablet = useMediaQuery("(max-width: 979.98px)");
   const compactStatusHeader = sidebarPinned || isTablet;
-  const [overviewOpen, setOverviewOpen] = useState(() => {
-    try {
-      return (
-        window.sessionStorage.getItem("hn-pv-catalog-overview-open") === "true"
-      );
-    } catch {
-      return false;
-    }
-  });
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Đổi cách xem không làm mất trang và các điều kiện lọc đang chọn.
   const [view, setView] = useState<PvCatalogView>("table");
@@ -787,46 +776,6 @@ export function PvProductCatalogPage() {
     keyword.trim() !== "" ||
     Boolean(activeIndustry) ||
     publishedFilter !== FILTER_ALL;
-  const withoutImage = visibleRows.filter(
-    (row) => (row.images?.length ?? 0) === 0,
-  ).length;
-
-  const statReady = profiles.data !== undefined;
-  const shown = visibleRows.filter((row) => row.published).length;
-  const stats = [
-    {
-      icon: "grid",
-      tone: "blue",
-      value: pagination.total,
-      label: copy("Tổng sản phẩm", "Total products"),
-      detail: copy(
-        "Tổng kết quả theo từ khóa và trạng thái; nhóm sản phẩm lọc trong trang hiện tại",
-        "Total matches for search and visibility; product group filters the current page",
-      ),
-    },
-    {
-      icon: "eye",
-      tone: "success",
-      value: shown,
-      label: t("pv.admin.publishedShown"),
-      detail: copy("Trong trang hiện tại", "On the current page"),
-    },
-    {
-      icon: "eye-off",
-      tone: "neutral",
-      value: visibleRows.length - shown,
-      label: t("pv.admin.publishedHidden"),
-      detail: copy("Trong trang hiện tại", "On the current page"),
-    },
-    {
-      icon: "image",
-      tone: "warning",
-      value: withoutImage,
-      label: copy("Chưa có ảnh", "No image"),
-      detail: copy("Trong trang hiện tại", "On the current page"),
-    },
-  ] as const;
-
   const industryFilterControl = (
     <UiSelect
       value={industryFilter}
@@ -864,28 +813,6 @@ export function PvProductCatalogPage() {
           </h1>
         </div>
         <div className="pv-catalog-heading-actions">
-          <button
-            type="button"
-            className="pv-catalog-overview-header-toggle"
-            aria-label={copy("Tổng quan danh mục", "Catalog overview")}
-            title={copy("Tổng quan danh mục", "Catalog overview")}
-            aria-expanded={overviewOpen}
-            aria-controls="pv-catalog-overview-content"
-            onClick={() => {
-              const nextOpen = !overviewOpen;
-              setOverviewOpen(nextOpen);
-              try {
-                window.sessionStorage.setItem(
-                  "hn-pv-catalog-overview-open",
-                  String(nextOpen),
-                );
-              } catch {
-                // The toggle remains usable when browser storage is unavailable.
-              }
-            }}
-          >
-            <AppstoreOutlined aria-hidden="true" />
-          </button>
           <UiButton
             onClick={() => navigate(ROUTES.PV_CATALOG)}
             appearance="outlined"
@@ -903,67 +830,6 @@ export function PvProductCatalogPage() {
           </ActionButton>
         </div>
       </header>
-
-      <section
-        className={`pv-catalog-panel${overviewOpen ? "" : " is-collapsed"}`}
-        aria-labelledby="pv-catalog-overview-title"
-        hidden={!overviewOpen}
-      >
-        <div className="pv-catalog-panel-heading">
-          <h2 id="pv-catalog-overview-title">
-            {copy("Tổng quan danh mục", "Catalog overview")}
-          </h2>
-          <PvCatalogOverviewInfo
-            label={copy(
-              "Thông tin tổng quan danh mục",
-              "Catalog overview information",
-            )}
-            scopeText={copy(
-              "Theo trạng thái hiển thị trên App PV · Thống kê trạng thái trong trang hiện tại",
-              "App PV visibility · Status counts on the current page",
-            )}
-            stockText={copy(
-              "Trạng thái hiển thị trên App PV không làm thay đổi số lượng tồn kho.",
-              "App PV visibility does not change stock quantities.",
-            )}
-          />
-        </div>
-        <div id="pv-catalog-overview-content" hidden={!overviewOpen}>
-          <div className="pv-catalog-stats" aria-busy={profiles.isFetching}>
-            {stats.map((stat) => (
-              <div
-                key={stat.icon}
-                className="pv-catalog-stat"
-                data-tone={stat.tone}
-                title={stat.detail}
-              >
-                <span className="pv-catalog-stat-icon">
-                  <PvCatalogSymbol name={stat.icon} />
-                </span>
-                <div>
-                  <strong>
-                    {statReady
-                      ? stat.value.toLocaleString(
-                          language === "vi"
-                            ? "vi-VN"
-                            : language === "zh"
-                              ? "zh-CN"
-                              : "en-US",
-                        )
-                      : "—"}
-                  </strong>
-                  <span>{stat.label}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          {!canPublish ? (
-            <p className="pv-catalog-permission-note">
-              {t("pv.admin.leadNoPublish")}
-            </p>
-          ) : null}
-        </div>
-      </section>
 
       <section
         className="pv-catalog-filter-panel"
