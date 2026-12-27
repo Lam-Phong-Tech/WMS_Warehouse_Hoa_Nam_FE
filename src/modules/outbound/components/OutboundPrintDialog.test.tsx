@@ -63,6 +63,13 @@ describe("hộp chọn mẫu in phiếu xuất", () => {
     expect(preview().getByText("SN-0001")).toBeVisible();
   });
 
+  it("dấu X ở góc phải đóng hộp, không in gì", async () => {
+    const { user, print, onClose } = open("PX-01");
+    await user.click(screen.getByRole("button", { name: "Đóng" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(print).not.toHaveBeenCalled();
+  });
+
   it("in ra máy in đúng mẫu đã chọn rồi đóng hộp", async () => {
     const { user, print, onClose } = open("PX-01", "PX-02");
     await user.click(screen.getByRole("radio", { name: /Mẫu 3/ }));
