@@ -116,6 +116,11 @@ export function PrintDialog<T extends string>({
       maxWidth="lg"
       onClose={busy ? undefined : onClose}
       title={title}
+      closeButton={{
+        label: copy("Đóng", "Close"),
+        onClick: onClose,
+        disabled: busy,
+      }}
       actions={
         <>
           <ActionButton
