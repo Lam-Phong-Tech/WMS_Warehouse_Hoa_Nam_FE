@@ -6,6 +6,13 @@
   display: flex;
   gap: 10px;
 }
+/* Khung icon cao hơn nét vẽ: canh giữa để icon ngang với chữ. */
+.pv-catalog-actions .MuiButton-startIcon {
+  align-items: center;
+}
+.pv-catalog-actions .MuiButton-startIcon > .fi {
+  height: 1em;
+}
 /* Quy tắc nút của danh sách nhập kho đặt chữ theo màu trang. */
 .hn-inbound-list .MuiButton-root.pv-catalog-filled:not(:disabled) {
   color: var(--wms-on-primary);

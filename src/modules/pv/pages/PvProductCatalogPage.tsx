@@ -30,7 +30,8 @@ import {
 } from "@/shared/components/data-display/usePinnedColumns";
 import { rowActivationProps } from "@/shared/components/data-display/row-activation";
 import { useClientSort } from "@/shared/components/data-display/useClientSort";
-import { EyeOutlined, PlusOutlined } from "@/shared/components/icons";
+import { PlusOutlined } from "@/shared/components/icons";
+import { createFlatIcon } from "@/shared/ui/icons";
 import { MVP_PAGE_SIZE_OPTIONS } from "@/shared/components/mvp/mvp-pagination";
 import { ROUTES } from "@/shared/constants/routes";
 import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
@@ -64,6 +65,8 @@ import { PvProductDrawer, type PvProductTarget } from "./PvProductDrawer";
 import "@/modules/inbound/pages/inbound-list.css";
 import "@/modules/pv-orders/pages/pv-orders-list.css";
 import "./pv-product-catalog.css";
+
+const PhoneIcon = createFlatIcon("mobile-notch");
 
 const COLUMN_KEYS = [
   "select",
@@ -435,7 +438,7 @@ export function PvProductCatalogPage() {
         <div className="pv-catalog-actions">
           <UiButton
             appearance="outlined"
-            startIcon={<EyeOutlined />}
+            startIcon={<PhoneIcon />}
             onClick={() => navigate(ROUTES.PV_CATALOG)}
           >
             {t("pv.productCatalog.preview")}
