@@ -24,7 +24,7 @@ import { usePvCustomers } from "@/modules/pv-orders/hooks/use-pv-orders";
 import type { PvCustomer } from "@/modules/pv-orders/types/pv-orders.types";
 import { PvCustomerDrawer } from "./PvCustomerDrawer";
 import { PvOrderDrawer } from "./PvOrderDrawer";
-import { useDebounced, useFormatters } from "./pv-orders-utils";
+import { isFullPhone, useDebounced, useFormatters } from "./pv-orders-utils";
 import "@/modules/inbound/pages/inbound-list.css";
 import "./pv-orders-list.css";
 
@@ -50,11 +50,6 @@ const SORT_ACCESSORS = {
   value: (row: PvCustomer) => row.total_value,
   lastOrder: (row: PvCustomer) => row.last_order_at ?? "",
 };
-
-/** Số ngắn nhất gõ đủ: "912345678" (bỏ số 0 đầu). */
-const FULL_PHONE_DIGITS = 9;
-const isFullPhone = (value: string) =>
-  value.replace(/\D/g, "").length >= FULL_PHONE_DIGITS;
 
 export function PvCustomersPage() {
   const t = useT();

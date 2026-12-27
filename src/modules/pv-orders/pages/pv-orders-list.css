@@ -15,12 +15,15 @@
   }
 }
 
-/* PV-CUS-01 — Khách hàng App PV: một ô tìm, một ô chọn tỉnh. */
+/* PV-CUS-01 Khách hàng, PV-QUO-01 Yêu cầu tư vấn: một ô tìm, một ô chọn. */
 @container hn-inbound (min-width: 621px) {
-  .hn-pvo-customers .hn-inbound-filters.hn-inbound-filters {
+  :is(.hn-pvo-customers, .hn-pvo-quotes)
+    .hn-inbound-filters.hn-inbound-filters {
     grid-template-columns: minmax(0, 340px) minmax(0, 280px) max-content;
   }
-  .hn-pvo-customers .hn-inbound-filters.hn-inbound-filters > * {
+  :is(.hn-pvo-customers, .hn-pvo-quotes)
+    .hn-inbound-filters.hn-inbound-filters
+    > * {
     grid-column: auto;
     grid-row: auto;
   }
@@ -115,6 +118,13 @@
   background: var(--ops-success-soft);
   color: var(--ops-success);
 }
+.hn-pvo-status[data-tone="neutral"] {
+  background: color-mix(in srgb, var(--ops-muted) 16%, transparent);
+  color: var(--ops-muted);
+}
+.hn-pvo-unassigned {
+  color: var(--ops-muted);
+}
 .hn-pvo-status[data-tone="danger"] {
   background: var(--wms-error-soft);
   color: var(--wms-error-text);
@@ -172,6 +182,19 @@
   .hn-pvo-list .hn-inbound-table .hn-pvo-created-cell {
     display: none;
   }
+  /* Yêu cầu tư vấn: mã + trạng thái, khách + người xử lý, sản phẩm, gửi lúc. */
+  .hn-pvo-quotes .hn-inbound-table .hn-pvo-assignee-cell {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    text-align: right;
+  }
+  .hn-pvo-quotes .hn-inbound-table .hn-pvo-created-cell.hn-pvo-created-cell {
+    display: block;
+    grid-column: 1;
+    grid-row: 5;
+  }
+
   /* Khách hàng: tên + tổng giá trị, điện thoại + số đơn, tỉnh + nút Xem. */
   .hn-pvo-customers .hn-inbound-table .hn-pvo-value-cell {
     grid-column: 2;

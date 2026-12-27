@@ -60,32 +60,51 @@ export function Field({
   );
 }
 
-/** Tiến trình ngang; đơn hủy không đánh dấu bước nào. */
-export function OrderSteps({ order }: { order: PvOrderDetail }) {
-  const t = useT();
-  const steps = FLOW_STEPS[order.fulfillment_method];
-  const currentIndex = steps.indexOf(order.status);
+/** Tiến trình ngang. `current` = -1 thì không đánh dấu bước nào (đơn hủy, yêu cầu đóng). */
+export function StepBar({
+  steps,
+  current,
+  ariaLabel,
+}: {
+  steps: { key: string; label: string }[];
+  current: number;
+  ariaLabel: string;
+}) {
   return (
-    <ol className="hn-pvo-steps" aria-label={t("pvOrders.drawer.stepsAria")}>
+    <ol className="hn-pvo-steps" aria-label={ariaLabel}>
       {steps.map((step, index) => {
-        const done = index < currentIndex || order.status === "DONE";
-        const current = !done && index === currentIndex;
+        // Bước cuối là đích: đứng ở đó nghĩa là đã xong hết.
+        const done = index < current || current === steps.length - 1;
+        const active = !done && index === current;
         return (
           <li
-            key={step}
-            data-state={done ? "done" : current ? "current" : "todo"}
-            aria-current={current ? "step" : undefined}
+            key={step.key}
+            data-state={done ? "done" : active ? "current" : "todo"}
+            aria-current={active ? "step" : undefined}
           >
             <span className="hn-pvo-steps__dot">
               {done ? <UiIcon name="check" size="sm" /> : index + 1}
             </span>
-            <span className="hn-pvo-steps__label">
-              {t(key(`pvOrders.status.${step}`))}
-            </span>
+            <span className="hn-pvo-steps__label">{step.label}</span>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+export function OrderSteps({ order }: { order: PvOrderDetail }) {
+  const t = useT();
+  const steps = FLOW_STEPS[order.fulfillment_method];
+  return (
+    <StepBar
+      ariaLabel={t("pvOrders.drawer.stepsAria")}
+      steps={steps.map((step) => ({
+        key: step,
+        label: t(key(`pvOrders.status.${step}`)),
+      }))}
+      current={steps.indexOf(order.status)}
+    />
   );
 }
 

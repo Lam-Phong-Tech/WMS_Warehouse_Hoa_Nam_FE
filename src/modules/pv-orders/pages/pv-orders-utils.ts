@@ -16,6 +16,7 @@ import type { NumberRule } from "@/shared/validation/number-rules";
 import type {
   PvFulfillmentMethod,
   PvOrderStatus,
+  PvQuoteStatus,
 } from "@/modules/pv-orders/types/pv-orders.types";
 
 export const ORDER_STATUSES: PvOrderStatus[] = [
@@ -37,6 +38,30 @@ export const STATUS_TONE: Record<PvOrderStatus, string> = {
   DONE: "success",
   CANCELLED: "danger",
 };
+
+export const QUOTE_STATUSES: PvQuoteStatus[] = [
+  "RECEIVED",
+  "CONTACTED",
+  "CONVERTED",
+  "CLOSED",
+];
+
+export const QUOTE_TONE: Record<PvQuoteStatus, string> = {
+  RECEIVED: "warning",
+  CONTACTED: "primary",
+  CONVERTED: "success",
+  CLOSED: "neutral",
+};
+
+/** Yêu cầu tư vấn còn cần xử lý (chưa chốt đơn, chưa đóng). */
+export const isQuoteOpen = (status: PvQuoteStatus) =>
+  status === "RECEIVED" || status === "CONTACTED";
+
+/** Số ngắn nhất gõ đủ: "912345678" (bỏ số 0 đầu). */
+const FULL_PHONE_DIGITS = 9;
+/** BE lưu SĐT mã hóa, chỉ tra được khi có đủ số. */
+export const isFullPhone = (value: string) =>
+  value.replace(/\D/g, "").length >= FULL_PHONE_DIGITS;
 
 /** Các bước theo phương thức — khớp PvOrder::FLOW ở BE. */
 export const FLOW_STEPS: Record<PvFulfillmentMethod, PvOrderStatus[]> = {

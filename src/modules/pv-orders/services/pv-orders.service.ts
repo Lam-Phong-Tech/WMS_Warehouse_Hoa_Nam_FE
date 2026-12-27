@@ -137,6 +137,10 @@ export function listPvQuoteRequests(params: {
   return page<PvQuoteRequest>(PV_ORDER_ENDPOINTS.QUOTES, params);
 }
 
+export function getPvQuoteRequest(id: string) {
+  return http.get<PvQuoteRequest>(PV_ORDER_ENDPOINTS.QUOTE(id));
+}
+
 export function getPvQuoteSummary() {
   return http.get<PvQuoteSummary>(PV_ORDER_ENDPOINTS.QUOTES_SUMMARY);
 }

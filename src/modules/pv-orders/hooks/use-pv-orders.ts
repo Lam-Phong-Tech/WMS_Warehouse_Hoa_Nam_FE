@@ -11,6 +11,7 @@ import {
   getPvCustomer,
   getPvFulfillmentSettings,
   getPvOrder,
+  getPvQuoteRequest,
   getPvQuoteSummary,
   listPvCustomers,
   listPvOrders,
@@ -40,6 +41,7 @@ export const pvOrderKeys = {
     [...pvOrderKeys.all, "customers", params] as const,
   customer: (id: string) => [...pvOrderKeys.all, "customer", id] as const,
   quotes: (params: object) => [...pvOrderKeys.all, "quotes", params] as const,
+  quote: (id: string) => [...pvOrderKeys.all, "quote", id] as const,
   quoteSummary: () => [...pvOrderKeys.all, "quote-summary"] as const,
   pickupPoints: () => [...pvOrderKeys.all, "pickup-points"] as const,
   settings: () => [...pvOrderKeys.all, "settings"] as const,
@@ -150,6 +152,13 @@ export function usePvQuoteRequests(params: {
     queryFn: () => listPvQuoteRequests(params),
     placeholderData: keepPreviousData,
     refetchInterval: LIVE_REFRESH_MS,
+  });
+}
+
+export function usePvQuoteRequest(id: string) {
+  return useQuery({
+    queryKey: pvOrderKeys.quote(id),
+    queryFn: () => getPvQuoteRequest(id),
   });
 }
 

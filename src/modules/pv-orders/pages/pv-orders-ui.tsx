@@ -1,26 +1,38 @@
-/**
- * Mảnh UI dùng chung của nhóm "Zalo mini app PV": định dạng tiền/ngày, chip
- * trạng thái, thanh tab trạng thái và vỏ drawer có nút mở rộng toàn màn hình.
- */
-import { useState, type ReactNode } from "react";
-import { Drawer } from "@/shared/ui";
-import { ActionIconButton } from "@/shared/components/actions";
-import { ExpandAltOutlined, ShrinkOutlined } from "@/shared/components/icons";
+/** Mảnh UI dùng chung của nhóm "Zalo mini app PV": viên trạng thái, nhãn, thanh tab. */
+import type { ReactNode } from "react";
 import { useT } from "@/shared/i18n/useT";
-import { guardBackdropClose } from "@/shared/utils/dialogGuard";
-import type { PvOrderStatus } from "@/modules/pv-orders/types/pv-orders.types";
-import { STATUS_TONE, key } from "./pv-orders-utils";
+import type {
+  PvOrderStatus,
+  PvQuoteStatus,
+} from "@/modules/pv-orders/types/pv-orders.types";
+import { QUOTE_TONE, STATUS_TONE, key } from "./pv-orders-utils";
+
+function StatusPill({ tone, label }: { tone: string; label: string }) {
+  return (
+    <span className="hn-inbound-status hn-pvo-status" data-tone={tone}>
+      <i aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
 
 export function StatusChip({ status }: { status: PvOrderStatus }) {
   const t = useT();
   return (
-    <span
-      className="hn-inbound-status hn-pvo-status"
-      data-tone={STATUS_TONE[status]}
-    >
-      <i aria-hidden="true" />
-      {t(key(`pvOrders.status.${status}`))}
-    </span>
+    <StatusPill
+      tone={STATUS_TONE[status]}
+      label={t(key(`pvOrders.status.${status}`))}
+    />
+  );
+}
+
+export function QuoteStatusChip({ status }: { status: PvQuoteStatus }) {
+  const t = useT();
+  return (
+    <StatusPill
+      tone={QUOTE_TONE[status]}
+      label={t(key(`pvOrders.quotes.${status}`))}
+    />
   );
 }
 
@@ -74,73 +86,5 @@ export function StatusTabs({
         </button>
       ))}
     </div>
-  );
-}
-
-/**
- * Vỏ drawer: tab mở rộng bên trái (mở rộng = 100vw như form Thêm SKU), header,
- * thân cuộn, footer.
- */
-export function PvDrawer({
-  open,
-  onClose,
-  title,
-  meta,
-  footer,
-  children,
-  ariaLabel,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: ReactNode;
-  meta?: ReactNode;
-  footer?: ReactNode;
-  children: ReactNode;
-  ariaLabel: string;
-}) {
-  const t = useT();
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <Drawer
-      anchor="right"
-      open={open}
-      onClose={guardBackdropClose(onClose)}
-      className={`pvo-drawer${expanded ? " is-expanded" : ""}`}
-      slotProps={{ paper: { "aria-label": ariaLabel } }}
-    >
-      <div className="pvo-drawer-shell">
-        <button
-          type="button"
-          className="pvo-expand"
-          aria-pressed={expanded}
-          aria-label={
-            expanded
-              ? t("pvOrders.common.collapse")
-              : t("pvOrders.common.expand")
-          }
-          title={
-            expanded
-              ? t("pvOrders.common.collapse")
-              : t("pvOrders.common.expand")
-          }
-          onClick={() => setExpanded((current) => !current)}
-        >
-          {expanded ? <ShrinkOutlined /> : <ExpandAltOutlined />}
-        </button>
-        <header className="pvo-drawer-head">
-          <div>
-            <h2>{title}</h2>
-            {meta ? <div className="pvo-drawer-head-meta">{meta}</div> : null}
-          </div>
-          <ActionIconButton
-            kind="close"
-            label={t("pvOrders.common.close")}
-            onClick={onClose}
-          />
-        </header>
-        <div className="pvo-drawer-body">{children}</div>
-        {footer ? <footer className="pvo-drawer-foot">{footer}</footer> : null}
-      </div>
-    </Drawer>
   );
 }
