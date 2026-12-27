@@ -47,9 +47,7 @@ import {
   type SalesMisaStatus,
 } from "@/modules/sales/services/sales-invoice.service";
 import { SalesInvoiceForm } from "@/modules/sales/components/SalesInvoiceForm";
-import { SalesInvoicePrint } from "@/modules/sales/components/SalesInvoicePrint";
 import { SalesPrintDialog } from "@/modules/sales/components/SalesPrintDialog";
-import type { SalesPrintTemplate } from "@/modules/sales/components/sales-print-templates";
 import {
   ISSUE_TONE,
   useSalesBadge,
@@ -129,11 +127,7 @@ export function SalesInvoiceListPage() {
     mode: "edit" | "view";
   } | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
-  const [printing, setPrinting] = useState<{
-    invoices: SalesInvoice[];
-    /** null: đang chọn mẫu in. */
-    template: SalesPrintTemplate | null;
-  } | null>(null);
+  const [printing, setPrinting] = useState<SalesInvoice[] | null>(null);
   const [rowMenu, setRowMenu] = useState<{
     anchor: HTMLElement;
     row: SalesInvoiceListItem;
@@ -172,7 +166,8 @@ export function SalesInvoiceListPage() {
   });
   const rows = query.data?.data ?? [];
   const meta = query.data?.meta as
-    { total?: number; total_payment?: number } | undefined;
+    | { total?: number; total_payment?: number }
+    | undefined;
   const total = Number(meta?.total ?? 0);
   const { sortedRows, sortState, setSort } = useClientSort(
     rows,
@@ -217,10 +212,7 @@ export function SalesInvoiceListPage() {
   };
   const print = async (ids: string[]) => {
     try {
-      setPrinting({
-        invoices: await Promise.all(ids.map(load)),
-        template: null,
-      });
+      setPrinting(await Promise.all(ids.map(load)));
     } catch (error) {
       toast.error(getMutationErrorMessage(error));
     }
@@ -743,18 +735,10 @@ export function SalesInvoiceListPage() {
           onPrint={(ids) => void print(ids)}
         />
       ) : null}
-      {printing && !printing.template ? (
+      {printing ? (
         <SalesPrintDialog
-          invoices={printing.invoices}
+          invoices={printing}
           onClose={() => setPrinting(null)}
-          onPrint={(template) => setPrinting({ ...printing, template })}
-        />
-      ) : null}
-      {printing?.template ? (
-        <SalesInvoicePrint
-          invoices={printing.invoices}
-          template={printing.template}
-          onDone={() => setPrinting(null)}
         />
       ) : null}
       {actions.dialogs}

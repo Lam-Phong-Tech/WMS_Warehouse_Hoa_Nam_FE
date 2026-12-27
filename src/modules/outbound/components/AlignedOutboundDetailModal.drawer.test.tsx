@@ -362,4 +362,18 @@ describe("OUT-01 document detail drawer", () => {
       within(history).getByRole("table", { name: "Xem từng lượt quét" }),
     ).toHaveTextContent("SN-GO-1");
   });
+
+  it("nút In phiếu xuất mở hộp chọn mẫu, xem trước đúng phiếu đang mở", async () => {
+    show();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "In phiếu xuất" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Chọn mẫu in phiếu xuất" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("radio", { name: /^Mẫu \d/ })).toHaveLength(3);
+    expect(screen.getByRole("region", { name: "Xem trước" })).toHaveTextContent(
+      "Số: XK00001",
+    );
+  });
 });

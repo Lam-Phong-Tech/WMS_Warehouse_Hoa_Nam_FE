@@ -1,16 +1,16 @@
 /** Ô xem trước trong hộp Chọn mẫu in: tờ A4 cho bản in và PDF, bảng tính cho Excel. */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { UiIcon, UiIconButton } from "@/shared/ui";
-import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
-import { SalesPrintSheet } from "./SalesPrintSheet";
-import { buildExcelGrid } from "./sales-print-excel";
-import type { PrintSheet } from "./sales-print-sheet";
+import { useCopy } from "@/shared/i18n/useCopy";
+import { PrintSheetView } from "./PrintSheetView";
+import { buildExcelGrid } from "./print-excel";
+import type { PrintSheet } from "./print-sheet";
 
 /** Bề ngang giấy A4 tính ra px. */
 const PAPER_WIDTH = (210 * 96) / 25.4;
 const EXCEL_MIN_ZOOM = 0.72;
 
-export function SalesPrintPreview({
+export function PrintPreview({
   sheets,
   filename,
   excel,
@@ -20,7 +20,7 @@ export function SalesPrintPreview({
   filename: string | null;
   excel: boolean;
 }) {
-  const copy = usePromotionCopy();
+  const copy = useCopy();
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(PAPER_WIDTH);
   const view = useRef<HTMLDivElement>(null);
@@ -71,7 +71,7 @@ export function SalesPrintPreview({
             className="si-preview__paper"
             style={{ zoom: Math.min(1, width / PAPER_WIDTH) }}
           >
-            <SalesPrintSheet sheet={sheet} />
+            <PrintSheetView sheet={sheet} />
           </div>
         )}
       </div>
@@ -102,14 +102,19 @@ function ExcelPreview({ sheet, width }: { sheet: PrintSheet; width: number }) {
             covered.add(`${rowIndex + down}:${cell.column + right}`);
     }),
   );
-  const columns = Array.from({ length: sheet.columnCount }, (_, i) => i + 1);
+  const columns = Array.from({ length: sheet.columns.length }, (_, i) => i + 1);
   return (
     <table className="si-preview__grid" ref={table}>
       <thead>
         <tr>
           <th />
           {columns.map((column) => (
-            <th key={column}>{String.fromCharCode(64 + column)}</th>
+            <th
+              key={column}
+              className={sheet.columns[column - 1].name ? "is-name" : undefined}
+            >
+              {String.fromCharCode(64 + column)}
+            </th>
           ))}
         </tr>
       </thead>
@@ -129,6 +134,7 @@ function ExcelPreview({ sheet, width }: { sheet: PrintSheet; width: number }) {
                   style={{
                     textAlign: cell?.align,
                     fontWeight: cell?.bold ? 700 : undefined,
+                    background: cell?.fill ? "#f2f2f2" : undefined,
                     fontStyle: cell?.italic ? "italic" : undefined,
                     fontSize: cell?.size,
                     verticalAlign: (cell?.rowSpan ?? 1) > 2 ? "top" : undefined,

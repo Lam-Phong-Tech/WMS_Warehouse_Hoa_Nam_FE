@@ -1,10 +1,9 @@
-/** File Excel của toa hàng: mỗi chứng từ một trang tính, ô số là số thật để sửa và cộng được. */
+/** File Excel của phiếu: mỗi chứng từ một trang tính, ô số là số thật để sửa và cộng được. */
 import type { Alignment, Borders } from "exceljs";
-import type { PrintSheet, SheetCell } from "./sales-print-sheet";
+import { placeCells, type PrintSheet, type SheetCell } from "./print-sheet";
 
 export interface GridCell extends SheetCell {
   column: number;
-  bold?: boolean;
   italic?: boolean;
   boxed?: boolean;
   size?: number;
@@ -13,7 +12,7 @@ export type GridRow = GridCell[];
 
 /** Xếp phiếu vào hàng và cột của trang tính; ô xem trước Excel vẽ từ đúng lưới này. */
 export function buildExcelGrid(sheet: PrintSheet): GridRow[] {
-  const all = sheet.columnCount;
+  const all = sheet.columns.length;
   const wide = (text: string, more: Partial<GridCell> = {}): GridRow => [
     { text, column: 1, colSpan: all, ...more },
   ];
@@ -32,12 +31,24 @@ export function buildExcelGrid(sheet: PrintSheet): GridRow[] {
   return [
     wide(sheet.company, { bold: true }),
     wide(sheet.title, { bold: true, align: "center", size: 16 }),
-    wide(sheet.date, { italic: true, bold: sheet.detail, align: "center" }),
-    wide(sheet.no, { bold: sheet.detail, align: "right" }),
-    wide(`Tên khách hàng: ${sheet.customer}`, { bold: true }),
-    ...(sheet.address ? [wide(`Địa chỉ: ${sheet.address}`)] : []),
+    wide(sheet.date, {
+      italic: sheet.look !== "issue",
+      bold: sheet.look === "detail",
+      align: "center",
+    }),
+    wide(`Số: ${sheet.code}`, {
+      bold: sheet.look !== "plain",
+      align: sheet.look === "issue" ? "center" : "right",
+    }),
+    ...sheet.facts.map(({ label, value, bold }) =>
+      wide(`${label} ${value}`, { bold }),
+    ),
     [],
-    ...placeTable(sheet.head, { bold: true, align: "center" }),
+    ...placeTable(sheet.head, {
+      bold: true,
+      align: "center",
+      fill: sheet.look === "issue",
+    }),
     ...placeTable(sheet.body),
     ...placeTable(sheet.sums, { bold: true }),
     ...(sheet.totals.length ? [[]] : []),
@@ -54,26 +65,22 @@ export function buildExcelGrid(sheet: PrintSheet): GridRow[] {
   ];
 }
 
-/** Gắn số cột cho từng ô, chừa chỗ các ô gộp nhiều dòng ở phía trên. */
-function placeTable(
+/** Cột của lưới Excel tính từ 1. Danh sách mã trong một ô viết cách nhau bằng dấu phẩy. */
+const placeTable = (
   rows: SheetCell[][],
   style: Partial<GridCell> = {},
-): GridRow[] {
-  const taken = new Set<string>();
-  return rows.map((row, rowIndex) => {
-    let column = 1;
-    return row.map((cell) => {
-      while (taken.has(`${rowIndex}:${column}`)) column++;
-      const placed: GridCell = { ...style, ...cell, column, boxed: true };
-      placed.align = cell.align ?? style.align;
-      for (let down = 0; down < (cell.rowSpan ?? 1); down++)
-        for (let right = 0; right < (cell.colSpan ?? 1); right++)
-          taken.add(`${rowIndex + down}:${column + right}`);
-      column += cell.colSpan ?? 1;
-      return placed;
-    });
-  });
-}
+): GridRow[] =>
+  placeCells(rows).map((row) =>
+    row.map((cell) => ({
+      ...style,
+      ...cell,
+      text: cell.items ? cell.items.join(", ") : cell.text,
+      align: cell.align ?? style.align,
+      bold: cell.bold ?? style.bold,
+      column: cell.column + 1,
+      boxed: true,
+    })),
+  );
 
 const thin = { style: "thin" } as const;
 const box: Partial<Borders> = {
@@ -84,28 +91,30 @@ const box: Partial<Borders> = {
 };
 /** Cột số giãn theo số dài nhất, nếu không Excel hiện "###" thay cho số. */
 function columnWidths(sheet: PrintSheet, grid: GridRow[]) {
-  const widths = Array.from(
-    { length: sheet.columnCount },
-    (_, index): number =>
-      index === 0 ? 5 : index === 1 ? 30 : index < 5 ? 8 : 13,
-  );
+  const widths = sheet.columns.map((column) => column.excel);
   for (const cell of grid.flat())
     if (cell.value !== undefined)
       widths[cell.column - 1] = Math.max(
         widths[cell.column - 1],
         cell.text.length + 3,
       );
+    else if (cell.boxed && !cell.colSpan && !/[ ,]/.test(cell.text))
+      // Mã hàng, mã thùng: rộng vừa mã, dài quá thì xuống dòng.
+      widths[cell.column - 1] = Math.max(
+        widths[cell.column - 1],
+        Math.min(cell.text.length + 3, 30),
+      );
   return widths;
 }
 
-export async function buildSalesExcel(
+export async function buildSheetsExcel(
   sheets: PrintSheet[],
 ): Promise<ArrayBuffer> {
   const { default: ExcelJS } = await import("exceljs");
   const book = new ExcelJS.Workbook();
   const names = new Set<string>();
   for (const sheet of sheets) {
-    const page = book.addWorksheet(sheetName(sheet.no, names), {
+    const page = book.addWorksheet(sheetName(sheet.code, names), {
       views: [{ showGridLines: false }],
       pageSetup: {
         paperSize: 9,
@@ -156,6 +165,12 @@ export async function buildSalesExcel(
               italic: item.italic,
             };
             if (item.boxed) part.border = box;
+            if (item.fill)
+              part.fill = {
+                type: "pattern",
+                pattern: "solid",
+                fgColor: { argb: "FFF2F2F2" },
+              };
           }
         if (lastColumn > item.column || (item.rowSpan ?? 1) > 1)
           page.mergeCells(
@@ -187,12 +202,8 @@ export async function buildSalesExcel(
 }
 
 /** Tên trang tính tối đa 31 ký tự, không có ký tự cấm và không trùng nhau. */
-function sheetName(no: string, used: Set<string>) {
-  const base =
-    no
-      .replace(/^Số: /, "")
-      .replace(/[\\/:*?[\]]+/g, "-")
-      .slice(0, 27) || "Toa hàng";
+function sheetName(code: string, used: Set<string>) {
+  const base = code.replace(/[\\/:*?[\]]+/g, "-").slice(0, 27) || "Phiếu";
   let name = base;
   for (let copy = 2; used.has(name.toLowerCase()); copy++)
     name = `${base}-${copy}`;

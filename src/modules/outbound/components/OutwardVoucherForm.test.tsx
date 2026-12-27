@@ -36,6 +36,13 @@ vi.mock("@/shared/data/reference-queries", async (orig) => ({
   ...(await orig<typeof import("@/shared/data/reference-queries")>()),
   useActiveWarehouses: () => ({ data: WAREHOUSES }),
 }));
+const fetchOutboundDetail = vi.hoisted(() => vi.fn());
+vi.mock("@/modules/outbound/services/alignedOutboundService", async (orig) => ({
+  ...(await orig<
+    typeof import("@/modules/outbound/services/alignedOutboundService")
+  >()),
+  fetchOutboundDetail,
+}));
 const WAREHOUSES = vi.hoisted(() => [
   { id: "wh-hn", code: "KHO-TONG-HN", name: "Kho HN" },
 ]);
@@ -275,5 +282,22 @@ describe("Phiếu xuất kho gửi MISA", () => {
     expect(await screen.findByText("Chọn khách hàng.")).toBeInTheDocument();
     expect(error).toHaveBeenCalledWith("Phiếu phải có ít nhất một dòng hàng.");
     expect(mocks.saveOutwardVoucher).not.toHaveBeenCalled();
+  });
+
+  it("lưu, gửi MISA và in: gửi xong mở hộp chọn mẫu in của phiếu vừa lập", async () => {
+    fetchOutboundDetail.mockResolvedValue({
+      document: { code: "XK00005", date: "2026-12-27", status: "WAITING" },
+      lines: [],
+      itemMatches: [],
+    });
+    show(draft);
+    click("Chọn cách lưu");
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Lưu, gửi MISA và in" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Chọn mẫu in phiếu xuất" }),
+    ).toHaveTextContent("Số: XK00005");
+    expect(fetchOutboundDetail.mock.calls[0][0]).toBe("px-1");
   });
 });

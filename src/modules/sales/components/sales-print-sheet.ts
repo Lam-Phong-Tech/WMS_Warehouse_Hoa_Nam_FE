@@ -1,71 +1,40 @@
 /**
- * Nội dung một toa hàng theo mẫu đã chọn, dùng chung cho bản in, bản xem trước, file PDF và
- * file Excel, để bốn nơi luôn ra cùng một phiếu. Ba mẫu đầu theo sheet "Toa hàng - mới" của file
+ * Nội dung toa hàng theo mẫu đã chọn. Ba mẫu đầu theo sheet "Toa hàng - mới" của file
  * "Mẫu cần làm.xlsx", mẫu bốn theo "Phiếu toa hàng - 2026.xlsx" thêm thuế GTGT.
  */
+import {
+  COMPANY_NAME,
+  emptyCell,
+  formatQty,
+  qtyCell,
+  quantityHead,
+  sheetDate,
+  textCell,
+  type PrintSheet,
+  type SheetCell,
+  type SheetColumn,
+} from "@/shared/print/print-sheet";
 import type { SalesInvoice } from "@/modules/sales/services/sales-invoice.service";
 import type { SalesPrintTemplate } from "./sales-print-templates";
-
-export const COMPANY_NAME = "CÔNG TY CỔ PHẦN THƯƠNG MẠI ĐIỆN MÁY HOA NAM";
-
-export interface SheetCell {
-  text: string;
-  /** Số thật của ô, để file Excel cộng và sửa được. */
-  value?: number;
-  align?: "center" | "right";
-  colSpan?: number;
-  rowSpan?: number;
-}
-
-export interface PrintSheet {
-  /** Mẫu 1, 2, 3: chữ có chân, phần cộng tiền nằm liền trong bảng. */
-  detail: boolean;
-  company: string;
-  title: string;
-  date: string;
-  no: string;
-  customer: string;
-  address: string;
-  columnCount: number;
-  head: SheetCell[][];
-  body: SheetCell[][];
-  /** Dòng cộng tiền liền trong bảng (mẫu 1, 2, 3). */
-  sums: SheetCell[][];
-  /** Dòng cộng tiền dưới bảng (mẫu 4). */
-  totals: Array<{ label: string; cell: SheetCell; bold: boolean }>;
-  words: string;
-  signatures: string[];
-}
 
 type Line = SalesInvoice["lines"][number];
 
 const vnd = (value: number) => Math.round(value).toLocaleString("vi-VN");
-const qty = (value: number) =>
-  value.toLocaleString("vi-VN", { maximumFractionDigits: 3 });
-
-const text = (value: string, align?: SheetCell["align"]): SheetCell => ({
-  text: value,
-  align,
-});
 const money = (value: number): SheetCell => ({
   text: value < 0 ? `−${vnd(-value)}` : vnd(value),
   value: Math.round(value),
   align: "right",
 });
-const count = (value: number): SheetCell => ({
-  text: qty(value),
-  value,
-  align: "right",
-});
-const empty: SheetCell = { text: "" };
 /** Số 0 để trống cho dễ đọc. */
-const moneyOrBlank = (value: number) => (value ? money(value) : empty);
+const moneyOrBlank = (value: number) => (value ? money(value) : emptyCell);
 
 /** Kho đã xuất thì in số thực giao, cho khớp với thành tiền. */
 const delivered = (line: Line) => line.issued_qty ?? line.qty;
 /** Số thùng chỉ đúng khi giao đủ số đặt. */
 const boxes = (line: Line) =>
-  line.box_qty && delivered(line) === line.qty ? count(line.box_qty) : empty;
+  line.box_qty && delivered(line) === line.qty
+    ? qtyCell(line.box_qty)
+    : emptyCell;
 
 /** Số tiền giảm trên một chiếc, tách khuyến mại và chiết khấu bán hàng. */
 function perUnit(line: Line) {
@@ -75,40 +44,41 @@ function perUnit(line: Line) {
   return { promo, discount: off - promo };
 }
 
-/** Tiêu đề hai tầng: Số lượng chia Thùng và Chiếc, các cột khác cao hai dòng. */
-function head(after: string[]): SheetCell[][] {
-  const tall = (label: string): SheetCell => ({ text: label, rowSpan: 2 });
-  return [
-    [
-      ...["STT", "Tên hàng", "Đơn vị tính"].map(tall),
-      { text: "Số lượng", colSpan: 2 },
-      ...after.map(tall),
-    ],
-    [text("Thùng"), text("Chiếc")],
-  ];
-}
+const MONEY: SheetColumn = { excel: 13, min: 17 };
+/** STT, tên hàng, đơn vị tính, thùng, chiếc rồi tới các cột tiền. */
+const columns = (moneyColumns: number): SheetColumn[] => [
+  { excel: 5 },
+  { excel: 30, name: true },
+  { excel: 8 },
+  { excel: 8 },
+  { excel: 8 },
+  ...Array.from({ length: moneyColumns }, () => MONEY),
+];
+const head = (after: string[]) =>
+  quantityHead(["STT", "Tên hàng", "Đơn vị tính"], after);
 
 export function buildPrintSheet(
   invoice: SalesInvoice,
   template: SalesPrintTemplate,
 ): PrintSheet {
-  const [year, month, day] = invoice.invoice_date.split("-");
+  const { customer } = invoice;
   const common = {
     company: COMPANY_NAME,
-    date: `Ngày ${Number(day)} tháng ${Number(month)} năm ${year}`,
-    no: `Số: ${invoice.invoice_no}`,
-    customer: invoice.customer.name,
-    address: invoice.customer.address ?? "",
+    date: sheetDate(invoice.invoice_date),
+    code: invoice.invoice_no,
+    facts: [
+      { label: "Tên khách hàng:", value: customer.name, bold: true },
+      ...(customer.address
+        ? [{ label: "Địa chỉ:", value: customer.address }]
+        : []),
+    ],
   };
   return template === "BASIC"
     ? { ...common, ...basicSheet(invoice) }
     : { ...common, ...detailSheet(invoice, template) };
 }
 
-type SheetContent = Omit<
-  PrintSheet,
-  "company" | "date" | "no" | "customer" | "address"
->;
+type SheetContent = Omit<PrintSheet, "company" | "date" | "code" | "facts">;
 
 function basicSheet(invoice: SalesInvoice): SheetContent {
   const t = invoice.totals;
@@ -130,30 +100,30 @@ function basicSheet(invoice: SalesInvoice): SheetContent {
     add("Khách còn phải trả:", t.amount_due, true);
   }
   return {
-    detail: false,
+    look: "plain",
     title: "PHIẾU BÁN HÀNG (TOA HÀNG)",
-    columnCount: 9,
+    columns: columns(4),
     head: head(["Đơn giá", "Tiền chiết khấu", "Đơn giá sau CK", "Thành tiền"]),
     body: [
       ...invoice.lines.map((line) => [
-        text(String(line.line_no)),
-        text(`${line.sku_name}${line.is_gift ? " (hàng tặng)" : ""}`),
-        text(line.unit ?? ""),
+        textCell(String(line.line_no)),
+        textCell(`${line.sku_name}${line.is_gift ? " (hàng tặng)" : ""}`),
+        textCell(line.unit ?? ""),
         boxes(line),
-        count(delivered(line)),
+        qtyCell(delivered(line)),
         money(line.unit_price),
         money(line.gross_amount - line.amount),
         money(line.net_unit_price),
         money(line.amount),
       ]),
       ...invoice.other_gifts.map((gift, index) => [
-        text(String(invoice.lines.length + index + 1)),
-        text(`${gift.name} (quà tặng)`),
-        text(gift.unit ?? ""),
-        empty,
-        count(gift.qty),
+        textCell(String(invoice.lines.length + index + 1)),
+        textCell(`${gift.name} (quà tặng)`),
+        textCell(gift.unit ?? ""),
+        emptyCell,
+        qtyCell(gift.qty),
         money(0),
-        empty,
+        emptyCell,
         money(0),
         money(0),
       ]),
@@ -188,8 +158,8 @@ function detailSheet(
       "Chiết khấu thanh toán:",
       // Có thêm khuyến mại thanh toán ngay thì tỷ lệ không còn khớp số tiền.
       [
-        text(
-          t.promo_pay_now_amount ? "" : `${qty(invoice.ck_tt_rate)}%`,
+        textCell(
+          t.promo_pay_now_amount ? "" : `${formatQty(invoice.ck_tt_rate)}%`,
           "right",
         ),
       ],
@@ -198,7 +168,7 @@ function detailSheet(
   if (template === "FREIGHT" || t.freight_amount)
     sums.push([
       "Hỗ trợ cước V/C:",
-      [count(invoice.freight_boxes), money(invoice.freight_per_box)],
+      [qtyCell(invoice.freight_boxes), money(invoice.freight_per_box)],
       t.freight_amount,
     ]);
   sums.push(
@@ -206,9 +176,9 @@ function detailSheet(
     ["Tổng tiền thanh toán:", [], t.amount_due],
   );
   return {
-    detail: true,
+    look: "detail",
     title: "TOA HÀNG",
-    columnCount: 10,
+    columns: columns(5),
     head: head([
       "Đơn giá",
       "Số tiền KM",
@@ -220,15 +190,15 @@ function detailSheet(
       ...invoice.lines.map((line) => {
         const off = perUnit(line);
         return [
-          text(String(line.line_no), "center"),
-          text(
+          textCell(String(line.line_no), "center"),
+          textCell(
             `${line.sku_name}${
               line.is_gift ? " (Hàng khuyến mại không thu tiền)" : ""
             }`,
           ),
-          text(line.unit ?? "", "center"),
+          textCell(line.unit ?? "", "center"),
           boxes(line),
-          count(delivered(line)),
+          qtyCell(delivered(line)),
           moneyOrBlank(line.unit_price),
           moneyOrBlank(off.promo),
           moneyOrBlank(off.discount),
@@ -237,16 +207,16 @@ function detailSheet(
         ];
       }),
       ...invoice.other_gifts.map((gift, index) => [
-        text(String(invoice.lines.length + index + 1), "center"),
-        text(`${gift.name} (Quà tặng)`),
-        text(gift.unit ?? "", "center"),
-        empty,
-        count(gift.qty),
-        empty,
-        empty,
-        empty,
-        empty,
-        empty,
+        textCell(String(invoice.lines.length + index + 1), "center"),
+        textCell(`${gift.name} (Quà tặng)`),
+        textCell(gift.unit ?? "", "center"),
+        emptyCell,
+        qtyCell(gift.qty),
+        emptyCell,
+        emptyCell,
+        emptyCell,
+        emptyCell,
+        emptyCell,
       ]),
     ],
     sums: sums.map(([label, middle, amount], index) => [

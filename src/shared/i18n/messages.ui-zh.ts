@@ -599,6 +599,16 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "Current combined layout": "现用模板，折扣合并显示",
   "Choose a print template": "选择打印模板",
   "Print template": "打印模板",
+  "Choose an issue slip template": "选择出库单模板",
+  "Template 1: With actual quantity": "模板 1：含实出数量",
+  "Ordered and actually issued quantity": "单据数量和实出数量",
+  "Template 2: Without actual quantity": "模板 2：不含实出数量",
+  "Ordered quantity only": "仅单据数量",
+  "Template 3: With serials and cartons": "模板 3：含序列号和箱码",
+  "Template 1 plus the codes under each product":
+    "同模板 1，并在每个产品下列出编码",
+  "Cartons are counted from the scanned goods and left blank before scanning.":
+    "箱数按已扫描货物的箱码统计，未扫描时留空。",
   "To a printer": "发送到打印机",
   "A file to send": "下载文件用于发送",
   "A file to edit": "下载文件用于编辑",

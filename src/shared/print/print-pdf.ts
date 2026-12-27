@@ -1,13 +1,13 @@
-/** File PDF của toa hàng, khổ A4 dọc, cùng nội dung và cách trình bày với bản in. */
+/** File PDF của phiếu, khổ A4 dọc, cùng nội dung và cách trình bày với bản in. */
 import type { jsPDF } from "jspdf";
 import type { CellDef, RowInput, UserOptions } from "jspdf-autotable";
-import interBold from "@/assets/fonts/pdf/inter-bold.ttf";
-import interItalic from "@/assets/fonts/pdf/inter-italic.ttf";
-import interRegular from "@/assets/fonts/pdf/inter-regular.ttf";
-import tinosBoldItalic from "@/assets/fonts/pdf/tinos-bold-italic.ttf";
-import tinosBold from "@/assets/fonts/pdf/tinos-bold.ttf";
-import tinosRegular from "@/assets/fonts/pdf/tinos-regular.ttf";
-import type { PrintSheet, SheetCell } from "./sales-print-sheet";
+import interBold from "./fonts/inter-bold.ttf";
+import interItalic from "./fonts/inter-italic.ttf";
+import interRegular from "./fonts/inter-regular.ttf";
+import tinosBoldItalic from "./fonts/tinos-bold-italic.ttf";
+import tinosBold from "./fonts/tinos-bold.ttf";
+import tinosRegular from "./fonts/tinos-regular.ttf";
+import { placeCells, type PrintSheet, type SheetCell } from "./print-sheet";
 
 type Family = "inter" | "tinos";
 type Weight = "normal" | "bold" | "italic" | "bolditalic";
@@ -39,11 +39,14 @@ const WIDTH = PAGE_WIDTH - 2 * MARGIN;
 const PAD_X = 1.2;
 const PAD_Y = 0.9;
 const LINE = 1.3;
-const MONEY_MIN = 17;
+/** Nền nhạt của tiêu đề và dòng sản phẩm trên phiếu kho. */
+const SOFT = 242;
+/** Mã dài hơn mức này thì xuống dòng, không lấn hết chỗ của tên hàng. */
+const CODE_MAX = 42;
 /** Một điểm chữ (pt) tính ra mm. */
 const PT = 25.4 / 72;
 
-export async function buildSalesPdf(
+export async function buildSheetsPdf(
   sheets: PrintSheet[],
   loadFont: FontLoader = fetchFont,
 ): Promise<ArrayBuffer> {
@@ -72,7 +75,8 @@ export async function buildSalesPdf(
 }
 
 const familyOf = (sheet: PrintSheet): Family =>
-  sheet.detail ? "tinos" : "inter";
+  sheet.look === "detail" ? "tinos" : "inter";
+type ItemsCell = CellDef & { items?: string[] };
 /** Dấu tiếng Việt gõ rời (NFD) phải ghép lại thì phông mới có chữ. */
 const clean = (value: string) => value.normalize("NFC");
 
@@ -82,7 +86,9 @@ function drawSheet(
   sheet: PrintSheet,
 ) {
   const family = familyOf(sheet);
-  const size = sheet.detail ? 9.75 : 9;
+  const detail = sheet.look === "detail";
+  const issue = sheet.look === "issue";
+  const size = detail ? 9.75 : 9;
   const lineHeight = size * PT * LINE;
   let y = MARGIN;
   /** Viết một đoạn chữ, tự xuống dòng, trả con trỏ xuống dưới đoạn vừa viết. */
@@ -128,26 +134,56 @@ function drawSheet(
   y += 2;
   write(sheet.title, { weight: "bold", size: 15, align: "center" });
   write(sheet.date, {
-    weight: sheet.detail ? "bolditalic" : "italic",
+    weight: detail ? "bolditalic" : issue ? "normal" : "italic",
     align: "center",
   });
-  write(sheet.no, { weight: sheet.detail ? "bold" : "normal", align: "right" });
+  write(`Số: ${sheet.code}`, {
+    weight: detail || issue ? "bold" : "normal",
+    align: issue ? "center" : "right",
+  });
   y += 1.5;
-  field("Tên khách hàng:", sheet.customer, "bold");
-  if (sheet.address) field("Địa chỉ:", sheet.address, "normal");
+  for (const { label, value, bold } of sheet.facts)
+    field(label, value, bold ? "bold" : "normal");
   y += 2;
 
   const { widths, fontSize } = columnWidths(doc, sheet, family, size);
+  const itemLine = fontSize * PT * LINE;
+  /** Serial xếp thành các cột đều nhau, rộng theo mã dài nhất. */
+  const itemLayout = (items: string[], width: number) => {
+    doc.setFont(family, "normal");
+    doc.setFontSize(fontSize);
+    const step =
+      Math.max(...items.map((item) => doc.getTextWidth(clean(item)))) + 3;
+    return {
+      step,
+      perRow: Math.max(1, Math.floor((width - 2 * PAD_X + 3) / step)),
+    };
+  };
   const cells = (rows: SheetCell[][], bold: boolean): RowInput[] =>
-    rows.map((row) =>
+    placeCells(rows).map((row) =>
       row.map(
-        (cell): CellDef => ({
+        (cell): ItemsCell => ({
           content: clean(cell.text),
           colSpan: cell.colSpan,
           rowSpan: cell.rowSpan,
+          items: cell.items,
           styles: {
             halign: cell.align ?? "left",
-            fontStyle: bold ? "bold" : "normal",
+            fontStyle: bold || cell.bold ? "bold" : "normal",
+            fillColor: cell.fill ? SOFT : false,
+            minCellHeight: cell.items
+              ? Math.ceil(
+                  cell.items.length /
+                    itemLayout(
+                      cell.items,
+                      widths
+                        .slice(cell.column, cell.column + (cell.colSpan ?? 1))
+                        .reduce((sum, width) => sum + width, 0),
+                    ).perRow,
+                ) *
+                  itemLine +
+                2 * PAD_Y
+              : 0,
             // Ô "Bằng chữ" cao nhiều dòng: chữ nằm ở đầu ô như bản in.
             valign: (cell.rowSpan ?? 1) > 1 ? "top" : "middle",
           },
@@ -156,6 +192,21 @@ function drawSheet(
     );
   const table: UserOptions = {
     theme: "grid",
+    didDrawCell: ({ section, cell }) => {
+      const items = (cell.raw as ItemsCell | null)?.items;
+      if (section !== "body" || !items) return;
+      const { perRow, step } = itemLayout(items, cell.width);
+      doc.setFont(family, "normal");
+      doc.setFontSize(fontSize);
+      items.forEach((item, index) =>
+        doc.text(
+          clean(item),
+          cell.x + PAD_X + (index % perRow) * step,
+          cell.y + PAD_Y + (Math.floor(index / perRow) + 0.5) * itemLine,
+          { baseline: "middle" },
+        ),
+      );
+    },
     margin: MARGIN,
     tableWidth: WIDTH,
     rowPageBreak: "avoid",
@@ -166,12 +217,12 @@ function drawSheet(
       font: family,
       fontSize,
       textColor: 0,
-      lineColor: 0,
+      lineColor: issue ? 136 : 0,
       lineWidth: 0.2,
       cellPadding: { horizontal: PAD_X, vertical: PAD_Y },
     },
     headStyles: {
-      fillColor: false,
+      fillColor: issue ? SOFT : false,
       textColor: 0,
       fontStyle: "bold",
       halign: "center",
@@ -240,9 +291,10 @@ function columnWidths(
   size: number,
 ) {
   const nameMin = WIDTH * 0.22;
+  const name = sheet.columns.findIndex((column) => column.name);
   for (let fontSize = size; ; fontSize -= 0.5) {
     doc.setFontSize(fontSize);
-    const widths = Array.from({ length: sheet.columnCount }, () => 0);
+    const widths = sheet.columns.map((column) => column.min ?? 0);
     const measure = (value: string, column: number, weight: Weight) => {
       doc.setFont(family, weight);
       widths[column] = Math.max(
@@ -251,43 +303,35 @@ function columnWidths(
         doc.getTextWidth(clean(value)) + 2 * PAD_X + 0.4,
       );
     };
-    const header = [
-      ...sheet.head[0].slice(0, 3),
-      ...sheet.head[1],
-      ...sheet.head[0].slice(4),
-    ];
-    header.forEach((cell, column) =>
-      cell.text.split(" ").forEach((word) => measure(word, column, "bold")),
-    );
-    for (const row of sheet.body)
-      row.forEach((cell, column) => {
-        if (cell.value === undefined)
-          cell.text.split(" ").forEach((word) => {
-            if (column !== 1) measure(word, column, "normal");
-          });
-        else measure(cell.text, column, "normal");
-      });
-    for (const row of sheet.sums) {
-      // Ô số của dòng cộng nằm sát mép phải.
-      let column = sheet.columnCount;
-      for (const cell of [...row].reverse()) {
-        column -= cell.colSpan ?? 1;
-        if (!cell.colSpan) measure(cell.text, column, "bold");
+    const measureRows = (rows: SheetCell[][], weight: Weight) => {
+      for (const cell of placeCells(rows).flat()) {
+        if (cell.colSpan || cell.items) continue;
+        const style = cell.bold ? "bold" : weight;
+        if (cell.value !== undefined) measure(cell.text, cell.column, style);
+        else
+          for (const word of cell.text.split(" "))
+            measure(word, cell.column, style);
       }
-    }
-    // Cột tiền chưa có số vẫn đủ rộng để tiêu đề không dồn thành bốn, năm dòng.
-    for (let column = 5; column < widths.length; column++)
-      widths[column] = Math.max(widths[column], MONEY_MIN);
-    widths[1] = 0;
+    };
+    measureRows(sheet.head, "bold");
+    measureRows(sheet.body, "normal");
+    widths.forEach((width, column) => {
+      widths[column] = Math.min(width, CODE_MAX);
+    });
+    measureRows(sheet.sums, "bold");
+    widths[name] = 0;
     const left = WIDTH - widths.reduce((sum, width) => sum + width, 0);
     if (left < nameMin && fontSize > 6) continue;
     // Dư chỗ thì chia bớt cho các cột số để bảng thoáng như bản in.
-    const spare = Math.max(0, left - WIDTH * 0.27);
-    const share = spare / (sheet.columnCount - 1);
+    const spare = Math.max(
+      0,
+      left - WIDTH * (sheet.look === "issue" ? 0.38 : 0.27),
+    );
+    const share = spare / (sheet.columns.length - 1);
     return {
       fontSize,
       widths: widths.map((width, column) =>
-        column === 1 ? Math.max(left - spare, 15) : width + share,
+        column === name ? Math.max(left - spare, 15) : width + share,
       ),
     };
   }

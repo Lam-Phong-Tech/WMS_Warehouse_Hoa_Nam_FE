@@ -3,8 +3,8 @@ import path from "node:path";
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import type { SalesInvoice } from "@/modules/sales/services/sales-invoice.service";
-import { buildSalesExcel } from "./sales-print-excel";
-import { buildSalesPdf } from "./sales-print-pdf";
+import { buildSheetsExcel } from "@/shared/print/print-excel";
+import { buildSheetsPdf } from "@/shared/print/print-pdf";
 import { buildPrintSheet } from "./sales-print-sheet";
 import {
   SALES_PRINT_TEMPLATES,
@@ -77,7 +77,7 @@ const cellsOf = (page: ExcelJS.Worksheet) => {
 describe("file Excel của toa hàng", () => {
   it("số tiền và số lượng là số thật, chữ người dùng nhập không thành công thức", async () => {
     const book = await readExcel(
-      await buildSalesExcel(sheets("TWO_CK", invoice("BH00001"))),
+      await buildSheetsExcel(sheets("TWO_CK", invoice("BH00001"))),
     );
     const page = book.getWorksheet("BH00001")!;
     const values = cellsOf(page).map((cell) => cell.value);
@@ -98,7 +98,7 @@ describe("file Excel của toa hàng", () => {
   it("số rất lớn vẫn vừa cột, không hiện ###", async () => {
     const big = invoice("BH00001");
     big.totals.amount_due = 616844400000;
-    const book = await readExcel(await buildSalesExcel(sheets("ONE_CK", big)));
+    const book = await readExcel(await buildSheetsExcel(sheets("ONE_CK", big)));
     expect(
       book.getWorksheet("BH00001")!.getColumn(10).width,
     ).toBeGreaterThanOrEqual("616.844.400.000".length + 2);
@@ -106,7 +106,7 @@ describe("file Excel của toa hàng", () => {
 
   it("nhiều chứng từ thì mỗi chứng từ một trang tính", async () => {
     const book = await readExcel(
-      await buildSalesExcel(
+      await buildSheetsExcel(
         sheets("BASIC", invoice("BH00001"), invoice("BH/00002")),
       ),
     );
@@ -133,7 +133,7 @@ describe("file PDF của toa hàng", () => {
     for (const template of SALES_PRINT_TEMPLATES)
       expect(
         pages(
-          await buildSalesPdf(sheets(template, invoice("BH00001")), fromDisk),
+          await buildSheetsPdf(sheets(template, invoice("BH00001")), fromDisk),
         ),
       ).toBe(1);
   });
@@ -141,7 +141,7 @@ describe("file PDF của toa hàng", () => {
   it("nhiều chứng từ thì mỗi chứng từ bắt đầu ở một trang mới, phiếu dài tự sang trang", async () => {
     expect(
       pages(
-        await buildSalesPdf(
+        await buildSheetsPdf(
           sheets("BASIC", invoice("BH00001"), invoice("BH00002")),
           fromDisk,
         ),
@@ -149,7 +149,10 @@ describe("file PDF của toa hàng", () => {
     ).toBe(2);
     expect(
       pages(
-        await buildSalesPdf(sheets("ONE_CK", invoice("BH00001", 90)), fromDisk),
+        await buildSheetsPdf(
+          sheets("ONE_CK", invoice("BH00001", 90)),
+          fromDisk,
+        ),
       ),
     ).toBeGreaterThan(1);
   });

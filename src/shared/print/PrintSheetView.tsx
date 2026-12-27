@@ -1,24 +1,20 @@
-/** Một toa hàng trên giấy A4: dùng cho bản in và cho ô xem trước. */
-import type { PrintSheet, SheetCell } from "./sales-print-sheet";
-import "./sales-invoice.css";
+/** Một tờ phiếu trên giấy A4: dùng cho bản in và cho ô xem trước. */
+import type { PrintSheet, SheetCell } from "./print-sheet";
+import "./print.css";
 
-export function SalesPrintSheet({ sheet }: { sheet: PrintSheet }) {
+export function PrintSheetView({ sheet }: { sheet: PrintSheet }) {
   return (
-    <article className={`si-print${sheet.detail ? " si-print--detail" : ""}`}>
+    <article className={`si-print si-print--${sheet.look}`}>
       <p className="si-print__company">{sheet.company}</p>
       <h1>{sheet.title}</h1>
       <p className="si-print__date">{sheet.date}</p>
-      <p className="si-print__no">{sheet.no}</p>
-      <p className="si-print__field">
-        <span>Tên khách hàng:</span>
-        <b>{sheet.customer}</b>
-      </p>
-      {sheet.address ? (
-        <p className="si-print__field">
-          <span>Địa chỉ:</span>
-          <span>{sheet.address}</span>
+      <p className="si-print__no">Số: {sheet.code}</p>
+      {sheet.facts.map(({ label, value, bold }) => (
+        <p className="si-print__field" key={label}>
+          <span>{label}</span>
+          {bold ? <b>{value}</b> : <span>{value}</span>}
         </p>
-      ) : null}
+      ))}
       <table>
         <thead>
           {sheet.head.map((row, index) => (
@@ -80,9 +76,27 @@ function Rows({
               key={column}
               colSpan={cell.colSpan}
               rowSpan={cell.rowSpan}
-              className={cell.align && (cell.align === "right" ? "n" : "c")}
+              className={
+                [
+                  cell.align && (cell.align === "right" ? "n" : "c"),
+                  cell.bold && "is-bold",
+                  // Mã hàng, mã thùng luôn nằm trên một dòng.
+                  cell.text && !cell.text.includes(" ") && "is-code",
+                  cell.fill && "is-fill",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
             >
-              {cell.text}
+              {cell.items ? (
+                <span className="si-print__items">
+                  {cell.items.map((item, position) => (
+                    <span key={position}>{item}</span>
+                  ))}
+                </span>
+              ) : (
+                cell.text
+              )}
             </td>
           ))}
         </tr>
