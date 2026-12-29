@@ -656,6 +656,49 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     );
   });
 
+  it("khuyến mại tách tiền gốc và %, cột % CK bán hàng hiện % gửi MISA", async () => {
+    const promo = {
+      ...line,
+      unit_price: 150000,
+      promo_cash_per_unit: 50000,
+      promo_percents: [2],
+      promo_per_unit: 52000,
+      misa_discount_rate: 34.6667,
+    };
+    const old = {
+      ...line,
+      line_no: 2,
+      promo_cash_per_unit: null,
+      promo_percents: null,
+    };
+    show(
+      <SalesInvoiceForm
+        invoice={{ ...sent, lines: [promo, old] }}
+        mode="view"
+        onClose={vi.fn()}
+      />,
+    );
+    await screen.findByRole("columnheader", { name: "Số tiền KM" });
+    const heads = screen
+      .getAllByRole("columnheader")
+      .map((head) => head.textContent ?? "");
+    const at = heads.indexOf("Số tiền KM");
+    expect(heads.slice(at, at + 4)).toEqual([
+      "Số tiền KM",
+      "Số tiền CK bán hàng/SP",
+      "KM/chiếc",
+      "% CK bán hàng",
+    ]);
+    const cells = (row: number) =>
+      within(screen.getAllByRole("row")[row])
+        .getAllByRole("cell")
+        .slice(at, at + 4)
+        .map((cell) => cell.textContent);
+    expect(cells(1)).toEqual(["50.000", "2%", "52.000", "Gửi MISA: 34,67%"]);
+    // Chứng từ lưu trước khi có hai số này: để gạch, không báo là 0.
+    expect(cells(2)).toEqual(["—", "—", "0", ""]);
+  });
+
   it("kho mở chứng từ gốc: chỉ xem, không có tiền và không gọi API tiền", async () => {
     const { container } = show(
       <SalesInvoiceForm
