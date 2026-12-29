@@ -671,6 +671,10 @@ export const UI_TEXT_ZH: Record<string, string> = {
   "Stock account": "库存科目",
   "Issued qty": "实际出库数量",
   "Unit price": "单价",
+  "Promo amount": "促销金额",
+  "Promo discount/item": "单件促销折扣",
+  "Discount % sent to MISA, calculated from promotions":
+    "发送至 MISA 的折扣 %，由促销自动计算",
   "Promo/unit": "单件促销",
   "Sales discount %": "销售折扣 %",
   "Net price": "折后单价",

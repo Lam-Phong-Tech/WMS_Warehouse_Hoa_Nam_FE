@@ -54,6 +54,12 @@ export interface SalesInvoiceLine extends Partial<
   issued_qty?: number | null;
   unit_price: number;
   promo_per_unit: number;
+  /** Tiền giảm gốc mỗi chiếc của chương trình, chưa gộp phần %. null: chứng từ lưu trước khi có. */
+  promo_cash_per_unit?: number | null;
+  /** Các % giảm gốc của chương trình trên dòng. */
+  promo_percents?: number[] | null;
+  /** Đúng số % chiết khấu gửi MISA: mọi khoản giảm của dòng gộp lại. */
+  misa_discount_rate?: number;
   ck_bh_rate: number;
   ck_bh_per_unit: number;
   net_unit_price: number;
