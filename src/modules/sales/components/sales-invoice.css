@@ -387,6 +387,10 @@
   );
 }
 
+/* Dải báo lỗi, cảnh báo dưới bảng hàng: tách khỏi hàng nút phía trên. */
+.hn-sales-lines ~ .MuiAlert-root {
+  margin-top: 12px;
+}
 /* Hộp khuyến mại dưới bảng hàng. */
 .hn-sales__promos {
   display: grid;
