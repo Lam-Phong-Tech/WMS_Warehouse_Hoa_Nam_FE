@@ -38,17 +38,11 @@ const rateNumber = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 const fmt = (value: number | null | undefined) =>
   value === null || value === undefined ? "" : number.format(value);
 
-/** % chiết khấu gộp mà MISA nhận cho dòng này; di chuột thấy đủ số lẻ. */
-function MisaRate({ line }: { line: SalesInvoiceLine | undefined }) {
-  const copy = usePromotionCopy();
-  const rate = line?.misa_discount_rate;
-  if (rate === undefined || line?.is_gift) return null;
-  return (
-    <small className="hn-sales-lines__misa" title={`${rate}%`}>
-      {copy("Gửi MISA", "Sent to MISA")}: <b>{rateNumber.format(rate)}%</b>
-    </small>
-  );
-}
+/** % chiết khấu gộp mà MISA nhận cho dòng này; dòng quà và khi chưa tính xong thì để trống. */
+const misaRate = (line: SalesInvoiceLine | undefined) =>
+  line?.misa_discount_rate === undefined || line.is_gift
+    ? ""
+    : `${rateNumber.format(line.misa_discount_rate)}%`;
 
 const ACCOUNT_FALLBACK: Record<SalesLineAccount, string[]> = {
   receivable_account: ["131"],
@@ -521,28 +515,23 @@ export function SalesLinesEditor({
             key: "ck",
             head: copy("% CK bán hàng", "Sales discount %"),
             className: "num",
-            view: (calc) => (
-              <>
-                {calc && Number(calc.ck_bh_rate) ? fmt(calc.ck_bh_rate) : null}
-                <MisaRate line={calc} />
-              </>
-            ),
+            view: misaRate,
+            // Máy chủ tính từ khuyến mại, người lập không gõ được.
             edit: (line, calc, index) =>
               line.isGift ? null : (
-                <>
-                  <InboundPriceInput
-                    className=""
-                    value={line.ckBhRate}
-                    placeholder="0"
-                    disabled={busy}
-                    onChange={(ckBhRate) => patch(line.key, { ckBhRate })}
-                    aria-label={lineLabel(
-                      copy("% CK bán hàng", "Sales discount %"),
-                      index,
-                    )}
-                  />
-                  <MisaRate line={calc} />
-                </>
+                <input
+                  className="hn-inbound-lines__in num"
+                  readOnly
+                  value={misaRate(calc)}
+                  title={copy(
+                    "% chiết khấu gửi MISA, tự tính từ khuyến mại",
+                    "Discount % sent to MISA, calculated from promotions",
+                  )}
+                  aria-label={lineLabel(
+                    copy("% CK bán hàng", "Sales discount %"),
+                    index,
+                  )}
+                />
               ),
           },
           slip && {

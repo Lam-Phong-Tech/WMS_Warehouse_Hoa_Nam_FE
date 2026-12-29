@@ -387,13 +387,10 @@
   );
 }
 
-/* % chiết khấu gộp gửi MISA, dưới ô nhập % CK bán hàng. */
-.hn-sales-lines__misa {
-  display: block;
-  margin-top: 4px;
-  color: var(--ops-muted);
-  font-size: 13px;
-  white-space: nowrap;
+/* Ô chỉ nhận số máy chủ tính (% CK bán hàng): nền như ô khóa. */
+.hn-sales-lines .hn-inbound-lines__in:read-only {
+  background: #f3f6f8;
+  cursor: default;
 }
 /* Dải báo lỗi, cảnh báo dưới bảng hàng: tách khỏi hàng nút phía trên. */
 .hn-sales-lines ~ .MuiAlert-root {

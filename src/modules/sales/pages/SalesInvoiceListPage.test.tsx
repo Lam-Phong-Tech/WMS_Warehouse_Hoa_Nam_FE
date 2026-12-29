@@ -656,7 +656,7 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
     );
   });
 
-  it("khuyến mại tách tiền gốc và %, cột % CK bán hàng hiện % gửi MISA", async () => {
+  it("khuyến mại tách tiền gốc và %, cột % CK bán hàng là % gửi MISA và không gõ được", async () => {
     const promo = {
       ...line,
       unit_price: 150000,
@@ -694,9 +694,14 @@ describe("Trang Bán hàng", { timeout: 20000 }, () => {
         .getAllByRole("cell")
         .slice(at, at + 4)
         .map((cell) => cell.textContent);
-    expect(cells(1)).toEqual(["50.000", "2%", "52.000", "Gửi MISA: 34,67%"]);
+    expect(cells(1)).toEqual(["50.000", "2%", "52.000", "34,67%"]);
     // Chứng từ lưu trước khi có hai số này: để gạch, không báo là 0.
     expect(cells(2)).toEqual(["—", "—", "0", ""]);
+
+    click("Sửa");
+    expect(
+      await screen.findByLabelText("% CK bán hàng dòng 1"),
+    ).toHaveAttribute("readonly");
   });
 
   it("kho mở chứng từ gốc: chỉ xem, không có tiền và không gọi API tiền", async () => {
