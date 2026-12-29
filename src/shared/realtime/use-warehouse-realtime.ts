@@ -42,6 +42,7 @@ const READ_PERMISSIONS = new Set([
   "report.packing_label.view",
   "report.warranty.view",
   "report.export",
+  "sales_invoice.view",
 ]);
 
 function owner(state: ReturnType<typeof useAuthStore.getState>): string | null {

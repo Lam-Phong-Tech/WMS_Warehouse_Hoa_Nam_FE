@@ -11,6 +11,7 @@ describe("operational read query selection", () => {
   it.each<QueryKey>([
     ["inbound", "list", { status: "SCANNING", page: 3 }],
     ["inbound", "scan-entries", "in-1", "ALL"],
+    ["sales-invoices", "list", "", "YEAR", "", 1, 10],
     ["mvp-outbound", "list", "abc", "POSTED", 3, 20, "asc", "Agency"],
     ["mvp-outbound", "available-skus", "SKU"],
     ["mvp-outbound", "availability", "out-1", ["sku-1"]],
@@ -70,6 +71,8 @@ describe("operational read query selection", () => {
     ["ref", "warehouses", "active"],
     ["ref", "warehouses", "directory"],
     ["inbound", "detail", "in-1"],
+    ["sales-invoices", "detail", "sale-1"],
+    ["sales-invoices", "next-number", "warehouse-1"],
     ["mvp-outbound", "detail", "out-1"],
     ["warranty", "detail", "case-1"],
     ["warranty", "component-issue", "issue-1"],

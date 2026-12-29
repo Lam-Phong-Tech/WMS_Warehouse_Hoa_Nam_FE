@@ -187,6 +187,13 @@ describe("warehouse data subscription", () => {
     },
   );
 
+  it("allows people who can only read sales vouchers", async () => {
+    useAuthStore.setState({ permissionCodes: ["sales_invoice.view"] });
+    mount();
+    await tick();
+    expect(transport.private).toHaveBeenCalledTimes(1);
+  });
+
   it("allows super administrators and master-only readers", async () => {
     useAuthStore.setState({ permissionCodes: ["pv.master.manage"] });
     const { unmount } = mount();
