@@ -109,10 +109,6 @@ export const DASHBOARD_AUDIT_VI = {
     "Số liệu nhập SKU không hợp lệ ({field}). Vui lòng kiểm tra lại kết quả từ máy chủ.",
   skuImportUnknown:
     "Chưa xác định được kết quả nhập SKU. Yêu cầu đã gửi; hãy kiểm tra lịch sử nhập trước khi thực hiện lại.",
-  supplierInvalid:
-    "Dữ liệu nhà cung cấp chưa đầy đủ. Vui lòng tải lại để kiểm tra.",
-  supplierPageInvalid:
-    "Dữ liệu danh sách nhà cung cấp chưa đầy đủ. Vui lòng thử lại.",
 };
 
 export const DASHBOARD_AUDIT_EN = {
@@ -224,6 +220,4 @@ export const DASHBOARD_AUDIT_EN = {
     "Invalid SKU import value ({field}). Check the server result.",
   skuImportUnknown:
     "The SKU import outcome is unknown. The request was sent; check import history before retrying.",
-  supplierInvalid: "Supplier data is incomplete. Reload to check it.",
-  supplierPageInvalid: "The supplier list data is incomplete. Please retry.",
 };

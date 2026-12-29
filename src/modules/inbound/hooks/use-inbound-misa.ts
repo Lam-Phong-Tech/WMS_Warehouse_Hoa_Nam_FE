@@ -81,7 +81,12 @@ export function useInboundMisaVendorSearch(
   return {
     options: vendors.map((vendor) => ({
       value: vendor.amisId,
-      label: `${vendor.code} · ${vendor.name}`,
+      code: vendor.code,
+      name: vendor.name,
+      taxCode: vendor.taxCode,
+      address: vendor.address,
+      phone: vendor.phone,
+      isCustomer: vendor.isCustomer,
     })),
     loading: active && query.isFetching,
     error: query.error instanceof Error ? query.error : null,

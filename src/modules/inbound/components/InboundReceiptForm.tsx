@@ -13,6 +13,7 @@ import {
   isMisaEditable,
   misaLinesTotal,
   type InboundMisaDraft,
+  supplierNameOf,
 } from "@/modules/inbound/utils/misaAccounting";
 import {
   MisaDateField,
@@ -132,9 +133,7 @@ export function InboundReceiptForm({
     .filter(Boolean)
     .join(" ");
   const supplierName =
-    header?.supplierName ||
-    detail.supplier?.displayName ||
-    detail.supplier?.name;
+    (header && supplierNameOf(header)) || detail.supplier?.name;
   const warehouseText = [warehouse.code, warehouse.name]
     .filter(Boolean)
     .join(" · ");
@@ -250,23 +249,26 @@ export function InboundReceiptForm({
                 />
               </UiFormField>
             </div>
-            <div className="hn-inbound-form__field is-wide">
-              <MisaVendorField
-                warehouseId={document.warehouseId}
-                optional={supplierOptional}
-                header={misa.draft.header}
-                onPick={updateHeader}
-                t={t}
-              />
-            </div>
+            <MisaVendorField
+              warehouseId={document.warehouseId}
+              optional={supplierOptional}
+              header={misa.draft.header}
+              onPick={updateHeader}
+              t={t}
+            />
           </>
         ) : (
-          <ViewField
-            label={t("inbound.draft.supplier")}
-            required={!supplierOptional}
-            wide
-            value={supplierName}
-          />
+          <>
+            <ViewField
+              label={t("inbound.draft.supplierCode")}
+              required={!supplierOptional}
+              value={header?.supplierCode || detail.supplier?.code}
+            />
+            <ViewField
+              label={t("inbound.draft.supplierName")}
+              value={supplierName}
+            />
+          </>
         )}
         <ViewField
           label={t("inbound.receiptView.address")}

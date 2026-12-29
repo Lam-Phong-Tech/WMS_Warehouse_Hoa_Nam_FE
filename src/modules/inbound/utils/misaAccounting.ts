@@ -227,3 +227,13 @@ export function misaAccountingPayload(
     ...(lines.length > 0 ? { lines } : {}),
   };
 }
+
+/** Tên nhà cung cấp không kèm mã; phiếu đã liên kết MISA trả "MÃ · Tên". */
+export function supplierNameOf(
+  header: Pick<InboundMisaHeader, "supplierCode" | "supplierName">,
+): string {
+  const prefix = `${header.supplierCode ?? ""} · `;
+  return header.supplierCode && header.supplierName.startsWith(prefix)
+    ? header.supplierName.slice(prefix.length)
+    : header.supplierName;
+}

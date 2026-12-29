@@ -1,4 +1,4 @@
-/** Trạng thái, kiểm tra và đóng gói dữ liệu của form Khách hàng (CustomerFormDialog). */
+/** Trạng thái, kiểm tra và đóng gói dữ liệu của form Khách hàng, Nhà cung cấp (CustomerFormDialog). */
 import { agencyPlaceLabel } from "@/shared/constants/agency-place-labels";
 import type { NumberRule } from "@/shared/validation/number-rules";
 import type { CustomerCopy } from "@/modules/master-data/pages/customer-copy";
@@ -12,6 +12,7 @@ import type {
   MisaPartner,
   UnlinkedPartner,
 } from "@/modules/master-data/services/customer.service";
+import type { PartnerRole } from "./partner-party";
 
 export const CREDIT_DAYS_RULE = {
   min: 0,
@@ -83,7 +84,9 @@ export type ChoiceField =
 
 export interface CustomerForm extends Record<TextField | ChoiceField, string> {
   kind: CustomerKind;
+  /** Vai của danh mục đang mở luôn bật, vai còn lại theo ô tích ở đầu form. */
   is_vendor: boolean;
+  is_customer: boolean;
   is_internal: boolean;
   province_code: number | null;
   province_name: string;
@@ -97,7 +100,12 @@ export interface CustomerForm extends Record<TextField | ChoiceField, string> {
 }
 
 export type TabKey =
-  "contact" | "payment" | "bank" | "address" | "note" | "extra";
+  | "contact"
+  | "payment"
+  | "bank"
+  | "address"
+  | "note"
+  | "extra";
 
 /** Ô nằm trong tab nào, để mở đúng tab có lỗi. Ô không có ở đây nằm ở phần trên. */
 export const FIELD_TAB: Partial<Record<string, TabKey>> = {
@@ -135,10 +143,12 @@ export function tabOfField(field: string, kind: CustomerKind): TabKey | null {
 export function blankForm(
   options: CustomerFormOptions,
   kind: CustomerKind = "ORGANIZATION",
+  role: PartnerRole = "customer",
 ): CustomerForm {
   return {
     kind,
-    is_vendor: false,
+    is_vendor: role === "supplier",
+    is_customer: role === "customer",
     is_internal: false,
     code: options.next_code,
     name: "",
@@ -222,7 +232,8 @@ export function formFromCustomer(
 ): CustomerForm {
   return {
     ...blankForm(options, customer.kind),
-    is_vendor: customer.is_vendor,
+    is_vendor: customer.is_vendor ?? true,
+    is_customer: customer.is_customer ?? true,
     is_internal: customer.is_internal,
     code: customer.code,
     name: customer.name,
@@ -333,6 +344,7 @@ export function formToPayload(
     name: form.name.trim(),
     kind: form.kind,
     is_vendor: form.is_vendor,
+    is_customer: form.is_customer,
     is_internal: form.is_internal,
     tax_code: value("tax_code"),
     budget_code: org("budget_code"),
@@ -356,7 +368,7 @@ export function formToPayload(
     payment_term_id: value("payment_term_id"),
     credit_days: number("credit_days"),
     credit_limit: number("credit_limit"),
-    receivable_account: value("receivable_account"),
+    receivable_account: form.is_customer ? value("receivable_account") : null,
     payable_account: form.is_vendor ? value("payable_account") : null,
     bank_accounts: form.bank_accounts
       .map((row) => ({
@@ -388,7 +400,7 @@ export function formToPayload(
 
 /**
  * Lấy một đối tượng MISA vào form. Thêm mới: điền theo MISA. Đang sửa: chỉ bổ sung ô còn
- * trống, không ghi đè. Mã luôn theo MISA vì MISA nhận khách theo mã, trừ khi mã đã nằm trên
+ * trống, không ghi đè. Mã theo MISA để hai bên trùng nhau, trừ khi mã đã nằm trên
  * phiếu (BE cho lệch). CCCD và tài khoản ngân hàng không lấy về.
  */
 export function applyPartner(
@@ -407,7 +419,8 @@ export function applyPartner(
   return {
     ...form,
     kind,
-    is_vendor: form.is_vendor || partner.is_vendor,
+    is_vendor: form.is_vendor || partner.is_vendor === true,
+    is_customer: form.is_customer || partner.is_customer === true,
     code: codeLocked ? form.code : partner.code,
     name: fill("name", partner.name),
     tax_code: fill("tax_code", partner.tax_code),
@@ -443,12 +456,18 @@ export function applyPartner(
 export function formFromPartner(
   options: CustomerFormOptions,
   partner: UnlinkedPartner,
+  role: PartnerRole = "customer",
 ): CustomerForm {
   const [first, ...others] = partner.sources;
-  const form = applyPartner(blankForm(options), first.connection, partner, {
-    editing: false,
-    codeLocked: false,
-  });
+  const form = applyPartner(
+    blankForm(options, partner.kind, role),
+    first.connection,
+    partner,
+    {
+      editing: false,
+      codeLocked: false,
+    },
+  );
   return {
     ...form,
     status: partner.inactive ? "INACTIVE" : "ACTIVE",

@@ -1,4 +1,6 @@
 import { useLanguageStore } from "@/shared/i18n/language.store";
+import { usePartnerParty } from "@/modules/master-data/components/customer/partner-party";
+import { SUPPLIER_COPY } from "./supplier-copy";
 
 const vi = {
   title: "Danh sách khách hàng",
@@ -11,6 +13,7 @@ const vi = {
   all: "Tất cả",
   clearFilters: "Xóa lọc",
   colCode: "Mã KH",
+  noCode: "Chưa có mã",
   colName: "Tên khách hàng",
   colGroup: "Nhóm",
   colContact: "Liên hệ",
@@ -26,8 +29,8 @@ const vi = {
   organization: "Tổ chức",
   individual: "Cá nhân",
   taxShort: "MST",
-  vendorTag: "NCC",
-  vendorTagHint: "Khách này cũng là nhà cung cấp",
+  otherTag: "NCC",
+  otherTagHint: "Khách này cũng là nhà cung cấp",
   denied: "Bạn không có quyền xem danh sách khách hàng.",
   error: "Không tải được danh sách khách hàng",
   loading: "Đang tải khách hàng...",
@@ -52,7 +55,7 @@ const vi = {
   syncUnlinked: "khách MISA chưa có trên WMS",
 
   kind: "Loại hình",
-  isVendor: "Là nhà cung cấp",
+  isOther: "Là nhà cung cấp",
   close: "Đóng",
   cancel: "Hủy",
   save: "Lưu",
@@ -212,6 +215,7 @@ const en: CustomerCopy = {
   all: "All",
   clearFilters: "Clear filters",
   colCode: "Customer code",
+  noCode: "No code yet",
   colName: "Customer name",
   colGroup: "Group",
   colContact: "Contact",
@@ -227,8 +231,8 @@ const en: CustomerCopy = {
   organization: "Organization",
   individual: "Individual",
   taxShort: "Tax code",
-  vendorTag: "Supplier",
-  vendorTagHint: "This customer is also a supplier",
+  otherTag: "Supplier",
+  otherTagHint: "This customer is also a supplier",
   denied: "You do not have permission to view customers.",
   error: "Unable to load customers",
   loading: "Loading customers...",
@@ -253,7 +257,7 @@ const en: CustomerCopy = {
   syncUnlinked: "MISA customers not in WMS",
 
   kind: "Kind",
-  isVendor: "Is a supplier",
+  isOther: "Is a supplier",
   close: "Close",
   cancel: "Cancel",
   save: "Save",
@@ -412,6 +416,7 @@ const zh: CustomerCopy = {
   all: "全部",
   clearFilters: "清除筛选条件",
   colCode: "客户编码",
+  noCode: "暂无编码",
   colName: "客户名称",
   colGroup: "分组",
   colContact: "联系方式",
@@ -427,8 +432,8 @@ const zh: CustomerCopy = {
   organization: "组织",
   individual: "个人",
   taxShort: "税号",
-  vendorTag: "供应商",
-  vendorTagHint: "该客户同时是供应商",
+  otherTag: "供应商",
+  otherTagHint: "该客户同时是供应商",
   denied: "您没有查看客户列表的权限。",
   error: "无法加载客户列表",
   loading: "正在加载客户...",
@@ -453,7 +458,7 @@ const zh: CustomerCopy = {
   syncUnlinked: "MISA 客户尚未在 WMS 中",
 
   kind: "类别",
-  isVendor: "同时是供应商",
+  isOther: "同时是供应商",
   close: "关闭",
   cancel: "取消",
   save: "保存",
@@ -596,10 +601,19 @@ const zh: CustomerCopy = {
   errDate: "日期不正确。",
 };
 
+const COPY = { vi, en, zh };
+const SUPPLIER = {
+  vi: { ...vi, ...SUPPLIER_COPY.vi },
+  en: { ...en, ...SUPPLIER_COPY.en },
+  zh: { ...zh, ...SUPPLIER_COPY.zh },
+};
+
+/** Chữ của danh mục đang mở: Khách hàng hoặc Nhà cung cấp (PartnerPartyContext). */
 export function useCustomerCopy() {
   const language = useLanguageStore((state) => state.language);
+  const { role } = usePartnerParty();
   return {
-    copy: language === "vi" ? vi : language === "zh" ? zh : en,
+    copy: (role === "supplier" ? SUPPLIER : COPY)[language],
     locale: language === "vi" ? "vi-VN" : language === "zh" ? "zh-CN" : "en-GB",
   };
 }

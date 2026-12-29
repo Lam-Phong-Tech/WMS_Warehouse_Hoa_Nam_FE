@@ -103,6 +103,16 @@ const supplier = {
   version: 1,
 };
 
+const supplierOption = {
+  value: supplier.id,
+  code: supplier.code,
+  name: supplier.name,
+  taxCode: "0101234567",
+  address: "Số 1 Trần Phú",
+  phone: "0901234567",
+  isCustomer: true,
+};
+
 function mockDetail(date: string, status = "DRAFT") {
   vi.mocked(useInboundDetail).mockReturnValue({
     data: {
@@ -152,7 +162,7 @@ beforeEach(() => {
     isLoading: false,
   } as unknown as ReturnType<typeof useActiveWarehouses>);
   vi.mocked(useInboundSupplierSearch).mockReturnValue({
-    options: [{ value: supplier.id, label: supplier.displayName }],
+    options: [supplierOption],
     loading: false,
     error: null,
     retry: vi.fn(),
@@ -174,7 +184,7 @@ async function selectSupplier() {
     await screen.findByRole("combobox", { name: /Nhà cung cấp/ }),
   );
   fireEvent.click(
-    await screen.findByRole("option", { name: "NCC-001 - Honda" }),
+    await screen.findByRole("option", { name: /NCC-001.*Honda/ }),
   );
 }
 
@@ -303,6 +313,7 @@ describe("IN-01 · ngày chứng từ trong hộp tạo/sửa", () => {
         supplier_id: "SUP-1",
         note: null,
         ...headerExtra,
+        supplier_address: "Số 1 Trần Phú",
         lines: planned,
         line_notes: [],
       });
@@ -434,7 +445,7 @@ describe("IN-01 · nhà cung cấp", () => {
     );
     expect(
       await screen.findByRole("combobox", {
-        name: "Nhà cung cấp (tùy chọn)",
+        name: "Nhà cung cấp (Mã đối tượng)",
       }),
     ).not.toBeRequired();
     await selectSku();
@@ -462,7 +473,10 @@ describe("IN-01 · nhà cung cấp", () => {
 
     expect(
       await screen.findByRole("combobox", { name: /Nhà cung cấp/ }),
-    ).toHaveValue("NCC-001 - Honda");
+    ).toHaveValue("NCC-001");
+    expect(screen.getByRole("textbox", { name: "Tên đối tượng" })).toHaveValue(
+      "Honda",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Lưu thông tin" }));
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith({
@@ -575,6 +589,47 @@ describe("IN-01 · nhà cung cấp", () => {
     }
   });
 
+  it("chọn nhà cung cấp từ bảng sáu cột: điền tên, địa chỉ; địa chỉ tự gõ thì giữ nguyên", async () => {
+    renderWithProviders(
+      <InboundDraftModal
+        documentId={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    const code = await screen.findByRole("combobox", { name: /Nhà cung cấp/ });
+    const address = screen.getByRole("textbox", { name: "Địa chỉ" });
+    fireEvent.mouseDown(code);
+    for (const column of [
+      "Mã đối tượng",
+      "Mã số thuế",
+      "Điện thoại",
+      "Loại đối tượng",
+    ])
+      expect(screen.getByText(column)).toBeInTheDocument();
+    const option = screen.getByRole("option", { name: /NCC-001.*Honda/ });
+    expect([...option.children].map((cell) => cell.textContent)).toEqual([
+      "NCC-001",
+      "Honda",
+      "0101234567",
+      "Số 1 Trần Phú",
+      "0901234567",
+      "Khách hàng, Nhà cung cấp",
+    ]);
+    fireEvent.click(option);
+    expect(address).toHaveValue("Số 1 Trần Phú");
+
+    fireEvent.click(screen.getByTitle("Bỏ chọn"));
+    expect(screen.getByRole("textbox", { name: "Tên đối tượng" })).toHaveValue(
+      "",
+    );
+    expect(address).toHaveValue("");
+
+    fireEvent.change(address, { target: { value: "Kho Gia Lâm" } });
+    await selectSupplier();
+    expect(address).toHaveValue("Kho Gia Lâm");
+  });
+
   it("giữ nhà cung cấp đã chọn khi kết quả tìm kiếm thay đổi", async () => {
     const { rerender } = renderWithProviders(
       <InboundDraftModal
@@ -585,11 +640,16 @@ describe("IN-01 · nhà cung cấp", () => {
     );
     await selectSupplier();
     expect(screen.getByRole("combobox", { name: /Nhà cung cấp/ })).toHaveValue(
-      "NCC-001 - Honda",
+      "NCC-001",
+    );
+    expect(screen.getByRole("textbox", { name: "Tên đối tượng" })).toHaveValue(
+      "Honda",
     );
 
     vi.mocked(useInboundSupplierSearch).mockReturnValue({
-      options: [{ value: "SUP-2", label: "NCC-002 - Yanmar" }],
+      options: [
+        { ...supplierOption, value: "SUP-2", code: "NCC-002", name: "Yanmar" },
+      ],
       loading: false,
       error: null,
       retry: vi.fn(),
@@ -604,7 +664,10 @@ describe("IN-01 · nhà cung cấp", () => {
     );
 
     expect(screen.getByRole("combobox", { name: /Nhà cung cấp/ })).toHaveValue(
-      "NCC-001 - Honda",
+      "NCC-001",
+    );
+    expect(screen.getByRole("textbox", { name: "Tên đối tượng" })).toHaveValue(
+      "Honda",
     );
   });
 

@@ -12,7 +12,17 @@ import { InboundReceiptForm } from "./InboundReceiptForm";
 
 vi.mock("@/modules/inbound/hooks/use-inbound-supplier-search", () => ({
   useInboundSupplierSearch: () => ({
-    options: [{ value: "sup-2", label: "NCC-002 - Husqvarna Việt Nam" }],
+    options: [
+      {
+        value: "sup-2",
+        code: "NCC-002",
+        name: "Husqvarna Việt Nam",
+        taxCode: "",
+        address: "",
+        phone: "",
+        isCustomer: false,
+      },
+    ],
     loading: false,
     error: null,
     retry: vi.fn(),
@@ -37,7 +47,8 @@ function fixture(
     connection: { id: "conn-1", name: "MISA HN - Hoa Nam" },
     header: {
       supplierId: "sup-1",
-      supplierName: "Kubota Việt Nam",
+      supplierCode: "KUBOTA",
+      supplierName: "KUBOTA · Kubota Việt Nam",
       warehouseCode: "KM",
       warehouseName: "Kho máy - Hoa Nam",
       voucherDate: "2026-12-18",
@@ -260,7 +271,7 @@ describe("InboundReceiptForm · phiếu có MISA", () => {
     expect(onDraftChange).toHaveBeenCalledTimes(1);
     const nextDraft = onDraftChange.mock.calls[0][0];
     expect(nextDraft.header.description).toBe("Nội dung mới");
-    expect(nextDraft.header.supplierName).toBe("Kubota Việt Nam");
+    expect(nextDraft.header.supplierName).toBe("KUBOTA · Kubota Việt Nam");
     expect(nextDraft.lines).toEqual({
       "line-1": { priceSource: "FIXED", unitPrice: 1000 },
     });
@@ -281,7 +292,8 @@ describe("InboundReceiptForm · phiếu có MISA", () => {
       ["Ngày hạch toán", "18/12/2026"],
       ["Số chứng từ", "PN00012"],
       ["Kho nhận", "KHO-MB · Kho miền Bắc"],
-      ["Nhà cung cấp", "Kubota Việt Nam"],
+      ["Nhà cung cấp (Mã đối tượng)", "KUBOTA"],
+      ["Tên đối tượng", "Kubota Việt Nam"],
       ["Địa chỉ", "Số 1 Trần Phú, Hà Nội"],
       ["Người giao hàng", "Nguyễn Văn A"],
       ["Diễn giải", "Mua hàng theo HĐ 164"],
@@ -303,16 +315,15 @@ describe("InboundReceiptForm · phiếu có MISA", () => {
       editable: true,
     });
     const field = screen.getByRole("combobox", {
-      name: "Nhà cung cấp (tùy chọn)",
+      name: "Nhà cung cấp (Mã đối tượng)",
     });
     expect(field).not.toBeRequired();
     fireEvent.mouseDown(field);
-    fireEvent.click(
-      screen.getByRole("option", { name: "NCC-002 - Husqvarna Việt Nam" }),
-    );
+    fireEvent.click(screen.getByRole("option", { name: /NCC-002.*Husqvarna/ }));
     expect(onDraftChange.mock.lastCall?.[0].header).toMatchObject({
       supplierId: "sup-2",
-      supplierName: "NCC-002 - Husqvarna Việt Nam",
+      supplierCode: "NCC-002",
+      supplierName: "Husqvarna Việt Nam",
     });
   });
 

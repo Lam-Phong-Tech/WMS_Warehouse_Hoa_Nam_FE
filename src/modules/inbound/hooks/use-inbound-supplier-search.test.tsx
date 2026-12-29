@@ -3,11 +3,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-vi.mock("@/modules/master-data/services/supplier.service", () => ({
-  listSuppliers: vi.fn(),
+vi.mock("@/modules/master-data/services/supplier-profile.service", () => ({
+  lookupSuppliers: vi.fn(),
 }));
 
-import { listSuppliers } from "@/modules/master-data/services/supplier.service";
+import { lookupSuppliers } from "@/modules/master-data/services/supplier-profile.service";
+import type { CustomerRow } from "@/modules/master-data/services/partner-profile.service";
 import { useInboundSupplierSearch } from "./use-inbound-supplier-search";
 
 const rows = [
@@ -15,14 +16,13 @@ const rows = [
     id: "SUP-1",
     code: "NCC-001",
     name: "Honda",
-    display_name: "NCC-001 - Honda",
-    code_status: "ASSIGNED" as const,
-    status: "ACTIVE" as const,
-    version: 1,
-    updated_at: "2026-11-08T08:30:00+07:00",
-    description: null,
+    tax_code: "0101234567",
+    address: "Số 1 Trần Phú",
+    phone: null,
+    landline: "02438000000",
+    is_customer: true,
   },
-];
+] as unknown as CustomerRow[];
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -33,13 +33,7 @@ function wrapper({ children }: { children: ReactNode }) {
 
 describe("useInboundSupplierSearch", () => {
   beforeEach(() => {
-    vi.mocked(listSuppliers).mockReset().mockResolvedValue({
-      rows,
-      page: 1,
-      perPage: 20,
-      total: 1,
-      lastPage: 1,
-    });
+    vi.mocked(lookupSuppliers).mockReset().mockResolvedValue(rows);
   });
 
   afterEach(() => {
@@ -52,11 +46,9 @@ describe("useInboundSupplierSearch", () => {
     });
 
     await waitFor(() =>
-      expect(listSuppliers).toHaveBeenCalledWith(
+      expect(lookupSuppliers).toHaveBeenCalledWith(
         {
-          q: undefined,
-          status: "ACTIVE",
-          page: 1,
+          keyword: undefined,
           per_page: 20,
         },
         expect.anything(),
@@ -64,7 +56,15 @@ describe("useInboundSupplierSearch", () => {
     );
     await waitFor(() =>
       expect(result.current.options).toEqual([
-        { value: "SUP-1", label: "NCC-001 - Honda" },
+        {
+          value: "SUP-1",
+          code: "NCC-001",
+          name: "Honda",
+          taxCode: "0101234567",
+          address: "Số 1 Trần Phú",
+          phone: "02438000000",
+          isCustomer: true,
+        },
       ]),
     );
   });
@@ -73,20 +73,18 @@ describe("useInboundSupplierSearch", () => {
     const { result } = renderHook(() => useInboundSupplierSearch(true), {
       wrapper,
     });
-    await waitFor(() => expect(listSuppliers).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(lookupSuppliers).toHaveBeenCalledTimes(1));
 
     act(() => result.current.onSearch("Hon"));
-    expect(listSuppliers).toHaveBeenCalledTimes(1);
+    expect(lookupSuppliers).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 350));
     });
     await waitFor(() =>
-      expect(listSuppliers).toHaveBeenCalledWith(
+      expect(lookupSuppliers).toHaveBeenCalledWith(
         {
-          q: "Hon",
-          status: "ACTIVE",
-          page: 1,
+          keyword: "Hon",
           per_page: 20,
         },
         expect.anything(),
@@ -98,8 +96,8 @@ describe("useInboundSupplierSearch", () => {
     const { result } = renderHook(() => useInboundSupplierSearch(true), {
       wrapper,
     });
-    await waitFor(() => expect(listSuppliers).toHaveBeenCalledTimes(1));
-    vi.mocked(listSuppliers).mockClear();
+    await waitFor(() => expect(lookupSuppliers).toHaveBeenCalledTimes(1));
+    vi.mocked(lookupSuppliers).mockClear();
 
     act(() => {
       result.current.onSearch("H");
@@ -109,12 +107,10 @@ describe("useInboundSupplierSearch", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 350));
     });
-    await waitFor(() => expect(listSuppliers).toHaveBeenCalledTimes(1));
-    expect(listSuppliers).toHaveBeenCalledWith(
+    await waitFor(() => expect(lookupSuppliers).toHaveBeenCalledTimes(1));
+    expect(lookupSuppliers).toHaveBeenCalledWith(
       {
-        q: "Hon",
-        status: "ACTIVE",
-        page: 1,
+        keyword: "Hon",
         per_page: 20,
       },
       expect.anything(),
@@ -122,7 +118,7 @@ describe("useInboundSupplierSearch", () => {
   });
 
   it("keeps the latest keyword result when responses arrive out of order", async () => {
-    type SupplierPage = Awaited<ReturnType<typeof listSuppliers>>;
+    type SupplierPage = Awaited<ReturnType<typeof lookupSuppliers>>;
     const deferred = <T,>() => {
       let resolve!: (value: T) => void;
       const promise = new Promise<T>((done) => {
@@ -130,25 +126,19 @@ describe("useInboundSupplierSearch", () => {
       });
       return { promise, resolve };
     };
-    const page = (label: string): SupplierPage => ({
-      rows: [{ ...rows[0], display_name: label }],
-      page: 1,
-      perPage: 20,
-      total: 1,
-      lastPage: 1,
-    });
+    const page = (name: string): SupplierPage => [{ ...rows[0], name }];
     const hon = deferred<SupplierPage>();
     const honda = deferred<SupplierPage>();
-    vi.mocked(listSuppliers).mockImplementation((params) => {
-      if (params.q === "Hon") return hon.promise;
-      if (params.q === "Honda") return honda.promise;
+    vi.mocked(lookupSuppliers).mockImplementation((params) => {
+      if (params.keyword === "Hon") return hon.promise;
+      if (params.keyword === "Honda") return honda.promise;
       return Promise.resolve(page("BASE"));
     });
 
     const { result } = renderHook(() => useInboundSupplierSearch(true), {
       wrapper,
     });
-    await waitFor(() => expect(result.current.options[0]?.label).toBe("BASE"));
+    await waitFor(() => expect(result.current.options[0]?.name).toBe("BASE"));
 
     act(() => result.current.onSearch("Hon"));
     await act(async () => {
@@ -163,21 +153,21 @@ describe("useInboundSupplierSearch", () => {
       honda.resolve(page("HONDA"));
       await honda.promise;
     });
-    await waitFor(() => expect(result.current.options[0]?.label).toBe("HONDA"));
+    await waitFor(() => expect(result.current.options[0]?.name).toBe("HONDA"));
 
     await act(async () => {
       hon.resolve(page("HON"));
       await hon.promise;
     });
-    await waitFor(() => expect(result.current.options[0]?.label).toBe("HONDA"));
+    await waitFor(() => expect(result.current.options[0]?.name).toBe("HONDA"));
   });
 
   it("cancels the previous debounce when typing is staggered", async () => {
     const { result } = renderHook(() => useInboundSupplierSearch(true), {
       wrapper,
     });
-    await waitFor(() => expect(listSuppliers).toHaveBeenCalledTimes(1));
-    vi.mocked(listSuppliers).mockClear();
+    await waitFor(() => expect(lookupSuppliers).toHaveBeenCalledTimes(1));
+    vi.mocked(lookupSuppliers).mockClear();
 
     act(() => result.current.onSearch("H"));
     await act(async () => {
@@ -192,12 +182,10 @@ describe("useInboundSupplierSearch", () => {
       await new Promise((resolve) => setTimeout(resolve, 350));
     });
 
-    await waitFor(() => expect(listSuppliers).toHaveBeenCalledTimes(1));
-    expect(listSuppliers).toHaveBeenCalledWith(
+    await waitFor(() => expect(lookupSuppliers).toHaveBeenCalledTimes(1));
+    expect(lookupSuppliers).toHaveBeenCalledWith(
       {
-        q: "Hon",
-        status: "ACTIVE",
-        page: 1,
+        keyword: "Hon",
         per_page: 20,
       },
       expect.anything(),

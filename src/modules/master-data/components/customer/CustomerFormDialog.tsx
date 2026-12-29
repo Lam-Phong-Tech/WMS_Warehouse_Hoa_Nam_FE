@@ -1,6 +1,6 @@
 /**
- * Form Khách hàng (AGY-02) theo mẫu "Thông tin khách hàng" của MISA: Tổ chức / Cá nhân, phần
- * chung ở trên và sáu tab ở dưới. Đổi loại hình chỉ xếp lại ô nên chữ đã nhập không mất.
+ * Form Khách hàng (AGY-02) và Nhà cung cấp (NCC-02) theo mẫu đối tượng của MISA: Tổ chức / Cá
+ * nhân, phần chung ở trên và các tab ở dưới. Chỗ khác nhau lấy từ partner-party.ts. Đổi loại hình chỉ xếp lại ô nên chữ đã nhập không mất.
  */
 import {
   createContext,
@@ -45,16 +45,15 @@ import {
   useCustomerMisaStatus,
   useSaveCustomer,
 } from "@/modules/master-data/hooks/use-customers";
-import {
-  searchMisaPartners,
-  type Customer,
-  type CustomerFormOptions,
-  type CustomerMisaConnection,
-  type CustomerStatus,
-  type MisaPartner,
-  type PartnerGroup,
-  type PaymentTerm,
-  type UnlinkedPartner,
+import type {
+  Customer,
+  CustomerFormOptions,
+  CustomerMisaConnection,
+  CustomerStatus,
+  MisaPartner,
+  PartnerGroup,
+  PaymentTerm,
+  UnlinkedPartner,
 } from "@/modules/master-data/services/customer.service";
 import {
   CREDIT_DAYS_RULE,
@@ -83,6 +82,7 @@ import {
 import { CustomerMisaPicker, CustomerMisaStrip } from "./CustomerMisa";
 import { PartnerGroupDialog } from "@/modules/master-data/components/partner-group/PartnerGroupDialog";
 import { PaymentTermQuickAdd } from "./CustomerQuickAdd";
+import { usePartnerParty } from "./partner-party";
 import "./customer-form.css";
 
 const CREDIT_LIMIT_RULE = {
@@ -377,6 +377,7 @@ export function CustomerFormDialog({
   onSaved,
 }: CustomerFormDialogProps) {
   const { copy } = useCustomerCopy();
+  const party = usePartnerParty();
   const titleId = useId();
   const formId = useId();
   const dialog = useDialogExit(onClose);
@@ -426,8 +427,8 @@ export function CustomerFormDialog({
       customer
         ? formFromCustomer(customer, options)
         : seed
-          ? formFromPartner(options, seed)
-          : blankForm(options),
+          ? formFromPartner(options, seed, party.role)
+          : blankForm(options, undefined, party.role),
     );
 
   useEffect(() => {
@@ -555,7 +556,11 @@ export function CustomerFormDialog({
     if (!fresh) return;
     setRound((current) => current + 1);
     start(
-      blankForm(next.isError ? { ...fresh, next_code: "" } : fresh, form.kind),
+      blankForm(
+        next.isError ? { ...fresh, next_code: "" } : fresh,
+        form.kind,
+        party.role,
+      ),
     );
   };
 
@@ -593,7 +598,7 @@ export function CustomerFormDialog({
     setFinding(true);
     try {
       for (const connection of connections) {
-        const rows = await searchMisaPartners({
+        const rows = await party.api.misaPartners({
           connection: connection.key,
           q: tax,
           limit: 100,
@@ -607,7 +612,7 @@ export function CustomerFormDialog({
           return;
         }
         if (same[0]?.customer) {
-          fail(copy.taxUsed(same[0].customer.code));
+          fail(copy.taxUsed(same[0].customer.code || same[0].customer.name));
           return;
         }
       }
@@ -620,7 +625,10 @@ export function CustomerFormDialog({
   };
 
   const organization = form?.kind === "ORGANIZATION";
-  const linked = form?.misa.some((link) => link.state === "LINKED") ?? false;
+  // Mã theo MISA thì khóa ô; nhà cung cấp gửi MISA theo id nên mã luôn sửa được.
+  const codeFromMisa =
+    party.codeFollowsMisa &&
+    (form?.misa.some((link) => link.state === "LINKED") ?? false);
   const badTabs = new Set(
     form
       ? Object.keys(errors)
@@ -628,13 +636,17 @@ export function CustomerFormDialog({
           .map((field) => tabOfField(field, form.kind))
       : [],
   );
+  const showStatus = editing || Boolean(seed?.inactive);
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: "contact", label: copy.tabContact },
     { key: "payment", label: copy.tabPayment },
     { key: "bank", label: copy.tabBank },
     { key: "address", label: copy.tabAddress },
     { key: "note", label: copy.tabNote },
-    { key: "extra", label: copy.tabExtra },
+    // Nhà cung cấp chỉ có ô trạng thái ở tab này, mà thêm mới thì chưa cần chọn.
+    ...(party.hasMarket || showStatus
+      ? [{ key: "extra" as const, label: copy.tabExtra }]
+      : []),
   ];
 
   const unique = <T extends { id: string }>(rows: T[]) => [
@@ -671,11 +683,11 @@ export function CustomerFormDialog({
         label={copy.code}
         s={organization ? 4 : 7}
         m={6}
-        max={50}
+        max={party.codeMax}
         required
-        readOnly={linked || customer?.code_locked}
+        readOnly={codeFromMisa || customer?.code_locked}
         hint={
-          linked
+          codeFromMisa
             ? copy.codeFromMisa
             : customer?.code_locked
               ? copy.codeLocked
@@ -944,14 +956,16 @@ export function CustomerFormDialog({
               slotProps={SHRINK}
             />
           </Cell>
-          <ChoiceCell
-            field="receivable_account"
-            label={copy.receivable}
-            s={4}
-            keep
-            columns={[copy.accountNumber, copy.accountName]}
-            options={accounts(options?.receivable_accounts)}
-          />
+          {form.is_customer ? (
+            <ChoiceCell
+              field="receivable_account"
+              label={copy.receivable}
+              s={4}
+              keep
+              columns={[copy.accountNumber, copy.accountName]}
+              options={accounts(options?.receivable_accounts)}
+            />
+          ) : null}
           {form.is_vendor ? (
             <ChoiceCell
               field="payable_account"
@@ -1195,26 +1209,35 @@ export function CustomerFormDialog({
       ),
       note: () => (
         <div className="hn-kh-grid">
-          <TextCell field="note" label={copy.note} rows={4} max={1000} />
+          <TextCell
+            field="note"
+            label={copy.note}
+            rows={4}
+            max={party.noteMax}
+          />
         </div>
       ),
       extra: () => (
         <div className="hn-kh-grid">
-          <ChoiceCell
-            field="market"
-            label={copy.market}
-            s={4}
-            m={6}
-            options={asOptions(MARKETS)}
-          />
-          <ChoiceCell
-            field="region"
-            label={copy.region}
-            s={4}
-            m={6}
-            options={asOptions(provinceNames)}
-          />
-          {editing || seed?.inactive ? (
+          {party.hasMarket ? (
+            <>
+              <ChoiceCell
+                field="market"
+                label={copy.market}
+                s={4}
+                m={6}
+                options={asOptions(MARKETS)}
+              />
+              <ChoiceCell
+                field="region"
+                label={copy.region}
+                s={4}
+                m={6}
+                options={asOptions(provinceNames)}
+              />
+            </>
+          ) : null}
+          {showStatus ? (
             <ChoiceCell
               field="status"
               label={copy.status}
@@ -1228,9 +1251,11 @@ export function CustomerFormDialog({
               )}
             />
           ) : null}
-          <Cell>
-            <p className="hn-kh-hint">{copy.extraNote}</p>
-          </Cell>
+          {party.hasMarket ? (
+            <Cell>
+              <p className="hn-kh-hint">{copy.extraNote}</p>
+            </Cell>
+          ) : null}
         </div>
       ),
     };
@@ -1406,7 +1431,7 @@ export function CustomerFormDialog({
       contentReady
       maxWidth={false}
       className="hn-kh-dialog"
-      data-mvp-screen="AGY-02"
+      data-mvp-screen={party.screens.form}
       aria-labelledby={titleId}
       title={
         <span className="hn-kh-head">
@@ -1436,11 +1461,13 @@ export function CustomerFormDialog({
               <label className="hn-kh-check">
                 <input
                   type="checkbox"
-                  checked={form.is_vendor}
+                  checked={form[party.otherFlag]}
                   disabled={locked}
-                  onChange={(event) => set({ is_vendor: event.target.checked })}
+                  onChange={(event) =>
+                    set({ [party.otherFlag]: event.target.checked })
+                  }
                 />
-                {copy.isVendor}
+                {copy.isOther}
               </label>
             </>
           ) : null}

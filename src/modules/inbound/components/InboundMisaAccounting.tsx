@@ -3,7 +3,6 @@ import dayjs from "dayjs";
 import { toast } from "sonner";
 import {
   UiAlert,
-  UiAutocomplete,
   UiFormField,
   UiNumberField,
   UiSelect,
@@ -28,10 +27,15 @@ import {
   misaLinesTotal,
   type InboundMisaDraft,
   type InboundMisaLineDraft,
+  supplierNameOf,
 } from "@/modules/inbound/utils/misaAccounting";
 import { ActionButton } from "@/shared/components/actions/ActionButton";
 import { getApiErrorMessage } from "@/shared/api/api-error";
 import { useInboundMisaVendorSearch } from "@/modules/inbound/hooks/use-inbound-misa";
+import {
+  InboundSupplierFields,
+  type SupplierChoice,
+} from "@/modules/inbound/components/InboundSupplierFields";
 import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import { pastDateBounds } from "@/shared/validation/date-rules";
 import { formatQuantity } from "@/shared/utils/format-number";
@@ -260,28 +264,21 @@ export function MisaVendorField({
   const wmsLookup = useInboundSupplierSearch(optional);
   const lookup = optional ? wmsLookup : misaLookup;
   const [linking, setLinking] = useState(false);
-  const current = header.supplierId
-    ? { value: header.supplierId, label: header.supplierName }
+  const current: SupplierChoice | null = header.supplierId
+    ? {
+        value: header.supplierId,
+        code: header.supplierCode ?? "",
+        name: supplierNameOf(header),
+      }
     : null;
   return (
-    <UiAutocomplete
-      label={t(
-        optional
-          ? "inbound.draft.supplierOptional"
-          : "inbound.misa.header.supplier",
-      )}
+    <InboundSupplierFields
       required={!optional}
-      value={current?.value ?? null}
-      options={
-        current && !lookup.options.some((row) => row.value === current.value)
-          ? [current, ...lookup.options]
-          : lookup.options
-      }
-      filterMode="server"
-      disableClearable={!optional}
+      value={current}
+      options={lookup.options}
       disabled={linking}
       loading={lookup.loading || linking}
-      onInputChange={lookup.onSearch}
+      onSearch={lookup.onSearch}
       placeholder={t("inbound.misa.vendor.placeholder")}
       noOptionsText={t(
         optional ? "inbound.draft.supplierEmpty" : "inbound.misa.vendor.empty",
@@ -299,24 +296,30 @@ export function MisaVendorField({
             )
           : undefined
       }
-      onChange={(next) => {
-        const value = next == null ? "" : String(next);
-        if (value === (current?.value ?? "")) return;
+      renderField={(field) => (
+        <div className="hn-inbound-form__field">{field}</div>
+      )}
+      onChange={(supplier) => {
+        if ((supplier?.value ?? "") === (current?.value ?? "")) return;
         if (optional) {
-          const supplier = lookup.options.find((row) => row.value === value);
           onPick({
             supplierId: supplier?.value,
-            supplierName: supplier?.label ?? "",
+            supplierCode: supplier?.code,
+            supplierName: supplier?.name ?? "",
           });
           return;
         }
-        if (!value) return;
+        if (!supplier) return;
         setLinking(true);
         misaLookup
-          .select(value)
-          .then((supplier) => {
-            if (supplier)
-              onPick({ supplierId: supplier.id, supplierName: supplier.label });
+          .select(supplier.value)
+          .then((picked) => {
+            if (picked)
+              onPick({
+                supplierId: picked.id,
+                supplierCode: picked.code,
+                supplierName: picked.label,
+              });
           })
           .catch((error: unknown) =>
             toast.error(

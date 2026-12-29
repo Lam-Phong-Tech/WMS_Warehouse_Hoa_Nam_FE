@@ -265,6 +265,15 @@ export const API_ENDPOINTS = {
   CUSTOMERS_MISA_PARTNERS: "/customers/misa/partners",
   CUSTOMERS_MISA_UNLINKED: "/customers/misa/unlinked",
   CUSTOMERS_MISA_BULK_CREATE: "/customers/misa/bulk-create",
+  /** Danh mục Nhà cung cấp (NCC-01): cùng bảng nhà cung cấp của phiếu nhập, thêm hồ sơ theo form của MISA. */
+  SUPPLIERS: "/suppliers",
+  SUPPLIERS_LOOKUP: "/suppliers/lookup",
+  SUPPLIERS_FORM_OPTIONS: "/suppliers/form-options",
+  SUPPLIERS_MISA: "/suppliers/misa",
+  SUPPLIERS_MISA_SYNC: "/suppliers/misa/sync",
+  SUPPLIERS_MISA_PARTNERS: "/suppliers/misa/partners",
+  SUPPLIERS_MISA_UNLINKED: "/suppliers/misa/unlinked",
+  SUPPLIERS_MISA_BULK_CREATE: "/suppliers/misa/bulk-create",
   PARTNER_GROUPS: "/partner-groups",
   PAYMENT_TERMS: "/payment-terms",
   // Annex C listDefects/createDefect/updateDefect — path chuẩn §8.1 Master.

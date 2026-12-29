@@ -240,8 +240,6 @@ export const ZH_AUDIT = {
     "SKU 导入数据无效（{field}），请检查服务器返回的结果。",
   "dashboardAudit.skuImportUnknown":
     "无法确定 SKU 导入结果。请求已发送，请先检查导入历史再重试。",
-  "dashboardAudit.supplierInvalid": "供应商数据不完整，请重新加载检查。",
-  "dashboardAudit.supplierPageInvalid": "供应商列表数据不完整，请重试。",
   "goodsTraceAudit.inboundDocument": "入库单",
   "goodsTraceAudit.outboundDocument": "出库单",
   "goodsTraceAudit.putawayDocument": "上架单",

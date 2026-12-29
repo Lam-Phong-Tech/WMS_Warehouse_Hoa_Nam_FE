@@ -6,40 +6,38 @@ import {
 } from "@tanstack/react-query";
 import { invalidateMasterDerived } from "@/shared/cache/invalidation";
 import {
-  createCustomer,
-  getCustomer,
-  getCustomerFormOptions,
-  getCustomerMisaStatus,
-  importMisaPartners,
-  listCustomers,
-  listUnlinkedPartners,
+  usePartnerParty,
+  type PartnerRole,
+} from "@/modules/master-data/components/customer/partner-party";
+import {
   MISA_IMPORT_LIMIT,
-  saveCustomerLinks,
-  searchMisaPartners,
-  syncCustomersFromMisa,
-  updateCustomer,
+  type Customer,
   type CustomerListParams,
   type CustomerPayload,
   type MisaImportItem,
-} from "@/modules/master-data/services/customer.service";
+  type UnlinkedFilters,
+} from "@/modules/master-data/services/partner-profile.service";
 
-/** Cùng nhóm `agencies` để đồng bộ nền của màn danh mục làm mới luôn danh sách này. */
-export const customerKeys = {
-  all: ["mvp-master", "agencies", "customers"] as const,
-  list: (params: CustomerListParams) =>
-    [...customerKeys.all, "list", params] as const,
+type UnlinkedParams = UnlinkedFilters & { page: number; per_page: number };
+
+/** Nhóm `mvp-master` để đồng bộ nền của màn danh mục làm mới luôn danh sách này. */
+const LIST_ROOT = { customer: "agencies", supplier: "suppliers" } as const;
+const partnerKeys = {
+  list: (role: PartnerRole, params: CustomerListParams) =>
+    ["mvp-master", LIST_ROOT[role], `${role}s`, "list", params] as const,
   misaAll: ["customer-misa"] as const,
-  misaStatus: () => [...customerKeys.misaAll, "status"] as const,
-  unlinked: (params: Parameters<typeof listUnlinkedPartners>[0]) =>
-    [...customerKeys.misaAll, "unlinked", params] as const,
-  partners: (connection: string, q: string) =>
-    [...customerKeys.misaAll, "partners", connection, q] as const,
+  misaStatus: (role: PartnerRole) => ["customer-misa", role, "status"] as const,
+  unlinked: (role: PartnerRole, params: UnlinkedParams) =>
+    ["customer-misa", role, "unlinked", params] as const,
+  partners: (role: PartnerRole, connection: string, q: string) =>
+    ["customer-misa", role, "partners", connection, q] as const,
 };
 
 export function useCustomers(params: CustomerListParams, enabled: boolean) {
+  const { role, api } = usePartnerParty();
   return useQuery({
-    queryKey: customerKeys.list(params),
-    queryFn: ({ signal }) => listCustomers(params, signal),
+    queryKey: partnerKeys.list(role, params),
+    queryFn: ({ signal }) => api.list(params, signal),
     enabled,
     staleTime: 0,
     // Giữ dòng cũ khi đổi trang/lọc để bảng không chớp trống.
@@ -52,12 +50,13 @@ export function useCustomers(params: CustomerListParams, enabled: boolean) {
  * theo phải là mã mới nhất. Khoá nằm ngoài nhóm danh mục để làm mới nền không đụng form đang mở.
  */
 export function useCustomerForm(id: string | null) {
+  const { role, api } = usePartnerParty();
   return useQuery({
-    queryKey: ["customer-form", id ?? "new"] as const,
+    queryKey: ["customer-form", role, id ?? "new"] as const,
     queryFn: async () => {
       const [options, customer] = await Promise.all([
-        getCustomerFormOptions(),
-        id ? getCustomer(id) : Promise.resolve(null),
+        api.formOptions(),
+        id ? api.get(id) : Promise.resolve(null),
       ]);
       return { options, customer };
     },
@@ -74,11 +73,14 @@ function useRefreshCustomers() {
   return () =>
     Promise.all([
       invalidateMasterDerived(client),
-      client.invalidateQueries({ queryKey: customerKeys.misaAll }),
+      client.invalidateQueries({ queryKey: partnerKeys.misaAll }),
+      // Ô chọn nhà cung cấp trên phiếu nhập.
+      client.invalidateQueries({ queryKey: ["inbound", "supplier-lookup"] }),
     ]);
 }
 
 export function useSaveCustomer() {
+  const { api } = usePartnerParty();
   const refresh = useRefreshCustomers();
   return useMutation({
     retry: false,
@@ -90,7 +92,7 @@ export function useSaveCustomer() {
       id: string | null;
       version: number | undefined;
       payload: CustomerPayload;
-    }) => (id ? updateCustomer(id, version, payload) : createCustomer(payload)),
+    }) => (id ? api.update(id, version, payload) : api.create(payload)),
     onSuccess: () => {
       void refresh();
     },
@@ -101,9 +103,10 @@ export function useSaveCustomer() {
 }
 
 export function useCustomerMisaStatus(enabled = true) {
+  const { role, api } = usePartnerParty();
   return useQuery({
-    queryKey: customerKeys.misaStatus(),
-    queryFn: getCustomerMisaStatus,
+    queryKey: partnerKeys.misaStatus(role),
+    queryFn: api.misaStatus,
     enabled,
     staleTime: 60_000,
     retry: false,
@@ -112,9 +115,10 @@ export function useCustomerMisaStatus(enabled = true) {
 }
 
 export function useSyncCustomers() {
+  const { api } = usePartnerParty();
   const refresh = useRefreshCustomers();
   return useMutation({
-    mutationFn: syncCustomersFromMisa,
+    mutationFn: api.misaSync,
     onSettled: () => refresh(),
   });
 }
@@ -125,10 +129,10 @@ export function useMisaPartners(
   enabled: boolean,
   limit = 30,
 ) {
+  const { role, api } = usePartnerParty();
   return useQuery({
-    queryKey: customerKeys.partners(connection, `${q}|${limit}`),
-    queryFn: ({ signal }) =>
-      searchMisaPartners({ connection, q, limit }, signal),
+    queryKey: partnerKeys.partners(role, connection, `${q}|${limit}`),
+    queryFn: ({ signal }) => api.misaPartners({ connection, q, limit }, signal),
     enabled: enabled && Boolean(connection),
     staleTime: 30_000,
     retry: false,
@@ -137,13 +141,11 @@ export function useMisaPartners(
   });
 }
 
-export function useUnlinkedPartners(
-  params: Parameters<typeof listUnlinkedPartners>[0],
-  enabled: boolean,
-) {
+export function useUnlinkedPartners(params: UnlinkedParams, enabled: boolean) {
+  const { role, api } = usePartnerParty();
   return useQuery({
-    queryKey: customerKeys.unlinked(params),
-    queryFn: ({ signal }) => listUnlinkedPartners(params, signal),
+    queryKey: partnerKeys.unlinked(role, params),
+    queryFn: ({ signal }) => api.unlinked(params, signal),
     enabled,
     staleTime: 0,
     placeholderData: keepPreviousData,
@@ -152,10 +154,11 @@ export function useUnlinkedPartners(
 
 /** Số khách MISA đang theo dõi mà chưa có trên WMS, cho nút "Chưa đồng bộ". */
 export function useUnlinkedCount(enabled: boolean) {
+  const { role, api } = usePartnerParty();
   const params = { status: "ACTIVE", page: 1, per_page: 1 } as const;
   return useQuery({
-    queryKey: customerKeys.unlinked(params),
-    queryFn: ({ signal }) => listUnlinkedPartners(params, signal),
+    queryKey: partnerKeys.unlinked(role, params),
+    queryFn: ({ signal }) => api.unlinked(params, signal),
     enabled,
     staleTime: 30_000,
     retry: false,
@@ -169,6 +172,7 @@ export function useUnlinkedCount(enabled: boolean) {
  * lời, để người dùng biết phần nào chắc chắn đã xong.
  */
 export function useImportMisaPartners() {
+  const { api } = usePartnerParty();
   const refresh = useRefreshCustomers();
   return useMutation({
     retry: false,
@@ -183,7 +187,7 @@ export function useImportMisaPartners() {
       for (let at = 0; at < codes.length; at += MISA_IMPORT_LIMIT) {
         onProgress(at);
         try {
-          const batch = await importMisaPartners(
+          const batch = await api.misaImport(
             codes.slice(at, at + MISA_IMPORT_LIMIT),
           );
           results.push(...batch.results);
@@ -200,6 +204,7 @@ export function useImportMisaPartners() {
 }
 
 export function useLinkCustomer() {
+  const { api } = usePartnerParty();
   const refresh = useRefreshCustomers();
   return useMutation({
     retry: false,
@@ -207,9 +212,9 @@ export function useLinkCustomer() {
       customer,
       links,
     }: {
-      customer: Parameters<typeof saveCustomerLinks>[0];
+      customer: Pick<Customer, "id" | "version">;
       links: CustomerPayload["misa_links"];
-    }) => saveCustomerLinks(customer, links),
+    }) => api.saveLinks(customer, links),
     onSuccess: () => {
       void refresh();
     },

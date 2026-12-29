@@ -1,5 +1,5 @@
 /**
- * Phần MISA AMIS của danh mục Khách hàng: nút đồng bộ, nhãn liên kết theo dòng, dải liên kết
+ * Phần MISA AMIS của danh mục Khách hàng, Nhà cung cấp: nút đồng bộ, nhãn liên kết theo dòng, dải liên kết
  * trong form và hộp "Lấy từ MISA". Chỉ đọc từ MISA, không ghi gì sang MISA.
  */
 import { useEffect, useState } from "react";
@@ -21,6 +21,8 @@ import type {
   CustomerMisaLink,
   MisaPartner,
 } from "@/modules/master-data/services/customer.service";
+import { sameCode } from "./customer-list-shared";
+import { usePartnerParty } from "./partner-party";
 
 function useDebounced<T>(value: T, delay = 300): T {
   const [current, setCurrent] = useState(value);
@@ -30,9 +32,6 @@ function useDebounced<T>(value: T, delay = 300): T {
   }, [value, delay]);
   return current;
 }
-
-const sameCode = (a: string, b: string) =>
-  a.trim().toLocaleLowerCase("vi") === b.trim().toLocaleLowerCase("vi");
 
 function lastSyncText(
   connections: CustomerMisaConnection[],
@@ -223,6 +222,7 @@ export function CustomerMisaPicker({
   onPick: (partner: MisaPartner) => void;
 }) {
   const { copy } = useCustomerCopy();
+  const { otherFlag } = usePartnerParty();
   const [keyword, setKeyword] = useState("");
   const q = useDebounced(keyword.trim());
   const query = useMisaPartners(connection.key, q, true);
@@ -274,8 +274,8 @@ export function CustomerMisaPicker({
                   <td className="hn-kh-code">{partner.code}</td>
                   <td>
                     {partner.name}
-                    {partner.is_vendor ? (
-                      <span className="hn-kh-tag">{copy.vendorTag}</span>
+                    {partner[otherFlag] ? (
+                      <span className="hn-kh-tag">{copy.otherTag}</span>
                     ) : null}
                     <span className="hn-kh-sub">
                       {[
@@ -290,7 +290,7 @@ export function CustomerMisaPicker({
                   <td>
                     {other ? (
                       <span className="hn-kh-sub">
-                        {copy.joined} {other.code}
+                        {copy.joined} {other.code || other.name}
                       </span>
                     ) : (
                       <ActionButton

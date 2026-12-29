@@ -22,6 +22,9 @@ export interface InboundMisaVendor {
   code: string;
   name: string;
   address: string;
+  taxCode: string;
+  phone: string;
+  isCustomer: boolean;
 }
 
 /** Tài khoản hạch toán được trên MISA (không gồm tài khoản tổng hợp). */
@@ -41,6 +44,7 @@ export interface InboundMisaAccounts {
 
 export interface InboundMisaSelectedSupplier {
   id: string;
+  code: string;
   label: string;
   address: string;
 }
@@ -150,7 +154,15 @@ export async function searchInboundMisaVendors(
   signal?: AbortSignal,
 ): Promise<InboundMisaVendor[]> {
   const rows = await http.get<
-    { amis_id: string; code: string; name: string; address: string | null }[]
+    {
+      amis_id: string;
+      code: string;
+      name: string;
+      address: string | null;
+      tax_code: string | null;
+      phone: string | null;
+      is_customer: boolean;
+    }[]
   >(API_ENDPOINTS.INBOUND_MISA_VENDORS, {
     params: { warehouse_id: warehouseId, q: keyword || undefined },
     signal,
@@ -160,6 +172,9 @@ export async function searchInboundMisaVendors(
     code: row.code,
     name: row.name,
     address: row.address ?? "",
+    taxCode: row.tax_code ?? "",
+    phone: row.phone ?? "",
+    isCustomer: Boolean(row.is_customer),
   }));
 }
 
@@ -193,6 +208,7 @@ export async function selectInboundMisaVendor(
   );
   return {
     id: String(row.id),
+    code: vendor.code,
     label: `${vendor.code} · ${vendor.name}`,
     address: row.address ?? "",
   };

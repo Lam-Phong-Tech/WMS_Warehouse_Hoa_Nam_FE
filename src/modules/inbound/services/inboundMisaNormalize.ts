@@ -64,6 +64,8 @@ function normalizeHeader(
   };
   const supplierId = str(row.supplier_id);
   if (supplierId) header.supplierId = supplierId;
+  const supplierCode = str(row.supplier_code);
+  if (supplierCode) header.supplierCode = supplierCode;
   const warehouseCode = str(row.warehouse_code);
   if (warehouseCode) header.warehouseCode = warehouseCode;
   const voucherDate = str(row.voucher_date);

@@ -26,6 +26,8 @@ export interface UiAutocompleteOption {
   label: string;
   /** Cột thứ hai của menu khi ô khai `columns` (chỉ `UiAutocomplete`). */
   description?: string;
+  /** Các cột từ cột thứ ba của menu khi ô khai `columns` nhiều hơn hai cột. */
+  cells?: readonly string[];
   /** Cấp trong cây (0 = gốc): thụt cột thứ hai của menu `columns`. */
   depth?: number;
   disabled?: boolean;

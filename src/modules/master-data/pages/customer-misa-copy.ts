@@ -1,5 +1,7 @@
 /** Chữ của danh sách "Khách hàng MISA chưa đồng bộ" và các hộp thêm, liên kết từ danh sách này. */
 import { useLanguageStore } from "@/shared/i18n/language.store";
+import { usePartnerParty } from "@/modules/master-data/components/customer/partner-party";
+import { SUPPLIER_MISA_COPY } from "./supplier-copy";
 
 const vi = {
   open: "Chưa đồng bộ",
@@ -208,7 +210,13 @@ const zh: CustomerMisaCopy = {
 };
 
 const COPY = { vi, en, zh };
+const SUPPLIER = {
+  vi: { ...vi, ...SUPPLIER_MISA_COPY.vi },
+  en: { ...en, ...SUPPLIER_MISA_COPY.en },
+  zh: { ...zh, ...SUPPLIER_MISA_COPY.zh },
+};
 
 export function useCustomerMisaCopy(): CustomerMisaCopy {
-  return COPY[useLanguageStore((state) => state.language)];
+  const language = useLanguageStore((state) => state.language);
+  return (usePartnerParty().role === "supplier" ? SUPPLIER : COPY)[language];
 }

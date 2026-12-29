@@ -1,0 +1,21 @@
+/* Bảng chọn nhà cung cấp: dòng đang trỏ tới nền xanh lá, chữ trắng như MISA. */
+.hn-supplier-menu .MuiAutocomplete-option {
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.hn-supplier-menu .MuiAutocomplete-option strong {
+  font-weight: 500;
+}
+/* Đủ mạnh để thắng màu chung của mọi menu trong form phiếu nhập (inbound-draft.css). */
+.hn-supplier-menu.MuiAutocomplete-paper
+  .MuiAutocomplete-listbox
+  .MuiAutocomplete-option[role="option"][aria-selected="true"] {
+  background: var(--ops-success-soft);
+}
+.hn-supplier-menu.MuiAutocomplete-paper
+  .MuiAutocomplete-listbox
+  .MuiAutocomplete-option[role="option"].Mui-focused {
+  background: var(--ops-success);
+  color: var(--ops-surface);
+}

@@ -1,4 +1,4 @@
-/** Khách có trên MISA mà chưa có trên WMS (`?view=misa` của trang Khách hàng): chọn rồi thêm, hoặc liên kết. */
+/** Khách, nhà cung cấp có trên MISA mà chưa có trên WMS (`?view=misa` của trang danh sách): chọn rồi thêm, hoặc liên kết. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -31,11 +31,10 @@ import {
   useCustomerMisaStatus,
   useUnlinkedPartners,
 } from "@/modules/master-data/hooks/use-customers";
-import {
-  listUnlinkedPicks,
-  type UnlinkedFilters,
-  type UnlinkedPartner,
-  type UnlinkedPick,
+import type {
+  UnlinkedFilters,
+  UnlinkedPartner,
+  UnlinkedPick,
 } from "@/modules/master-data/services/customer.service";
 import {
   listPartnerGroups,
@@ -47,7 +46,8 @@ import {
   CustomerMisaLinkDialog,
 } from "./CustomerMisaDialogs";
 import { CustomerMisaSyncButton } from "./CustomerMisa";
-import { contactOf } from "./customer-list-shared";
+import { contactOf, sameCode } from "./customer-list-shared";
+import { usePartnerParty } from "./partner-party";
 
 /** Ô chọn luôn ghim đầu bảng nên không nằm trong danh sách cột ghim được. */
 const SELECT_KEY = "select";
@@ -76,15 +76,20 @@ const SORT_ACCESSORS = {
 
 export function CustomerMisaUnlinked({
   online,
+  canCreate,
+  canEdit,
   onBack,
 }: {
   online: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
   onBack: () => void;
 }) {
   const t = useT();
   const visible = usePageVisible();
   const { copy: base, locale } = useCustomerCopy();
   const copy = useCustomerMisaCopy();
+  const party = usePartnerParty();
   const [keyword, setKeyword] = useState("");
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -134,7 +139,7 @@ export function CustomerMisaUnlinked({
   const tableRef = useRef<HTMLTableElement>(null);
   useFitPageToViewport(pageRef, true);
   const pins = usePinnedColumns(
-    "hn.customer.misaUnlinked.pinnedColumns",
+    `hn.${party.role}.misaUnlinked.pinnedColumns`,
     COLUMN_KEYS,
     DEFAULT_PINNED,
   );
@@ -185,7 +190,7 @@ export function CustomerMisaUnlinked({
   const selectAll = async () => {
     setSelectingAll(true);
     try {
-      pick(await listUnlinkedPicks(activeFilters), true);
+      pick(await party.api.unlinkedPicks(activeFilters), true);
       setAllOf(filterKey);
     } catch (error) {
       toast.error(getMutationErrorMessage(error));
@@ -233,14 +238,19 @@ export function CustomerMisaUnlinked({
               : row.tax_code
                 ? `${base.taxShort} ${row.tax_code}`
                 : base.organization}
-            {row.is_vendor ? (
-              <span className="hn-kh-tag" title={base.vendorTagHint}>
-                {base.vendorTag}
+            {row[party.otherFlag] ? (
+              <span className="hn-kh-tag" title={base.otherTagHint}>
+                {base.otherTag}
               </span>
             ) : null}
           </span>
           {row.customer ? (
-            <span className="hn-kh-sub is-warning">{copy.onWms}</span>
+            <span className="hn-kh-sub is-warning">
+              {copy.onWms}
+              {sameCode(row.customer.code, row.code)
+                ? ""
+                : `: ${row.customer.code || row.customer.name}`}
+            </span>
           ) : null}
         </>
       ),
@@ -312,7 +322,7 @@ export function CustomerMisaUnlinked({
     <div
       ref={pageRef}
       className="hn-mvp-source-screen hn-inbound-list hn-directory-list hn-customer-list hn-customer-misa"
-      data-mvp-screen="AGY-01"
+      data-mvp-screen={party.screens.list}
     >
       <header className="hn-inbound-header">
         <div>
@@ -327,7 +337,7 @@ export function CustomerMisaUnlinked({
             kind="create"
             icon={<UiIcon name="plus" />}
             className={`hn-inbound-create${selected.size ? " is-floating" : ""}`}
-            disabled={!online || !selected.size}
+            disabled={!online || !canCreate || !selected.size}
             onClick={() => setImporting(true)}
           >
             {copy.importButton}
@@ -549,7 +559,9 @@ export function CustomerMisaUnlinked({
                         <button
                           type="button"
                           aria-label={`${action} ${row.code}`}
-                          disabled={!online}
+                          disabled={
+                            !online || !(row.customer ? canEdit : canCreate)
+                          }
                           onClick={() =>
                             row.customer ? setLinking(row) : setAdding(row)
                           }

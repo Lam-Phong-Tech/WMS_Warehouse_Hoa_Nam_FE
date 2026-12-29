@@ -31,6 +31,7 @@ const row: api.CustomerRow = {
   contact_name: "Lê Hoa",
   phone: "0912345678",
   landline: null,
+  address: null,
   group: null,
   status: "ACTIVE",
   version: 0,

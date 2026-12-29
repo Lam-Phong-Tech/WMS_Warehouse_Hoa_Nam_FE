@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { listSuppliers } from "@/modules/master-data/services/supplier.service";
+import { lookupSuppliers } from "@/modules/master-data/services/supplier-profile.service";
 
 export interface InboundSupplierOption {
   value: string;
-  label: string;
+  /** Rỗng khi nhà cung cấp chưa có mã. */
+  code: string;
+  name: string;
+  taxCode: string;
+  address: string;
+  phone: string;
+  /** Đối tượng này đồng thời là khách hàng. */
+  isCustomer: boolean;
 }
 
 export interface UseInboundSupplierSearchResult {
@@ -36,13 +43,8 @@ export function useInboundSupplierSearch(
   const query = useQuery({
     queryKey: ["inbound", "supplier-lookup", debouncedKeyword],
     queryFn: ({ signal }) =>
-      listSuppliers(
-        {
-          q: debouncedKeyword || undefined,
-          status: "ACTIVE",
-          page: 1,
-          per_page: LOOKUP_PAGE_SIZE,
-        },
+      lookupSuppliers(
+        { keyword: debouncedKeyword || undefined, per_page: LOOKUP_PAGE_SIZE },
         signal,
       ),
     enabled,
@@ -51,9 +53,14 @@ export function useInboundSupplierSearch(
   });
 
   return {
-    options: (query.data?.rows ?? []).map((row) => ({
+    options: (query.data ?? []).map((row) => ({
       value: row.id,
-      label: row.display_name || row.name,
+      code: row.code ?? "",
+      name: row.name,
+      taxCode: row.tax_code ?? "",
+      address: row.address ?? "",
+      phone: row.phone || row.landline || "",
+      isCustomer: Boolean(row.is_customer),
     })),
     loading: query.isPending || query.isFetching,
     error: query.error instanceof Error ? query.error : null,

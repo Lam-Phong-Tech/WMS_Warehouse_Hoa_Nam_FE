@@ -29,12 +29,8 @@ import { OPTION_LIST_MAX_HEIGHT, useOptionWindow } from "./option-window";
  */
 const filterByLabel = createFilterOptions<UiAutocompleteOption>();
 
-/** Hai cột thẳng hàng giữa tiêu đề và mọi dòng của menu có `columns`. */
-const COLUMN_GRID = {
-  display: "grid",
-  gridTemplateColumns: "minmax(96px, 34%) minmax(0, 1fr)",
-  columnGap: "12px",
-} as const;
+/** Cột thẳng hàng giữa tiêu đề và mọi dòng của menu có `columns`. */
+const TWO_COLUMN_TEMPLATE = "minmax(96px, 34%) minmax(0, 1fr)";
 const COLUMN_MENU_MIN_WIDTH = 340;
 
 /**
@@ -75,10 +71,17 @@ interface UiAutocompleteBaseProps {
   onAddNew?: () => void;
   addNewLabel?: string;
   /**
-   * Tiêu đề hai cột (vd ["Mã nhóm", "Tên nhóm"]): menu thành bảng `label` | `description`, tìm
+   * Tiêu đề cột (vd ["Mã nhóm", "Tên nhóm"]): menu thành bảng `label` | `description`, tìm
    * được theo cả hai cột; ô đã chọn hiện "label · description". Cùng mẫu với `UiSelect.columns`.
+   * Từ cột thứ ba lấy ở `option.cells`, khi đó khai kèm `columnTemplate` và `menuMinWidth`.
    */
-  columns?: readonly [string, string];
+  columns?: readonly [string, string, ...string[]];
+  /** `grid-template-columns` của menu nhiều hơn hai cột. */
+  columnTemplate?: string;
+  /** Bề rộng (px) của bảng trong menu; màn hẹp hơn thì menu cuộn ngang. */
+  menuMinWidth?: number;
+  /** Ô đã chọn chỉ hiện `label` vì cột thứ hai đã có ô riêng trên form. */
+  labelOnly?: boolean;
   /** Nhãn luôn nằm trên viền kể cả khi ô trống, để thẳng hàng với các ô khác của form. */
   shrinkLabel?: boolean;
   id?: string;
@@ -106,7 +109,8 @@ interface UiAutocompleteMultiProps extends UiAutocompleteBaseProps {
 }
 
 export type UiAutocompleteProps =
-  UiAutocompleteSingleProps | UiAutocompleteMultiProps;
+  | UiAutocompleteSingleProps
+  | UiAutocompleteMultiProps;
 
 export function UiAutocomplete({
   options,
@@ -128,6 +132,9 @@ export function UiAutocomplete({
   onAddNew,
   addNewLabel,
   columns,
+  columnTemplate = TWO_COLUMN_TEMPLATE,
+  menuMinWidth = COLUMN_MENU_MIN_WIDTH,
+  labelOnly = false,
   shrinkLabel,
   id,
   sx,
@@ -136,6 +143,14 @@ export function UiAutocomplete({
   "data-testid": dataTestId,
 }: UiAutocompleteProps) {
   const t = useT();
+  const columnGrid = {
+    display: "grid",
+    gridTemplateColumns: columnTemplate,
+    columnGap: "12px",
+  } as const;
+  // Hai cột co theo menu; nhiều cột giữ bề rộng bảng và cuộn ngang.
+  const tableSx =
+    columns && columns.length > 2 ? { minWidth: menuMinWidth } : undefined;
   // Từ khoá đang gõ chỉ dùng để ĐẶT LẠI cửa sổ dựng (gõ tiếp = danh sách khác,
   // phải quay về đầu). Việc lọc vẫn do MUI quyết định trong `filterOptions`,
   // nên không kiểm soát `inputValue` để khỏi phá hành vi "mở lại thì hiện đủ
@@ -262,7 +277,7 @@ export function UiAutocomplete({
               popper: {
                 placement: "bottom-start" as const,
                 sx: {
-                  minWidth: `min(${COLUMN_MENU_MIN_WIDTH}px, calc(100vw - 16px))`,
+                  minWidth: `min(${menuMinWidth}px, calc(100vw - 16px))`,
                 },
               },
             }
@@ -272,12 +287,12 @@ export function UiAutocomplete({
         ? {
             groupBy: () => "",
             renderGroup: (group) => (
-              <li key={group.key}>
+              <Box component="li" key={group.key} sx={tableSx}>
                 <ListSubheader
                   component="div"
                   aria-hidden="true"
                   sx={{
-                    ...COLUMN_GRID,
+                    ...columnGrid,
                     px: 2,
                     py: 1,
                     lineHeight: "20px",
@@ -289,21 +304,23 @@ export function UiAutocomplete({
                       "color-mix(in srgb, var(--ops-muted, #627c8e) 16%, var(--ops-surface, #fff))",
                   }}
                 >
-                  <span>{columns[0]}</span>
-                  <span>{columns[1]}</span>
+                  {columns.map((column) => (
+                    <span key={column}>{column}</span>
+                  ))}
                 </ListSubheader>
                 <Box component="ul" sx={{ p: 0, m: 0 }}>
                   {group.children}
                 </Box>
-              </li>
+              </Box>
             ),
           }
         : {})}
       getOptionLabel={(option) =>
-        columns && option.description
+        columns && !labelOnly && option.description
           ? `${option.label} · ${option.description}`
           : option.label
       }
+      getOptionKey={(option) => option.value}
       getOptionDisabled={(option) => Boolean(option.disabled)}
       isOptionEqualToValue={(option, valueOption) =>
         option.value === valueOption.value
@@ -343,12 +360,15 @@ export function UiAutocomplete({
             <li
               key={key}
               {...rest}
-              style={{ ...COLUMN_GRID, padding: "8px 16px" }}
+              style={{ ...columnGrid, padding: "8px 16px" }}
             >
               <strong>{option.label}</strong>
               <span style={{ paddingLeft: (option.depth ?? 0) * 18 }}>
                 {option.description}
               </span>
+              {option.cells?.map((cell, index) => (
+                <span key={index}>{cell}</span>
+              ))}
             </li>
           );
         }

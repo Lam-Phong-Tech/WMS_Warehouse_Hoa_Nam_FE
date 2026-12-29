@@ -44,6 +44,10 @@ import {
   useInboundDetail,
   useUpdateInbound,
 } from "@/modules/inbound/hooks/use-inbound";
+import {
+  InboundSupplierFields,
+  type SupplierChoice,
+} from "@/modules/inbound/components/InboundSupplierFields";
 import { useInboundSupplierSearch } from "@/modules/inbound/hooks/use-inbound-supplier-search";
 import {
   useInboundMisaSummary,
@@ -291,10 +295,8 @@ export function InboundDraftModal({
   const dialog = useDialogExit(onClose);
   const t = useT();
   const [formValues, setFormValues] = useState<FormValues>(EMPTY_FORM);
-  const [selectedSupplier, setSelectedSupplier] = useState<{
-    value: string;
-    label: string;
-  } | null>(null);
+  const [selectedSupplier, setSelectedSupplier] =
+    useState<SupplierChoice | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [lines, setLines] = useState<DraftLine[]>(() => [newDraftLine()]);
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
@@ -343,7 +345,8 @@ export function InboundDraftModal({
   const misaDraft = Boolean(detail?.document.misaDraft);
   /** Kho của phiếu có gửi MISA không. Phiếu nhiều kho xét theo dòng đầu. */
   const firstWarehouseRow = warehousesQuery.data?.[0] as
-    Record<string, unknown> | undefined;
+    | Record<string, unknown>
+    | undefined;
   const misaWarehouse =
     lineWarehouse ||
     lines.find((line) => !line.isNote && line.warehouseId)?.warehouseId ||
@@ -368,19 +371,18 @@ export function InboundDraftModal({
     parsedDocumentDate.format("YYYY-MM-DD") === formValues.documentDate
       ? parsedDocumentDate
       : null;
-  const supplierOptions =
-    selectedSupplier &&
-    !supplierLookup.options.some(
-      (option) => option.value === selectedSupplier.value,
-    )
-      ? [selectedSupplier, ...supplierLookup.options]
-      : supplierLookup.options;
 
-  const applySupplier = (option: { value: string; label: string } | null) => {
+  const applySupplier = (option: SupplierChoice | null) => {
+    const filled = selectedSupplier?.address ?? "";
     setSelectedSupplier(option);
     setFormValues((current) => ({
       ...current,
       supplierId: option?.value ?? "",
+      // Điền địa chỉ theo nhà cung cấp; địa chỉ người dùng tự gõ thì giữ nguyên.
+      supplierAddress:
+        current.supplierAddress.trim() === filled.trim()
+          ? (option?.address ?? "")
+          : current.supplierAddress,
     }));
     if (fieldErrors.supplierId) {
       setFieldErrors((current) => ({ ...current, supplierId: "" }));
@@ -398,7 +400,8 @@ export function InboundDraftModal({
     if (!documentId) {
       if (createdReceiptRef.current) return;
       const firstWarehouse = warehousesQuery.data?.[0] as
-        Record<string, unknown> | undefined;
+        | Record<string, unknown>
+        | undefined;
       // Kho nhận đầu phiếu để trống (tùy chọn, như mockup): mỗi dòng tự chọn kho,
       // mặc định kho đầu tiên. Bảng có sẵn một dòng trống để nhập ngay.
       setFormValues({
@@ -489,7 +492,8 @@ export function InboundDraftModal({
       detailSupplier
         ? {
             value: detailSupplier.id,
-            label: detailSupplier.displayName || detailSupplier.name,
+            code: detailSupplier.code ?? "",
+            name: detailSupplier.name,
           }
         : null,
     );
@@ -1259,38 +1263,31 @@ export function InboundDraftModal({
               }))}
             />
           </Grid>
-          <Grid size={12}>
-            <UiAutocomplete
-              label={t(
-                supplierRequired
-                  ? "inbound.draft.supplier"
-                  : "inbound.draft.supplierOptional",
-              )}
-              required={supplierRequired}
-              value={formValues.supplierId || null}
-              onChange={(next) => {
-                const id = next == null ? "" : String(next);
-                applySupplier(
-                  supplierOptions.find((item) => item.value === id) ?? null,
-                );
-              }}
-              disabled={!mutable || headerLocked}
-              error={Boolean(fieldErrors.supplierId)}
-              helperText={
-                fieldErrors.supplierId || t("inbound.draft.supplierHelp")
-              }
-              placeholder={t("inbound.draft.supplierPlaceholder")}
-              loading={supplierLookup.loading}
-              onInputChange={supplierLookup.onSearch}
-              filterMode="server"
-              options={supplierOptions}
-              noOptionsText={
-                supplierLookup.error
-                  ? t("inbound.draft.supplierLoadError")
-                  : t("inbound.draft.supplierEmpty")
-              }
-            />
-            {supplierLookup.error ? (
+          <InboundSupplierFields
+            required={supplierRequired}
+            value={selectedSupplier}
+            options={supplierLookup.options}
+            loading={supplierLookup.loading}
+            onSearch={supplierLookup.onSearch}
+            onChange={applySupplier}
+            disabled={!mutable || headerLocked}
+            error={Boolean(fieldErrors.supplierId)}
+            helperText={
+              fieldErrors.supplierId ||
+              (supplierRequired ? undefined : t("inbound.draft.supplierHelp"))
+            }
+            placeholder={t("inbound.draft.supplierPlaceholder")}
+            noOptionsText={
+              supplierLookup.error
+                ? t("inbound.draft.supplierLoadError")
+                : t("inbound.draft.supplierEmpty")
+            }
+            renderField={(field) => (
+              <Grid size={{ xs: 12, sm: 6 }}>{field}</Grid>
+            )}
+          />
+          {supplierLookup.error ? (
+            <Grid size={12}>
               <UiAlert tone="warning">
                 <Stack
                   direction="row"
@@ -1311,8 +1308,8 @@ export function InboundDraftModal({
                   </ActionButton>
                 </Stack>
               </UiAlert>
-            ) : null}
-          </Grid>
+            </Grid>
+          ) : null}
           <Grid size={12}>
             <UiTextField
               id="inbound-supplier-address"

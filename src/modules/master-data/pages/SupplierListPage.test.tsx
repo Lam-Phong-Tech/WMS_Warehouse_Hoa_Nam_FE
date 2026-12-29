@@ -1,5 +1,4 @@
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -7,379 +6,232 @@ import {
   within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/shared/store/auth.store";
+import type {
+  Customer,
+  CustomerRow,
+  UnlinkedPartner,
+} from "../services/partner-profile.service";
+import { supplierApi as api } from "../services/supplier-profile.service";
 import SupplierListPage from "./SupplierListPage";
-import {
-  createSupplier,
-  listSuppliers,
-  updateSupplier,
-} from "../services/supplier.service";
 
-vi.mock("../services/supplier.service", () => ({
-  listSuppliers: vi.fn(),
-  createSupplier: vi.fn(),
-  updateSupplier: vi.fn(),
-  SUPPLIER_DESCRIPTION_MAX_LENGTH: 500,
+vi.mock("../services/supplier-profile.service");
+vi.mock("@/shared/lib/vn-address", async (original) => ({
+  ...(await original<object>()),
+  useVnProvinces: () => ({ data: [] }),
+  useVnWards: () => ({ data: [] }),
 }));
-const row = {
-  id: "supplier-1",
+
+const ALL = ["supplier.view", "supplier.create", "supplier.update"];
+const row: CustomerRow = {
+  id: "s-1",
   code: "NCC-001",
-  name: "Honda",
-  status: "ACTIVE" as const,
-  version: 4,
-  updated_at: "2026-11-08T01:00:00+07:00",
-  display_name: "NCC-001 - Honda",
-  code_status: "ASSIGNED" as const,
-  description: "Linh kiện nhập khẩu",
+  name: "Công ty Phụ tùng Bắc Hà",
+  kind: "ORGANIZATION",
+  is_customer: true,
+  tax_code: "0109000012",
+  contact_name: "Lê Hoa",
+  phone: "0912345678",
+  landline: null,
+  address: null,
+  group: null,
+  status: "ACTIVE",
+  version: 1,
+  misa: [],
 };
-function setup(
-  permissions = ["supplier.view", "supplier.create", "supplier.update"],
-) {
+const supplier = {
+  ...row,
+  is_internal: false,
+  code_locked: false,
+  credit_days: null,
+  credit_limit: null,
+  bank_accounts: [],
+  delivery_same_as_address: false,
+  delivery_addresses: [],
+  province_code: null,
+  ward_code: null,
+  country: "Việt Nam",
+} as unknown as Customer;
+const vendor = {
+  amis_id: "p-1",
+  code: "NCC00500",
+  name: "Máy nông nghiệp Đông Á",
+  inactive: false,
+  kind: "ORGANIZATION",
+  is_customer: false,
+  tax_code: "0109000099",
+  address: null,
+  landline: null,
+  phone: null,
+  contact_name: null,
+  credit_days: null,
+  credit_limit: null,
+  delivery_address: null,
+  group: null,
+  customer: null,
+  sources: [
+    { connection: "HN", amis_id: "p-1", code: "NCC00500", name: "Đông Á" },
+  ],
+  invalid: [],
+} as UnlinkedPartner;
+const pageOf = <T,>(rows: T[], total = rows.length) => ({
+  rows,
+  page: 1,
+  perPage: 10,
+  total,
+  lastPage: 1,
+});
+
+function setup(permissions = ALL, path = "/master-data/suppliers") {
   useAuthStore.setState({
     permissionCodes: permissions,
     isSuperAdmin: false,
     isProfileLoaded: true,
   });
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
   render(
-    <QueryClientProvider client={client}>
-      <SupplierListPage />
+    <QueryClientProvider
+      client={
+        new QueryClient({
+          defaultOptions: {
+            queries: { retry: false },
+            mutations: { retry: false },
+          },
+        })
+      }
+    >
+      <MemoryRouter initialEntries={[path]}>
+        <SupplierListPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
-  return client;
 }
-describe("supplier list", () => {
+
+describe("trang Nhà cung cấp", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(listSuppliers).mockResolvedValue({
-      rows: [row],
-      page: 1,
-      perPage: 20,
-      total: 1,
-      lastPage: 1,
+    vi.mocked(api.list).mockResolvedValue(pageOf([row]));
+    vi.mocked(api.get).mockResolvedValue(supplier);
+    vi.mocked(api.formOptions).mockResolvedValue({
+      next_code: "NCC00009",
+      groups: [],
+      payment_terms: [],
+      sales_users: [],
+      receivable_accounts: [{ number: "131", name: "Phải thu" }],
+      payable_accounts: [{ number: "331", name: "Phải trả" }],
     });
-    vi.mocked(createSupplier).mockResolvedValue(row);
-    vi.mocked(updateSupplier).mockResolvedValue({
-      ...row,
-      name: "New name",
-      version: 5,
+    vi.mocked(api.misaStatus).mockResolvedValue({
+      connections: [
+        { key: "HN", name: "MISA", last_success_at: null, last_failed: false },
+      ],
     });
+    vi.mocked(api.unlinked).mockResolvedValue(pageOf([vendor], 4));
   });
-  it("renders the inbound-style list and creates using an automatic code", async () => {
+
+  it("thêm nhà cung cấp với mã gợi ý và cờ Là khách hàng", async () => {
+    vi.mocked(api.create).mockResolvedValue(supplier);
     setup();
-    expect(await screen.findByText("Honda")).toBeInTheDocument();
+    expect(await screen.findByText(row.name)).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Danh sách nhà cung cấp" }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Thêm NCC" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText("Mã NCC")).toHaveValue(
-      "Tự động cấp khi lưu",
-    );
-    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
-      target: { value: "  New supplier  " },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu NCC" }));
-    await waitFor(() =>
-      expect(createSupplier).toHaveBeenCalledWith({
-        name: "New supplier",
-        status: "ACTIVE",
-        description: null,
-      }),
-    );
-  });
-  it("dùng khung danh sách phiếu nhập: cột ghim, menu cột, phân trang", async () => {
-    setup();
-    await screen.findByText("Honda");
-    expect(
-      screen.getAllByRole("columnheader").map((cell) => cell.textContent),
-    ).toEqual([
-      "#",
-      "Mã NCC",
-      "Tên nhà cung cấp",
-      "Mô tả",
-      "Trạng thái",
-      "Cập nhật cuối",
-      "Chức năng",
-    ]);
-    expect(
-      screen.getByText("Hiển thị 1 – 1 / 1 nhà cung cấp"),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Tên nhà cung cấp" }));
-    fireEvent.click(
-      await screen.findByRole("menuitemradio", { name: "Giảm dần" }),
-    );
-    expect(
-      screen.getByRole("columnheader", { name: "Tên nhà cung cấp" }),
-    ).toHaveAttribute("aria-sort", "descending");
-  });
-  it("opens the edit dialog from anywhere on an editable supplier row", async () => {
-    setup();
-    fireEvent.click(await screen.findByText("Honda"));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText("Mã NCC")).toHaveValue("NCC-001");
-    expect(within(dialog).getByLabelText(/Tên nhà cung cấp/)).toHaveValue(
-      "Honda",
-    );
-  });
-  it("edits the server UUID/version, preserving the read-only code", async () => {
-    setup();
-    fireEvent.click(await screen.findByRole("button", { name: "Sửa NCC-001" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText("Mã NCC")).toHaveAttribute("readonly");
-    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
-      target: { value: "New name" },
-    });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Lưu thay đổi" }),
-    );
-    await waitFor(() =>
-      expect(updateSupplier).toHaveBeenCalledWith("supplier-1", 4, {
-        name: "New name",
-        status: "ACTIVE",
-        description: "Linh kiện nhập khẩu",
-      }),
-    );
-  });
-  it("shows and saves the supplier description", async () => {
-    setup();
-    expect(await screen.findByText("Linh kiện nhập khẩu")).toHaveAttribute(
-      "title",
-      "Linh kiện nhập khẩu",
-    );
-    fireEvent.click(await screen.findByRole("button", { name: "Sửa NCC-001" }));
-    const dialog = await screen.findByRole("dialog");
-    const field = within(dialog).getByLabelText("Mô tả");
-    expect(field).toHaveValue("Linh kiện nhập khẩu");
-    fireEvent.change(field, { target: { value: "  Mô tả mới  " } });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Lưu thay đổi" }),
-    );
-    await waitFor(() =>
-      expect(updateSupplier).toHaveBeenCalledWith("supplier-1", 4, {
-        name: "Honda",
-        status: "ACTIVE",
-        description: "Mô tả mới",
-      }),
-    );
-  });
-  it("renders a dash when a supplier has no description", async () => {
-    vi.mocked(listSuppliers).mockResolvedValue({
-      rows: [{ ...row, description: null }],
-      page: 1,
-      perPage: 20,
-      total: 1,
-      lastPage: 1,
-    });
-    setup();
-    expect(await screen.findByText("—")).toBeInTheDocument();
-  });
-  it("rejects descriptions longer than 500 characters before saving", async () => {
-    setup();
-    fireEvent.click(screen.getByRole("button", { name: "Thêm NCC" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
-      target: { value: "A" },
-    });
-    fireEvent.change(within(dialog).getByLabelText("Mô tả"), {
-      target: { value: "a".repeat(501) },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu NCC" }));
-    expect(
-      await within(dialog).findByText("Mô tả không vượt quá 500 ký tự."),
-    ).toBeInTheDocument();
-    expect(createSupplier).not.toHaveBeenCalled();
-  });
-  it("asks for confirmation in-app before discarding unsaved changes", async () => {
-    setup();
-    fireEvent.click(await screen.findByRole("button", { name: "Sửa NCC-001" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
-      target: { value: "Draft name" },
-    });
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "Hủy" }));
-    const confirm = await screen.findByRole("dialog", {
-      name: "Bỏ thay đổi chưa lưu?",
-    });
-    fireEvent.click(
-      within(confirm).getByRole("button", { name: "Tiếp tục sửa" }),
-    );
-    expect(within(dialog).getByLabelText(/Tên nhà cung cấp/)).toHaveValue(
-      "Draft name",
-    );
-
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Hủy" }));
-    const confirmAgain = await screen.findByRole("dialog", {
-      name: "Bỏ thay đổi chưa lưu?",
-    });
-    fireEvent.click(
-      within(confirmAgain).getByRole("button", { name: "Bỏ thay đổi" }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "Sửa NCC" }),
-      ).not.toBeInTheDocument(),
-    );
-  });
-  it("nút X đóng form, có thay đổi chưa lưu thì hỏi lại", async () => {
-    setup();
-    fireEvent.click(await screen.findByRole("button", { name: "Sửa NCC-001" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
-      target: { value: "Draft name" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Đóng" }));
-    const confirm = await screen.findByRole("dialog", {
-      name: "Bỏ thay đổi chưa lưu?",
-    });
-    fireEvent.click(
-      within(confirm).getByRole("button", { name: "Bỏ thay đổi" }),
-    );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-
-    fireEvent.click(screen.getByRole("button", { name: "Sửa NCC-001" }));
-    fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Đóng",
-      }),
-    );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
-  it("preserves draft and blocks stale resubmission after 412", async () => {
-    vi.mocked(updateSupplier).mockRejectedValue({
-      response: { status: 412 },
-      isAxiosError: true,
-    });
-    setup();
-    fireEvent.click(await screen.findByRole("button", { name: "Sửa NCC-001" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
-      target: { value: "My draft" },
-    });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Lưu thay đổi" }),
-    );
-    expect(
-      await within(dialog).findByText(/đã được thay đổi bởi người khác/),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Tên nhà cung cấp/)).toHaveValue(
-      "My draft",
-    );
-    expect(
-      within(dialog).getByRole("button", { name: "Lưu thay đổi" }),
-    ).toBeDisabled();
-  });
-  it("supports read-only access and does not fetch for unauthorized users", async () => {
-    const client = setup(["supplier.view"]);
-    await screen.findByText("Honda");
-    expect(
-      screen.queryByRole("button", { name: "Thêm NCC" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Sửa NCC-001" }),
-    ).not.toBeInTheDocument();
-    client.clear();
-  });
-  it("shows list errors with retry instead of an empty table", async () => {
-    vi.mocked(listSuppliers).mockRejectedValue(new Error("Network"));
-    setup();
-    expect(
-      await screen.findByRole("button", { name: "Thử lại" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Chưa có nhà cung cấp")).not.toBeInTheDocument();
-  });
-  it("does not read the directory when the user lacks supplier.view", () => {
-    setup(["catalog.manage"]);
-    expect(screen.getByRole("alert")).toHaveTextContent("không có quyền");
-    expect(listSuppliers).not.toHaveBeenCalled();
-  });
-  it("allows create without edit and edit without create", async () => {
-    setup(["supplier.view", "supplier.create"]);
-    await screen.findByText("Honda");
-    expect(
-      screen.getByRole("button", { name: "Thêm NCC" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Sửa NCC-001" }),
-    ).not.toBeInTheDocument();
-    act(() =>
-      useAuthStore.setState({
-        permissionCodes: ["supplier.view", "supplier.update"],
-      }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Sửa NCC-001" }),
-      ).toBeInTheDocument(),
-    );
-    expect(
-      screen.queryByRole("button", { name: "Thêm NCC" }),
-    ).not.toBeInTheDocument();
-  });
-  it("validates blank names before creating", async () => {
-    setup();
-    fireEvent.click(screen.getByRole("button", { name: "Thêm NCC" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
-      target: { value: "  " },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu NCC" }));
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Thêm nhà cung cấp" }));
+    await screen.findByDisplayValue("NCC00009");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu" }));
     expect(
       await within(dialog).findByText("Nhập tên nhà cung cấp."),
-    ).toBeInTheDocument();
-    expect(createSupplier).not.toHaveBeenCalled();
-  });
-  it("blocks duplicate creation after an ambiguous network result", async () => {
-    vi.mocked(createSupplier).mockRejectedValue(
-      new Error("Network disconnected"),
-    );
-    setup();
-    fireEvent.click(screen.getByRole("button", { name: "Thêm NCC" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/Tên nhà cung cấp/), {
-      target: { value: "Ambiguous supplier" },
+    ).toBeVisible();
+    expect(api.create).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByLabelText(/^Tên nhà cung cấp/), {
+      target: { value: "Bắc Hà 2" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu NCC" }));
-    expect(
-      await within(dialog).findByText(/tránh tạo trùng/),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: "Lưu NCC" }),
-    ).toBeDisabled();
-    expect(createSupplier).toHaveBeenCalledTimes(1);
-    expect(within(dialog).getByLabelText(/Tên nhà cung cấp/)).toHaveValue(
-      "Ambiguous supplier",
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", { name: "Là khách hàng" }),
     );
-  });
-  it("changes the server status filter without duplicate choices", async () => {
-    setup();
-    await screen.findByText("Honda");
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Trạng thái" }));
-    const options = await screen.findAllByRole("option");
-    expect(options).toHaveLength(2);
-    fireEvent.click(screen.getByRole("option", { name: "Ngừng hoạt động" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lưu" }));
     await waitFor(() =>
-      expect(listSuppliers).toHaveBeenLastCalledWith(
-        expect.objectContaining({ status: "INACTIVE", page: 1 }),
-        expect.anything(),
+      expect(api.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: "NCC00009",
+          name: "Bắc Hà 2",
+          is_customer: true,
+          misa_links: [],
+        }),
       ),
     );
   });
-  it("resets the server page when searching", async () => {
-    setup();
-    await screen.findByText("Honda");
-    fireEvent.change(screen.getByRole("textbox", { name: "Tìm kiếm NCC" }), {
-      target: { value: "Kubota" },
+
+  it("sửa nhà cung cấp đã liên kết: đổi được mã, gửi kèm phiên bản đang mở", async () => {
+    vi.mocked(api.update).mockResolvedValue(supplier);
+    vi.mocked(api.get).mockResolvedValue({
+      ...supplier,
+      misa: [
+        {
+          connection: "HN",
+          state: "LINKED",
+          amis_id: "p-9",
+          amis_code: "NCC-001",
+          amis_name: null,
+          amis_inactive: false,
+        },
+      ],
     });
+    setup();
+    fireEvent.click(await screen.findByText(row.name));
+    fireEvent.change(await screen.findByDisplayValue(row.name), {
+      target: { value: "Bắc Hà mới" },
+    });
+    fireEvent.change(screen.getByDisplayValue("NCC-001"), {
+      target: { value: "NCC00077" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     await waitFor(() =>
-      expect(listSuppliers).toHaveBeenLastCalledWith(
-        expect.objectContaining({ q: "Kubota", page: 1 }),
-        expect.anything(),
+      expect(api.update).toHaveBeenCalledWith(
+        "s-1",
+        1,
+        expect.objectContaining({ name: "Bắc Hà mới", code: "NCC00077" }),
       ),
     );
+  });
+
+  it("nút Chưa đồng bộ mở danh sách nhà cung cấp MISA", async () => {
+    setup();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Chưa đồng bộ\s*4/ }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        name: "Nhà cung cấp MISA chưa đồng bộ",
+      }),
+    ).toBeVisible();
+    expect(await screen.findByText(vendor.name)).toBeVisible();
+  });
+
+  it("chỉ có quyền xem thì không thêm, sửa được", async () => {
+    setup(["supplier.view"]);
+    fireEvent.click(await screen.findByText(row.name));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Thêm|Sửa|Đồng bộ/ }),
+    ).toBeNull();
+  });
+
+  it("quyền thêm và quyền sửa tách nhau", async () => {
+    setup(["supplier.view", "supplier.create"]);
+    fireEvent.click(await screen.findByText(row.name));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Thêm nhà cung cấp" }),
+    ).toBeEnabled();
+  });
+
+  it("thiếu quyền xem thì không gọi danh sách", () => {
+    setup([]);
+    expect(api.list).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Bạn không có quyền xem danh sách nhà cung cấp."),
+    ).toBeVisible();
   });
 });

@@ -1,6 +1,6 @@
 /**
- * Hai hộp của danh sách khách MISA chưa đồng bộ: thêm hàng loạt vào WMS (xác nhận rồi kết quả) và
- * liên kết khách WMS trùng mã. Không ghi gì sang MISA.
+ * Hai hộp của danh sách khách, nhà cung cấp MISA chưa đồng bộ: thêm hàng loạt vào WMS (xác nhận rồi kết quả) và
+ * liên kết với đối tác đã có trên WMS. Không ghi gì sang MISA.
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,13 +15,13 @@ import {
   useImportMisaPartners,
   useLinkCustomer,
 } from "@/modules/master-data/hooks/use-customers";
-import {
-  getCustomer,
-  type MisaImportItem,
-  type UnlinkedPartner,
-  type UnlinkedPick,
+import type {
+  MisaImportItem,
+  UnlinkedPartner,
+  UnlinkedPick,
 } from "@/modules/master-data/services/customer.service";
-import { contactOf } from "./customer-list-shared";
+import { contactOf, sameCode } from "./customer-list-shared";
+import { usePartnerParty } from "./partner-party";
 
 export function CustomerMisaImportDialog({
   picks,
@@ -236,11 +236,12 @@ export function CustomerMisaLinkDialog({
 }) {
   const { copy: base } = useCustomerCopy();
   const copy = useCustomerMisaCopy();
+  const { api, role } = usePartnerParty();
   const link = useLinkCustomer();
   // Không cache: version cũ làm lần lưu bị 412.
   const query = useQuery({
-    queryKey: ["customer-form", "link", customerId] as const,
-    queryFn: () => getCustomer(customerId),
+    queryKey: ["customer-form", role, "link", customerId] as const,
+    queryFn: () => api.get(customerId),
     gcTime: 0,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -267,7 +268,9 @@ export function CustomerMisaLinkDialog({
       {
         onSuccess: () => {
           toast.success(copy.linked, {
-            description: `${customer.code} · ${customer.name}`,
+            description: [customer.code, customer.name]
+              .filter(Boolean)
+              .join(" · "),
           });
           onClose();
         },
@@ -281,6 +284,7 @@ export function CustomerMisaLinkDialog({
   const rows: Array<[string, string | null | undefined, string | null]> =
     customer
       ? [
+          [base.colCode, customer.code, partner.code],
           [base.name, customer.name, partner.name],
           [base.tax, customer.tax_code, partner.tax_code],
           [base.address, customer.address, partner.address],
@@ -292,6 +296,8 @@ export function CustomerMisaLinkDialog({
           ],
         ]
       : [];
+  // Trùng mã thì không cần dòng mã; nhà cung cấp cũ có thể chỉ trùng tên.
+  if (customer && sameCode(customer.code, partner.code)) rows.shift();
   return (
     <UiDialog
       open

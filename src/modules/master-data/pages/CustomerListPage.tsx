@@ -1,4 +1,7 @@
-/** AGY-01 Khách hàng (trước là Đại lý & nơi nhận): danh sách theo khung IN-01, form theo MISA. */
+/**
+ * AGY-01 Khách hàng (trước là Đại lý & nơi nhận): danh sách theo khung IN-01, form theo MISA.
+ * NCC-01 Nhà cung cấp dùng chung trang này qua PartnerPartyContext (SupplierListPage).
+ */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ActionButton } from "@/shared/components/actions";
@@ -18,10 +21,7 @@ import { useT } from "@/shared/i18n/useT";
 import { TABLE_PAGE_SIZE_OPTIONS } from "@/shared/constants/table-pagination";
 import { UI_STATE, uiStateProps } from "@/shared/constants/ui-state";
 import { useAuthStore } from "@/shared/store/auth.store";
-import {
-  hasAnyWmsPermission,
-  WMS_PERMISSION_CATALOG as P,
-} from "@/shared/constants/wms-permissions";
+import { hasAnyWmsPermission } from "@/shared/constants/wms-permissions";
 import {
   useCustomerMisaStatus,
   useCustomers,
@@ -37,6 +37,7 @@ import {
   contactOf,
   useOnline,
 } from "@/modules/master-data/components/customer/customer-list-shared";
+import { usePartnerParty } from "@/modules/master-data/components/customer/partner-party";
 import type {
   CustomerListParams,
   CustomerRow,
@@ -73,13 +74,15 @@ const SORT_ACCESSORS = {
 
 function CustomerList({
   canRead,
-  canManage,
+  canCreate,
+  canEdit,
   online,
   createRequested,
   onOpenUnlinked,
 }: {
   canRead: boolean;
-  canManage: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
   online: boolean;
   createRequested: boolean;
   onOpenUnlinked: () => void;
@@ -87,13 +90,15 @@ function CustomerList({
   const t = useT();
   const visible = usePageVisible();
   const { copy, locale } = useCustomerCopy();
+  const party = usePartnerParty();
+  const canManage = canCreate || canEdit;
   const [keyword, setKeyword] = useState("");
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [form, setForm] = useState<{ id: string | null } | null>(
-    createRequested ? { id: null } : null,
+    createRequested && canCreate ? { id: null } : null,
   );
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(keyword.trim()), 300);
@@ -123,7 +128,7 @@ function CustomerList({
   const tableRef = useRef<HTMLTableElement>(null);
   useFitPageToViewport(pageRef, canRead);
   const pins = usePinnedColumns(
-    "hn.customer.list.pinnedColumns",
+    `hn.${party.role}.list.pinnedColumns`,
     COLUMN_KEYS,
     DEFAULT_PINNED,
   );
@@ -137,7 +142,7 @@ function CustomerList({
     );
 
   const busy = query.isFetching || keyword.trim() !== search;
-  const canOpenEditor = canManage && online;
+  const canOpenEditor = canEdit && online;
   const hasFilters = keyword !== "" || Object.values(filters).some(Boolean);
   const setFilter = (patch: Partial<Filters>) => {
     setFilters((current) => ({ ...current, ...patch }));
@@ -171,7 +176,9 @@ function CustomerList({
       thClass: "hn-kh-col-code",
       tdClass: "hn-inbound-code",
       cell: (row) =>
-        canManage ? (
+        !row.code ? (
+          <span className="hn-kh-muted">{copy.noCode}</span>
+        ) : canEdit ? (
           <button
             type="button"
             title={row.code}
@@ -199,9 +206,9 @@ function CustomerList({
               : row.tax_code
                 ? `${copy.taxShort} ${row.tax_code}`
                 : copy.organization}
-            {row.is_vendor ? (
-              <span className="hn-kh-tag" title={copy.vendorTagHint}>
-                {copy.vendorTag}
+            {row[party.otherFlag] ? (
+              <span className="hn-kh-tag" title={copy.otherTagHint}>
+                {copy.otherTag}
               </span>
             ) : null}
           </span>
@@ -261,7 +268,7 @@ function CustomerList({
     <div
       ref={pageRef}
       className="hn-mvp-source-screen hn-inbound-list hn-directory-list hn-customer-list"
-      data-mvp-screen="AGY-01"
+      data-mvp-screen={party.screens.list}
     >
       <header className="hn-inbound-header">
         <div>
@@ -285,15 +292,17 @@ function CustomerList({
               </ActionButton>
             ) : null}
             <CustomerMisaSyncButton online={online} />
-            <ActionButton
-              kind="create"
-              icon={<UiIcon name="plus" />}
-              className="hn-inbound-create"
-              onClick={() => setForm({ id: null })}
-              disabled={!online}
-            >
-              {copy.create}
-            </ActionButton>
+            {canCreate ? (
+              <ActionButton
+                kind="create"
+                icon={<UiIcon name="plus" />}
+                className="hn-inbound-create"
+                onClick={() => setForm({ id: null })}
+                disabled={!online}
+              >
+                {copy.create}
+              </ActionButton>
+            ) : null}
           </div>
         ) : null}
       </header>
@@ -422,7 +431,7 @@ function CustomerList({
                     onUnpin={pins.unpin}
                   />
                 ))}
-                {canManage ? (
+                {canEdit ? (
                   <th className="hn-inbound-col-actions hn-col-pinned-right">
                     {t("shared.table.actionsColumn")}
                   </th>
@@ -464,12 +473,12 @@ function CustomerList({
                       </td>
                     );
                   })}
-                  {canManage ? (
+                  {canEdit ? (
                     <td className="hn-inbound-actions-cell hn-col-pinned-right">
                       <div className="hn-inbound-row-view">
                         <button
                           type="button"
-                          aria-label={`${copy.editAction} ${row.code}`}
+                          aria-label={`${copy.editAction} ${row.code || row.name}`}
                           disabled={!canOpenEditor}
                           onClick={() => setForm({ id: row.id })}
                         >
@@ -528,7 +537,7 @@ function CustomerList({
           </div>
         </footer>
       </section>
-      {form && canManage ? (
+      {form && (form.id ? canEdit : canCreate) ? (
         <CustomerFormDialog
           key={form.id ?? "new"}
           customerId={form.id}
@@ -556,7 +565,10 @@ export default function CustomerListPage({
   const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
   const allowed = (permission: string) =>
     hasAnyWmsPermission(permissionCodes, [permission], isSuperAdmin);
-  const canManage = allowed(P.AGENCY_MANAGE);
+  const party = usePartnerParty();
+  const canCreate = allowed(party.permissions.create);
+  const canEdit = allowed(party.permissions.edit);
+  const canManage = canCreate || canEdit;
   const online = useOnline();
   const [searchParams, setSearchParams] = useSearchParams();
   // Danh sách chưa đồng bộ nằm trên URL để nút Quay lại của trình duyệt về đúng danh sách.
@@ -569,15 +581,21 @@ export default function CustomerListPage({
     });
   if (canManage && searchParams.get("view") === "misa")
     return (
-      <CustomerMisaUnlinked online={online} onBack={() => openView(null)} />
+      <CustomerMisaUnlinked
+        online={online}
+        canCreate={canCreate}
+        canEdit={canEdit}
+        onBack={() => openView(null)}
+      />
     );
   return (
     <CustomerList
-      canRead={canManage || allowed(P.AGENCY_VIEW)}
-      canManage={canManage}
+      canRead={canManage || allowed(party.permissions.view)}
+      canCreate={canCreate}
+      canEdit={canEdit}
       online={online}
       createRequested={
-        openCreateOnMount || searchParams.get("screen") === "AGY-02"
+        openCreateOnMount || searchParams.get("screen") === party.screens.form
       }
       onOpenUnlinked={() => openView("misa")}
     />

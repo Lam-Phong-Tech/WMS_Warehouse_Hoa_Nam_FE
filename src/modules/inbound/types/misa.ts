@@ -11,7 +11,8 @@ export type InboundMisaState =
 
 /** Trạng thái MISA ở danh sách phiếu nhập (chỉ người có quyền giá). */
 export type InboundMisaListState =
-  Exclude<InboundMisaState, "MISSING" | "READY"> | "DRAFT";
+  | Exclude<InboundMisaState, "MISSING" | "READY">
+  | "DRAFT";
 
 export type InboundMisaAction =
   | "SAVE_DRAFT"
@@ -26,6 +27,9 @@ export type InboundMisaPriceSource = "FIXED" | "LAST" | "SALE" | "MANUAL";
 
 export interface InboundMisaHeader {
   supplierId?: string;
+  /** Mã đối tượng MISA khi đã liên kết, nếu chưa thì mã WMS. */
+  supplierCode?: string;
+  /** Kèm mã ở đầu ("MÃ · Tên") khi đã liên kết MISA. */
   supplierName: string;
   warehouseCode?: string;
   warehouseName: string;
