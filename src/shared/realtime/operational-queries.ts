@@ -16,6 +16,8 @@ const READ_ROOTS = new Set([
 
 const READ_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   inbound: ["list", "scan-entries"],
+  // Only the list: the open form owns unsaved lines and its own debt lookups.
+  "sales-invoices": ["list"],
   "mvp-outbound": [
     "list",
     "overview",
