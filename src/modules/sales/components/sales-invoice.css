@@ -387,6 +387,15 @@
   );
 }
 
+/* Ô chỉ nhận số máy chủ tính (% CK bán hàng): nền như ô khóa. */
+.hn-sales-lines .hn-inbound-lines__in:read-only {
+  background: #f3f6f8;
+  cursor: default;
+}
+/* Dải báo lỗi, cảnh báo dưới bảng hàng: tách khỏi hàng nút phía trên. */
+.hn-sales-lines ~ .MuiAlert-root {
+  margin-top: 12px;
+}
 /* Hộp khuyến mại dưới bảng hàng. */
 .hn-sales__promos {
   display: grid;

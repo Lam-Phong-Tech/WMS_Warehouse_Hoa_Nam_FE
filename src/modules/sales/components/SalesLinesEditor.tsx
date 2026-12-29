@@ -34,8 +34,15 @@ import {
 import "@/modules/inbound/components/inbound-lines-editor.css";
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
+const rateNumber = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 const fmt = (value: number | null | undefined) =>
   value === null || value === undefined ? "" : number.format(value);
+
+/** % chiết khấu gộp mà MISA nhận cho dòng này; dòng quà và khi chưa tính xong thì để trống. */
+const misaRate = (line: SalesInvoiceLine | undefined) =>
+  line?.misa_discount_rate === undefined || line.is_gift
+    ? ""
+    : `${rateNumber.format(line.misa_discount_rate)}%`;
 
 const ACCOUNT_FALLBACK: Record<SalesLineAccount, string[]> = {
   receivable_account: ["131"],
@@ -210,23 +217,28 @@ export function SalesLinesEditor({
   const goodsCount = lines.filter((line) => !line.isNote).length;
   let no = 0;
   const rows: Row[] = [
-    ...lines.map((line): Row =>
-      line.isNote
-        ? { key: line.key, kind: "note", line }
-        : { key: line.key, kind: "line", line, no: ++no },
+    ...lines.map(
+      (line): Row =>
+        line.isNote
+          ? { key: line.key, kind: "note", line }
+          : { key: line.key, kind: "line", line, no: ++no },
     ),
-    ...gifts.map((gift): Row => ({
-      key: `gift-${gift.reward_id}`,
-      kind: "gift",
-      gift,
-      no: ++no,
-    })),
-    ...pendingGifts.map((choice): Row => ({
-      key: `gift-${choice.reward_id}`,
-      kind: "pending",
-      choice,
-      no: ++no,
-    })),
+    ...gifts.map(
+      (gift): Row => ({
+        key: `gift-${gift.reward_id}`,
+        kind: "gift",
+        gift,
+        no: ++no,
+      }),
+    ),
+    ...pendingGifts.map(
+      (choice): Row => ({
+        key: `gift-${choice.reward_id}`,
+        kind: "pending",
+        choice,
+        no: ++no,
+      }),
+    ),
   ];
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -476,6 +488,24 @@ export function SalesLinesEditor({
               ),
           },
           slip && {
+            key: "promoCash",
+            head: copy("Số tiền KM", "Promo amount"),
+            className: "num",
+            view: (calc) => calc && (fmt(calc.promo_cash_per_unit) || "—"),
+          },
+          slip && {
+            key: "promoPercent",
+            head: copy("Số tiền CK bán hàng/SP", "Promo discount/item"),
+            className: "num",
+            view: (calc) =>
+              calc &&
+              (calc.promo_percents
+                ? calc.promo_percents
+                    .map((value) => `${fmt(Number(value))}%`)
+                    .join(" + ") || "0%"
+                : "—"),
+          },
+          slip && {
             key: "promo",
             head: copy("KM/chiếc", "Promo/unit"),
             className: "num",
@@ -485,16 +515,18 @@ export function SalesLinesEditor({
             key: "ck",
             head: copy("% CK bán hàng", "Sales discount %"),
             className: "num",
-            view: (calc) =>
-              calc && Number(calc.ck_bh_rate) ? fmt(calc.ck_bh_rate) : "",
-            edit: (line, _calc, index) =>
+            view: misaRate,
+            // Máy chủ tính từ khuyến mại, người lập không gõ được.
+            edit: (line, calc, index) =>
               line.isGift ? null : (
-                <InboundPriceInput
-                  className=""
-                  value={line.ckBhRate}
-                  placeholder="0"
-                  disabled={busy}
-                  onChange={(ckBhRate) => patch(line.key, { ckBhRate })}
+                <input
+                  className="hn-inbound-lines__in num"
+                  readOnly
+                  value={misaRate(calc)}
+                  title={copy(
+                    "% chiết khấu gửi MISA, tự tính từ khuyến mại",
+                    "Discount % sent to MISA, calculated from promotions",
+                  )}
                   aria-label={lineLabel(
                     copy("% CK bán hàng", "Sales discount %"),
                     index,
