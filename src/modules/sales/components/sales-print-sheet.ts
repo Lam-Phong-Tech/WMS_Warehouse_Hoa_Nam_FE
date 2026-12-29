@@ -36,10 +36,19 @@ const boxes = (line: Line) =>
     ? qtyCell(line.box_qty)
     : emptyCell;
 
-/** Số tiền giảm trên một chiếc, tách khuyến mại và chiết khấu bán hàng. */
+/**
+ * Số tiền giảm trên một chiếc. KM là phần giảm bằng tiền của chương trình; phần giảm theo %
+ * (của chương trình hoặc của dòng) quy ra tiền nằm ở CK bán hàng. Hai số cộng lại luôn bằng
+ * đơn giá trừ đơn giá thanh toán.
+ */
 function perUnit(line: Line) {
   const off = line.unit_price - line.net_unit_price;
-  const promo = Math.min(line.promo_per_unit, off);
+  // Chứng từ lưu trước khi tách hai phần chỉ có số gộp KM/chiếc.
+  const promo = Math.min(
+    line.promo_cash_per_unit ?? line.promo_per_unit,
+    line.promo_per_unit,
+    off,
+  );
   // Kiểu chiết khấu theo mặt hàng không có ck_bh_per_unit: phần giảm còn lại là chiết khấu.
   return { promo, discount: off - promo };
 }

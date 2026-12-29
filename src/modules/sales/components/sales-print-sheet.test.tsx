@@ -219,6 +219,37 @@ describe("bốn mẫu in toa hàng", () => {
     }
   });
 
+  it("KM gồm tiền và %: cột KM chỉ in phần tiền, phần % quy ra tiền ở CK bán hàng", () => {
+    const row = (
+      template: SalesPrintTemplate,
+      cash: number | null | undefined,
+    ) => {
+      const invoice = document_({});
+      Object.assign(invoice.lines[0], {
+        unit_price: 150000,
+        promo_per_unit: 52000,
+        promo_cash_per_unit: cash,
+        net_unit_price: 98000,
+        amount: 98000,
+      });
+      return buildPrintSheet(invoice, template)
+        .body[0].slice(5)
+        .map((cell) => cell.text);
+    };
+    for (const template of ["FREIGHT", "TWO_CK", "ONE_CK"] as const)
+      expect(row(template, 50000)).toEqual([
+        "150.000",
+        "50.000",
+        "2.000",
+        "98.000",
+        "98.000",
+      ]);
+    // Chương trình chỉ giảm %: không có tiền KM.
+    expect(row("ONE_CK", 0).slice(1, 3)).toEqual(["", "52.000"]);
+    // Chứng từ lưu trước khi tách: giữ cách in cũ.
+    expect(row("ONE_CK", null).slice(1, 3)).toEqual(["52.000", ""]);
+  });
+
   it("gợi ý mẫu theo khoản tiền đang có trên chứng từ", () => {
     expect(suggestPrintTemplate(document_({ freight_amount: 1 }))).toBe(
       "FREIGHT",
