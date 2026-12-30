@@ -1,239 +1,287 @@
-import { RowActionGroup } from "@/shared/components/actions";
+import { useMemo, useRef, type ReactNode } from "react";
 import { UiIcon } from "@/shared/ui";
-import { SortableTh } from "@/shared/components/data-display/SortableTh";
-import { TruncatedText } from "@/shared/components/data-display/TruncatedText";
+import { ColumnMenuTh } from "@/shared/components/data-display/ColumnMenuTh";
 import { SkuThumbnail } from "@/shared/components/data-display/SkuThumbnail";
-import { useClientSort } from "@/shared/components/data-display/useClientSort";
-import type { ResponsiveDataTableProps } from "@/shared/components/data-display/ResponsiveDataTable";
+import {
+  pinnedCellProps,
+  usePinnedColumns,
+  usePinnedOffsets,
+} from "@/shared/components/data-display/usePinnedColumns";
+import { rowActivationProps } from "@/shared/components/data-display/row-activation";
+import type {
+  ClientSortState,
+  SortDirection,
+} from "@/shared/components/data-display/useClientSort";
+import {
+  WARRANTY_IDENTIFICATION_STATUS_SHORT_LABELS,
+  WARRANTY_STATUS_LABELS,
+  warrantyPiiText,
+} from "@/modules/warranty/constants";
 import type { WarrantyCase } from "@/modules/warranty/types";
+import { businessLabel } from "@/shared/constants/business-labels";
+import { EMPTY_TEXT } from "@/shared/constants/display";
+import { usePromotionCopy } from "@/modules/master-data/components/promotion-copy";
+import { useT, tStatic as tUi } from "@/shared/i18n/useT";
 import { formatDate } from "@/shared/utils/format-date";
-import { tStatic as tUi } from "@/shared/i18n/useT";
 
-const formatListDate = (value?: string) =>
-  formatDate(value).replaceAll("-", "/");
+const COLUMN_KEYS = [
+  "index",
+  "received",
+  "code",
+  "product",
+  "serial",
+  "customer",
+  "due",
+] as const;
+type ColumnKey = (typeof COLUMN_KEYS)[number];
 
-export type WarrantyListSort = {
-  key: "defect" | "identification_type";
-  direction: "asc" | "desc";
-} | null;
+const dueDate = (row: WarrantyCase) =>
+  row.expected_completion_date ||
+  row.estimated_completion_date ||
+  row.expected_return_at;
+const serialOf = (row: WarrantyCase) =>
+  row.serial_number || row.item_code || row.temporary_item_code || "";
+const defectOf = (row: WarrantyCase) =>
+  (row.defects ?? [])
+    .map((defect) => defect.defect_name)
+    .filter(Boolean)
+    .join(", ") ||
+  row.defect ||
+  row.reported_defect ||
+  "";
+const dateText = (value?: string) => formatDate(value).replaceAll("-", "/");
 
-type WarrantyListTableProps = ResponsiveDataTableProps<WarrantyCase> & {
-  listSort?: WarrantyListSort;
-  rowNumberOffset?: number;
+/** Cột sắp được trong trang đang xem; "defect" và "identification" chọn ở bộ lọc. */
+const SORT_ACCESSORS: Record<string, (row: WarrantyCase) => string> = {
+  received: (row) => row.received_at || "",
+  code: (row) => row.case_code || "",
+  product: (row) => row.sku || row.sku_name || "",
+  serial: serialOf,
+  customer: (row) => row.customer_name || "",
+  due: (row) => dueDate(row) || "",
+  defect: (row) => row.defect_code || row.defect || "",
+  identification: (row) => row.identification_type || "",
 };
 
-/** Presentation only: every cell and action keeps the page's existing callbacks. */
+/** Bảng hồ sơ bảo hành, cùng kiểu với danh sách phiếu nhập kho. */
 export function WarrantyListTable({
-  columns,
   rows,
-  rowKey,
-  loading,
-  emptyText,
-  onRowClick,
-  renderRowActions,
-  listSort = null,
-  rowNumberOffset = 0,
-}: WarrantyListTableProps) {
-  const byKey = Object.fromEntries(
-    columns.map((column) => [column.key, column]),
-  );
-  const {
-    sortedRows: headerSortedRows,
-    sortState,
-    requestSort,
-  } = useClientSort(
-    rows,
-    Object.fromEntries(
-      columns
-        .filter((column) => column.sortAccessor)
-        .map((column) => [column.key, column.sortAccessor!]),
-    ),
-  );
-  const listSortAccessor = listSort && byKey[listSort.key]?.sortAccessor;
-  const sortedRows =
-    listSort && listSortAccessor
-      ? [...rows].sort((a, b) => {
-          const comparison = String(listSortAccessor(a) ?? "").localeCompare(
-            String(listSortAccessor(b) ?? ""),
-            "vi",
-            { numeric: true, sensitivity: "base" },
-          );
-          return listSort.direction === "asc" ? comparison : -comparison;
-        })
-      : headerSortedRows;
-  const cell = (key: string, row: WarrantyCase) => byKey[key]?.render(row);
-  const header = (key: string, label: string, className?: string) => (
-    <SortableTh
-      label={label}
-      sortKey={key}
-      sortState={sortState}
-      onSort={requestSort}
-      sortType={byKey[key]?.sortType}
-      className={className}
-    />
-  );
-  return (
-    <>
-      <div className="hn-war-table-wrap" aria-busy={loading}>
-        <table
-          className="hn-war-table"
-          aria-label={tUi("updatedUi.text_158cb245bd0c")}
-        >
-          <colgroup>
-            <col className="hn-war-index-col" />
-            <col className="hn-war-case-col" />
-            <col className="hn-war-product-col" />
-            <col className="hn-war-customer-col" />
-            <col className="hn-war-date-col" />
-            <col className="hn-war-status-col" />
-            <col className="hn-war-action-col" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th className="hn-war-index-col">#</th>
-              {header("case_code", tUi("updatedUi.text_7f401d2e3891"))}
-              {header("sku", tUi("updatedUi.text_82730807e057"))}
-              {header(
-                "customer",
-                tUi("warranty.list.colCustomer"),
-                "hn-war-customer-col",
-              )}
-              {header("received_at", tUi("updatedUi.text_2a2f8a4381c7"))}
-              {header("status", tUi("dashboard.composition.colStatus"))}
-              <th scope="col" aria-label={tUi("outbound.detail.colAction")} />
-            </tr>
-          </thead>
-          <tbody>
-            {loading && rows.length === 0
-              ? Array.from({ length: 7 }, (_, index) => (
-                  <tr
-                    key={index}
-                    className="hn-war-skeleton"
-                    aria-hidden="true"
-                  >
-                    {Array.from({ length: 7 }, (_, column) => (
-                      <td
-                        key={column}
-                        className={
-                          column === 3 ? "hn-war-customer-col" : undefined
-                        }
-                      >
-                        <span />
-                        <span />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : sortedRows.map((row, index) => (
-                  <tr key={rowKey(row)} onClick={() => onRowClick?.(row)}>
-                    <td className="hn-war-index-col" data-label="#">
-                      {rowNumberOffset + index + 1}
-                    </td>
-                    <td
-                      className="hn-war-case-cell"
-                      data-label={tUi("updatedUi.text_7f401d2e3891")}
-                    >
-                      <button
-                        type="button"
-                        className="hn-war-code"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onRowClick?.(row);
-                        }}
-                      >
-                        {cell("case_code", row)}
-                      </button>
-                      {row.serial_number || row.item_code ? (
-                        <small>SN: {row.serial_number || row.item_code}</small>
-                      ) : null}
-                      <span
-                        className={
-                          row.identification_type === "TEMP_ONLY"
-                            ? "hn-war-identification"
-                            : "hn-war-visually-hidden"
-                        }
-                      >
-                        {cell("identification_type", row)}
-                      </span>
-                    </td>
-                    <td data-label={tUi("updatedUi.text_82730807e057")}>
-                      <div className="hn-war-product">
-                        {row.image_url ? (
-                          <SkuThumbnail
-                            url={row.image_url}
-                            name={row.sku_name || row.sku}
-                            size={44}
-                          />
-                        ) : (
-                          <span className="hn-war-product-icon">
-                            <UiIcon name="cube" />
-                          </span>
-                        )}
-                        <div>
-                          <div>{cell("sku", row)}</div>
-                          {row.sku && row.sku_name ? (
-                            <small>{row.sku_name}</small>
-                          ) : null}
-                          <span className="hn-war-tablet-customer">
-                            {cell("customer", row)}
-                          </span>
-                          <span className="hn-war-defect">
-                            <span>
-                              {tUi("updatedUi.text_d0500dd9ad98") + " "}
-                            </span>
-                            {cell("defect", row)}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td
-                      className="hn-war-customer-col"
-                      data-label={tUi("warranty.list.colCustomer")}
-                    >
-                      <TruncatedText lines={2} maxWidth="100%">
-                        {cell("customer", row)}
-                      </TruncatedText>
-                    </td>
-                    <td
-                      className="hn-war-dates"
-                      data-label={tUi("updatedUi.text_2a2f8a4381c7")}
-                    >
-                      <span title={String(cell("received_at", row) || "")}>
-                        {formatListDate(row.received_at)}
-                      </span>
-                      <small title={tUi("updatedUi.text_61151ea4d85c")}>
-                        {formatListDate(
-                          row.expected_completion_date ||
-                            row.estimated_completion_date ||
-                            row.expected_return_at,
-                        )}
-                      </small>
-                    </td>
-                    <td data-label={tUi("dashboard.composition.colStatus")}>
-                      <span
-                        className={`hn-war-status hn-war-status--${row.status.toLowerCase()}`}
-                      >
-                        {cell("status", row)}
-                      </span>
-                    </td>
-                    <td className="hn-war-action-cell">
-                      <RowActionGroup
-                        className="hn-war-row-actions"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        {renderRowActions?.(row)}
-                      </RowActionGroup>
-                    </td>
-                  </tr>
-                ))}
-          </tbody>
-        </table>
-        {!loading && rows.length === 0 ? (
-          <div className="hn-war-empty" role="status">
-            <div>{emptyText}</div>
+  offset,
+  sortState,
+  onSort,
+  canViewPii,
+  onOpen,
+}: {
+  rows: WarrantyCase[];
+  offset: number;
+  sortState: ClientSortState;
+  onSort: (key: string, direction: SortDirection) => void;
+  canViewPii: boolean;
+  onOpen: (id: string) => void;
+}) {
+  const t = useT();
+  const copy = usePromotionCopy();
+  const tableRef = useRef<HTMLTableElement>(null);
+  const pins = usePinnedColumns("hn.warranty.list.pinnedColumns", COLUMN_KEYS, [
+    "index",
+    "received",
+    "code",
+  ]);
+  usePinnedOffsets(tableRef, pins.pinned);
+  const sortedRows = useMemo(() => {
+    const accessor = SORT_ACCESSORS[sortState.key ?? ""];
+    if (!accessor || !sortState.direction) return rows;
+    const sign = sortState.direction === "asc" ? 1 : -1;
+    return [...rows].sort(
+      (a, b) =>
+        sign *
+        accessor(a).localeCompare(accessor(b), "vi", {
+          numeric: true,
+          sensitivity: "base",
+        }),
+    );
+  }, [rows, sortState.key, sortState.direction]);
+
+  const columns: Record<
+    ColumnKey,
+    {
+      label: string;
+      thClass?: string;
+      tdClass?: string;
+      cell: (row: WarrantyCase, index: number) => ReactNode;
+    }
+  > = {
+    index: {
+      label: "#",
+      thClass: "hn-inbound-col-index",
+      tdClass: "hn-inbound-index",
+      cell: (_row, index) => offset + index + 1,
+    },
+    received: {
+      label: copy("Ngày tiếp nhận", "Received"),
+      thClass: "hn-warranty-col-date",
+      cell: (row) => dateText(row.received_at),
+    },
+    code: {
+      label: tUi("updatedUi.text_7f401d2e3891"),
+      thClass: "hn-inbound-col-code",
+      tdClass: "hn-inbound-code",
+      cell: (row) => (
+        <>
+          <button
+            type="button"
+            title={row.case_code}
+            onClick={() => onOpen(row.id)}
+          >
+            {row.case_code || EMPTY_TEXT}
+          </button>
+          <div className="hn-inbound-code-status hn-warranty-badges">
+            <span
+              className={`hn-inbound-status hn-warranty-status--${row.status.toLowerCase()}`}
+            >
+              <i />
+              {/* Trạng thái lạ (BE thêm enum mới) phải ra "Chưa xác định". */}
+              {businessLabel(WARRANTY_STATUS_LABELS, row.status)}
+            </span>
+            {row.identification_type === "TEMP_ONLY" ? (
+              <span className="hn-inbound-status hn-inbound-status--short">
+                <i />
+                {businessLabel(
+                  WARRANTY_IDENTIFICATION_STATUS_SHORT_LABELS,
+                  row.identification_type,
+                  EMPTY_TEXT,
+                )}
+              </span>
+            ) : null}
           </div>
-        ) : null}
-      </div>
-    </>
+        </>
+      ),
+    },
+    product: {
+      label: tUi("updatedUi.text_82730807e057"),
+      thClass: "hn-warranty-col-product",
+      cell: (row) => (
+        <div className="hn-warranty-product">
+          {row.image_url ? (
+            <SkuThumbnail
+              url={row.image_url}
+              name={row.sku_name || row.sku}
+              size={40}
+            />
+          ) : (
+            <span className="hn-warranty-product__icon" aria-hidden="true">
+              <UiIcon name="cube" />
+            </span>
+          )}
+          <div>
+            <b>
+              {row.sku ||
+                row.sku_name ||
+                (row.identification_type === "TEMP_ONLY"
+                  ? t("warranty.list.manualDescription")
+                  : EMPTY_TEXT)}
+            </b>
+            <small title={defectOf(row) || undefined}>
+              {(row.sku && row.sku_name) ||
+                (row.sku ? "" : row.manual_product_description)}
+            </small>
+          </div>
+        </div>
+      ),
+    },
+    serial: {
+      label: copy("Mã máy", "Machine code"),
+      thClass: "hn-warranty-col-serial",
+      cell: (row) => serialOf(row) || EMPTY_TEXT,
+    },
+    customer: {
+      label: t("warranty.list.colCustomer"),
+      thClass: "hn-inbound-col-supplier",
+      tdClass: "hn-warranty-customer",
+      // §13.8: che lại ở tầng hiển thị, không tin dữ liệu đã được che sẵn.
+      cell: (row) => (
+        <>
+          <span>
+            {warrantyPiiText(row.customer_name, canViewPii, "name") ||
+              EMPTY_TEXT}
+          </span>
+          <small>
+            {warrantyPiiText(row.customer_phone, canViewPii, "phone")}
+          </small>
+        </>
+      ),
+    },
+    due: {
+      label: tUi("updatedUi.text_61151ea4d85c"),
+      thClass: "hn-warranty-col-date",
+      cell: (row) => dateText(dueDate(row)),
+    },
+  };
+  const order = pins.order as ColumnKey[];
+  const cellProps = (key: ColumnKey) => {
+    const pin = pinnedCellProps(
+      key,
+      pins.isPinned(key),
+      pins.lastPinned === key,
+    );
+    return {
+      "data-col": pin["data-col"],
+      // Tên cột cho thẻ trên điện thoại.
+      "data-label":
+        key === "index" || key === "code" ? undefined : columns[key].label,
+      style: pin.style,
+      className:
+        [columns[key].tdClass, pin.className].filter(Boolean).join(" ") ||
+        undefined,
+    };
+  };
+
+  return (
+    <table
+      className="hn-inbound-table"
+      ref={tableRef}
+      aria-label={tUi("updatedUi.text_158cb245bd0c")}
+    >
+      <thead>
+        <tr>
+          {order.map((key) => (
+            <ColumnMenuTh
+              key={key}
+              colKey={key}
+              label={columns[key].label}
+              className={columns[key].thClass}
+              sortable={key !== "index"}
+              sortState={sortState}
+              onSort={onSort}
+              pinned={pins.isPinned(key)}
+              pinEdge={pins.lastPinned === key}
+              onPin={pins.pin}
+              onUnpin={pins.unpin}
+            />
+          ))}
+          <th className="hn-inbound-col-actions hn-col-pinned-right">
+            {t("shared.table.actionsColumn")}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {sortedRows.map((row, index) => (
+          <tr key={row.id} {...rowActivationProps(() => onOpen(row.id))}>
+            {order.map((key) => (
+              <td key={key} {...cellProps(key)}>
+                {columns[key].cell(row, index)}
+              </td>
+            ))}
+            <td className="hn-inbound-actions-cell hn-col-pinned-right">
+              <div className="hn-inbound-row-view">
+                <button type="button" onClick={() => onOpen(row.id)}>
+                  {copy("Xem", "View")}
+                </button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

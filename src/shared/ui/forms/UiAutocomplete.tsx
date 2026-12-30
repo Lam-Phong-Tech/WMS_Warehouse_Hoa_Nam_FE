@@ -96,6 +96,15 @@ interface UiAutocompleteBaseProps {
 /** Chọn một giá trị — xoá ô trả về `null`. */
 interface UiAutocompleteSingleProps extends UiAutocompleteBaseProps {
   multiple?: false;
+  /**
+   * Cho gõ giá trị ngoài danh sách: chữ trong ô do màn hình giữ. Chọn một dòng thì vẫn gọi
+   * `onChange`, màn hình tự đặt lại chữ theo dòng đó.
+   */
+  freeText?: {
+    value: string;
+    onChange: (text: string) => void;
+    maxLength?: number;
+  };
   /** Giá trị đang chọn — scalar, so khớp với `option.value`. */
   value: string | number | null;
   onChange: (value: string | number | null) => void;
@@ -104,6 +113,7 @@ interface UiAutocompleteSingleProps extends UiAutocompleteBaseProps {
 /** Chọn nhiều giá trị — mỗi lựa chọn là một chip, giá trị là mảng. */
 interface UiAutocompleteMultiProps extends UiAutocompleteBaseProps {
   multiple: true;
+  freeText?: undefined;
   value: Array<string | number>;
   onChange: (value: Array<string | number>) => void;
 }
@@ -136,6 +146,7 @@ export function UiAutocomplete({
   menuMinWidth = COLUMN_MENU_MIN_WIDTH,
   labelOnly = false,
   shrinkLabel,
+  freeText,
   id,
   sx,
   menuClassName,
@@ -211,7 +222,16 @@ export function UiAutocomplete({
       loading={loading}
       value={selected}
       multiple={multiple}
+      {...(freeText
+        ? {
+            freeSolo: true,
+            forcePopupIcon: true,
+            inputValue: freeText.value,
+          }
+        : {})}
       onChange={(_event, next) => {
+        // Enter khi chưa chọn dòng nào: chữ đã gõ nằm sẵn trong freeText.
+        if (typeof next === "string") return;
         if (multiple) {
           const picked = (next as UiAutocompleteOption[]) ?? [];
           // Dòng "+ Thêm mới" không phải giá trị thật — lọc bỏ trước khi trả ra.
@@ -242,6 +262,8 @@ export function UiAutocomplete({
         // chọn xong option — chuyển tiếp cả hai sẽ ghi đè từ khoá tìm kiếm bằng
         // nhãn vừa chọn rồi gọi lại API một lượt thừa.
         if (reason === "input") onInputChange?.(keyword);
+        if (reason === "input" || reason === "clear")
+          freeText?.onChange(keyword);
       }}
       /*
        * Danh mục thật (SKU, đại lý) tới vài nghìn dòng. Dựng hết một lượt thì
@@ -316,14 +338,18 @@ export function UiAutocomplete({
           }
         : {})}
       getOptionLabel={(option) =>
-        columns && !labelOnly && option.description
-          ? `${option.label} · ${option.description}`
-          : option.label
+        typeof option === "string"
+          ? option
+          : columns && !labelOnly && option.description
+            ? `${option.label} · ${option.description}`
+            : option.label
       }
-      getOptionKey={(option) => option.value}
+      getOptionKey={(option) =>
+        typeof option === "string" ? option : option.value
+      }
       getOptionDisabled={(option) => Boolean(option.disabled)}
       isOptionEqualToValue={(option, valueOption) =>
-        option.value === valueOption.value
+        typeof valueOption !== "string" && option.value === valueOption.value
       }
       noOptionsText={noOptionsText ?? t("shared.form.noOptions")}
       // MUI mặc định "Clear"/"Open"/"Close" — đó là tooltip VÀ aria-label của
@@ -398,6 +424,7 @@ export function UiAutocomplete({
               : {}),
             htmlInput: {
               ...params.slotProps?.htmlInput,
+              ...(freeText?.maxLength ? { maxLength: freeText.maxLength } : {}),
               ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
               ...(dataTestId ? { "data-testid": dataTestId } : {}),
             },

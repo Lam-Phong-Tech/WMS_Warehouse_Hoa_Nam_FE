@@ -1,0 +1,687 @@
+/* Form Tiếp nhận bảo hành toàn màn hình: hai cột có vạch chia, dưới 900px xếp một cột. */
+.hn-war-intake.hn-war-dialog .MuiDialog-paper {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.hn-war-intake.hn-war-dialog .MuiDialogTitle-root {
+  padding: 16px 72px 16px 28px;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.hn-war-intake.hn-war-dialog .MuiDialog-paper > .MuiIconButton-root {
+  right: 28px;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+}
+.hn-war-intake.hn-war-dialog .MuiDialogTitle-root + .MuiDialogContent-root {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.hn-war-intake.hn-war-dialog .MuiDialogContent-root > * {
+  flex: 1 0 auto;
+}
+/* Vạch chia hai cột kéo tới chân hộp khi form ngắn hơn màn hình. */
+.hn-war-intake .MuiDialogContent-root :has(.hn-wi-columns) {
+  display: grid;
+}
+.hn-war-intake.hn-war-dialog .hn-wi-columns .MuiInputBase-multiline {
+  padding: 0;
+}
+.hn-war-intake.hn-war-dialog .MuiDialogActions-root {
+  gap: 12px;
+  padding: 12px 28px;
+}
+.hn-wi-required {
+  margin-right: auto;
+  color: var(--ops-muted);
+  font-size: 13px;
+}
+.hn-war-intake i:is(.hn-wi-required > i, .hn-wi-label > i) {
+  color: var(--wms-error);
+  font-style: normal;
+}
+.hn-wi-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.hn-wi-columns.is-list {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+.hn-wi-columns > div {
+  min-width: 0;
+  padding: 20px 28px;
+}
+.hn-wi-columns > div + div {
+  border-left: 1px solid var(--ops-line);
+}
+.hn-wi-columns section + section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ops-line);
+}
+.hn-wi-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--ops-heading);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.hn-wi-heading > i {
+  color: var(--ops-link);
+}
+.hn-wi-heading small {
+  color: var(--ops-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.hn-wi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.hn-wi-grid > .is-full {
+  grid-column: 1 / -1;
+}
+.hn-wi-gap {
+  margin-top: 14px;
+}
+.hn-wi-hint {
+  margin: 6px 0 0;
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.hn-wi-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ops-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hn-wi-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.hn-wi-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Nhãn trên ô, cùng cỡ cho mọi loại ô. */
+.hn-wi-label,
+.hn-war-intake.hn-war-dialog .hn-wi-columns .MuiInputLabel-root,
+.hn-war-intake.hn-war-dialog
+  .hn-wi-columns
+  .MuiInputLabel-root.MuiInputLabel-shrink,
+.hn-war-intake.hn-war-dialog .hn-wi-columns .MuiFormLabel-root {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ops-heading);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.hn-war-intake.hn-war-dialog .hn-wi-columns .MuiFormLabel-root.Mui-error {
+  color: var(--wms-error);
+}
+.hn-war-intake .MuiFormLabel-asterisk {
+  color: var(--wms-error);
+}
+.hn-wi-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hn-wi-label .MuiIconButton-root {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--ops-muted);
+}
+
+/* Loại tiếp nhận: hai nút liền nhau. */
+.hn-wi-type {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 40px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--ops-pale);
+}
+.hn-wi-type label {
+  position: relative;
+  cursor: pointer;
+}
+.hn-wi-type input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.hn-wi-type span {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--ops-muted);
+  font-weight: 600;
+}
+.hn-wi-type input:checked + span {
+  background: var(--ops-surface);
+  color: var(--ops-heading);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ops-heading) 20%, transparent);
+}
+.hn-wi-type input:focus-visible + span {
+  outline: 2px solid var(--ops-primary);
+  outline-offset: 1px;
+}
+
+/* Ô quét mã và nút Nhập từ Excel. */
+.hn-wi-scan {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.hn-wi-scan > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.hn-war-intake.hn-war-dialog .hn-wi-scan .ant-input-affix-wrapper {
+  height: 52px;
+  padding: 0 6px 0 14px;
+  border: 1.5px solid var(--ops-primary);
+  border-radius: 8px;
+}
+.hn-war-intake.hn-war-dialog .hn-wi-scan .ant-input-affix-wrapper .ant-input {
+  font-size: 16px;
+  font-weight: 600;
+}
+.hn-war-intake .hn-wi-scan .ant-input-prefix {
+  margin-inline-end: 10px;
+  color: var(--ops-heading);
+  font-size: 18px;
+}
+.hn-war-intake .hn-wi-scan .ant-input-suffix .MuiButton-root {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  background: var(--ops-pale);
+  color: var(--ops-heading);
+  font-weight: 600;
+  box-shadow: none;
+}
+.hn-war-intake .hn-wi-scan .ant-input-suffix .MuiButton-root i {
+  color: inherit;
+}
+.hn-wi-excel {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  background: var(--ops-surface);
+  color: var(--ops-heading);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hn-wi-excel:hover:not(:disabled) {
+  border-color: var(--ops-link);
+  background: var(--ops-pale);
+}
+.hn-wi-excel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.hn-wi-menu .MuiMenuItem-root {
+  gap: 10px;
+  min-height: 40px;
+  color: var(--ops-text);
+  font-size: 14px;
+}
+.hn-wi-menu .MuiMenuItem-root > i {
+  color: var(--ops-link);
+}
+
+/* Máy đã nhận ra; bấm vào xem phiếu bán hàng và ngày xuất kho. */
+.hn-wi-machine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--wms-success-soft);
+  color: var(--ops-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hn-wi-machine:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--wms-success);
+}
+.hn-wi-machine__image {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--ops-surface);
+  color: var(--ops-link);
+}
+.hn-wi-machine__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hn-wi-machine__text {
+  flex: 1;
+  min-width: 0;
+}
+.hn-wi-machine__text > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.hn-wi-machine__text b {
+  color: var(--ops-heading);
+}
+.hn-wi-machine__text span {
+  font-size: 13px;
+}
+.hn-wi-machine__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wms-success-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hn-wi-machine > i {
+  color: var(--wms-success-text);
+}
+
+/* Danh sách máy nhập từ Excel. */
+.hn-wi-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.hn-wi-file > b {
+  color: var(--ops-heading);
+  overflow-wrap: anywhere;
+}
+.hn-wi-file > span {
+  margin-right: auto;
+}
+.hn-wi-table {
+  margin-top: 8px;
+  overflow-x: auto;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+}
+.hn-wi-table table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 18px;
+}
+.hn-wi-table th {
+  padding: 8px 10px;
+  background: var(--ops-table-header);
+  color: var(--ops-heading);
+  text-align: left;
+  white-space: nowrap;
+}
+.hn-wi-table td {
+  padding: 9px 10px;
+  border-top: 1px solid var(--ops-line);
+  vertical-align: top;
+}
+.hn-wi-table tbody tr:first-child td {
+  border-top: 0;
+}
+.hn-wi-table :is(th, td):nth-child(1) {
+  width: 40px;
+}
+.hn-wi-table :is(th, td):nth-child(4) {
+  width: 170px;
+}
+.hn-wi-table :is(th, td):nth-child(5) {
+  width: 40px;
+}
+.hn-wi-table tr.is-bad td {
+  background: color-mix(in srgb, var(--wms-error) 5%, var(--ops-surface));
+}
+.hn-wi-table small {
+  display: block;
+  color: var(--ops-muted);
+  font-size: 12px;
+}
+.hn-wi-table b {
+  color: var(--ops-heading);
+  overflow-wrap: anywhere;
+}
+.hn-wi-code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ops-link);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.hn-wi-code:hover {
+  text-decoration: underline;
+}
+.hn-wi-table input {
+  width: 100%;
+  min-width: 150px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--ops-line);
+  border-radius: 5px;
+  background: var(--ops-surface);
+  color: var(--ops-text);
+  font: inherit;
+  outline: 0;
+}
+.hn-wi-table input:focus {
+  border-color: var(--ops-primary);
+  box-shadow: 0 0 0 3px var(--ops-focus-ring);
+}
+.hn-wi-table input[aria-invalid="true"] {
+  border-color: var(--wms-error);
+}
+.hn-wi-table .is-ok {
+  color: var(--wms-success-text);
+}
+.hn-wi-table .is-missing {
+  color: var(--wms-warning-text);
+}
+.hn-wi-table .is-error {
+  color: var(--wms-error-text);
+}
+.hn-wi-remove {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -5px 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ops-muted);
+  cursor: pointer;
+}
+.hn-wi-remove:hover {
+  background: var(--ops-pale);
+  color: var(--wms-error-text);
+}
+
+/* Ngày mua, cùng kiểu ô ngày của phiếu nhập. */
+.hn-wi-date {
+  position: relative;
+  min-width: 0;
+}
+.hn-wi-date .hn-vuexy-date-field {
+  height: var(--ops-control-height);
+  border-color: var(--ops-line);
+  border-radius: var(--ops-radius-control);
+  background: var(--ops-surface);
+  color: var(--ops-text);
+}
+.hn-wi-date
+  .hn-vuexy-date-field:is(
+    :hover:not(:disabled),
+    [aria-expanded="true"],
+    :focus-visible
+  ) {
+  border-color: var(--ops-primary);
+  box-shadow: 0 0 0 3px var(--ops-focus-ring);
+}
+.hn-wi-date[aria-invalid="true"] .hn-vuexy-date-field {
+  border-color: var(--wms-error);
+}
+.hn-wi-date:has(.hn-wi-date__clear) [data-date-value] {
+  padding-right: 24px;
+}
+.hn-war-intake .hn-wi-date .hn-wi-date__clear {
+  position: absolute;
+  top: 6px;
+  right: 32px;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ops-muted);
+  font-size: 12px;
+}
+
+/* Ảnh và video. */
+.hn-wi-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.hn-wi-tile {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ops-pale);
+  color: var(--ops-link);
+  font-size: 12px;
+  line-height: 16px;
+}
+.hn-wi-tile.is-wide {
+  width: 208px;
+}
+.hn-wi-tile > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hn-wi-tile > span {
+  max-width: 184px;
+  overflow: hidden;
+  color: var(--ops-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hn-war-intake.hn-war-dialog .hn-wi-columns .hn-wi-tile .MuiIconButton-root {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  background: var(--ops-surface);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ops-heading) 30%, transparent);
+}
+.hn-wi-tile.is-add {
+  border: 1.5px dashed color-mix(in srgb, var(--ops-link) 40%, var(--ops-line));
+  background: var(--ops-canvas);
+  font-weight: 600;
+  cursor: pointer;
+}
+.hn-wi-tile.is-add:hover,
+.hn-wi-tile.is-add:focus-within {
+  border-color: var(--ops-link);
+  background: var(--ops-pale);
+}
+.hn-wi-tile.is-add small {
+  color: var(--ops-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.hn-wi-tile.is-add input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* Hộp phiếu bán hàng và ngày xuất kho của máy. */
+.hn-wi-info.MuiPaper-root {
+  width: min(440px, calc(100vw - 32px));
+  margin-top: 6px;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  background: var(--ops-surface);
+  color: var(--ops-text);
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: var(--ops-shadow-dialog);
+}
+.hn-wi-info h4 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 10px 8px 10px 16px;
+  border-bottom: 1px solid var(--ops-line);
+  color: var(--ops-heading);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.hn-wi-info h4 button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ops-muted);
+  cursor: pointer;
+}
+.hn-wi-info h4 button:hover {
+  background: var(--ops-pale);
+}
+.hn-wi-info :is(dl, p) {
+  margin: 0;
+  padding: 12px 16px 14px;
+}
+.hn-wi-info dl {
+  display: grid;
+  gap: 9px;
+}
+.hn-wi-info dl > div {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+}
+.hn-wi-info dt {
+  color: var(--ops-muted);
+}
+.hn-wi-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.hn-wi-info b {
+  color: var(--ops-heading);
+}
+.hn-wi-info a {
+  color: var(--ops-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+.hn-wi-info a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .hn-wi-columns,
+  .hn-wi-columns.is-list {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .hn-wi-columns > div {
+    padding: 16px;
+  }
+  .hn-wi-columns > div + div {
+    border-top: 1px solid var(--ops-line);
+    border-left: 0;
+  }
+  .hn-war-intake.hn-war-dialog .MuiDialogTitle-root {
+    padding-left: 16px;
+  }
+  .hn-war-intake.hn-war-dialog .MuiDialog-paper > .MuiIconButton-root {
+    right: 16px;
+  }
+  .hn-war-intake.hn-war-dialog .MuiDialogActions-root {
+    padding: 12px 16px;
+  }
+}
+@media (max-width: 600px) {
+  .hn-wi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hn-wi-scan {
+    flex-wrap: wrap;
+  }
+  .hn-wi-scan > :is(div:first-child, .hn-wi-excel) {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+  .hn-wi-machine {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+  .hn-wi-machine__status {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .hn-wi-required {
+    display: none;
+  }
+  .hn-war-intake.hn-war-dialog .MuiDialogActions-root .MuiButton-root {
+    flex: 1;
+  }
+}
+/* Đã chọn bệnh/lỗi thì chữ gợi ý bị cắt cụt, bỏ hẳn. */
+.hn-wi-columns .MuiAutocomplete-tag ~ input::placeholder {
+  color: transparent;
+}

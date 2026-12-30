@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
 import { renderWithProviders } from "@/test/test-utils";
 import { createMockAxiosError } from "@/shared/api/api-error";
 import { WarrantyIntakeModal } from "./WarrantyIntakeModal";
@@ -9,7 +10,8 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   refetch: vi.fn(),
   warehouses: vi.fn(),
-  classify: vi.fn(),
+  check: vi.fn(),
+  customers: vi.fn(),
 }));
 
 vi.mock("@/shared/data/reference-queries", () => ({
@@ -29,13 +31,16 @@ vi.mock("@/modules/master-data/hooks/use-mvp-master", () => ({
   useMvpDefects: () => ({ data: { data: [] } }),
   useCreateMvpDefect: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock("@/modules/scan/services/scanService", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/modules/scan/services/scanService")
-    >();
-  return { ...actual, classifyScanCodes: mocks.classify };
-});
+vi.mock(
+  "@/modules/warranty/services/warranty-intake.service",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("@/modules/warranty/services/warranty-intake.service")
+    >()),
+    checkIntakeCodes: mocks.check,
+    searchIntakeCustomers: mocks.customers,
+  }),
+);
 
 const WAREHOUSE_A = "11111111-1111-4111-8111-111111111111";
 const WAREHOUSE_B = "22222222-2222-4222-8222-222222222222";
@@ -46,17 +51,21 @@ const rows = [
 
 async function renderIntake() {
   const onCreated = vi.fn();
+  const onBatchCreated = vi.fn();
   renderWithProviders(
-    <WarrantyIntakeModal open onClose={vi.fn()} onCreated={onCreated} />,
+    <WarrantyIntakeModal
+      open
+      onClose={vi.fn()}
+      onCreated={onCreated}
+      onBatchCreated={onBatchCreated}
+    />,
   );
-  await screen.findByRole("combobox", { name: /Kho tiếp nhận bảo hành/ });
-  return { onCreated };
+  await screen.findByRole("combobox", { name: /Kho tiếp nhận/ });
+  return { onCreated, onBatchCreated };
 }
 
 async function selectWarehouse(name = /KHO-TONG-HN · Kho tổng/) {
-  fireEvent.mouseDown(
-    screen.getByRole("combobox", { name: /Kho tiếp nhận bảo hành/ }),
-  );
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: /Kho tiếp nhận/ }));
   fireEvent.click(await screen.findByRole("option", { name }));
 }
 
@@ -67,24 +76,66 @@ function fillCommonFields() {
   fireEvent.change(screen.getByLabelText(/Số điện thoại/), {
     target: { value: "0901234567" },
   });
-  fireEvent.change(screen.getByLabelText(/Bệnh \/ lỗi khách phản ánh/), {
+  fireEvent.change(screen.getByLabelText(/^Khách phản ánh/), {
     target: { value: "Không lên nguồn" },
   });
 }
 
 function fillIdentified() {
-  fireEvent.change(screen.getByPlaceholderText(/Quét QR tổng hợp/), {
+  fireEvent.change(screen.getByPlaceholderText(/Quét hoặc nhập mã máy/), {
     target: { value: "SER-001" },
   });
 }
 
 function fillTempOnly() {
   fireEvent.click(screen.getByRole("radio", { name: "Mất mã" }));
-  fireEvent.change(screen.getByLabelText(/Lý do mất\/không có mã/), {
+  fireEvent.change(screen.getByLabelText(/Lý do mất \/ không có mã/), {
     target: { value: "Mất tem máy" },
   });
   fireEvent.change(screen.getByLabelText(/Mô tả nhận diện máy/), {
     target: { value: "Máy khoan màu xanh" },
+  });
+}
+
+const ok = (code: string) => ({
+  code,
+  status: "OK",
+  item: {
+    item_id: `id-${code}`,
+    item_code: code,
+    item_status: "ISSUED",
+    sku_code: "MB-750",
+    sku_name: "Máy bơm nước",
+    image_url: null,
+  },
+  issue: {
+    document_id: "xk-2",
+    document_no: "XK00002",
+    issued_at: "2026-12-20T03:00:00Z",
+    warehouse_code: "KHO-TONG-HN",
+    warehouse_name: "Kho tổng",
+    sales: { id: "bh-2", no: "BH00002", date: "2026-12-19" },
+    customer: { code: "KH00001", name: "Cửa hàng Minh Phát" },
+  },
+});
+
+function importExcel(cells: string[][]) {
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet(cells),
+    "Sheet1",
+  );
+  const bytes = XLSX.write(workbook, {
+    type: "array",
+    bookType: "xlsx",
+  }) as ArrayBuffer;
+  const file = new File([bytes], "may.xlsx", {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  file.arrayBuffer = () => Promise.resolve(bytes);
+  fireEvent.change(screen.getByTestId("warranty-intake-file"), {
+    target: { files: [file] },
   });
 }
 
@@ -101,7 +152,9 @@ describe("WarrantyIntakeModal warehouse selection", { timeout: 60_000 }, () => {
       case_code: "WC-1",
       identification_type: "IDENTIFIED",
     });
-    mocks.classify.mockReset();
+    mocks.check.mockReset();
+    mocks.customers.mockReset();
+    mocks.customers.mockResolvedValue([]);
     mocks.refetch.mockReset();
     mocks.warehouses.mockReturnValue({
       data: rows,
@@ -139,49 +192,173 @@ describe("WarrantyIntakeModal warehouse selection", { timeout: 60_000 }, () => {
     },
   );
 
-  it("giữ mã vừa quét trong ô và hiển thị kết quả phân loại", async () => {
-    mocks.classify.mockResolvedValue({
-      normalized_code_value: "SER-900",
-      sku_code: "SKU-900",
-      item_unique: "SER-900",
-      object_status: "ISSUED",
-    } as never);
+  it("quét mã hiện đúng máy, bấm vào thẻ máy xem phiếu bán hàng và ngày xuất kho", async () => {
+    mocks.check.mockResolvedValue([ok("SER-900")]);
     await renderIntake();
-    await selectWarehouse();
-    const input = screen.getByPlaceholderText(/Quét QR tổng hợp/);
-    fireEvent.change(input, { target: { value: "SER-900" } });
-    // antd Input is mocked without prefix/suffix in tests, so the "Quét"
-    // button does not mount here; Enter goes through the same submit() path.
+    const input = screen.getByPlaceholderText(/Quét hoặc nhập mã máy/);
+    fireEvent.change(input, { target: { value: "ser-900" } });
     fireEvent.keyDown(input, { key: "Enter" });
 
-    await waitFor(() =>
-      expect(mocks.classify).toHaveBeenCalledWith({
-        raw_code: "SER-900",
-        context: "WARRANTY_RECEIVE",
-        warehouse_id: WAREHOUSE_A,
-      }),
-    );
-    await waitFor(() => expect(input).toHaveValue("SER-900"));
-    expect(
-      await screen.findByText(/Đã nhận diện sản phẩm/),
-    ).toBeInTheDocument();
+    const card = await screen.findByRole("button", {
+      name: /MB-750 · Máy bơm nước/,
+    });
+    expect(mocks.check).toHaveBeenCalledWith(["SER-900"]);
+    expect(input).toHaveValue("SER-900");
+    fireEvent.click(card);
+    expect(await screen.findByText("Máy SER-900")).toBeInTheDocument();
+    expect(screen.getByText("BH00002")).toBeInTheDocument();
+    expect(screen.getByText("XK00002")).toBeInTheDocument();
   });
 
-  it("báo lỗi chọn kho khi quét mã trước khi chọn kho", async () => {
+  it("mã không nhận ra thì báo dưới ô quét, giữ nguyên mã và loại tiếp nhận", async () => {
+    mocks.check.mockResolvedValue([
+      { code: "LA-1", status: "NOT_FOUND", item: null, issue: null },
+    ]);
     await renderIntake();
-    const input = screen.getByPlaceholderText(/Quét QR tổng hợp/);
-    fireEvent.change(input, { target: { value: "SER-900" } });
+    const input = screen.getByPlaceholderText(/Quét hoặc nhập mã máy/);
+    fireEvent.change(input, { target: { value: "LA-1" } });
     fireEvent.keyDown(input, { key: "Enter" });
-
     expect(
-      (
-        await screen.findAllByText(
-          "Vui lòng chọn kho tiếp nhận bảo hành trước khi quét mã.",
-        )
-      ).length,
-    ).toBeGreaterThan(0);
-    expect(mocks.classify).not.toHaveBeenCalled();
-    expect(input).toHaveValue("SER-900");
+      await screen.findByText(/Không tìm thấy máy theo mã đã nhập/),
+    ).toBeInTheDocument();
+    expect(input).toHaveValue("LA-1");
+    expect(screen.getByRole("radio", { name: "Có mã máy" })).toBeChecked();
+  });
+
+  it("chọn khách trong danh mục thì điền số điện thoại và lưu khách theo hồ sơ", async () => {
+    mocks.customers.mockResolvedValue([
+      {
+        id: "kh-1",
+        code: "KH00001",
+        name: "Cửa hàng Minh Phát",
+        phone: "+84 900 000 001",
+        address: "Số 12 đường Mẫu",
+        address_value: "Số 12 đường Mẫu",
+      },
+    ]);
+    const { onCreated } = await renderIntake();
+    await selectWarehouse();
+    fillIdentified();
+    const name = screen.getByLabelText(/Tên khách gửi/);
+    fireEvent.mouseDown(name);
+    fireEvent.click(await screen.findByRole("option", { name: /Minh Phát/ }));
+    expect(name).toHaveValue("Cửa hàng Minh Phát");
+    expect(screen.getByLabelText(/Số điện thoại/)).toHaveValue("0900000001");
+    fireEvent.change(screen.getByLabelText(/^Khách phản ánh/), {
+      target: { value: "Không lên nguồn" },
+    });
+    save();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    const [request] = mocks.create.mock.calls[0] as [Record<string, unknown>];
+    expect(request).toMatchObject({
+      customer_id: "kh-1",
+      customer_name: "Cửa hàng Minh Phát",
+      customer_phone: "0900000001",
+    });
+    // Máy chủ từ chối mảng rỗng khi chưa chọn bệnh/lỗi.
+    expect(request.defect_ids).toBeUndefined();
+  });
+
+  it("sửa tên sau khi chọn khách thì lưu như khách lẻ", async () => {
+    mocks.customers.mockResolvedValue([
+      {
+        id: "kh-1",
+        code: "KH00001",
+        name: "Cửa hàng Minh Phát",
+        phone: null,
+        address: null,
+        address_value: null,
+      },
+    ]);
+    await renderIntake();
+    await selectWarehouse();
+    fillIdentified();
+    const name = screen.getByLabelText(/Tên khách gửi/);
+    fireEvent.mouseDown(name);
+    fireEvent.click(await screen.findByRole("option", { name: /Minh Phát/ }));
+    fillCommonFields();
+    save();
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer_name: "Nguyễn Văn A",
+        customer_id: undefined,
+      }),
+    );
+  });
+
+  it("nhập Excel: chỉ lưu dòng hợp lệ, mỗi máy một hồ sơ", async () => {
+    mocks.check.mockImplementation((codes: string[]) =>
+      Promise.resolve(
+        codes.map((code) =>
+          code === "SAI-1"
+            ? { code, status: "NOT_FOUND", item: null, issue: null }
+            : ok(code),
+        ),
+      ),
+    );
+    const { onBatchCreated, onCreated } = await renderIntake();
+    await selectWarehouse();
+    fillCommonFields();
+    importExcel([
+      ["Mã máy", "Khách phản ánh"],
+      ["SER-1", "Không chạy"],
+      ["SAI-1", "Rò nước"],
+      ["ser-2", ""],
+      ["SER-1", "Lặp"],
+    ]);
+    expect(
+      await screen.findByText("2 máy hợp lệ, 2 dòng lỗi"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Không tìm thấy mã này")).toBeInTheDocument();
+    expect(screen.getByText("Trùng máy trong danh sách")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu 2 hồ sơ" }));
+    expect(mocks.create).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Khách phản ánh SER-2"), {
+      target: { value: "Kêu to" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu 2 hồ sơ" }));
+    await waitFor(() => expect(onBatchCreated).toHaveBeenCalledTimes(1));
+    expect(
+      mocks.create.mock.calls.map(([row]) => [
+        (row as Record<string, unknown>).item_code,
+        (row as Record<string, unknown>).reported_defect,
+      ]),
+    ).toEqual([
+      ["SER-1", "Không chạy"],
+      ["SER-2", "Kêu to"],
+    ]);
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it("máy bị từ chối ở lại danh sách kèm lý do và lưu lại được", async () => {
+    mocks.check.mockImplementation((codes: string[]) =>
+      Promise.resolve(codes.map(ok)),
+    );
+    mocks.create.mockRejectedValueOnce(
+      createMockAxiosError({
+        status: 422,
+        data: { error: { code: "ACTIVE_WARRANTY_EXISTS" }, message: "x" },
+      }),
+    );
+    const { onBatchCreated } = await renderIntake();
+    await selectWarehouse();
+    fillCommonFields();
+    importExcel([
+      ["Mã máy", "Khách phản ánh"],
+      ["SER-1", "Không chạy"],
+      ["SER-2", "Kêu to"],
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: "Lưu 2 hồ sơ" }));
+    expect(
+      await screen.findByText(/Máy đang có hồ sơ bảo hành/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("SER-2")).not.toBeInTheDocument();
+    expect(onBatchCreated).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Lưu 1 hồ sơ" }));
+    await waitFor(() => expect(onBatchCreated).toHaveBeenCalledTimes(1));
+    expect(mocks.create).toHaveBeenCalledTimes(3);
   });
 
   it("đổi kho áp dụng kho mới khi lưu", async () => {
@@ -251,7 +428,7 @@ describe("WarrantyIntakeModal warehouse selection", { timeout: 60_000 }, () => {
     fireEvent.click(screen.getByRole("radio", { name: "Mất mã" }));
     expect(screen.queryByText(message)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Có mã máy" }));
-    expect(screen.getByPlaceholderText(/Quét QR tổng hợp/)).toHaveValue(
+    expect(screen.getByPlaceholderText(/Quét hoặc nhập mã máy/)).toHaveValue(
       "SER-001",
     );
   });
@@ -266,7 +443,7 @@ describe("WarrantyIntakeModal warehouse selection", { timeout: 60_000 }, () => {
     });
     await renderIntake();
     expect(
-      screen.getByRole("combobox", { name: /Kho tiếp nhận bảo hành/ }),
+      screen.getByRole("combobox", { name: /Kho tiếp nhận/ }),
     ).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByText(/Không tải được danh sách kho tiếp nhận/),

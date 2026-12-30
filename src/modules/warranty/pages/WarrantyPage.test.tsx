@@ -169,8 +169,7 @@ describe("WarrantyPage (WAR-01 hub)", () => {
 
     expect(await screen.findByText("BH-0001")).toBeInTheDocument();
     expect(screen.getByText("BH-0002")).toBeInTheDocument();
-    // Cột "Nhận diện" hiển thị nhãn tiếng Việt, không lộ enum thô của BE.
-    expect(screen.getByText("Đã xác định")).toBeInTheDocument();
+    // Nhãn nhận diện chỉ gắn cho hồ sơ tiếp nhận tạm, không lộ enum thô của BE.
     expect(screen.getByText("Tiếp nhận tạm")).toBeInTheDocument();
     expect(screen.queryByText("TEMP_ONLY")).not.toBeInTheDocument();
     // Chi tiết nhận diện (TEMP_ONLY/mã tạm) đã chuyển hẳn vào modal "Xem chi tiết" — cột list chỉ giữ định danh case.
@@ -187,7 +186,9 @@ describe("WarrantyPage (WAR-01 hub)", () => {
 
     expect(screen.getByTestId("sku-thumbnail")).toBeInTheDocument();
     // CASES[1] không có image_url: vẫn dùng icon hộp như trước.
-    expect(document.querySelectorAll(".hn-war-product-icon")).toHaveLength(1);
+    expect(
+      document.querySelectorAll(".hn-warranty-product__icon"),
+    ).toHaveLength(1);
   });
 
   it("ẩn nút tiếp nhận khi thiếu warranty.manage", async () => {
@@ -214,10 +215,12 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     expect(placeholder).not.toMatch(/quét/i);
     expect(placeholder).toContain("sản phẩm");
     expect(placeholder).not.toContain("tên khách");
-    // Dùng đúng icon kính lúp chuẩn của SearchInput và giữ toàn bộ gợi ý
+    // Có icon kính lúp như danh sách phiếu nhập kho và giữ toàn bộ gợi ý
     // trong title để hover vẫn đọc được khi placeholder bị cắt.
     expect(
-      searchInput.closest(".MuiInputBase-root")?.querySelector(".fi-rr-search"),
+      searchInput
+        .closest(".hn-inbound-search-field")
+        ?.querySelector(".fi-rr-search"),
     ).not.toBeNull();
     expect(searchInput).toHaveAttribute("title", placeholder);
   });
@@ -236,7 +239,7 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     expect(placeholder).toContain("sản phẩm");
   });
 
-  it("mọi dòng chỉ có nút Chi tiết và mở đúng hồ sơ (WAR-03)", async () => {
+  it("mọi dòng chỉ có nút Xem và mở đúng hồ sơ (WAR-03)", async () => {
     renderWithProviders(<WarrantyPage />, ["/warranty"]);
 
     const firstRow = (
@@ -246,15 +249,15 @@ describe("WarrantyPage (WAR-01 hub)", () => {
       .getByRole("button", { name: "BH-0002" })
       .closest("tr")!;
     expect(
-      within(firstRow).getByRole("button", { name: "Chi tiết" }),
+      within(firstRow).getByRole("button", { name: "Xem" }),
     ).toBeInTheDocument();
     expect(
-      within(secondRow).getByRole("button", { name: "Chi tiết" }),
+      within(secondRow).getByRole("button", { name: "Xem" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Thao tác hồ sơ/ }),
     ).not.toBeInTheDocument();
-    fireEvent.click(within(firstRow).getByRole("button", { name: "Chi tiết" }));
+    fireEvent.click(within(firstRow).getByRole("button", { name: "Xem" }));
 
     expect(await screen.findByTestId("detail-modal")).toHaveTextContent("wc-1");
   });
@@ -277,7 +280,7 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     );
     expect(
       screen.getByRole("combobox", { name: "Lọc hồ sơ quá hạn" }),
-    ).toHaveTextContent("Hồ sơ: Quá hạn");
+    ).toHaveTextContent("Hồ sơ:Quá hạn");
     fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
     await waitFor(() =>
       expect(fetchWarrantyCases).toHaveBeenLastCalledWith(
@@ -292,14 +295,14 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     });
     fireEvent.mouseDown(overdueFilter);
     expect(screen.getAllByRole("option")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("option", { name: "Hồ sơ: Quá hạn" }));
+    fireEvent.click(screen.getByRole("option", { name: "Quá hạn" }));
     await waitFor(() =>
       expect(fetchWarrantyCases).toHaveBeenLastCalledWith(
         expect.objectContaining({ overdue: true, page: 1 }),
       ),
     );
     fireEvent.mouseDown(overdueFilter);
-    fireEvent.click(screen.getByRole("option", { name: "Hồ sơ: Tất cả" }));
+    fireEvent.click(screen.getByRole("option", { name: "Tất cả" }));
     await waitFor(() =>
       expect(fetchWarrantyCases).toHaveBeenLastCalledWith(
         expect.objectContaining({ overdue: undefined, page: 1 }),
@@ -328,7 +331,7 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     );
     expect(
       screen.getByRole("combobox", { name: "Lọc hồ sơ quá hạn" }),
-    ).toHaveTextContent("Hồ sơ: Quá hạn");
+    ).toHaveTextContent("Hồ sơ:Quá hạn");
   });
 
   it("deep-link ?screen=WAR-02 mở modal tiếp nhận", async () => {
@@ -396,9 +399,9 @@ describe("WarrantyPage (WAR-01 hub)", () => {
       (option) => option.textContent,
     );
 
-    expect(options).toContain("Nhận diện: Đã xác định");
-    expect(options).toContain("Nhận diện: Tiếp nhận tạm");
-    expect(options).not.toContain("Nhận diện: Đã xác định sản phẩm");
+    expect(options).toContain("Đã xác định");
+    expect(options).toContain("Tiếp nhận tạm");
+    expect(options).not.toContain("Đã xác định sản phẩm");
   });
 
   it("lọc Bệnh/lỗi gửi defect_id của mục đã chọn và về trang 1", async () => {
@@ -429,9 +432,9 @@ describe("WarrantyPage (WAR-01 hub)", () => {
       .filter((text) => text.includes("DEF-"));
 
     expect(codes).toEqual([
-      "Bệnh/lỗi: DEF-001 · Không lên nguồn",
-      "Bệnh/lỗi: DEF-004 · Chập điện",
-      "Bệnh/lỗi: DEF-009 · Kêu to bất thường",
+      "DEF-001 · Không lên nguồn",
+      "DEF-004 · Chập điện",
+      "DEF-009 · Kêu to bất thường",
     ]);
   });
 
@@ -487,9 +490,7 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     fireEvent.mouseDown(screen.getByLabelText("Sắp xếp danh sách bảo hành"));
     fireEvent.click(await screen.findByRole("option", { name: /Cũ nhất/ }));
     fireEvent.mouseDown(screen.getByLabelText("Lọc hồ sơ quá hạn"));
-    fireEvent.click(
-      await screen.findByRole("option", { name: "Hồ sơ: Quá hạn" }),
-    );
+    fireEvent.click(await screen.findByRole("option", { name: "Quá hạn" }));
     fireEvent.mouseDown(screen.getByLabelText("Số dòng mỗi trang"));
     fireEvent.click(await screen.findByRole("option", { name: "20 / trang" }));
 
@@ -540,13 +541,13 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     expect(await screen.findByTestId("detail-modal")).toHaveTextContent("wc-2");
   });
 
-  it("mở Chi tiết bằng bàn phím không nhầm hồ sơ của dòng khác", async () => {
+  it("bấm Xem bằng bàn phím không nhầm hồ sơ của dòng khác", async () => {
     const user = userEvent.setup();
     renderWithProviders(<WarrantyPage />, ["/warranty"]);
     const row = (
       await screen.findByRole("button", { name: "BH-0002" })
     ).closest("tr")!;
-    const detailButton = within(row).getByRole("button", { name: "Chi tiết" });
+    const detailButton = within(row).getByRole("button", { name: "Xem" });
     expect(screen.queryByTestId("detail-modal")).not.toBeInTheDocument();
     act(() => detailButton.focus());
     await user.keyboard("{Enter}");
@@ -569,11 +570,11 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     expect(
       within(table).queryByRole("columnheader", { name: "Tuổi hồ sơ" }),
     ).not.toBeInTheDocument();
-    expect(within(table).getAllByRole("columnheader")).toHaveLength(7);
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(8);
     expect(
       within(table).getByRole("columnheader", { name: "#" }),
     ).toBeInTheDocument();
-    expect(table.querySelectorAll("tbody tr:first-child td")).toHaveLength(7);
+    expect(table.querySelectorAll("tbody tr:first-child td")).toHaveLength(8);
     expect(
       table.querySelector("tbody tr:first-child td:first-child"),
     ).toHaveTextContent("1");
@@ -606,7 +607,7 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     const dataRow = (
       await screen.findByRole("button", { name: "BH-DATA" })
     ).closest("tr")!;
-    expect(within(dataRow).getByText("SN: SN-FROM-API")).toBeInTheDocument();
+    expect(within(dataRow).getByText("SN-FROM-API")).toBeInTheDocument();
     expect(within(dataRow).queryByText(/ITEM-ALIAS/)).not.toBeInTheDocument();
     expect(within(dataRow).getByText("10/08/2026")).toBeInTheDocument();
     expect(within(dataRow).getByText("25/09/2026")).toBeInTheDocument();
@@ -615,14 +616,14 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     const missingRow = screen
       .getByRole("button", { name: "BH-MISSING" })
       .closest("tr")!;
-    expect(within(missingRow).queryByText(/^SN:/)).not.toBeInTheDocument();
+    expect(within(missingRow).getByText("TEMP-0002")).toBeInTheDocument();
     expect(
       within(missingRow).queryByText(/item-internal-uuid/),
     ).not.toBeInTheDocument();
     expect(missingRow.querySelector('[data-label="Tuổi hồ sơ"]')).toBeNull();
-    expect(missingRow.querySelector('[title="Hạn xử lý"]')).toHaveTextContent(
-      "Chưa có",
-    );
+    expect(
+      missingRow.querySelector('[data-label="Hạn xử lý"]'),
+    ).toHaveTextContent("Chưa có");
   });
 
   it("sắp xếp Bệnh/lỗi và Nhận diện trong bộ lọc, không gọi API khác", async () => {
@@ -657,26 +658,20 @@ describe("WarrantyPage (WAR-01 hub)", () => {
     expect(screen.queryByTestId("detail-modal")).not.toBeInTheDocument();
   });
 
-  it("đang tải giữ khung skeleton và không hiển thị nhầm trạng thái rỗng", async () => {
+  it("đang tải giữ đầu bảng và không hiển thị nhầm trạng thái rỗng", async () => {
     vi.mocked(fetchWarrantyCases).mockImplementation(
       () =>
         new Promise<Awaited<ReturnType<typeof fetchWarrantyCases>>>(() => {}),
     );
     renderWithProviders(<WarrantyPage />, ["/warranty"]);
 
-    expect(await screen.findByTestId("ui-state-loading-table")).toHaveAttribute(
-      "aria-busy",
-      "true",
-    );
+    expect(
+      await screen.findByTestId("ui-state-loading-table"),
+    ).toBeInTheDocument();
     const table = screen.getByRole("table", {
       name: "Danh sách hồ sơ bảo hành",
     });
-    const skeletonRows = table.querySelectorAll("tbody tr.hn-war-skeleton");
-    expect(skeletonRows.length).toBeGreaterThan(0);
-    skeletonRows.forEach((row) =>
-      expect(row).toHaveAttribute("aria-hidden", "true"),
-    );
-    expect(table.closest(".hn-war-table-wrap")).toHaveAttribute(
+    expect(table.closest(".hn-inbound-table-region")).toHaveAttribute(
       "aria-busy",
       "true",
     );

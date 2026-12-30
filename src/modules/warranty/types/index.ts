@@ -113,6 +113,8 @@ export interface CreateWarrantyCaseRequest {
   identification_type: WarrantyIdentificationType;
   item_code?: string;
   sku?: string;
+  /** Khách trong danh mục; bỏ trống khi là khách lẻ gõ tay. */
+  customer_id?: string;
   customer_name: string;
   customer_phone: string;
   customer_address?: string;

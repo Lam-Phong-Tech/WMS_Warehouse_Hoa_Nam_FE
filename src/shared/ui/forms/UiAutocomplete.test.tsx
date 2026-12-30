@@ -108,3 +108,32 @@ describe("UiAutocomplete columns", () => {
     expect(input).toHaveValue("DLMB · Đại lý miền Bắc");
   });
 });
+
+describe("UiAutocomplete freeText", () => {
+  function FreeText() {
+    const [value, setValue] = useState<string | null>(null);
+    const [text, setText] = useState("");
+    return (
+      <MuiThemeProvider theme={muiTheme}>
+        <UiAutocomplete
+          label="Tên khách"
+          options={OPTIONS}
+          value={value}
+          onChange={(next) => setValue(next == null ? null : String(next))}
+          freeText={{ value: text, onChange: setText, maxLength: 10 }}
+        />
+        <output data-testid="text">{text}</output>
+      </MuiThemeProvider>
+    );
+  }
+
+  it("giữ nguyên chữ tự gõ khi rời ô và tôn trọng độ dài tối đa", async () => {
+    const user = userEvent.setup();
+    render(<FreeText />);
+    const input = screen.getByLabelText("Tên khách");
+    await user.type(input, "Anh Nam Hà Nội");
+    await user.tab();
+    expect(input).toHaveValue("Anh Nam Hà");
+    expect(screen.getByTestId("text")).toHaveTextContent("Anh Nam Hà");
+  });
+});

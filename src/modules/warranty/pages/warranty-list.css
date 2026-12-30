@@ -1,722 +1,120 @@
-/* WAR-01 presentation only. All styles are scoped to this screen or its menu. */
-.hn-war-list,
-.hn-war-menu {
-  --war-ink: var(--ops-heading);
-  --war-text: var(--ops-text);
-  --war-muted: var(--ops-muted);
-  --war-primary: var(--ops-primary);
-  --war-line: var(--ops-line);
-  --war-surface: var(--ops-surface);
-  --war-pale: var(--ops-pale);
-  --war-canvas: var(--ops-canvas);
-  color: var(--war-text);
-  font-family: var(--wms-font-family);
-  font-size: 14px;
-  line-height: 22px;
+/* Phần riêng của danh sách hồ sơ bảo hành; bảng và bộ lọc dùng chung với phiếu nhập kho. */
+.hn-inbound-table .hn-warranty-col-date {
+  min-width: 130px;
 }
-.hn-war-list {
-  container: hn-warranty / inline-size;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ops-gap);
+.hn-inbound-table .hn-warranty-col-product {
+  min-width: 210px;
 }
-.hn-system-shell
-  main:has(
-    .hn-mvp-screen:not([hidden]):not([style*="display: none"]):not(
-        [style*="display:none"]
-      )
-      .hn-war-list
-  ) {
-  background: var(--ops-canvas);
+.hn-inbound-table .hn-warranty-col-serial {
+  min-width: 176px;
 }
-.hn-mvp-screen:has(.hn-war-list) {
-  min-width: 0;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+.hn-warranty-list .hn-inbound-table .hn-inbound-col-supplier {
+  min-width: 180px;
 }
-.hn-war-list :is(h1, h2, p) {
-  margin: 0;
-}
-.hn-war-list > * {
-  min-width: 0;
-}
-.hn-war-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-.hn-war-header h1 {
-  color: var(--ops-heading);
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 38px;
-  letter-spacing: -0.02em;
-}
-.hn-war-header-actions {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.hn-war-list button {
-  font-family: inherit;
-  cursor: pointer;
-}
-.hn-war-list button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-.hn-war-list button:focus-visible {
-  outline: 2px solid var(--war-primary);
-  outline-offset: 3px;
-}
-.hn-war-header-actions .MuiButton-root:not(.hn-row-action) {
-  background: var(--war-primary);
-  color: var(--wms-on-primary);
-  border: 1px solid var(--war-primary);
-  border-radius: var(--ops-radius-control);
-  min-height: var(--ops-control-height);
-  padding: 8px 20px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  box-shadow: 0 2px 5px color-mix(in srgb, var(--war-primary) 15%, transparent);
-  transition:
-    background-color 0.16s,
-    box-shadow 0.16s;
-}
-.hn-war-header-actions .MuiButton-root:not(.hn-row-action) {
-  min-height: var(--ops-control-height);
-  padding-inline: 22px;
-}
-.hn-war-header-actions
-  .MuiButton-root:not(.hn-row-action)
-  .MuiButton-startIcon
-  i {
-  color: inherit;
-}
-.hn-war-header-actions .MuiButton-root:not(.hn-row-action):hover {
-  background: var(--ops-primary-hover);
-  box-shadow: 0 3px 9px color-mix(in srgb, var(--war-primary) 22%, transparent);
-}
-.hn-war-card {
-  padding: 0;
-  border: 1px solid var(--war-line);
-  border-radius: var(--ops-radius-card);
-  background: var(--war-surface);
-  min-width: 0;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--war-ink) 3%, transparent);
-}
-.hn-war-filters {
-  display: grid;
-  grid-template-columns:
-    minmax(250px, 2fr) minmax(170px, 1fr) minmax(170px, 1fr)
-    max-content max-content;
-  gap: 12px;
-  align-items: center;
-  padding: 16px;
-}
-.hn-war-field {
-  min-width: 0;
-}
-.hn-war-field .MuiFormControl-root {
-  min-width: 0;
-  width: 100%;
-}
-.hn-war-field .MuiInputBase-root {
-  min-height: 48px;
-  background: var(--war-surface);
-  border-radius: var(--ops-radius-control);
-  font-size: 14px;
-  color: var(--war-text);
-}
-.hn-war-field .MuiInputBase-input {
-  font-size: inherit;
-  color: inherit;
-}
-.hn-war-field .MuiSelect-select {
-  padding-top: 4px;
-  padding-bottom: 4px;
-  white-space: normal;
-  line-height: 20px;
-}
-.hn-war-field .MuiOutlinedInput-notchedOutline {
-  border-color: var(--war-line);
-}
-.hn-war-field .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline {
-  border-color: var(--war-primary);
-}
-.hn-war-list
-  .hn-war-field
-  .MuiOutlinedInput-root.Mui-focused
-  .MuiOutlinedInput-notchedOutline {
-  border-color: var(--war-primary);
-  border-width: 1px;
-}
-.hn-war-list .hn-war-field .MuiOutlinedInput-root.Mui-focused {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--war-primary) 12%, transparent);
-}
-.hn-war-field .MuiInputBase-input::placeholder {
-  color: var(--war-muted);
-  opacity: 1;
-}
-.hn-war-field .MuiSelect-icon {
-  color: var(--war-muted);
-}
-.hn-war-search .MuiInputBase-input {
-  min-width: 0;
-}
-.hn-war-more-filters,
-.hn-war-clear-filters {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--war-line);
-  border-radius: var(--ops-radius-control);
-  background: var(--war-surface);
-  color: var(--war-ink);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.hn-war-more-filters:hover,
-.hn-war-more-filters[aria-expanded="true"],
-.hn-war-clear-filters:hover {
-  border-color: var(--ops-link);
-  background: var(--war-pale);
-}
-.hn-war-extra-filters {
+.hn-warranty-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 0 16px 16px;
+  gap: 4px;
 }
-.hn-war-extra-filters[hidden] {
-  display: none;
-}
-.hn-war-extra-filters .hn-war-field {
-  width: min(300px, 100%);
-}
-.hn-war-table-wrap {
-  min-width: 0;
-  max-width: 100%;
-}
-.hn-war-table {
-  border-collapse: collapse;
-  table-layout: fixed;
-  width: 100%;
-  color: var(--war-text);
-  font-size: 14px;
-  line-height: 22px;
-}
-.hn-war-table col.hn-war-index-col {
-  width: 5%;
-}
-.hn-war-table col.hn-war-case-col {
-  width: 21%;
-}
-.hn-war-table col.hn-war-product-col {
-  width: 21%;
-}
-.hn-war-table col.hn-war-customer-col {
-  width: 18%;
-}
-.hn-war-table col.hn-war-date-col {
-  width: 16%;
-}
-.hn-war-table col.hn-war-status-col {
-  width: 12%;
-}
-.hn-war-table col.hn-war-action-col {
-  width: 7%;
-}
-.hn-war-row-actions {
-  justify-content: center;
-}
-.hn-war-table th {
-  text-align: left;
-  padding: 12px 18px;
-  font-weight: 800;
-  font-size: 16px;
-  line-height: 24px;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  background: var(--ops-table-header);
-  color: var(--ops-heading);
-  vertical-align: middle;
-}
-.hn-war-table td {
-  padding: 12px 18px;
-  min-height: 68px;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--war-line);
-  overflow-wrap: anywhere;
-}
-.hn-war-table tbody tr {
-  cursor: pointer;
-  transition: background-color 0.16s;
-}
-.hn-war-table tbody tr:hover {
-  background: color-mix(in srgb, var(--war-pale) 55%, var(--war-surface));
-}
-.hn-war-table .hn-sortable-th {
+.hn-warranty-product {
   display: flex;
   align-items: center;
-  gap: 4px;
-  width: 100%;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  padding: 0;
+  gap: 12px;
+  min-width: 0;
 }
-.hn-war-table .hn-sortable-th > :last-child:not(:first-child) {
-  opacity: 0;
-  flex-shrink: 0;
+.hn-warranty-product > div:last-child {
+  min-width: 0;
 }
-.hn-war-table .hn-sortable-th:hover > :last-child,
-.hn-war-table .hn-sortable-th:focus-visible > :last-child,
-.hn-war-table .hn-sortable-th[aria-sort="ascending"] > :last-child,
-.hn-war-table .hn-sortable-th[aria-sort="descending"] > :last-child {
-  opacity: 1;
+.hn-warranty-product__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ops-radius-control);
+  background: var(--in-pale);
+  color: var(--in-primary);
 }
-.hn-war-code {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  border: 0;
-  padding: 0;
-  color: var(--war-ink);
-  background: transparent;
-  /* Match the rendered SKU code, without nested strong/bolder escalation. */
-  font-size: 15px;
-  line-height: 22px;
+.hn-warranty-product b {
+  color: var(--in-ink);
   font-weight: 600;
-  text-align: left;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.hn-war-code:hover {
-  color: var(--ops-link);
-}
-.hn-war-table small {
+.hn-warranty-list .hn-inbound-table small {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  color: var(--war-muted);
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-.hn-war-identification {
-  display: block;
-  margin-top: 2px;
-}
-.hn-war-identification .MuiChip-root {
-  font-size: 10px;
-  height: 19px;
-  color: var(--war-primary);
-  background: var(--war-pale);
-  border-radius: 4px;
-}
-.hn-war-product {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  min-width: 0;
-}
-.hn-war-product > div {
-  min-width: 0;
-}
-.hn-war-product-icon {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  color: var(--war-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--war-pale);
-  border-radius: 5px;
-}
-.hn-war-product :is(a, button) {
-  color: var(--war-ink);
-  font-size: 14px;
-  font-weight: 700;
-}
-.hn-war-table .MuiTypography-root {
-  color: inherit;
-  font-size: 14px;
-  line-height: 22px;
-}
-.hn-war-table .MuiTypography-caption {
-  color: var(--war-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-.hn-war-tablet-customer {
-  display: none;
-}
-.hn-war-defect {
-  display: none;
-}
-.hn-war-dates > span {
-  display: block;
-}
-.hn-war-status .MuiChip-root {
-  max-width: 100%;
-  min-height: 24px;
-  height: auto;
-  border-radius: 20px;
-  color: var(--war-primary);
-  background: var(--war-pale);
-  font-size: 11px;
-  line-height: 17px;
-}
-.hn-war-status .MuiChip-label {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  padding: 2px 8px;
-  white-space: normal;
-}
-.hn-war-status .MuiChip-label::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  flex-shrink: 0;
-}
-.hn-war-status--repairing .MuiChip-root,
-.hn-war-status--waiting_parts .MuiChip-root {
-  background: var(--wms-warning-soft);
-  color: var(--wms-warning-text);
-}
-.hn-war-status--completed .MuiChip-root,
-.hn-war-status--ready .MuiChip-root,
-.hn-war-status--returned .MuiChip-root,
-.hn-war-status--returned_to_customer .MuiChip-root {
-  background: var(--wms-success-soft);
-  color: var(--wms-success-text);
-}
-.hn-war-status--cancelled .MuiChip-root {
-  background: var(--wms-error-soft);
-  color: var(--wms-error-text);
-}
-.hn-war-status--closed .MuiChip-root {
-  background: var(--wms-secondary-soft);
-  color: var(--wms-text-medium);
-}
-.hn-war-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  border-top: 1px solid var(--war-line);
-  padding: 14px 16px;
-}
-.hn-war-pagination-info {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-size: 12px;
-  color: var(--war-muted);
-}
-.hn-war-pagination-info .MuiInputBase-root {
-  height: 30px;
-  font-size: 12px;
-  color: var(--war-muted);
-}
-.hn-war-pagination-info .MuiOutlinedInput-notchedOutline {
-  border-color: var(--war-line);
-}
-.hn-war-list .MuiPaginationItem-root {
-  color: var(--war-ink);
-  border-radius: 5px;
-  min-width: 30px;
-  height: 30px;
-  background: transparent;
-}
-.hn-war-list .MuiPaginationItem-root.Mui-selected {
-  background: var(--war-primary);
-  color: var(--wms-on-primary);
-}
-.hn-war-list .MuiPaginationItem-root:hover {
-  background: var(--war-pale);
-}
-.hn-war-list .MuiPaginationItem-root.Mui-selected:hover {
-  background: color-mix(in srgb, var(--war-primary) 85%, var(--war-ink));
-}
-/* Trần bề rộng do UiSelect đo theo ô chọn (inline style thắng mọi class) —
-   không đặt max-width ở đây, nếu không menu lại nở theo nội dung. */
-.hn-war-menu.MuiPaper-root {
-  color: var(--war-text);
-  background: var(--war-surface);
-  border: 1px solid var(--war-line);
-  border-radius: 6px;
-}
-.hn-war-menu .MuiMenuItem-root {
-  font-size: 14px;
-  min-height: var(--ops-control-height);
-}
-.hn-war-menu .MuiMenuItem-root.Mui-selected,
-.hn-war-menu .MuiMenuItem-root:hover,
-.hn-war-menu .MuiMenuItem-root.Mui-selected:hover {
-  color: var(--war-primary);
-  background: var(--war-pale);
-}
-.hn-war-empty {
-  min-height: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  align-items: center;
-  justify-content: center;
-  padding: 28px;
-  color: var(--war-muted);
-  text-align: center;
-}
-.hn-war-empty > i {
-  color: var(--war-primary);
-}
-.hn-war-skeleton td > span {
-  display: block;
-  width: 80%;
-  height: 12px;
-  margin: 5px 0;
-  border-radius: 4px;
-  background: var(--war-line);
-  animation: hn-war-pulse 1.2s ease-in-out infinite alternate;
-}
-.hn-war-skeleton td > span + span {
-  width: 58%;
-  height: 9px;
-}
-.hn-war-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-@keyframes hn-war-pulse {
-  from {
-    opacity: 0.4;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@container hn-warranty (max-width: 1250px) {
-  .hn-war-filters {
-    grid-template-columns:
-      minmax(200px, 2fr) repeat(2, minmax(150px, 1fr))
-      max-content max-content;
-  }
-  .hn-war-table col.hn-war-index-col {
-    width: 7%;
-  }
-  .hn-war-table col.hn-war-case-col {
-    width: 23%;
-  }
-  .hn-war-table col.hn-war-product-col {
-    width: 28%;
-  }
-  .hn-war-table .hn-war-customer-col {
-    display: none;
-  }
-  .hn-war-table col.hn-war-date-col {
-    width: 19%;
-  }
-  .hn-war-table col.hn-war-status-col {
-    width: 14%;
-  }
-  .hn-war-table col.hn-war-action-col {
-    width: 9%;
-  }
-  .hn-war-tablet-customer {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    color: var(--war-muted);
-    margin-top: 2px;
-  }
-  .hn-war-tablet-customer .MuiTypography-root {
-    font-size: 12px;
-    line-height: 18px;
-  }
-  .hn-war-tablet-customer .MuiTypography-root + .MuiTypography-root {
-    display: none;
-  }
-}
-@container hn-warranty (max-width: 850px) {
-  .hn-war-filters {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content max-content;
-  }
-  .hn-war-search {
-    grid-column: 1 / -1;
-  }
-  .hn-war-table td,
-  .hn-war-table th {
-    padding: 10px 8px;
-  }
-  .hn-war-product {
-    gap: 6px;
-  }
-  .hn-war-product-icon {
-    width: 36px;
-    height: 36px;
-  }
-}
-@container hn-warranty (max-width: 630px) {
-  .hn-war-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .hn-war-search {
-    grid-column: 1 / -1;
-  }
-  .hn-war-more-filters,
-  .hn-war-clear-filters {
-    width: 100%;
-  }
-  .hn-war-header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .hn-war-header-actions {
-    width: 100%;
-  }
-  .hn-war-header-actions .MuiButton-root:not(.hn-row-action) {
-    min-height: var(--ops-control-height);
-  }
-  .hn-war-table,
-  .hn-war-table tbody {
-    display: block;
-  }
-  .hn-war-table colgroup,
-  .hn-war-table thead {
-    display: none;
-  }
-  .hn-war-table tbody tr {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border: 1px solid var(--war-line);
-    border-radius: var(--ops-radius-card);
-    margin-bottom: 10px;
-    padding: 10px;
-    gap: 10px;
-  }
-  .hn-war-table td {
-    display: block;
-    border: 0;
-    padding: 0;
-    min-width: 0;
-  }
-  .hn-war-table td::before {
-    content: attr(data-label);
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--war-muted);
-    margin-bottom: 3px;
-  }
-  .hn-war-table td.hn-war-case-cell {
-    grid-column: 1 / -1;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--war-line);
-  }
-  .hn-war-table td.hn-war-case-cell::before {
-    display: none;
-  }
-  .hn-war-table .hn-war-customer-col {
-    display: block;
-  }
-  .hn-war-tablet-customer {
-    display: none;
-  }
-  .hn-war-table td.hn-war-action-cell {
-    grid-column: 1 / -1;
-  }
-  .hn-war-table td.hn-war-action-cell::before {
-    display: none;
-  }
-  .hn-war-row-actions {
-    justify-content: flex-end;
-  }
-  .hn-war-defect {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    color: var(--war-muted);
-    font-size: 12px;
-    margin-top: 4px;
-  }
-  .hn-war-pagination {
-    justify-content: center;
-  }
-  .hn-war-pagination-info {
-    width: 100%;
-    justify-content: space-between;
-  }
-}
-@container hn-warranty (max-width: 360px) {
-  .hn-war-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .hn-war-search {
-    grid-column: 1;
-  }
-  .hn-war-more-filters,
-  .hn-war-clear-filters {
-    width: 100%;
-  }
-  .hn-war-table tbody tr {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .hn-war-table td {
-    grid-column: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hn-war-list *,
-  .hn-war-list *::before,
-  .hn-war-list *::after {
-    animation: none;
-    transition: none;
-  }
-}
-.hn-war-field input:focus-visible {
-  outline: none;
-}
-.hn-war-list .hn-war-field .MuiSelect-select {
-  font-size: 14px;
+  color: var(--in-muted);
+  font-size: 13px;
   line-height: 20px;
 }
-
-:root:lang(en) {
-  --hn-translated-content-10: "Updated ";
+.hn-warranty-list .hn-inbound-table small:empty {
+  display: none;
+}
+.hn-warranty-customer > span {
+  display: block;
+}
+.hn-warranty-status--received,
+.hn-warranty-status--checking,
+.hn-warranty-status--open,
+.hn-warranty-status--processing {
+  color: var(--in-primary);
+}
+.hn-warranty-status--repairing,
+.hn-warranty-status--waiting_parts,
+.hn-inbound-status--short {
+  color: var(--wms-warning-text);
+  background: var(--wms-warning-soft);
+}
+.hn-warranty-status--completed,
+.hn-warranty-status--ready,
+.hn-warranty-status--returned,
+.hn-warranty-status--returned_to_customer {
+  color: var(--in-success);
+  background: var(--in-success-bg);
+}
+.hn-warranty-status--cancelled {
+  color: var(--wms-error-text);
+  background: var(--wms-error-soft);
+}
+.hn-inbound-status[class*="hn-warranty-status--"] > i,
+.hn-inbound-status--short > i {
+  background: currentColor;
+}
+/* Thẻ trên điện thoại không có đầu bảng nên mỗi giá trị kèm tên cột. */
+@container hn-inbound (max-width: 560px) {
+  .hn-warranty-list .hn-inbound-table tbody tr {
+    padding: 14px;
+  }
+  .hn-warranty-list .hn-inbound-table tbody tr > td {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    padding: 0;
+    border-left: 0;
+    text-align: left;
+  }
+  .hn-warranty-list .hn-inbound-table tbody tr > td.hn-inbound-code {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .hn-warranty-list .hn-inbound-table tbody tr > td.hn-inbound-actions-cell {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    box-shadow: none;
+  }
+  .hn-warranty-list .hn-inbound-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--ops-muted);
+    font-weight: 400;
+  }
+  .hn-warranty-list .hn-inbound-table td[data-col="product"]::before {
+    content: none;
+  }
+  .hn-warranty-list .hn-inbound-table .hn-warranty-customer :is(span, small) {
+    display: inline;
+  }
+  .hn-warranty-customer small:not(:empty)::before {
+    content: " · ";
+  }
 }

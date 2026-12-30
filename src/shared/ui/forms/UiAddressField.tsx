@@ -56,6 +56,13 @@ export interface UiAddressFieldProps {
    * "stacked": mỗi ô một hàng (khối hẹp, sidebar/drawer).
    */
   layout?: "grid" | "stacked";
+  /**
+   * Chỉ hiện ba ô nhập, bỏ tiêu đề nhóm và dòng "Địa chỉ đầy đủ": dùng khi form
+   * đã có tiêu đề khối riêng. `label` lúc này là tên nhóm cho trình đọc màn hình.
+   */
+  bare?: boolean;
+  /** Nhãn riêng cho ô địa chỉ cụ thể. */
+  detailLabel?: string;
   /** Tự focus ô tỉnh/thành khi mount. */
   autoFocus?: boolean;
   id?: string;
@@ -125,6 +132,8 @@ export function UiAddressField({
   helperText,
   maxDetailLength = 200,
   layout = "grid",
+  bare = false,
+  detailLabel,
   autoFocus = false,
   id,
   "data-testid": dataTestId,
@@ -210,11 +219,25 @@ export function UiAddressField({
       data-ui="address-field"
       role="group"
       aria-labelledby={`${baseId}-legend`}
-      sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}
+      sx={{
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        gap: 1.25,
+      }}
     >
       <Box
         id={`${baseId}-legend`}
         sx={{
+          ...(bare
+            ? {
+                position: "absolute",
+                width: "1px",
+                height: "1px",
+                overflow: "hidden",
+                clipPath: "inset(50%)",
+              }
+            : {}),
           display: "flex",
           alignItems: "center",
           gap: 0.75,
@@ -237,7 +260,11 @@ export function UiAddressField({
         ) : null}
       </Box>
 
-      <Grid container spacing={1.5}>
+      <Grid
+        container
+        rowSpacing={bare ? 1.75 : 1.5}
+        columnSpacing={bare ? 2 : 1.5}
+      >
         <Grid size={provinceCol}>
           <Autocomplete
             id={`${baseId}-province`}
@@ -354,7 +381,7 @@ export function UiAddressField({
             id={`${baseId}-detail`}
             size="small"
             fullWidth
-            label={t("shared.address.detail")}
+            label={detailLabel ?? t("shared.address.detail")}
             placeholder={t("shared.address.detailPlaceholder")}
             value={address.detail}
             disabled={disabled}
@@ -368,7 +395,7 @@ export function UiAddressField({
               },
               input: {
                 endAdornment:
-                  detailLength > 0 ? (
+                  detailLength > 0 && !bare ? (
                     <Box
                       component="span"
                       aria-hidden
@@ -435,7 +462,7 @@ export function UiAddressField({
         <FormHelperText sx={{ mx: 0, mt: -0.5 }}>{helperText}</FormHelperText>
       ) : null}
 
-      {preview && !legacy ? (
+      {preview && !legacy && !bare ? (
         <Box
           data-testid={dataTestId ? `${dataTestId}-preview` : undefined}
           sx={{

@@ -85,7 +85,7 @@ const HEADER_ALIASES: Record<ScanColumn, string[]> = {
   ma_quet: ["ma_quet", "ma quet", "mã quét", "code"],
 };
 
-function cellText(raw: unknown, shown: unknown): string {
+export function cellText(raw: unknown, shown: unknown): string {
   // Serial toàn số được Excel lưu dạng số: ưu tiên chữ đang hiện (giữ số 0 đầu),
   // còn khi Excel hiện kiểu 3,04E+10 / 30,476 thì lấy giá trị gốc.
   if (typeof raw === "number") {

@@ -1,275 +1,155 @@
 import "./warranty-dialog.css";
-import "./warranty-intake-drawer.css";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useActiveWarehouses } from "@/shared/data/reference-queries";
+import "./warranty-intake.css";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import dayjs from "dayjs";
 import { toast } from "sonner";
 import {
-  Box,
-  FormControlLabel,
-  Grid,
   InfoIcon,
-  Radio,
-  SEMANTIC_LIGHT,
-  Stack,
+  Menu,
+  MenuItem,
   Tooltip,
   UiAddressField,
-  UiAlert,
   UiDialog,
   UiFormAutocomplete,
   UiFormField,
+  UiIcon,
   UiIconButton,
   UiSelect,
-  UiStatusBadge,
-  UiText,
   UiTextField,
   UiVuexyDateField,
 } from "@/shared/ui";
-import {
-  DeleteOutlined,
-  PlayCircleOutlined,
-  UploadOutlined,
-} from "@/shared/components/icons";
+import { useActiveWarehouses } from "@/shared/data/reference-queries";
 import {
   extractFieldErrorsRaw,
   getApiErrorMessage,
   normalizeError,
-  resolveFormErrors,
 } from "@/shared/api/api-error";
-import { ACTION_ICON_COLORS } from "@/shared/theme/actionIconColors";
+import { ActionButton, ActionIconButton } from "@/shared/components/actions";
+import { ScanInput } from "@/shared/components/forms/ScanInput";
+import { createRowKey } from "@/shared/components/motion/row-key";
+import { useCanAny } from "@/shared/components/permission";
 import {
   ITEM_STATUS_LABELS,
   businessLabel,
 } from "@/shared/constants/business-labels";
-import { useDialogExit } from "@/shared/utils/useDialogExit";
-import { useT } from "@/shared/i18n/useT";
-import { localizeMessage } from "@/shared/i18n/localize-message";
-import { ScanInput } from "@/shared/components/forms/ScanInput";
-import { useCanAny } from "@/shared/components/permission";
-import {
-  useCreateMvpDefect,
-  useMvpDefects,
-} from "@/modules/master-data/hooks/use-mvp-master";
-import { classifyScanCodes } from "@/modules/scan/services/scanService";
-import {
-  useCreateWarrantyCase,
-  useUploadWarrantyAttachment,
-} from "@/modules/warranty/hooks/use-warranty";
-import type {
-  WarrantyCase,
-  WarrantyIdentificationType,
-} from "@/modules/warranty/types";
-import { ActionButton, ActionIconButton } from "@/shared/components/actions";
-import {
-  AnimatedInlineList,
-  AnimatedInlineItem,
-} from "@/shared/components/motion";
-import { createRowKey } from "@/shared/components/motion/row-key";
 import { validatePhone } from "@/shared/constants/validation.constants";
+import { useCopy } from "@/shared/i18n/useCopy";
+import { useT } from "@/shared/i18n/useT";
+import { useDialogExit } from "@/shared/utils/useDialogExit";
+import { checkDate, pastDateBounds } from "@/shared/validation/date-rules";
 import {
   FILE_RULES,
   acceptAttribute,
   checkFile,
 } from "@/shared/validation/file-rules";
+import { useMvpDefects } from "@/modules/master-data/hooks/use-mvp-master";
 import {
-  MAX_WARRANTY_IMAGES,
-  MAX_WARRANTY_VIDEOS,
-  MAX_WARRANTY_VIDEO_DURATION_SECONDS,
-  probeVideoDurationSeconds,
-} from "@/modules/warranty/components/warranty-attachment-limits";
-import { checkDate, pastDateBounds } from "@/shared/validation/date-rules";
+  useCreateWarrantyCase,
+  useUploadWarrantyAttachment,
+} from "@/modules/warranty/hooks/use-warranty";
+import {
+  INTAKE_MAX_ROWS,
+  checkIntakeCodes,
+  type IntakeCheck,
+  type IntakeCustomer,
+} from "@/modules/warranty/services/warranty-intake.service";
+import type {
+  CreateWarrantyCaseRequest,
+  WarrantyCase,
+  WarrantyIdentificationType,
+} from "@/modules/warranty/types";
+import { IntakeCustomerField } from "./IntakeCustomerField";
+import { IntakeDefectDialog } from "./IntakeDefectDialog";
+import { IntakeMachineInfo, type MachineInfoTarget } from "./IntakeMachineInfo";
+import { IntakeMachineTable } from "./IntakeMachineTable";
+import { IntakeMediaTiles } from "./IntakeMediaTiles";
+import {
+  ITEM_CODE_MAX_LENGTH,
+  intakeRowErrors,
+  normalizeIntakeCode,
+  type IntakeRow,
+} from "./warranty-intake-rows";
 
-/** BE create case: item_code maxLength 200 (OpenAPI SCR-WAR-01). */
-const ITEM_CODE_MAX_LENGTH = 200;
 const INTAKE_ERROR_TOAST_ID = "warranty-intake-error";
-/** Mô tả bệnh/lỗi mới: dùng chung trần văn bản tự do 2000 (BE không giới hạn). */
-const DEFECT_DESCRIPTION_MAX_LENGTH = 2000;
+const TEXT_ROWS = 4;
 
-/**
- * Khóa ổn định cho từng tệp đã chọn.
- *
- * Không dùng `${file.name}-${index}`: chọn hai tệp trùng tên (rất thường gặp
- * với ảnh chụp từ điện thoại) sẽ đụng khóa, và xóa chip ở giữa làm mọi chip
- * phía sau đổi khóa nên React coi như "đổi nội dung" thay vì "bị xóa" — mất
- * hiệu ứng thu nhỏ. WeakMap bám theo chính đối tượng File (ổn định suốt vòng
- * đời state) nên không cần đổi kiểu state đang là File[].
- */
-const fileRowKeys = new WeakMap<File, string>();
-function fileRowKey(file: File): string {
-  let key = fileRowKeys.get(file);
-  if (!key) {
-    key = createRowKey("file");
-    fileRowKeys.set(file, key);
-  }
-  return key;
-}
+type FieldKey =
+  | "warehouse"
+  | "itemCode"
+  | "missingCodeReason"
+  | "manualProductDescription"
+  | "customerName"
+  | "customerPhone"
+  | "purchaseDate"
+  | "reportedDefect";
 
-// Annex D SCR-WAR-01 field `images`: jpg/png/webp; <=10 files; <=10MB/file.
-// Trần số ảnh/video + đo thời lượng dùng chung với màn chi tiết — xem
-// warranty-attachment-limits.ts.
-const MAX_INTAKE_IMAGES = MAX_WARRANTY_IMAGES;
-/**
- * Đuôi/MIME/dung lượng của tệp lấy từ lớp luật dùng chung (file-rules.ts) —
- * cùng một luật với màn chi tiết, không chép lại lần hai.
- */
-const IMAGE_RULE = FILE_RULES.warrantyImage;
-
-// WAR-02 video đính kèm: mp4/mov/webm, tách riêng khỏi 10 ảnh; <=1 video;
-// <=300MB và <=5 phút/video (BE đo lại thời lượng bằng getID3, đây chỉ là
-// kiểm tra sớm phía client để không mất công tải file quá dài).
-const MAX_INTAKE_VIDEOS = MAX_WARRANTY_VIDEOS;
-const MAX_INTAKE_VIDEO_DURATION_SECONDS = MAX_WARRANTY_VIDEO_DURATION_SECONDS;
-const VIDEO_RULE = FILE_RULES.warrantyVideo;
-
-function formatIntakeFileSize(bytes: number): string {
-  if (!bytes) return "0 B";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-const INTAKE_TILE_DELETE_SX = {
-  width: 22,
-  height: 22,
-  bgcolor: "rgba(0, 0, 0, 0.55)",
-  color: SEMANTIC_LIGHT.onPrimary,
-  "&:hover": { bgcolor: "rgba(0, 0, 0, 0.78)" },
-} as const;
-
-const INTAKE_TILE_LABEL_SX = {
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-} as const;
-
-/**
- * Ô ảnh vuông kiểu thư viện — đồng bộ giao diện với `ImageAttachmentTile` ở
- * màn chi tiết case (WarrantyDetailModal). Khác biệt duy nhất: ảnh ở đây chưa
- * tải lên server (chỉ tải sau khi case được tạo) nên xem trước bằng object
- * URL sinh tại chỗ từ chính `File`, không có nút tải xuống.
- */
-function IntakeImageTile({
-  file,
-  onDelete,
-}: {
-  file: File;
-  onDelete: () => void;
-}) {
-  const url = useMemo(() => URL.createObjectURL(file), [file]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-
-  return (
-    <Box sx={{ minWidth: 0 }}>
-      <Box
-        sx={{
-          position: "relative",
-          width: "100%",
-          aspectRatio: "1 / 1",
-          borderRadius: "var(--ops-radius-card)",
-          overflow: "hidden",
-          border: "1px solid",
-          borderColor: "divider",
-          bgcolor: "action.hover",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          "&:hover .hn-intake-image-delete": { opacity: 1 },
-        }}
-      >
-        <Box
-          component="img"
-          src={url}
-          alt={file.name}
-          sx={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block",
-          }}
-        />
-        <Box
-          className="hn-intake-image-delete"
-          sx={{ position: "absolute", top: 4, right: 4, opacity: 0 }}
-        >
-          <ActionIconButton
-            kind="delete"
-            onClick={onDelete}
-            sx={INTAKE_TILE_DELETE_SX}
-          />
-        </Box>
-      </Box>
-      <Box
-        title={file.name}
-        sx={{
-          typography: "caption",
-          display: "block",
-          mt: 0.5,
-          ...INTAKE_TILE_LABEL_SX,
-        }}
-      >
-        {file.name}
-      </Box>
-      <Box
-        sx={{
-          typography: "caption",
-          color: "text.secondary",
-          display: "block",
-          fontSize: 11,
-          ...INTAKE_TILE_LABEL_SX,
-        }}
-      >
-        {formatIntakeFileSize(file.size)}
-      </Box>
-    </Box>
-  );
+/** Số điện thoại trong danh mục khách về dạng 10 số của form; số bàn hoặc số lạ thì bỏ trống. */
+function mobileOf(phone: string | null): string {
+  const digits = (phone ?? "").replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
+  return validatePhone(digits).isValid ? digits : "";
 }
 
 interface WarrantyIntakeModalProps {
   open: boolean;
   onClose: () => void;
   onCreated: (created: WarrantyCase) => void;
+  /** Đã tạo xong nhiều hồ sơ từ danh sách máy. */
+  onBatchCreated: () => void;
 }
 
 /**
- * WAR-02 · Tiếp nhận bảo hành (BP-WMS-08 IDENTIFIED / BP-WMS-09 TEMP_ONLY).
- * Stock-neutral: tạo case không sinh movement; mã tạm do BE sinh.
+ * WAR-02 · Tiếp nhận bảo hành (BP-WMS-08 IDENTIFIED / BP-WMS-09 TEMP_ONLY), toàn màn hình.
+ * Một máy, hoặc danh sách máy nhập từ Excel dùng chung thông tin khách gửi.
+ * Stock-neutral: tạo hồ sơ không sinh phiếu kho; mã tạm do BE sinh.
  */
 export function WarrantyIntakeModal({
   open,
   onClose,
   onCreated,
+  onBatchCreated,
 }: WarrantyIntakeModalProps) {
   const dialog = useDialogExit(onClose);
   const t = useT();
+  const copy = useCopy();
   const [identificationType, setIdentificationType] =
     useState<WarrantyIdentificationType>("IDENTIFIED");
   const [itemCode, setItemCode] = useState("");
   const [missingCodeReason, setMissingCodeReason] = useState("");
   const [manualProductDescription, setManualProductDescription] = useState("");
+  const [customerId, setCustomerId] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerAddress, setCustomerAddress] = useState("");
   const [purchaseDate, setPurchaseDate] = useState("");
-  const [defectIds, setDefectIds] = useState<string[]>([]);
   const [reportedDefect, setReportedDefect] = useState("");
   const [accessoriesReceived, setAccessoriesReceived] = useState("");
   const [receivedCondition, setReceivedCondition] = useState("");
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [videoFiles, setVideoFiles] = useState<File[]>([]);
 
-  const [formError, setFormError] = useState<string | null>(null);
-  /**
-   * Lỗi gắn vào từng ô (ngày mua, SĐT, mã hiện vật) — banner `formError` giữ
-   * cho lỗi server/lỗi bắt buộc như trước, nhưng lỗi định dạng phải hiện ngay
-   * dưới ô sai để người nhập biết sửa ở đâu.
-   */
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const clearFieldError = (key: string) =>
-    setFieldErrors((current) => {
-      if (!current[key]) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<FieldKey, string>>
+  >({});
+  const clearFieldError = (key: FieldKey) =>
+    setFieldErrors((current) =>
+      current[key] ? { ...current, [key]: undefined } : current,
+    );
+  /** Lỗi hiện ở thông báo góc màn hình; lỗi của ô nào thì hiện thêm dưới ô đó. */
+  const failWith = (
+    message: string,
+    errors: Partial<Record<FieldKey, string>> = {},
+  ) => {
+    setFieldErrors(errors);
+    toast.error(message, { id: INTAKE_ERROR_TOAST_ID });
+    window.requestAnimationFrame(() =>
+      formRef.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus(),
+    );
+  };
+  const formRef = useRef<HTMLDivElement>(null);
+
   // Ngày mua ≤ hôm nay (BE: before_or_equal:today); tính mỗi lần render để
   // không "đóng băng" hôm nay khi trang mở qua nửa đêm.
   const purchaseDateBounds = pastDateBounds();
@@ -284,10 +164,17 @@ export function WarrantyIntakeModal({
     phoneLiveCheck && !phoneLiveCheck.isValid
       ? (phoneLiveCheck.errorMessage ?? t("warranty.intake.errPhoneFormat"))
       : undefined;
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
-  const [videoFiles, setVideoFiles] = useState<File[]>([]);
+
   const createMutation = useCreateWarrantyCase();
   const uploadMutation = useUploadWarrantyAttachment();
+  /** Đang lưu danh sách máy: đã xong bao nhiêu trên tổng số. */
+  const [progress, setProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+  const busy =
+    createMutation.isPending || uploadMutation.isPending || progress !== null;
+
   const defectsQuery = useMvpDefects(
     { status: "ACTIVE", per_page: 100 },
     { all: true },
@@ -296,91 +183,14 @@ export function WarrantyIntakeModal({
     value: defect.defect_id,
     label: `${defect.defect_code} · ${defect.defect_name}`,
   }));
-  // Part 4 Vuexy sync: UiFormAutocomplete là RHF-based nên dùng mini-form cục
-  // bộ CHỈ cho field defect_ids; source of truth khi submit vẫn là state
-  // `defectIds` (mirror qua watch bên dưới).
+  // UiFormAutocomplete chạy trên react-hook-form nên có một form nhỏ riêng cho ô này.
   const defectForm = useForm<{ defect_ids: string[] }>({
     defaultValues: { defect_ids: [] },
   });
-  useEffect(() => {
-    // React Hook Form's watch subscription is intentionally not memoizable.
-    // eslint-disable-next-line react-hooks/incompatible-library
-    const subscription = defectForm.watch((values) => {
-      setDefectIds(
-        (values.defect_ids ?? []).filter(
-          (id): id is string => typeof id === "string",
-        ),
-      );
-    });
-    return () => subscription.unsubscribe();
-  }, [defectForm]);
-
-  // Thêm nhanh 1 bệnh/lỗi mới ngay trong dropdown, không cần rời màn Tiếp
-  // nhận bảo hành để qua tab "Danh mục bệnh/lỗi" — chỉ hiện dòng "+ Thêm bệnh
-  // lỗi" cho ai có quyền quản lý danh mục lỗi (permission tách biệt hoàn toàn
-  // với quyền tiếp nhận bảo hành).
   const canManageDefects = useCanAny(["defect.manage"]);
-  const createDefectMutation = useCreateMvpDefect();
   const [defectDialogOpen, setDefectDialogOpen] = useState(false);
-  const [newDefectForm, setNewDefectForm] = useState({
-    defect_code: "",
-    defect_name: "",
-    description: "",
-  });
-  const [newDefectErrors, setNewDefectErrors] = useState<
-    Record<string, string>
-  >({});
 
-  const handleCreateDefect = async () => {
-    const errors: Record<string, string> = {};
-    if (!newDefectForm.defect_code.trim()) {
-      errors.defect_code = t("warranty.intake.errDefectCode");
-    }
-    if (!newDefectForm.defect_name.trim()) {
-      errors.defect_name = t("warranty.intake.errDefectName");
-    }
-    if (
-      newDefectForm.description.trim().length > DEFECT_DESCRIPTION_MAX_LENGTH
-    ) {
-      errors.description = t("shared.validation.textMaxLength", {
-        max: DEFECT_DESCRIPTION_MAX_LENGTH,
-      });
-    }
-    if (Object.keys(errors).length > 0) {
-      setNewDefectErrors(errors);
-      return;
-    }
-    try {
-      const created = await createDefectMutation.mutateAsync({
-        defect_code: newDefectForm.defect_code.trim(),
-        defect_name: newDefectForm.defect_name.trim(),
-        description: newDefectForm.description.trim() || null,
-        status: "ACTIVE",
-      });
-      defectForm.setValue("defect_ids", [
-        ...defectForm.getValues("defect_ids"),
-        created.defect_id,
-      ]);
-      toast.success(
-        t("warranty.intake.defectAdded", { code: created.defect_code }),
-      );
-      setDefectDialogOpen(false);
-      setNewDefectForm({ defect_code: "", defect_name: "", description: "" });
-      setNewDefectErrors({});
-    } catch (error) {
-      const { fieldErrors } = resolveFormErrors(error, [
-        "defect_code",
-        "defect_name",
-        "description",
-      ]);
-      setNewDefectErrors(fieldErrors);
-      toast.error(
-        getApiErrorMessage(error, t("warranty.intake.defectAddError")),
-      );
-    }
-  };
-  // Web intake records explicit warehouse ownership for both identification paths.
-  // Selecting an authorized warehouse applies its context immediately.
+  // Kho tiếp nhận luôn do người dùng chọn rõ, cho cả hai loại tiếp nhận.
   const warehousesQuery = useActiveWarehouses({ enabled: open });
   const [selectedWarehouseId, setSelectedWarehouseId] = useState("");
   const warehouseOptions = (warehousesQuery.data ?? []).map((row) => ({
@@ -394,287 +204,322 @@ export function WarrantyIntakeModal({
         (row) => String(row.id) === selectedWarehouseId,
       )
     : undefined;
-  const scanResolutionVersion = useRef(0);
-  const [resolvedItem, setResolvedItem] = useState<{
-    skuCode?: string;
-    itemUnique?: string;
-    objectStatus?: string;
-  } | null>(null);
-  const [resolveError, setResolveError] = useState<string | null>(null);
 
-  /**
-   * AC-QR-06: backend là resolver authoritative — FE gửi RAW payload vào
-   * classify, nhận normalized item_code + SKU để tự điền. Không resolve được thì
-   * GIỮ nguyên mã đã quét (BE create sẽ revalidate) và gợi ý TEMP_ONLY, tuyệt
-   * đối không auto-switch (guide §13: "không auto-switch silent").
-   */
-  const resolveScannedCode = async (rawCode: string) => {
-    const version = ++scanResolutionVersion.current;
-    const code = rawCode.trim();
+  const checkVersion = useRef(0);
+  /** Kết quả kiểm tra của mã đang nằm trong ô quét. */
+  const [checked, setChecked] = useState<IntakeCheck | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [info, setInfo] = useState<MachineInfoTarget | null>(null);
+
+  /** null = đang nhập một máy. */
+  const [rows, setRows] = useState<IntakeRow[] | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [showMissing, setShowMissing] = useState(false);
+  const [excelMenu, setExcelMenu] = useState<HTMLElement | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const listMode = rows !== null && identificationType === "IDENTIFIED";
+  const rowErrors = useMemo(
+    () => intakeRowErrors(rows ?? [], copy),
+    [rows, copy],
+  );
+  const validRows = (rows ?? []).filter((row) => !rowErrors.get(row.key));
+  const invalidCount = (rows?.length ?? 0) - validRows.length;
+
+  useEffect(
+    () => () => {
+      toast.dismiss(INTAKE_ERROR_TOAST_ID);
+    },
+    [],
+  );
+
+  const checkMessage = (status: IntakeCheck["status"]) =>
+    status === "NOT_FOUND"
+      ? t("warranty.intake.errItemNotFound")
+      : status === "NOT_ELIGIBLE"
+        ? t("warranty.intake.errItemNotEligible")
+        : t("warranty.intake.errActiveCase");
+
+  /** Backend quyết định mã là máy nào; không nhận ra thì giữ nguyên mã, không tự chuyển sang Mất mã. */
+  const scan = async (rawCode: string) => {
+    const code = normalizeIntakeCode(rawCode);
     if (!code) return;
-    setItemCode(code);
-    setResolvedItem(null);
-    setResolveError(null);
+    const version = ++checkVersion.current;
+    if (listMode) {
+      if (rows.some((row) => row.code === code)) {
+        failWith(
+          copy(
+            "Máy này đã có trong danh sách.",
+            "This machine is already in the list.",
+          ),
+        );
+        return;
+      }
+      if (rows.length >= INTAKE_MAX_ROWS) {
+        failWith(
+          copy(
+            `Mỗi lần chỉ nhận tối đa ${INTAKE_MAX_ROWS} máy.`,
+            `At most ${INTAKE_MAX_ROWS} machines at a time.`,
+          ),
+        );
+        return;
+      }
+    }
+    setChecked(null);
     clearFieldError("itemCode");
-    if (!warehouse?.id) {
-      const message = t("warranty.intake.errWarehouseScan");
-      setFieldErrors((current) => ({ ...current, warehouse: message }));
-      setFormError(message);
-      return;
-    }
+    setChecking(true);
     try {
-      const classified = await classifyScanCodes({
-        raw_code: code,
-        context: "WARRANTY_RECEIVE",
-        warehouse_id: String(warehouse.id),
-      });
-      if (version !== scanResolutionVersion.current) return;
-      setItemCode(classified.normalized_code_value || code);
-      setResolvedItem({
-        skuCode: classified.sku_code,
-        itemUnique: classified.item_unique,
-        objectStatus: classified.object_status,
-      });
+      const [result] = await checkIntakeCodes([code]);
+      if (version !== checkVersion.current || !result) return;
+      if (result.status !== "OK") {
+        const message = checkMessage(result.status);
+        failWith(listMode ? `${code}: ${message}` : message, {
+          itemCode: message,
+        });
+      } else if (!listMode) {
+        setItemCode(result.item?.item_code || code);
+        setChecked(result);
+      } else if (
+        rows.some((row) => row.check?.item?.item_id === result.item?.item_id)
+      ) {
+        failWith(
+          copy(
+            "Máy này đã có trong danh sách.",
+            "This machine is already in the list.",
+          ),
+        );
+      } else {
+        setRows((current) => [
+          {
+            key: createRowKey("intake"),
+            code: result.item?.item_code || code,
+            reported: "",
+            scanned: true,
+            check: result,
+          },
+          ...(current ?? []),
+        ]);
+      }
     } catch (error) {
-      if (version !== scanResolutionVersion.current) return;
-      setResolveError(
-        getApiErrorMessage(error, t("warranty.intake.qrUnresolved")),
-      );
+      if (version !== checkVersion.current) return;
+      failWith(getApiErrorMessage(error, t("warranty.intake.qrUnresolved")));
+    } finally {
+      if (version === checkVersion.current) setChecking(false);
     }
   };
 
-  const addImageFiles = (incoming: FileList | null) => {
-    if (!incoming) return;
-    const accepted: File[] = [];
-    Array.from(incoming).forEach((file, index) => {
-      // Kiểm đuôi + MIME + dung lượng bằng một luật duy nhất; câu lỗi giữ
-      // nguyên chữ của màn tiếp nhận nên chỉ đọc reason để chọn câu.
-      const check = checkFile(file, IMAGE_RULE);
-      if (!check.ok) {
-        toast.error(
-          check.reason === "type"
-            ? t("warranty.intake.badImageType", { name: file.name })
-            : t("warranty.intake.imageTooLarge", { name: file.name }),
-        );
-        return;
-      }
-      const slot = imageFiles.length + accepted.length + index * 0;
-      if (slot >= MAX_INTAKE_IMAGES) {
-        toast.error(
-          t("warranty.intake.tooManyImages", { max: MAX_INTAKE_IMAGES }),
-        );
-        return;
-      }
-      accepted.push(file);
-    });
-    if (accepted.length > 0) {
-      setImageFiles((current) =>
-        [...current, ...accepted].slice(0, MAX_INTAKE_IMAGES),
-      );
-    }
-  };
-
-  const addVideoFiles = async (incoming: FileList | null) => {
-    if (!incoming) return;
-    const accepted: File[] = [];
-    for (const file of Array.from(incoming)) {
-      const check = checkFile(file, VIDEO_RULE);
-      if (!check.ok) {
-        toast.error(
-          check.reason === "type"
-            ? t("warranty.intake.badVideoType", { name: file.name })
-            : t("warranty.intake.videoTooLarge", { name: file.name }),
-        );
-        continue;
-      }
-      if (videoFiles.length + accepted.length >= MAX_INTAKE_VIDEOS) {
-        toast.error(
-          t("warranty.intake.tooManyVideos", { max: MAX_INTAKE_VIDEOS }),
-        );
-        continue;
-      }
-      try {
-        const duration = await probeVideoDurationSeconds(file);
-        if (duration > MAX_INTAKE_VIDEO_DURATION_SECONDS) {
-          toast.error(t("warranty.intake.videoTooLong", { name: file.name }));
-          continue;
-        }
-      } catch {
-        toast.error(t("warranty.intake.videoUnreadable", { name: file.name }));
-        continue;
-      }
-      accepted.push(file);
-    }
-    if (accepted.length > 0) {
-      setVideoFiles((current) =>
-        [...current, ...accepted].slice(0, MAX_INTAKE_VIDEOS),
-      );
-    }
-  };
-
-  // Annex D SCR-WAR-01: `images` chỉ lưu attachment IDs nên case phải tồn tại
-  // trước mới đính kèm được. Lỗi upload không rollback case: case là bản ghi
-  // nghiệp vụ chính, ảnh có thể bổ sung lại ở màn chi tiết case (WAR-03).
-  const uploadIntakeImages = async (created: WarrantyCase) => {
-    if (imageFiles.length === 0) return;
-    const results = await Promise.allSettled(
-      imageFiles.map((file) =>
-        uploadMutation.mutateAsync({
-          caseId: created.id,
-          file,
-          attachmentType: "INTAKE",
-        }),
-      ),
-    );
-    const failed = results.filter((result) => result.status === "rejected");
-    if (failed.length === 0) {
-      toast.success(
-        t("warranty.intake.imagesAttached", { count: imageFiles.length }),
-      );
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    const accepted = checkFile(file, FILE_RULES.excelImport);
+    if (!accepted.ok) {
+      failWith(accepted.message);
       return;
     }
-    toast.error(
-      t("warranty.intake.imagesPartial", {
-        code: created.case_code,
-        failed: failed.length,
-        total: imageFiles.length,
-      }),
-    );
-  };
-
-  const uploadIntakeVideos = async (created: WarrantyCase) => {
-    if (videoFiles.length === 0) return;
-    const results = await Promise.allSettled(
-      videoFiles.map((file) =>
-        uploadMutation.mutateAsync({
-          caseId: created.id,
-          file,
-          attachmentType: "INTAKE",
-        }),
-      ),
-    );
-    const failed = results.filter((result) => result.status === "rejected");
-    if (failed.length === 0) {
-      toast.success(
-        t("warranty.intake.videosAttached", { count: videoFiles.length }),
-      );
-      return;
-    }
-    toast.error(
-      t("warranty.intake.videosPartial", {
-        code: created.case_code,
-        failed: failed.length,
-        total: videoFiles.length,
-      }),
-    );
-  };
-
-  const resetForm = () => {
-    toast.dismiss(INTAKE_ERROR_TOAST_ID);
-    setSelectedWarehouseId("");
-    scanResolutionVersion.current++;
-    setIdentificationType("IDENTIFIED");
-    setItemCode("");
-    setMissingCodeReason("");
-    setManualProductDescription("");
-    setCustomerName("");
-    setCustomerPhone("");
-    setCustomerAddress("");
-    setPurchaseDate("");
-    setDefectIds([]);
-    defectForm.reset({ defect_ids: [] });
-    setReportedDefect("");
-    setAccessoriesReceived("");
-    setReceivedCondition("");
-    setImageFiles([]);
-    setVideoFiles([]);
-    setResolvedItem(null);
-    setResolveError(null);
-    setFormError(null);
-    setFieldErrors({});
-  };
-
-  const submit = async () => {
-    setFormError(null);
-    if (!warehouse?.id) {
-      const message = t("warranty.intake.errWarehouse");
-      setFieldErrors({ warehouse: message });
-      setFormError(message);
-      return;
-    }
-    // Kiểm tra định dạng từng ô trước, gom hết lỗi rồi mới dừng — người dùng
-    // thấy mọi ô sai một lượt thay vì sửa từng lỗi qua banner.
-    const errors: Record<string, string> = {};
-    if (
-      identificationType === "IDENTIFIED" &&
-      itemCode.trim().length > ITEM_CODE_MAX_LENGTH
-    ) {
-      errors.itemCode = t("shared.validation.textMaxLength", {
-        max: ITEM_CODE_MAX_LENGTH,
-      });
-    }
-    if (customerPhone.trim()) {
-      const phoneCheck = validatePhone(customerPhone.trim());
-      if (!phoneCheck.isValid) {
-        errors.customerPhone =
-          phoneCheck.errorMessage ?? t("warranty.intake.errPhoneFormat");
-      }
-    }
-    if (purchaseDate) {
-      const dateCheck = checkDate(purchaseDate, purchaseDateBounds);
-      if (!dateCheck.ok) {
-        errors.purchaseDate = dateCheck.message;
-      }
-    }
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) {
-      setFormError(Object.values(errors)[0] ?? null);
-      return;
-    }
-    if (identificationType === "TEMP_ONLY") {
-      if (!missingCodeReason.trim()) {
-        setFormError(t("warranty.intake.errReason"));
-        return;
-      }
-      if (!manualProductDescription.trim()) {
-        setFormError(t("warranty.intake.errDescription"));
-        return;
-      }
-    } else if (!itemCode.trim()) {
-      setFormError(t("warranty.intake.errItemCode"));
-      return;
-    }
-    if (!customerName.trim()) {
-      setFormError(t("warranty.intake.errCustomerName"));
-      return;
-    }
-    if (!customerPhone.trim()) {
-      setFormError(t("warranty.intake.errPhone"));
-      return;
-    }
-    if (!reportedDefect.trim()) {
-      setFormError(t("warranty.intake.errDefectReported"));
-      return;
-    }
-
+    const version = ++checkVersion.current;
+    setChecking(true);
     try {
-      const created = await createMutation.mutateAsync({
-        warehouse_id: String(warehouse.id),
-        identification_type: identificationType,
-        item_code: itemCode.trim() || undefined,
-        missing_code_reason: missingCodeReason.trim() || undefined,
-        manual_product_description:
-          manualProductDescription.trim() || undefined,
-        customer_name: customerName.trim(),
-        customer_phone: customerPhone.trim(),
-        customer_address: customerAddress.trim() || undefined,
-        purchase_date: purchaseDate || undefined,
-        defect_ids: defectIds,
-        defect_description: reportedDefect.trim(),
-        reported_defect: reportedDefect.trim(),
-        accessories_received: accessoriesReceived.trim() || undefined,
-        received_condition: receivedCondition.trim() || undefined,
-      });
+      const { parseIntakeExcel } = await import("./warranty-intake-excel");
+      const parsed = parseIntakeExcel(await file.arrayBuffer(), copy);
+      const codes = [
+        ...new Set(
+          parsed
+            .filter((row) => !row.rounded)
+            .map((row) => row.code)
+            .filter((code) => code && code.length <= ITEM_CODE_MAX_LENGTH),
+        ),
+      ];
+      const results = codes.length ? await checkIntakeCodes(codes) : [];
+      if (version !== checkVersion.current) return;
+      const byCode = new Map(results.map((result) => [result.code, result]));
+      // Đổi file thì thay các dòng của file cũ, máy đã quét thêm vẫn giữ.
+      setRows((current) => [
+        ...(current ?? []).filter((row) => row.scanned),
+        ...parsed.map((row) => ({
+          ...row,
+          key: createRowKey("intake"),
+          check: byCode.get(row.code) ?? null,
+        })),
+      ]);
+      setFileName(file.name);
+      setItemCode("");
+      setChecked(null);
+      setFieldErrors({});
+      setShowMissing(false);
+    } catch (error) {
+      if (version !== checkVersion.current) return;
+      // Lỗi của chính file đã có câu cho người dùng (ScanExcelError).
+      const { ScanExcelError } =
+        await import("@/modules/inbound/components/inbound-scan-excel");
+      failWith(
+        error instanceof ScanExcelError
+          ? error.message
+          : getApiErrorMessage(
+              error,
+              copy(
+                "Không đọc được file Excel. Kiểm tra lại file rồi thử lại.",
+                "The Excel file could not be read. Check the file and try again.",
+              ),
+            ),
+      );
+    } finally {
+      if (version === checkVersion.current) setChecking(false);
+    }
+  };
+  const downloadTemplate = () => {
+    setExcelMenu(null);
+    void import("./warranty-intake-excel").then((excel) =>
+      excel.downloadIntakeTemplate(),
+    );
+  };
+  const dropFile = () => {
+    checkVersion.current++;
+    setChecking(false);
+    setRows(null);
+    setFileName("");
+    setItemCode("");
+    setFieldErrors({});
+    setShowMissing(false);
+  };
+
+  const pickCustomer = (customer: IntakeCustomer) => {
+    const phone = mobileOf(customer.phone);
+    // Khách mới không có số hoặc địa chỉ: chỉ giữ lại chữ người dùng tự gõ, không giữ của khách trước.
+    const keep = customerId === null;
+    setCustomerId(customer.id);
+    setCustomerName(customer.name.slice(0, 200));
+    setCustomerPhone((current) => phone || (keep ? current : ""));
+    setCustomerAddress(
+      (current) => customer.address_value || (keep ? current : ""),
+    );
+    clearFieldError("customerName");
+    clearFieldError("customerPhone");
+  };
+
+  // Hồ sơ phải tồn tại trước mới đính kèm được tệp. Tệp lỗi không hủy hồ sơ:
+  // có thể bổ sung ở màn chi tiết (WAR-03).
+  const uploadFiles = async (created: WarrantyCase) => {
+    for (const [files, done, partial] of [
+      [
+        imageFiles,
+        "warranty.intake.imagesAttached",
+        "warranty.intake.imagesPartial",
+      ],
+      [
+        videoFiles,
+        "warranty.intake.videosAttached",
+        "warranty.intake.videosPartial",
+      ],
+    ] as const) {
+      if (!files.length) continue;
+      const results = await Promise.allSettled(
+        files.map((file) =>
+          uploadMutation.mutateAsync({
+            caseId: created.id,
+            file,
+            attachmentType: "INTAKE",
+          }),
+        ),
+      );
+      const failed = results.filter((row) => row.status === "rejected").length;
+      if (failed)
+        toast.error(
+          t(partial, { code: created.case_code, failed, total: files.length }),
+        );
+      else toast.success(t(done, { count: files.length }));
+    }
+  };
+
+  const validate = (): Partial<Record<FieldKey, string>> => {
+    const errors: Partial<Record<FieldKey, string>> = {};
+    if (!warehouse?.id) errors.warehouse = t("warranty.intake.errWarehouse");
+    if (identificationType === "TEMP_ONLY") {
+      if (!missingCodeReason.trim())
+        errors.missingCodeReason = t("warranty.intake.errReason");
+      if (!manualProductDescription.trim())
+        errors.manualProductDescription = t("warranty.intake.errDescription");
+    } else if (!listMode) {
+      const code = itemCode.trim();
+      if (!code) errors.itemCode = t("warranty.intake.errItemCode");
+      else if (code.length > ITEM_CODE_MAX_LENGTH)
+        errors.itemCode = t("shared.validation.textMaxLength", {
+          max: ITEM_CODE_MAX_LENGTH,
+        });
+    }
+    if (!listMode && !reportedDefect.trim())
+      errors.reportedDefect = t("warranty.intake.errDefectReported");
+    if (!customerName.trim())
+      errors.customerName = t("warranty.intake.errCustomerName");
+    if (!customerPhone.trim())
+      errors.customerPhone = t("warranty.intake.errPhone");
+    else if (phoneLiveError) errors.customerPhone = phoneLiveError;
+    if (purchaseDate) {
+      const date = checkDate(purchaseDate, purchaseDateBounds);
+      if (!date.ok) errors.purchaseDate = date.message;
+    }
+    return errors;
+  };
+
+  const request = (code: string, reported: string) =>
+    ({
+      warehouse_id: String(warehouse?.id),
+      identification_type: identificationType,
+      item_code: code || undefined,
+      missing_code_reason: missingCodeReason.trim() || undefined,
+      manual_product_description: manualProductDescription.trim() || undefined,
+      customer_id: customerId ?? undefined,
+      customer_name: customerName.trim(),
+      customer_phone: customerPhone.trim(),
+      customer_address: customerAddress.trim() || undefined,
+      purchase_date: purchaseDate || undefined,
+      // Máy chủ từ chối mảng rỗng: chưa chọn thì không gửi.
+      defect_ids: defectForm.getValues("defect_ids").length
+        ? defectForm.getValues("defect_ids")
+        : undefined,
+      defect_description: reported,
+      reported_defect: reported,
+      accessories_received: accessoriesReceived.trim() || undefined,
+      received_condition: receivedCondition.trim() || undefined,
+    }) satisfies CreateWarrantyCaseRequest;
+
+  /** Câu lỗi của máy chủ và ô liên quan; không kèm request_id vì người dùng đọc không hiểu. */
+  const serverError = (
+    error: unknown,
+  ): { message: string; field?: FieldKey } => {
+    const { code } = normalizeError(error);
+    const known: Record<string, [FieldKey, string]> = {
+      WAREHOUSE_CONTEXT_REQUIRED: [
+        "warehouse",
+        t("warranty.intake.errWarehouse"),
+      ],
+      WAREHOUSE_CONTEXT_MISMATCH: [
+        "warehouse",
+        t("warranty.intake.errWarehouseMismatch"),
+      ],
+      WARRANTY_ITEM_NOT_FOUND: [
+        "itemCode",
+        t("warranty.intake.errItemNotFound"),
+      ],
+      WARRANTY_ITEM_NOT_ELIGIBLE: [
+        "itemCode",
+        t("warranty.intake.errItemNotEligible"),
+      ],
+      ACTIVE_WARRANTY_EXISTS: ["itemCode", t("warranty.intake.errActiveCase")],
+    };
+    const match = known[code ?? ""];
+    if (match) return { field: match[0], message: match[1] };
+    const message = getApiErrorMessage(error, t("warranty.error.createCase"));
+    const details = Object.values(extractFieldErrorsRaw(error) ?? {})
+      .flat()
+      .filter((detail) => !message.includes(detail));
+    return {
+      message: details.length ? `${message} (${details.join("; ")})` : message,
+    };
+  };
+
+  const saveOne = async () => {
+    try {
+      const created = await createMutation.mutateAsync(
+        request(itemCode.trim(), reportedDefect.trim()),
+      );
       toast.success(
         created.identification_type === "TEMP_ONLY" &&
           created.temporary_item_code
@@ -684,705 +529,698 @@ export function WarrantyIntakeModal({
             })
           : t("warranty.intake.created", { code: created.case_code }),
       );
-      await uploadIntakeImages(created);
-      await uploadIntakeVideos(created);
-      resetForm();
+      await uploadFiles(created);
       onCreated(created);
     } catch (error: unknown) {
-      // Keep the banner and toast consistent, including against older backend copy.
-      // Không kèm request_id: đó là mã tra cứu kỹ thuật, người dùng đọc không
-      // hiểu (xem ApiErrorAlert.tsx — request_id chỉ hiện ở dòng phụ có nhãn).
-      const fieldErrors = extractFieldErrorsRaw(error);
-      const { code } = normalizeError(error);
-      const intakeMessages: Record<string, string> = {
-        WAREHOUSE_CONTEXT_REQUIRED: t("warranty.intake.errWarehouse"),
-        WAREHOUSE_CONTEXT_MISMATCH: t("warranty.intake.errWarehouseMismatch"),
-        WARRANTY_ITEM_NOT_FOUND: t("warranty.intake.errItemNotFound"),
-        WARRANTY_ITEM_NOT_ELIGIBLE: t("warranty.intake.errItemNotEligible"),
-        ACTIVE_WARRANTY_EXISTS: t("warranty.intake.errActiveCase"),
-      };
-      const errorMsg =
-        intakeMessages[code ?? ""] ??
-        `${getApiErrorMessage(error, t("warranty.error.createCase"))}${
-          fieldErrors
-            ? ` (${Object.values(fieldErrors).flat().join("; ")})`
-            : ""
-        }`;
-      setFormError(errorMsg);
-      toast.error(errorMsg, { id: INTAKE_ERROR_TOAST_ID });
+      const { message, field } = serverError(error);
+      failWith(message, field ? { [field]: message } : {});
     }
   };
 
-  const busy = createMutation.isPending || uploadMutation.isPending;
+  /** Mỗi máy một hồ sơ, lưu lần lượt; máy nào lưu xong thì rời danh sách. */
+  const saveList = async () => {
+    const total = validRows.length;
+    let saved = 0;
+    let lastError = "";
+    setProgress({ done: 0, total });
+    for (const row of validRows) {
+      try {
+        await createMutation.mutateAsync(
+          request(row.code, row.reported.trim()),
+        );
+        saved += 1;
+        setRows((current) => current?.filter((r) => r.key !== row.key) ?? null);
+        setProgress({ done: saved, total });
+      } catch (error: unknown) {
+        const { message, field } = serverError(error);
+        lastError = message;
+        const { status } = normalizeError(error);
+        // Mất mạng, hết phiên, quá tải hoặc sai kho thì các máy sau cũng lỗi như vậy:
+        // dừng lại, giữ nguyên danh sách để bấm lưu tiếp.
+        if (
+          field === "warehouse" ||
+          !status ||
+          status === 401 ||
+          status === 403 ||
+          status === 429 ||
+          status >= 500
+        )
+          break;
+        setRows(
+          (current) =>
+            current?.map((r) =>
+              r.key === row.key ? { ...r, saveError: message } : r,
+            ) ?? null,
+        );
+      }
+    }
+    setProgress(null);
+    if (saved < total) {
+      failWith(
+        saved
+          ? copy(
+              `Đã tạo ${saved} hồ sơ, còn ${total - saved} máy chưa lưu được. ${lastError}`,
+              `${saved} cases were created, ${total - saved} machines were not saved. ${lastError}`,
+            )
+          : lastError,
+      );
+      return;
+    }
+    toast.success(
+      copy(
+        `Đã tạo ${saved} hồ sơ bảo hành.${invalidCount ? ` Bỏ qua ${invalidCount} dòng lỗi.` : ""}`,
+        `${saved} warranty cases were created.${invalidCount ? ` ${invalidCount} rows with errors were skipped.` : ""}`,
+      ),
+    );
+    onBatchCreated();
+  };
 
-  // Giữ nguyên hành vi handler của ToggleButtonGroup cũ (onChange nhận
-  // value | null và bỏ qua null); radio không bao giờ emit null nên nhánh
-  // "deselect về null" đơn giản là không xảy ra.
-  const changeIdentificationType = (
-    value: WarrantyIdentificationType | null,
-  ) => {
-    if (!value || value === identificationType) return;
+  const submit = async () => {
+    const errors = validate();
+    if (listMode && !validRows.length) {
+      failWith(
+        copy(
+          "Danh sách chưa có máy nào hợp lệ để lưu.",
+          "The list has no valid machine to save.",
+        ),
+        errors,
+      );
+      return;
+    }
+    const [first] = Object.values(errors);
+    if (first) {
+      failWith(first, errors);
+      return;
+    }
+    if (listMode && validRows.some((row) => !row.reported.trim())) {
+      setShowMissing(true);
+      failWith(
+        copy(
+          "Nhập “Khách phản ánh” cho các máy còn thiếu.",
+          "Fill in the reported issue for every machine.",
+        ),
+      );
+      return;
+    }
+    toast.dismiss(INTAKE_ERROR_TOAST_ID);
+    setFieldErrors({});
+    await (listMode ? saveList() : saveOne());
+  };
+
+  const changeIdentificationType = (value: WarrantyIdentificationType) => {
+    if (value === identificationType) return;
     setIdentificationType(value);
     toast.dismiss(INTAKE_ERROR_TOAST_ID);
-    setFormError(null);
     setFieldErrors({});
-    setResolveError(null);
-    setResolvedItem(null);
-    scanResolutionVersion.current++;
+    setChecking(false);
+    checkVersion.current++;
+  };
+  const close = () => {
+    if (!busy) dialog.close();
   };
 
-  const changeWarehouse = (value: string) => {
-    toast.dismiss(INTAKE_ERROR_TOAST_ID);
-    setSelectedWarehouseId(value);
-    setFormError(null);
-    clearFieldError("warehouse");
-    setResolvedItem(null);
-    setResolveError(null);
-    scanResolutionVersion.current++;
-  };
+  const heading = (icon: string, text: string, note?: string) => (
+    <h3 className="hn-wi-heading">
+      <UiIcon name={icon} />
+      {text}
+      {note ? <small>{note}</small> : null}
+    </h3>
+  );
 
-  return (
-    <UiDialog
-      className="hn-war-dialog hn-war-intake-drawer"
-      {...dialog.dialogProps}
-      open={open && dialog.open}
-      maxWidth="md"
-      fullWidth
-      title={
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: "center", justifyContent: "space-between" }}
+  const typeField = (
+    <div>
+      <span className="hn-wi-label" id="hn-wi-type">
+        {copy("Loại tiếp nhận", "Intake type")} <i>*</i>
+      </span>
+      <div
+        className="hn-wi-type"
+        role="radiogroup"
+        aria-labelledby="hn-wi-type"
+      >
+        {(
+          [
+            ["IDENTIFIED", t("warranty.intake.hasCode")],
+            ["TEMP_ONLY", t("warranty.intake.lostCode")],
+          ] as const
+        ).map(([value, label]) => (
+          <label key={value}>
+            <input
+              type="radio"
+              name="warranty-intake-identification-type"
+              value={value}
+              checked={identificationType === value}
+              disabled={busy}
+              onChange={() => changeIdentificationType(value)}
+            />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+
+  const warehouseNote: ReactNode = warehousesQuery.isPending ? (
+    t("warranty.intake.warehousesLoading")
+  ) : warehousesQuery.isError ? (
+    <>
+      {t("warranty.intake.warehousesLoadError")}{" "}
+      <button
+        type="button"
+        className="hn-wi-link"
+        disabled={warehousesQuery.isFetching}
+        onClick={() => void warehousesQuery.refetch()}
+      >
+        {t("common.retry")}
+      </button>
+    </>
+  ) : warehouseOptions.length === 0 ? (
+    t("warranty.intake.noWarehouse")
+  ) : null;
+
+  const scanField = (
+    <div className="hn-wi-gap">
+      <span className="hn-wi-label">
+        {copy("Mã máy / serial", "Machine code / serial")} <i>*</i>
+        <Tooltip
+          title={t("warranty.intake.itemCodeNotice")}
+          arrow
+          describeChild
+          slotProps={{
+            tooltip: { sx: { maxWidth: 440, fontSize: 13, lineHeight: 1.6 } },
+          }}
         >
-          <Box component="span">{t("warranty.intake.title")}</Box>
-          <ActionIconButton
-            kind="close"
-            label={t("common.close")}
-            onClick={dialog.close}
-          />
-        </Stack>
-      }
-      actions={
-        <>
-          <ActionButton kind="cancel" onClick={dialog.close} disabled={busy}>
-            {t("warranty.intake.cancel")}
-          </ActionButton>
-          <ActionButton
-            kind="save"
-            disabled={busy}
-            onClick={() => void submit()}
+          <UiIconButton
+            type="button"
+            size="small"
+            aria-label={t("warranty.intake.itemCodeNoticeLabel")}
           >
-            {busy ? t("warranty.intake.saving") : t("warranty.intake.save")}
-          </ActionButton>
-        </>
-      }
-    >
-      <Stack spacing={2}>
-        {formError ? <UiAlert tone="error">{formError}</UiAlert> : null}
-
-        <Stack spacing={1}>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={1}
-            sx={{ alignItems: { sm: "flex-start" } }}
+            <InfoIcon style={{ fontSize: 14 }} />
+          </UiIconButton>
+        </Tooltip>
+      </span>
+      <div className="hn-wi-scan">
+        <ScanInput
+          value={itemCode}
+          disabled={busy}
+          // Một máy: ô giữ mã cho tới khi lưu. Danh sách: xóa để quét máy tiếp theo.
+          clearOnScan={listMode}
+          autoFocus
+          placeholder={
+            listMode
+              ? copy("Quét thêm máy vào danh sách", "Scan to add a machine")
+              : copy("Quét hoặc nhập mã máy", "Scan or type the machine code")
+          }
+          onChange={(value) => {
+            checkVersion.current++;
+            setChecking(false);
+            setItemCode(value);
+            setChecked(null);
+            clearFieldError("itemCode");
+          }}
+          onScan={(code) => void scan(code)}
+          error={listMode ? null : (fieldErrors.itemCode ?? null)}
+        />
+        <button
+          type="button"
+          className="hn-wi-excel"
+          aria-haspopup="menu"
+          disabled={busy || checking}
+          onClick={(event) => setExcelMenu(event.currentTarget)}
+        >
+          <UiIcon name="file-excel" />
+          {copy("Nhập từ Excel", "Import from Excel")}
+        </button>
+        <Menu
+          open={Boolean(excelMenu)}
+          anchorEl={excelMenu}
+          onClose={() => setExcelMenu(null)}
+          slotProps={{ paper: { className: "hn-wi-menu" } }}
+        >
+          <MenuItem
+            onClick={() => {
+              setExcelMenu(null);
+              fileRef.current?.click();
+            }}
           >
-            <UiSelect
-              required
-              fullWidth
-              label={t("warranty.intake.warehouse")}
-              placeholder={t("warranty.intake.warehousePlaceholder")}
-              value={selectedWarehouseId}
-              options={warehouseOptions}
-              onChange={changeWarehouse}
-              disabled={
-                busy || warehousesQuery.isPending || warehousesQuery.isError
-              }
-              error={Boolean(fieldErrors.warehouse)}
-              helperText={
-                fieldErrors.warehouse ?? t("warranty.intake.warehouseHint")
-              }
-            />
-          </Stack>
-          {warehousesQuery.isPending ? (
-            <UiText variant="caption">
-              {t("warranty.intake.warehousesLoading")}
-            </UiText>
-          ) : warehousesQuery.isError ? (
-            <UiAlert tone="error">
-              {t("warranty.intake.warehousesLoadError")}
-              <ActionButton
-                kind="refresh"
-                onClick={() => void warehousesQuery.refetch()}
-                disabled={warehousesQuery.isFetching}
-              >
-                {t("common.retry")}
-              </ActionButton>
-            </UiAlert>
-          ) : warehouseOptions.length === 0 ? (
-            <UiAlert tone="warning">{t("warranty.intake.noWarehouse")}</UiAlert>
-          ) : null}
-        </Stack>
+            <UiIcon name="file-excel" />
+            {copy("Chọn file Excel", "Choose an Excel file")}
+          </MenuItem>
+          <MenuItem onClick={downloadTemplate}>
+            <UiIcon name="download" />
+            {copy("Tải file mẫu", "Download the template")}
+          </MenuItem>
+        </Menu>
+        <input
+          ref={fileRef}
+          type="file"
+          hidden
+          data-testid="warranty-intake-file"
+          accept={acceptAttribute(FILE_RULES.excelImport)}
+          onChange={(event) => {
+            void importFile(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+      </div>
+      {checking ? (
+        <p className="hn-wi-hint" role="status">
+          {copy("Đang kiểm tra mã máy…", "Checking the machine code…")}
+        </p>
+      ) : null}
+      {fieldErrors.itemCode && !listMode && itemCode ? (
+        <p className="hn-wi-hint">{t("warranty.intake.lostCodeHint")}</p>
+      ) : null}
+      {checked?.item && !listMode ? (
+        <button
+          type="button"
+          className="hn-wi-machine"
+          title={copy(
+            "Xem phiếu bán hàng và ngày xuất kho",
+            "Show the sales voucher and issue date",
+          )}
+          onClick={(event) =>
+            setInfo({ anchor: event.currentTarget, check: checked })
+          }
+        >
+          <span className="hn-wi-machine__image">
+            {checked.item.image_url ? (
+              <img src={checked.item.image_url} alt="" />
+            ) : (
+              <UiIcon name="cube" />
+            )}
+          </span>
+          <span className="hn-wi-machine__text">
+            <b>
+              {[checked.item.sku_code, checked.item.sku_name]
+                .filter(Boolean)
+                .join(" · ")}
+            </b>
+            <span>Serial {checked.item.item_code ?? checked.code}</span>
+          </span>
+          <span className="hn-wi-machine__status">
+            <UiIcon name="check" size="sm" />
+            {businessLabel(ITEM_STATUS_LABELS, checked.item.item_status)}
+          </span>
+          <UiIcon name="angle-small-down" />
+        </button>
+      ) : null}
+    </div>
+  );
 
-        <Box>
-          <Box sx={{ mb: 0.5 }}>
-            <UiText variant="caption" color={SEMANTIC_LIGHT.textMedium}>
-              {t("warranty.intake.intakeType")}
-            </UiText>
-          </Box>
-          <Box
-            role="radiogroup"
-            aria-label={t("warranty.intake.intakeTypeAria")}
-            sx={{ display: "flex", flexWrap: "wrap", columnGap: 2 }}
-          >
-            <FormControlLabel
-              label={t("warranty.intake.hasCode")}
-              control={
-                <Radio
-                  size="small"
-                  name="warranty-intake-identification-type"
-                  value="IDENTIFIED"
-                  checked={identificationType === "IDENTIFIED"}
-                  disabled={busy}
-                  onChange={() => changeIdentificationType("IDENTIFIED")}
-                />
-              }
-            />
-            <FormControlLabel
-              label={t("warranty.intake.lostCode")}
-              control={
-                <Radio
-                  size="small"
-                  name="warranty-intake-identification-type"
-                  value="TEMP_ONLY"
-                  checked={identificationType === "TEMP_ONLY"}
-                  disabled={busy}
-                  onChange={() => changeIdentificationType("TEMP_ONLY")}
-                />
-              }
-            />
-          </Box>
-        </Box>
-
-        {identificationType === "TEMP_ONLY" ? (
-          <>
-            <UiTextField
-              required
-              fullWidth
-              multiline
-              minRows={2}
-              label={t("warranty.intake.lostReason")}
-              value={missingCodeReason}
-              onChange={(event) => setMissingCodeReason(event.target.value)}
-              slotProps={{ htmlInput: { maxLength: 500 } }}
-              helperText={`${missingCodeReason.length}/500`}
-            />
-            <UiTextField
-              required
-              fullWidth
-              multiline
-              minRows={2}
-              label={t("warranty.intake.identityDescription")}
-              value={manualProductDescription}
-              onChange={(event) =>
-                setManualProductDescription(event.target.value)
-              }
-              slotProps={{ htmlInput: { maxLength: 2000 } }}
-              helperText={`${manualProductDescription.length}/2000`}
-            />
-          </>
-        ) : (
-          <Box>
-            <Box
-              sx={{ mb: 0.5, display: "flex", alignItems: "center", gap: 0.5 }}
-            >
-              <UiText variant="caption" color={SEMANTIC_LIGHT.textMedium}>
-                {t("warranty.intake.itemCode")}
-              </UiText>
-              <Tooltip
-                title={t("warranty.intake.itemCodeNotice")}
-                arrow
-                describeChild
-                slotProps={{
-                  tooltip: {
-                    sx: { maxWidth: 440, fontSize: 13, lineHeight: 1.6 },
-                  },
-                }}
-              >
-                <UiIconButton
-                  type="button"
-                  size="small"
-                  aria-label={t("warranty.intake.itemCodeNoticeLabel")}
-                  sx={{ p: 0.25, color: SEMANTIC_LIGHT.textMedium }}
-                >
-                  <InfoIcon style={{ fontSize: 16 }} />
-                </UiIconButton>
-              </Tooltip>
-            </Box>
-            <Stack
-              direction="row"
-              spacing={1}
-              sx={{ flexWrap: "wrap", rowGap: 1 }}
-            >
-              <Box sx={{ flex: 1, minWidth: 240 }}>
-                <ScanInput
-                  value={itemCode}
-                  size="middle"
-                  // Ô này là trường biểu mẫu giữ mã hiện vật cho tới khi lưu —
-                  // không xoá sau khi quét như ô quét lặp của nhập/xuất.
-                  clearOnScan={false}
-                  // Annex D SCR-WAR-01 scan-focus: ô quét tự nhận focus khi mở WAR-02
-                  // ở nhánh IDENTIFIED để đầu đọc bắn được ngay.
-                  autoFocus
-                  placeholder={t("warranty.intake.itemCodePlaceholder")}
-                  onChange={(value) => {
-                    scanResolutionVersion.current++;
-                    setItemCode(value);
-                    setResolvedItem(null);
-                    setResolveError(null);
-                    clearFieldError("itemCode");
-                  }}
-                  onScan={(code) => void resolveScannedCode(code)}
-                  error={fieldErrors.itemCode ?? null}
-                />
-              </Box>
-            </Stack>
-            <Box sx={{ mt: 0.5 }}>
-              <UiText variant="caption" color={SEMANTIC_LIGHT.textMedium}>
-                {t("warranty.intake.itemCodeHint")}
-              </UiText>
-            </Box>
-            {resolvedItem ? (
-              <Box sx={{ mt: 1 }}>
-                <UiAlert tone="success">
-                  {t("warranty.intake.resolved", {
-                    sku: resolvedItem.skuCode
-                      ? t("warranty.intake.resolvedSku", {
-                          sku: resolvedItem.skuCode,
-                        })
-                      : "",
-                    unique: resolvedItem.itemUnique
-                      ? ` · ${resolvedItem.itemUnique}`
-                      : "",
-                    status: resolvedItem.objectStatus
-                      ? t("warranty.intake.resolvedStatus", {
-                          status: businessLabel(
-                            ITEM_STATUS_LABELS,
-                            resolvedItem.objectStatus,
-                          ),
-                        })
-                      : "",
-                  })}
-                </UiAlert>
-              </Box>
-            ) : null}
-            {resolveError ? (
-              <Box sx={{ mt: 1 }}>
-                <UiAlert tone="warning">
-                  <Box>{localizeMessage(resolveError)}</Box>
-                  <Box component="span" sx={{ fontSize: 12 }}>
-                    {t("warranty.intake.lostCodeHint")}
-                  </Box>
-                </UiAlert>
-              </Box>
-            ) : null}
-          </Box>
+  const list = rows ? (
+    <>
+      <div className="hn-wi-file">
+        <b>{fileName}</b>
+        <span>
+          {copy(
+            `${validRows.length} máy hợp lệ${invalidCount ? `, ${invalidCount} dòng lỗi` : ""}`,
+            `${validRows.length} valid machines${invalidCount ? `, ${invalidCount} rows with errors` : ""}`,
+          )}
+        </span>
+        <button type="button" className="hn-wi-link" onClick={downloadTemplate}>
+          {copy("Tải file mẫu", "Download the template")}
+        </button>
+        <button
+          type="button"
+          className="hn-wi-link"
+          disabled={busy}
+          onClick={dropFile}
+        >
+          {copy("Bỏ file", "Remove the file")}
+        </button>
+      </div>
+      <IntakeMachineTable
+        rows={rows}
+        errors={rowErrors}
+        showMissing={showMissing}
+        disabled={busy}
+        onReported={(key, reported) =>
+          setRows(
+            (current) =>
+              current?.map((row) =>
+                row.key === key
+                  ? { ...row, reported, saveError: undefined }
+                  : row,
+              ) ?? null,
+          )
+        }
+        onRemove={(key) =>
+          setRows(
+            (current) => current?.filter((row) => row.key !== key) ?? null,
+          )
+        }
+        onInfo={setInfo}
+      />
+      <p className="hn-wi-hint">
+        {copy(
+          "Mỗi máy tạo một hồ sơ, dùng chung thông tin khách gửi.",
+          "Each machine gets its own case with the same sender details.",
         )}
+      </p>
+    </>
+  ) : null;
 
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <UiTextField
-              required
-              fullWidth
-              label={t("warranty.intake.customerName")}
-              value={customerName}
-              onChange={(event) => setCustomerName(event.target.value)}
-              slotProps={{ htmlInput: { maxLength: 200 } }}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <UiTextField
-              required
-              fullWidth
-              label={t("warranty.intake.phone")}
-              value={customerPhone}
-              onChange={(event) => {
-                setCustomerPhone(
-                  event.target.value.replace(/\D/g, "").slice(0, 10),
-                );
-                clearFieldError("customerPhone");
-              }}
-              error={Boolean(fieldErrors.customerPhone ?? phoneLiveError)}
-              helperText={fieldErrors.customerPhone ?? phoneLiveError}
-              slotProps={{
-                htmlInput: { maxLength: 10, inputMode: "numeric" },
-              }}
-            />
-          </Grid>
-          <Grid size={12}>
-            <UiAddressField
-              data-testid="warranty-intake-address"
-              label={t("warranty.intake.address")}
-              value={customerAddress}
-              onChange={setCustomerAddress}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <UiFormField
-              label={t("warranty.intake.purchaseDate")}
-              htmlFor="war-purchase-date"
-              error={Boolean(fieldErrors.purchaseDate)}
-              helperText={
-                <span id="war-purchase-date-help">
-                  {fieldErrors.purchaseDate ?? t("warranty.intake.dateHelper")}
-                </span>
-              }
-            >
-              <Box
-                className="hn-war-intake-date"
-                role="group"
-                aria-label={t("warranty.intake.purchaseDate")}
-                aria-invalid={Boolean(fieldErrors.purchaseDate)}
-                aria-describedby="war-purchase-date-help"
-              >
-                <UiVuexyDateField
-                  id="war-purchase-date"
-                  field="warranty-purchase-date"
-                  aria-label={t("warranty.intake.purchaseDate")}
-                  value={purchaseDateValue}
-                  onChange={(next) => {
-                    setPurchaseDate(next?.format("YYYY-MM-DD") ?? "");
-                    clearFieldError("purchaseDate");
-                  }}
-                  minDate={purchaseDateBounds.minDate}
-                  maxDate={purchaseDateBounds.maxDate}
-                />
-                {purchaseDate ? (
-                  <ActionIconButton
-                    kind="close"
-                    className="hn-war-intake-date-clear"
-                    label={`${t("shared.form.autocompleteClear")}: ${t("warranty.intake.purchaseDate")}`}
-                    onClick={() => {
-                      setPurchaseDate("");
-                      clearFieldError("purchaseDate");
-                    }}
-                  />
-                ) : null}
-              </Box>
-            </UiFormField>
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <UiFormAutocomplete
-              control={defectForm.control}
-              name="defect_ids"
-              multiple
-              options={defectOptions}
-              label={t("warranty.intake.defectCatalog")}
-              placeholder={t("warranty.intake.defectCatalogPlaceholder")}
-              {...(canManageDefects
-                ? {
-                    onAddNew: () => setDefectDialogOpen(true),
-                    addNewLabel: t("warranty.intake.addDefect"),
-                  }
-                : {})}
-            />
-          </Grid>
-          <Grid size={12}>
-            <UiTextField
-              fullWidth
-              label={t("warranty.intake.accessories")}
-              placeholder={t("warranty.intake.accessoriesPlaceholder")}
-              value={accessoriesReceived}
-              onChange={(event) => setAccessoriesReceived(event.target.value)}
-              slotProps={{ htmlInput: { maxLength: 1000 } }}
-            />
-          </Grid>
-        </Grid>
-
+  const lostCodeFields = (
+    <>
+      <div className="hn-wi-grid hn-wi-gap">
         <UiTextField
           required
           fullWidth
           multiline
-          minRows={3}
-          label={t("warranty.intake.defectReported")}
-          value={reportedDefect}
-          onChange={(event) => setReportedDefect(event.target.value)}
-          slotProps={{ htmlInput: { maxLength: 2000 } }}
-          helperText={`${reportedDefect.length}/2000`}
+          rows={TEXT_ROWS}
+          label={t("warranty.intake.lostReason")}
+          placeholder={copy(
+            "VD: Tem QR bị rách, số máy mờ",
+            "E.g. torn QR label, faded serial",
+          )}
+          value={missingCodeReason}
+          onChange={(event) => {
+            setMissingCodeReason(event.target.value);
+            clearFieldError("missingCodeReason");
+          }}
+          error={Boolean(fieldErrors.missingCodeReason)}
+          helperText={fieldErrors.missingCodeReason}
+          slotProps={{ htmlInput: { maxLength: 500 } }}
         />
-
         <UiTextField
+          required
           fullWidth
           multiline
-          minRows={2}
-          label={t("warranty.intake.conditionOnIntake")}
-          placeholder={t("warranty.intake.conditionPlaceholder")}
-          value={receivedCondition}
-          onChange={(event) => setReceivedCondition(event.target.value)}
-          slotProps={{ htmlInput: { maxLength: 500 } }}
-          helperText={`${receivedCondition.length}/500`}
+          rows={TEXT_ROWS}
+          label={t("warranty.intake.identityDescription")}
+          placeholder={copy(
+            "VD: Máy bơm màu xanh, 750W, đời cũ",
+            "E.g. blue pump, 750W, old model",
+          )}
+          value={manualProductDescription}
+          onChange={(event) => {
+            setManualProductDescription(event.target.value);
+            clearFieldError("manualProductDescription");
+          }}
+          error={Boolean(fieldErrors.manualProductDescription)}
+          helperText={fieldErrors.manualProductDescription}
+          slotProps={{ htmlInput: { maxLength: 2000 } }}
         />
+      </div>
+      <p className="hn-wi-hint">
+        {copy(
+          "Hồ sơ được lưu là “Tiếp nhận tạm”, hệ thống cấp mã tạm cho máy.",
+          "The case is saved as a temporary intake and the machine gets a temporary code.",
+        )}
+      </p>
+    </>
+  );
 
-        <Box>
-          <Box sx={{ mb: 0.5 }}>
-            <UiText variant="body">
-              <Box component="span" sx={{ fontWeight: 600 }}>
-                {t("warranty.intake.imagesTitle", {
-                  count: imageFiles.length,
-                  max: MAX_INTAKE_IMAGES,
-                })}
-              </Box>
-            </UiText>
-          </Box>
-          <Box sx={{ mb: 1 }}>
-            <UiText variant="caption" color={SEMANTIC_LIGHT.textMedium}>
-              {t("warranty.intake.imagesHint")}
-            </UiText>
-          </Box>
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(112px, 1fr))",
-              gap: 1.5,
-            }}
-          >
-            <AnimatedInlineList>
-              {imageFiles.map((file, index) => (
-                <AnimatedInlineItem key={fileRowKey(file)}>
-                  <IntakeImageTile
-                    file={file}
-                    onDelete={() =>
-                      setImageFiles((current) =>
-                        current.filter((_, i) => i !== index),
-                      )
-                    }
-                  />
-                </AnimatedInlineItem>
-              ))}
-            </AnimatedInlineList>
-            {imageFiles.length < MAX_INTAKE_IMAGES ? (
-              <Box
-                component="label"
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 0.5,
-                  width: "100%",
-                  aspectRatio: "1 / 1",
-                  border: "1px dashed",
-                  borderColor: "divider",
-                  borderRadius: "var(--ops-radius-card)",
-                  color: "text.secondary",
-                  cursor: busy ? "not-allowed" : "pointer",
-                  opacity: busy ? 0.6 : 1,
-                  "&:hover": busy
-                    ? undefined
-                    : { borderColor: "primary.main", color: "primary.main" },
-                }}
-              >
-                <UploadOutlined style={{ fontSize: 18 }} />
-                <Box component="span" sx={{ typography: "caption" }}>
-                  {t("warranty.intake.uploadImage")}
-                </Box>
-                <input
-                  type="file"
-                  accept={acceptAttribute(IMAGE_RULE)}
-                  multiple
-                  hidden
-                  disabled={busy}
-                  onChange={(event) => {
-                    addImageFiles(event.target.files);
-                    event.target.value = "";
-                  }}
-                />
-              </Box>
-            ) : null}
-          </Box>
-        </Box>
+  const customerSection = (
+    <section>
+      {heading("user", copy("Khách gửi", "Sender"))}
+      <div className="hn-wi-grid">
+        <IntakeCustomerField
+          name={customerName}
+          customerId={customerId}
+          disabled={busy}
+          error={fieldErrors.customerName}
+          onNameChange={(name) => {
+            setCustomerName(name);
+            // Sửa tên thì không còn là khách đã chọn trong danh mục.
+            setCustomerId(null);
+            clearFieldError("customerName");
+          }}
+          onPick={pickCustomer}
+        />
+        <UiTextField
+          required
+          fullWidth
+          label={t("warranty.intake.phone")}
+          value={customerPhone}
+          onChange={(event) => {
+            setCustomerPhone(
+              event.target.value.replace(/\D/g, "").slice(0, 10),
+            );
+            clearFieldError("customerPhone");
+          }}
+          error={Boolean(fieldErrors.customerPhone ?? phoneLiveError)}
+          helperText={fieldErrors.customerPhone ?? phoneLiveError}
+          slotProps={{ htmlInput: { maxLength: 10, inputMode: "numeric" } }}
+        />
+        <div className="is-full">
+          <UiAddressField
+            bare
+            data-testid="warranty-intake-address"
+            label={t("warranty.intake.address")}
+            detailLabel={copy("Số nhà, đường", "House number, street")}
+            value={customerAddress}
+            onChange={setCustomerAddress}
+          />
+        </div>
+      </div>
+    </section>
+  );
 
-        <Box>
-          <Box sx={{ mb: 0.5 }}>
-            <UiText variant="body">
-              <Box component="span" sx={{ fontWeight: 600 }}>
-                {t("warranty.intake.videosTitle", {
-                  count: videoFiles.length,
-                  max: MAX_INTAKE_VIDEOS,
-                })}
-              </Box>
-            </UiText>
-          </Box>
-          <Box sx={{ mb: 1 }}>
-            <UiText variant="caption" color={SEMANTIC_LIGHT.textMedium}>
-              {t("warranty.intake.videosHint")}
-            </UiText>
-          </Box>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ flexWrap: "wrap", rowGap: 1, mb: 1 }}
+  const accessoriesField = (
+    <UiTextField
+      fullWidth
+      label={t("warranty.intake.accessories")}
+      placeholder={t("warranty.intake.accessoriesPlaceholder")}
+      value={accessoriesReceived}
+      onChange={(event) => setAccessoriesReceived(event.target.value)}
+      slotProps={{ htmlInput: { maxLength: 1000 } }}
+    />
+  );
+
+  const conditionField = (
+    <UiTextField
+      fullWidth
+      multiline
+      rows={TEXT_ROWS}
+      label={t("warranty.intake.conditionOnIntake")}
+      placeholder={t("warranty.intake.conditionPlaceholder")}
+      value={receivedCondition}
+      onChange={(event) => setReceivedCondition(event.target.value)}
+      slotProps={{ htmlInput: { maxLength: 500 } }}
+    />
+  );
+
+  const defectSection = (
+    <section>
+      {heading(
+        "tools",
+        copy("Lỗi và tình trạng", "Defect and condition"),
+        listMode
+          ? copy(
+              "áp dụng cho mọi máy trong danh sách",
+              "applies to every machine in the list",
+            )
+          : undefined,
+      )}
+      <div className="hn-wi-grid">
+        <UiFormAutocomplete
+          control={defectForm.control}
+          name="defect_ids"
+          multiple
+          options={defectOptions}
+          label={t("warranty.intake.defectCatalog")}
+          placeholder={t("warranty.intake.defectCatalogPlaceholder")}
+          {...(canManageDefects
+            ? {
+                onAddNew: () => setDefectDialogOpen(true),
+                addNewLabel: t("warranty.intake.addDefect"),
+              }
+            : {})}
+        />
+        <UiFormField
+          label={t("warranty.intake.purchaseDate")}
+          htmlFor="war-purchase-date"
+          error={Boolean(fieldErrors.purchaseDate)}
+          helperText={fieldErrors.purchaseDate}
+        >
+          <div
+            className="hn-wi-date"
+            role="group"
+            aria-label={t("warranty.intake.purchaseDate")}
+            aria-invalid={Boolean(fieldErrors.purchaseDate)}
           >
-            <AnimatedInlineList>
-              {videoFiles.map((file, index) => (
-                <AnimatedInlineItem key={fileRowKey(file)}>
-                  <UiStatusBadge
-                    tone="neutral"
-                    label={file.name}
-                    onDelete={() =>
-                      setVideoFiles((current) =>
-                        current.filter((_, i) => i !== index),
-                      )
-                    }
-                    deleteIcon={<DeleteOutlined />}
-                  />
-                </AnimatedInlineItem>
-              ))}
-            </AnimatedInlineList>
-          </Stack>
-          {videoFiles.length < MAX_INTAKE_VIDEOS ? (
-            <Box
-              component="label"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                void addVideoFiles(event.dataTransfer.files);
+            <UiVuexyDateField
+              id="war-purchase-date"
+              field="warranty-purchase-date"
+              aria-label={t("warranty.intake.purchaseDate")}
+              value={purchaseDateValue}
+              onChange={(next) => {
+                setPurchaseDate(next?.format("YYYY-MM-DD") ?? "");
+                clearFieldError("purchaseDate");
               }}
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 0.5,
-                border: "1px dashed",
-                borderColor: "divider",
-                borderRadius: "var(--ops-radius-card)",
-                py: 3,
-                cursor: busy ? "not-allowed" : "pointer",
-                opacity: busy ? 0.6 : 1,
-              }}
-            >
-              <Box
-                component="span"
-                sx={{
-                  color: ACTION_ICON_COLORS.upload,
-                  fontSize: 24,
-                  lineHeight: 1,
-                  display: "inline-flex",
-                }}
-              >
-                <PlayCircleOutlined />
-              </Box>
-              <UiText variant="body">{t("warranty.intake.videoDrop")}</UiText>
-              <UiText variant="caption" color={SEMANTIC_LIGHT.textMedium}>
-                {t("warranty.intake.videoLimits", { max: MAX_INTAKE_VIDEOS })}
-              </UiText>
-              <input
-                type="file"
-                accept={acceptAttribute(VIDEO_RULE)}
-                multiple
-                hidden
-                disabled={busy}
-                onChange={(event) => {
-                  void addVideoFiles(event.target.files);
-                  event.target.value = "";
+              minDate={purchaseDateBounds.minDate}
+              maxDate={purchaseDateBounds.maxDate}
+            />
+            {purchaseDate ? (
+              <ActionIconButton
+                kind="close"
+                className="hn-wi-date__clear"
+                label={`${t("shared.form.autocompleteClear")}: ${t("warranty.intake.purchaseDate")}`}
+                onClick={() => {
+                  setPurchaseDate("");
+                  clearFieldError("purchaseDate");
                 }}
               />
-            </Box>
-          ) : null}
-        </Box>
-      </Stack>
-
-      <UiDialog
-        className="hn-war-dialog"
-        open={defectDialogOpen}
-        maxWidth="xs"
-        fullWidth
-        title={
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: "center", justifyContent: "space-between" }}
-          >
-            <Box component="span">{t("warranty.intake.defectDialogTitle")}</Box>
-            <ActionIconButton
-              kind="close"
-              label={t("common.close")}
-              onClick={() => setDefectDialogOpen(false)}
-            />
-          </Stack>
-        }
-        actions={
+            ) : null}
+          </div>
+        </UiFormField>
+        {listMode ? (
           <>
-            <ActionButton
-              kind="cancel"
-              onClick={() => setDefectDialogOpen(false)}
-              disabled={createDefectMutation.isPending}
-            >
-              {t("warranty.intake.cancel")}
-            </ActionButton>
-            <ActionButton
-              kind="save"
-              disabled={createDefectMutation.isPending}
-              onClick={() => void handleCreateDefect()}
-            >
-              {createDefectMutation.isPending
-                ? t("warranty.intake.defectSaving")
-                : t("warranty.intake.defectSave")}
-            </ActionButton>
+            <div className="is-full">{accessoriesField}</div>
+            <div className="is-full">{conditionField}</div>
           </>
-        }
+        ) : (
+          <>
+            <UiTextField
+              required
+              fullWidth
+              multiline
+              rows={TEXT_ROWS}
+              label={t("warranty.intake.defectReported")}
+              value={reportedDefect}
+              onChange={(event) => {
+                setReportedDefect(event.target.value);
+                clearFieldError("reportedDefect");
+              }}
+              error={Boolean(fieldErrors.reportedDefect)}
+              helperText={fieldErrors.reportedDefect}
+              slotProps={{ htmlInput: { maxLength: 2000 } }}
+            />
+            {conditionField}
+          </>
+        )}
+      </div>
+      {listMode ? (
+        <p className="hn-wi-hint">
+          {copy(
+            "Ảnh và video đính vào từng hồ sơ sau khi lưu.",
+            "Attach photos and videos to each case after saving.",
+          )}
+        </p>
+      ) : null}
+    </section>
+  );
+
+  return (
+    <UiDialog
+      className="hn-war-dialog hn-war-intake"
+      {...dialog.dialogProps}
+      onClose={(...args) => {
+        if (!busy) dialog.dialogProps.onClose(...args);
+      }}
+      open={open && dialog.open}
+      maxWidth={false}
+      fullScreen
+      contentReady
+      title={t("warranty.intake.title")}
+      closeButton={{
+        label: t("common.close"),
+        onClick: close,
+        disabled: busy,
+      }}
+      actions={
+        <>
+          <span className="hn-wi-required">
+            <i>*</i> {copy("Bắt buộc nhập", "Required")}
+          </span>
+          <ActionButton kind="cancel" onClick={close} disabled={busy}>
+            {t("warranty.intake.cancel")}
+          </ActionButton>
+          <ActionButton
+            kind="save"
+            disabled={busy || checking}
+            onClick={() => void submit()}
+          >
+            {progress
+              ? copy(
+                  `Đang lưu ${progress.done}/${progress.total}`,
+                  `Saving ${progress.done}/${progress.total}`,
+                )
+              : busy
+                ? t("warranty.intake.saving")
+                : listMode
+                  ? copy(
+                      `Lưu ${validRows.length} hồ sơ`,
+                      `Save ${validRows.length} cases`,
+                    )
+                  : t("warranty.intake.save")}
+          </ActionButton>
+        </>
+      }
+    >
+      <div
+        ref={formRef}
+        className={`hn-wi-columns${listMode ? " is-list" : ""}`}
       >
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <UiTextField
-            fullWidth
-            required
-            label={t("warranty.intake.defectCode")}
-            value={newDefectForm.defect_code}
-            onChange={(event) =>
-              setNewDefectForm((current) => ({
-                ...current,
-                defect_code: event.target.value,
-              }))
-            }
-            error={Boolean(newDefectErrors.defect_code)}
-            helperText={newDefectErrors.defect_code}
-            slotProps={{ htmlInput: { maxLength: 80 } }}
-          />
-          <UiTextField
-            fullWidth
-            required
-            label={t("warranty.intake.defectName")}
-            value={newDefectForm.defect_name}
-            onChange={(event) =>
-              setNewDefectForm((current) => ({
-                ...current,
-                defect_name: event.target.value,
-              }))
-            }
-            error={Boolean(newDefectErrors.defect_name)}
-            helperText={newDefectErrors.defect_name}
-            slotProps={{ htmlInput: { maxLength: 200 } }}
-          />
-          <UiTextField
-            fullWidth
-            multiline
-            minRows={2}
-            label={t("warranty.intake.defectDescription")}
-            value={newDefectForm.description}
-            onChange={(event) =>
-              setNewDefectForm((current) => ({
-                ...current,
-                description: event.target.value,
-              }))
-            }
-            error={Boolean(newDefectErrors.description)}
-            helperText={newDefectErrors.description}
-            slotProps={{
-              htmlInput: { maxLength: DEFECT_DESCRIPTION_MAX_LENGTH },
-            }}
-          />
-        </Stack>
-      </UiDialog>
+        <div>
+          <section>
+            {heading("cube", copy("Thiết bị", "Machine"))}
+            <div className="hn-wi-grid">
+              <UiSelect
+                required
+                fullWidth
+                label={t("warranty.intake.warehouse")}
+                placeholder={t("warranty.intake.warehousePlaceholder")}
+                value={selectedWarehouseId}
+                options={warehouseOptions}
+                onChange={(value) => {
+                  toast.dismiss(INTAKE_ERROR_TOAST_ID);
+                  setSelectedWarehouseId(value);
+                  clearFieldError("warehouse");
+                }}
+                disabled={
+                  busy || warehousesQuery.isPending || warehousesQuery.isError
+                }
+                error={Boolean(fieldErrors.warehouse)}
+                helperText={fieldErrors.warehouse ?? warehouseNote}
+              />
+              {typeField}
+            </div>
+            {identificationType === "TEMP_ONLY" ? lostCodeFields : scanField}
+            {listMode ? list : null}
+          </section>
+          {listMode ? null : defectSection}
+        </div>
+        <div>
+          {customerSection}
+          {listMode ? (
+            defectSection
+          ) : (
+            <section>
+              {heading(
+                "camera",
+                copy("Phụ kiện, ảnh và video", "Accessories, photos and video"),
+              )}
+              {accessoriesField}
+              <IntakeMediaTiles
+                imageFiles={imageFiles}
+                setImageFiles={setImageFiles}
+                videoFiles={videoFiles}
+                setVideoFiles={setVideoFiles}
+                busy={busy}
+              />
+              <p className="hn-wi-hint">
+                {copy(
+                  "Ảnh JPG, PNG, WEBP dưới 10MB. Video MP4, MOV, WEBM dưới 300MB.",
+                  "JPG, PNG or WEBP photos under 10MB. MP4, MOV or WEBM video under 300MB.",
+                )}
+              </p>
+            </section>
+          )}
+        </div>
+      </div>
+      <IntakeMachineInfo target={info} onClose={() => setInfo(null)} />
+      <IntakeDefectDialog
+        open={defectDialogOpen}
+        onClose={() => setDefectDialogOpen(false)}
+        onCreated={(defectId) =>
+          defectForm.setValue("defect_ids", [
+            ...defectForm.getValues("defect_ids"),
+            defectId,
+          ])
+        }
+      />
     </UiDialog>
   );
 }

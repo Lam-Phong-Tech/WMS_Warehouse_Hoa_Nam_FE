@@ -320,7 +320,10 @@
   padding: 0;
 }
 .hn-war04-filters:has(> .hn-war04-clear-filters) {
-  grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(145px, 1fr)) auto auto;
+  grid-template-columns: minmax(220px, 2fr) repeat(
+      2,
+      minmax(145px, 1fr)
+    ) auto auto;
 }
 .hn-war04-filter-area {
   display: grid;

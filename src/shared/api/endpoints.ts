@@ -343,6 +343,8 @@ export const API_ENDPOINTS = {
     "/document-attachments/pending-evidence",
 
   WARRANTY_CASES: "/warranty-cases",
+  WARRANTY_INTAKE_CHECK: "/warranty-intake/check",
+  WARRANTY_INTAKE_CUSTOMERS: "/warranty-intake/customers",
   WARRANTY_CASE: "/warranty-cases/:id",
   // Annex C transitionWarrantyStatus. PATCH /warranty-cases/{id} vẫn tồn tại ở BE cho
   // client cũ nhưng không nằm trong 67 operation của OpenAPI v1.7.

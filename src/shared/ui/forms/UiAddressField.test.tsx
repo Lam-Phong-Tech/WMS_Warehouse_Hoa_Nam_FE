@@ -143,4 +143,24 @@ describe("UiAddressField", () => {
     expect(screen.queryByText(/Địa chỉ cũ nhập tự do/)).toBeNull();
     expect(screen.queryByTestId("addr-preview")).toBeNull();
   });
+
+  it("kiểu gọn chỉ còn ba ô, đổi được nhãn ô địa chỉ cụ thể", () => {
+    render(
+      <MuiThemeProvider theme={muiTheme}>
+        <UiAddressField
+          bare
+          label="Địa chỉ khách"
+          detailLabel="Số nhà, đường"
+          value="Số 8 đường Mẫu"
+          onChange={vi.fn()}
+        />
+      </MuiThemeProvider>,
+    );
+    expect(screen.getByLabelText("Số nhà, đường")).toHaveValue(
+      "Số 8 đường Mẫu",
+    );
+    // Tên nhóm vẫn có cho trình đọc màn hình.
+    expect(screen.getByRole("group", { name: "Địa chỉ khách" })).toBeTruthy();
+    expect(screen.queryByText(/\/\s*500/)).toBeNull();
+  });
 });
