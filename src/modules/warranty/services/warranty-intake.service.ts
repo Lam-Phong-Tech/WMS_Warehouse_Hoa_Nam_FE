@@ -4,6 +4,17 @@ import { http } from "@/shared/api/http";
 /** Khớp giới hạn của API kiểm tra mã. */
 export const INTAKE_MAX_ROWS = 200;
 
+/** Mã phiếu bảo hành hợp lệ, khớp máy chủ. */
+export const INTAKE_NUMBER_PATTERN = /^HSBH[0-9]{5,9}$/;
+export const INTAKE_NUMBER_MAX_LENGTH = 13;
+
+export interface IntakeNumbers {
+  /** Mã tự nhập đã thuộc hồ sơ khác. */
+  from_used: boolean;
+  /** Các mã chưa dùng, tăng dần; không giữ chỗ. */
+  codes: string[];
+}
+
 export interface IntakeIssue {
   document_id: string;
   document_no: string;
@@ -45,6 +56,16 @@ export interface IntakeCustomer {
 export function checkIntakeCodes(codes: string[]): Promise<IntakeCheck[]> {
   return http.post<IntakeCheck[]>(API_ENDPOINTS.WARRANTY_INTAKE_CHECK, {
     codes,
+  });
+}
+
+/** Mã phiếu dự kiến; có `from` thì tính từ mã người dùng tự nhập. */
+export function getIntakeNumbers(
+  count: number,
+  from?: string,
+): Promise<IntakeNumbers> {
+  return http.get<IntakeNumbers>(API_ENDPOINTS.WARRANTY_INTAKE_NUMBERS, {
+    params: { count, from: from || undefined },
   });
 }
 

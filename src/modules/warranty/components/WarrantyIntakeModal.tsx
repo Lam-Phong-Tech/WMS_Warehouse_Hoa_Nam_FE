@@ -48,9 +48,12 @@ import {
   useCreateWarrantyCase,
   useUploadWarrantyAttachment,
 } from "@/modules/warranty/hooks/use-warranty";
+import { useIntakeNumbers } from "@/modules/warranty/hooks/use-intake-numbers";
 import {
   INTAKE_MAX_ROWS,
+  INTAKE_NUMBER_MAX_LENGTH,
   checkIntakeCodes,
+  getIntakeNumbers,
   type IntakeCheck,
   type IntakeCustomer,
 } from "@/modules/warranty/services/warranty-intake.service";
@@ -75,6 +78,7 @@ const INTAKE_ERROR_TOAST_ID = "warranty-intake-error";
 const TEXT_ROWS = 4;
 
 type FieldKey =
+  | "caseNo"
   | "warehouse"
   | "itemCode"
   | "missingCodeReason"
@@ -224,6 +228,32 @@ export function WarrantyIntakeModal({
   );
   const validRows = (rows ?? []).filter((row) => !rowErrors.get(row.key));
   const invalidCount = (rows?.length ?? 0) - validRows.length;
+
+  const numbers = useIntakeNumbers(
+    listMode ? Math.max(validRows.length, 1) : 1,
+    copy,
+  );
+  /** Mã đã chia cho từng máy, giữ nguyên trong lúc đang lưu danh sách. */
+  const [savingCodes, setSavingCodes] = useState<Map<string, string> | null>(
+    null,
+  );
+  const rowCodes =
+    savingCodes ??
+    new Map(
+      validRows.flatMap((row, index) => {
+        const code = numbers.codes[index];
+        return code ? [[row.key, code] as const] : [];
+      }),
+    );
+  const caseNoError = fieldErrors.caseNo ?? numbers.error;
+  const listCodes = validRows.flatMap((row) => rowCodes.get(row.key) ?? []);
+  const titleCode =
+    listMode && !caseNoError && listCodes.length > 1
+      ? copy(
+          `${listCodes[0]} đến ${listCodes.at(-1)}`,
+          `${listCodes[0]} to ${listCodes.at(-1)}`,
+        )
+      : (listMode && !caseNoError && listCodes[0]) || numbers.current;
 
   useEffect(
     () => () => {
@@ -430,6 +460,7 @@ export function WarrantyIntakeModal({
 
   const validate = (): Partial<Record<FieldKey, string>> => {
     const errors: Partial<Record<FieldKey, string>> = {};
+    if (numbers.error) errors.caseNo = numbers.error;
     if (!warehouse?.id) errors.warehouse = t("warranty.intake.errWarehouse");
     if (identificationType === "TEMP_ONLY") {
       if (!missingCodeReason.trim())
@@ -458,9 +489,10 @@ export function WarrantyIntakeModal({
     return errors;
   };
 
-  const request = (code: string, reported: string) =>
+  const request = (code: string, reported: string, caseNo: string) =>
     ({
       warehouse_id: String(warehouse?.id),
+      warranty_case_code: caseNo || undefined,
       identification_type: identificationType,
       item_code: code || undefined,
       missing_code_reason: missingCodeReason.trim() || undefined,
@@ -483,6 +515,7 @@ export function WarrantyIntakeModal({
   /** Câu lỗi của máy chủ và ô liên quan; không kèm request_id vì người dùng đọc không hiểu. */
   const serverError = (
     error: unknown,
+    caseNo: string,
   ): { message: string; field?: FieldKey } => {
     const { code } = normalizeError(error);
     const known: Record<string, [FieldKey, string]> = {
@@ -503,6 +536,7 @@ export function WarrantyIntakeModal({
         t("warranty.intake.errItemNotEligible"),
       ],
       ACTIVE_WARRANTY_EXISTS: ["itemCode", t("warranty.intake.errActiveCase")],
+      WARRANTY_CASE_CODE_EXISTS: ["caseNo", numbers.usedMessage(caseNo)],
     };
     const match = known[code ?? ""];
     if (match) return { field: match[0], message: match[1] };
@@ -518,7 +552,7 @@ export function WarrantyIntakeModal({
   const saveOne = async () => {
     try {
       const created = await createMutation.mutateAsync(
-        request(itemCode.trim(), reportedDefect.trim()),
+        request(itemCode.trim(), reportedDefect.trim(), numbers.custom),
       );
       toast.success(
         created.identification_type === "TEMP_ONLY" &&
@@ -532,7 +566,7 @@ export function WarrantyIntakeModal({
       await uploadFiles(created);
       onCreated(created);
     } catch (error: unknown) {
-      const { message, field } = serverError(error);
+      const { message, field } = serverError(error, numbers.custom);
       failWith(message, field ? { [field]: message } : {});
     }
   };
@@ -540,20 +574,55 @@ export function WarrantyIntakeModal({
   /** Mỗi máy một hồ sơ, lưu lần lượt; máy nào lưu xong thì rời danh sách. */
   const saveList = async () => {
     const total = validRows.length;
+    const created: string[] = [];
     let saved = 0;
     let lastError = "";
+    let codes = numbers.codes;
     setProgress({ done: 0, total });
-    for (const row of validRows) {
+    if (numbers.custom) {
+      // Mã tự nhập phải gửi theo từng máy, nên lấy lại danh sách mã chưa dùng ngay trước khi lưu.
       try {
-        await createMutation.mutateAsync(
-          request(row.code, row.reported.trim()),
+        const latest = await getIntakeNumbers(total, numbers.custom);
+        const problem = latest.from_used
+          ? numbers.usedMessage(numbers.custom)
+          : latest.codes.length < total
+            ? copy(
+                "Không đủ mã phiếu từ mã đầu tiên này. Nhập mã nhỏ hơn.",
+                "Not enough case numbers from this first number. Enter a smaller one.",
+              )
+            : "";
+        if (problem) {
+          setProgress(null);
+          failWith(problem, { caseNo: problem });
+          return;
+        }
+        codes = latest.codes;
+      } catch (error: unknown) {
+        setProgress(null);
+        failWith(serverError(error, numbers.custom).message);
+        return;
+      }
+    }
+    const codeOf = new Map(
+      validRows.map((row, index) => [row.key, codes[index] ?? ""]),
+    );
+    setSavingCodes(codeOf);
+    const unsaved: string[] = [];
+    for (const row of validRows) {
+      // Mã tự động thì để máy chủ cấp lúc lưu.
+      const caseNo = numbers.custom ? (codeOf.get(row.key) ?? "") : "";
+      try {
+        const result = await createMutation.mutateAsync(
+          request(row.code, row.reported.trim(), caseNo),
         );
+        created.push(result.case_code);
         saved += 1;
         setRows((current) => current?.filter((r) => r.key !== row.key) ?? null);
         setProgress({ done: saved, total });
       } catch (error: unknown) {
-        const { message, field } = serverError(error);
+        const { message, field } = serverError(error, caseNo);
         lastError = message;
+        unsaved.push(caseNo);
         const { status } = normalizeError(error);
         // Mất mạng, hết phiên, quá tải hoặc sai kho thì các máy sau cũng lỗi như vậy:
         // dừng lại, giữ nguyên danh sách để bấm lưu tiếp.
@@ -575,7 +644,11 @@ export function WarrantyIntakeModal({
       }
     }
     setProgress(null);
+    setSavingCodes(null);
     if (saved < total) {
+      // Máy còn lại dùng tiếp mã chưa dùng của nó, không quay về mã đầu đã cấp.
+      if (saved && unsaved[0]) numbers.setTyped(unsaved[0]);
+      numbers.refresh();
       failWith(
         saved
           ? copy(
@@ -588,8 +661,8 @@ export function WarrantyIntakeModal({
     }
     toast.success(
       copy(
-        `Đã tạo ${saved} hồ sơ bảo hành.${invalidCount ? ` Bỏ qua ${invalidCount} dòng lỗi.` : ""}`,
-        `${saved} warranty cases were created.${invalidCount ? ` ${invalidCount} rows with errors were skipped.` : ""}`,
+        `Đã tạo ${saved} hồ sơ, ${created[0]}${saved > 1 ? ` đến ${created.at(-1)}` : ""}.${invalidCount ? ` Bỏ qua ${invalidCount} dòng lỗi.` : ""}`,
+        `${saved} cases were created, ${created[0]}${saved > 1 ? ` to ${created.at(-1)}` : ""}.${invalidCount ? ` ${invalidCount} rows with errors were skipped.` : ""}`,
       ),
     );
     onBatchCreated();
@@ -645,6 +718,68 @@ export function WarrantyIntakeModal({
       {text}
       {note ? <small>{note}</small> : null}
     </h3>
+  );
+
+  const caseNoField = (
+    <UiTextField
+      fullWidth
+      className="hn-wi-no"
+      label={
+        listMode
+          ? copy("Mã phiếu đầu tiên", "First case number")
+          : copy("Mã phiếu bảo hành", "Warranty case number")
+      }
+      placeholder={numbers.autoCode}
+      value={numbers.value}
+      disabled={busy}
+      onChange={(event) => {
+        const input = event.target;
+        const caret = input.selectionStart;
+        // Ghi lại ngay trên ô để con trỏ không nhảy về cuối khi sửa giữa mã.
+        input.value = input.value.toUpperCase().replace(/\s/g, "");
+        input.setSelectionRange(caret, caret);
+        numbers.setTyped(input.value);
+        clearFieldError("caseNo");
+      }}
+      onBlur={numbers.settle}
+      error={Boolean(caseNoError)}
+      helperText={
+        <>
+          {caseNoError ||
+            (numbers.custom
+              ? copy("Mã tự nhập.", "Entered by you.")
+              : numbers.autoCode
+                ? copy("Mã tự động, sửa được.", "Automatic, can be edited.")
+                : copy(
+                    "Để trống, mã được cấp khi lưu.",
+                    "Leave empty to get a number when saving.",
+                  ))}
+          {numbers.custom ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="hn-wi-link"
+                disabled={busy}
+                onClick={() => {
+                  numbers.setTyped(null);
+                  clearFieldError("caseNo");
+                }}
+              >
+                {copy("Dùng mã tự động", "Use the automatic number")}
+              </button>
+            </>
+          ) : null}
+        </>
+      }
+      slotProps={{
+        htmlInput: {
+          maxLength: INTAKE_NUMBER_MAX_LENGTH,
+          autoComplete: "off",
+          spellCheck: false,
+        },
+      }}
+    />
   );
 
   const typeField = (
@@ -851,6 +986,7 @@ export function WarrantyIntakeModal({
       </div>
       <IntakeMachineTable
         rows={rows}
+        codes={rowCodes}
         errors={rowErrors}
         showMissing={showMissing}
         disabled={busy}
@@ -873,8 +1009,8 @@ export function WarrantyIntakeModal({
       />
       <p className="hn-wi-hint">
         {copy(
-          "Mỗi máy tạo một hồ sơ, dùng chung thông tin khách gửi.",
-          "Each machine gets its own case with the same sender details.",
+          "Mỗi máy tạo một hồ sơ, mã phiếu tăng dần từ mã đầu tiên. Mã đã dùng thì tự bỏ qua.",
+          "Each machine gets its own case, numbered up from the first number. Used numbers are skipped.",
         )}
       </p>
     </>
@@ -1113,7 +1249,14 @@ export function WarrantyIntakeModal({
       maxWidth={false}
       fullScreen
       contentReady
-      title={t("warranty.intake.title")}
+      title={
+        <>
+          {t("warranty.intake.title")}{" "}
+          {titleCode ? (
+            <span className="hn-wi-title-no">{titleCode}</span>
+          ) : null}
+        </>
+      }
       closeButton={{
         label: t("common.close"),
         onClick: close,
@@ -1156,7 +1299,8 @@ export function WarrantyIntakeModal({
         <div>
           <section>
             {heading("cube", copy("Thiết bị", "Machine"))}
-            <div className="hn-wi-grid">
+            <div className="hn-wi-grid is-three">
+              {caseNoField}
               <UiSelect
                 required
                 fullWidth

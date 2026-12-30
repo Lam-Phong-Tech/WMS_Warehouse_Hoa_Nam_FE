@@ -226,6 +226,7 @@ export async function createWarrantyCase(payload: CreateWarrantyCaseRequest): Pr
   const description = requireNonEmptyString(payload.defect_description || payload.reported_defect || payload.notes, "defect_description");
   const body: Record<string, unknown> = {
     warehouse_id: requireNonEmptyString(payload.warehouse_id, "warehouse_id"),
+    warranty_case_code: payload.warranty_case_code || undefined,
     customer_id: payload.customer_id || undefined,
     customer_name: requireNonEmptyString(payload.customer_name, "customer_name"),
     customer_phone: requireNonEmptyString(payload.customer_phone, "customer_phone"),

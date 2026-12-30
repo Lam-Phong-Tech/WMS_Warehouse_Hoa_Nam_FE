@@ -14,6 +14,11 @@
   line-height: 28px;
   font-weight: 700;
 }
+.hn-wi-title-no {
+  margin-left: 7px;
+  color: var(--ops-link);
+  overflow-wrap: anywhere;
+}
 .hn-war-intake.hn-war-dialog .MuiDialog-paper > .MuiIconButton-root {
   right: 28px;
   width: 36px;
@@ -92,6 +97,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 16px;
 }
+/* Mã phiếu, kho và loại tiếp nhận cùng một hàng. */
+.hn-wi-grid.is-three {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+}
 .hn-wi-grid > .is-full {
   grid-column: 1 / -1;
 }
@@ -103,6 +112,13 @@
   color: var(--ops-muted);
   font-size: 13px;
   line-height: 18px;
+}
+.hn-war-intake.hn-war-dialog .hn-wi-grid .MuiSelect-icon {
+  top: 0;
+}
+.hn-war-intake.hn-war-dialog .hn-wi-no input {
+  color: var(--ops-heading);
+  font-weight: 600;
 }
 .hn-wi-link {
   padding: 0;
@@ -348,7 +364,7 @@
 }
 .hn-wi-table table {
   width: 100%;
-  min-width: 560px;
+  min-width: 640px;
   border-collapse: collapse;
   font-size: 13px;
   line-height: 18px;
@@ -371,10 +387,16 @@
 .hn-wi-table :is(th, td):nth-child(1) {
   width: 40px;
 }
-.hn-wi-table :is(th, td):nth-child(4) {
-  width: 170px;
+.hn-wi-table :is(th, td):nth-child(2) {
+  white-space: nowrap;
+}
+.hn-wi-table td:nth-child(2) b {
+  overflow-wrap: normal;
 }
 .hn-wi-table :is(th, td):nth-child(5) {
+  width: 170px;
+}
+.hn-wi-table :is(th, td):nth-child(6) {
   width: 40px;
 }
 .hn-wi-table tr.is-bad td {
@@ -632,6 +654,14 @@
   text-decoration: underline;
 }
 
+@media (max-width: 1180px) {
+  .hn-wi-grid.is-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hn-wi-grid.is-three > :last-child {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 900px) {
   .hn-wi-columns,
   .hn-wi-columns.is-list {
@@ -656,7 +686,12 @@
   }
 }
 @media (max-width: 600px) {
-  .hn-wi-grid {
+  .hn-wi-title-no {
+    display: block;
+    margin-left: 0;
+  }
+  .hn-wi-grid,
+  .hn-wi-grid.is-three {
     grid-template-columns: minmax(0, 1fr);
   }
   .hn-wi-scan {

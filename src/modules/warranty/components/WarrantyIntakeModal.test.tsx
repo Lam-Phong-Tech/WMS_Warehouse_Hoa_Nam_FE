@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { renderWithProviders } from "@/test/test-utils";
@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   warehouses: vi.fn(),
   check: vi.fn(),
   customers: vi.fn(),
+  numbers: vi.fn(),
 }));
 
 vi.mock("@/shared/data/reference-queries", () => ({
@@ -39,6 +40,7 @@ vi.mock(
     >()),
     checkIntakeCodes: mocks.check,
     searchIntakeCustomers: mocks.customers,
+    getIntakeNumbers: mocks.numbers,
   }),
 );
 
@@ -143,6 +145,21 @@ function save() {
   fireEvent.click(screen.getByRole("button", { name: /Lưu tiếp nhận/ }));
 }
 
+/** Máy chủ giả: dãy bắt đầu từ HSBH00001, `used` là các mã đã có hồ sơ. */
+function numberServer(...used: string[]) {
+  return (count: number, from = "HSBH00001") => {
+    const codes: string[] = [];
+    for (let value = Number(from.slice(4)); codes.length < count; value++) {
+      const code = `HSBH${String(value).padStart(5, "0")}`;
+      if (!used.includes(code)) codes.push(code);
+    }
+    return Promise.resolve({ from_used: used.includes(from), codes });
+  };
+}
+
+const caseNo = (name = "Mã phiếu bảo hành") =>
+  screen.getByRole("textbox", { name });
+
 // Exercise the full dialog, including coordinated loading, on slower Windows runners.
 describe("WarrantyIntakeModal warehouse selection", { timeout: 60_000 }, () => {
   beforeEach(() => {
@@ -155,6 +172,8 @@ describe("WarrantyIntakeModal warehouse selection", { timeout: 60_000 }, () => {
     mocks.check.mockReset();
     mocks.customers.mockReset();
     mocks.customers.mockResolvedValue([]);
+    mocks.numbers.mockReset();
+    mocks.numbers.mockImplementation(numberServer());
     mocks.refetch.mockReset();
     mocks.warehouses.mockReturnValue({
       data: rows,
@@ -452,5 +471,156 @@ describe("WarrantyIntakeModal warehouse selection", { timeout: 60_000 }, () => {
     expect(mocks.refetch).toHaveBeenCalledTimes(1);
     save();
     expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("hiện mã phiếu kế tiếp ở tiêu đề và ở ô, không gửi mã khi không sửa", async () => {
+    await renderIntake();
+    await waitFor(() => expect(caseNo()).toHaveValue("HSBH00001"));
+    expect(
+      screen.getByRole("dialog", { name: "Tiếp nhận bảo hành HSBH00001" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Mã tự động, sửa được.")).toBeInTheDocument();
+    fillCommonFields();
+    fillIdentified();
+    await selectWarehouse();
+    save();
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    // Máy chủ cấp mã lúc lưu để hai người cùng mở form không trùng nhau.
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({ warranty_case_code: undefined }),
+    );
+  });
+
+  it("sửa mã phiếu: chuẩn hóa, báo sai dạng, báo trùng, trở lại mã tự động", async () => {
+    mocks.numbers.mockImplementation(numberServer("HSBH00009"));
+    await renderIntake();
+    await waitFor(() => expect(caseNo()).toHaveValue("HSBH00001"));
+    fillCommonFields();
+    fillIdentified();
+    await selectWarehouse();
+
+    fireEvent.change(caseNo(), { target: { value: "hsbh 12" } });
+    expect(caseNo()).toHaveValue("HSBH12");
+    expect(caseNo()).toBeInvalid();
+    expect(screen.getByText(/Mã phải có dạng HSBH/)).toBeInTheDocument();
+    save();
+    expect(mocks.create).not.toHaveBeenCalled();
+
+    fireEvent.change(caseNo(), { target: { value: "HSBH00009" } });
+    expect(
+      await screen.findByText(/Mã HSBH00009 đã được dùng/),
+    ).toBeInTheDocument();
+    save();
+    expect(mocks.create).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Dùng mã tự động" }));
+    expect(caseNo()).toHaveValue("HSBH00001");
+    fireEvent.change(caseNo(), { target: { value: "" } });
+    fireEvent.blur(caseNo());
+    expect(caseNo()).toHaveValue("HSBH00001");
+
+    fireEvent.change(caseNo(), { target: { value: "HSBH00020" } });
+    expect(await screen.findByText(/Mã tự nhập/)).toBeInTheDocument();
+    save();
+    await waitFor(() =>
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ warranty_case_code: "HSBH00020" }),
+      ),
+    );
+  });
+
+  it("mã vừa bị người khác lấy thì báo dưới ô mã phiếu", async () => {
+    mocks.create.mockRejectedValueOnce(
+      createMockAxiosError({
+        status: 422,
+        data: { error: { code: "WARRANTY_CASE_CODE_EXISTS" }, message: "x" },
+      }),
+    );
+    const { onCreated } = await renderIntake();
+    fillCommonFields();
+    fillIdentified();
+    await selectWarehouse();
+    fireEvent.change(caseNo(), { target: { value: "HSBH00020" } });
+    save();
+    expect(
+      await screen.findByText(/Mã HSBH00020 đã được dùng/),
+    ).toBeInTheDocument();
+    expect(caseNo()).toBeInvalid();
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it("không lấy được mã dự kiến vẫn lưu được", async () => {
+    mocks.numbers.mockRejectedValue(new Error("offline"));
+    await renderIntake();
+    expect(
+      await screen.findByText("Để trống, mã được cấp khi lưu."),
+    ).toBeInTheDocument();
+    fillCommonFields();
+    fillIdentified();
+    await selectWarehouse();
+    save();
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+  });
+
+  it("nhập nhiều máy: mã tăng dần từ mã đầu tiên và bỏ qua mã đã dùng", async () => {
+    mocks.numbers.mockImplementation(numberServer("HSBH00009"));
+    mocks.check.mockImplementation((codes: string[]) =>
+      Promise.resolve(
+        codes.map((code) =>
+          code === "SAI-1"
+            ? { code, status: "NOT_FOUND", item: null, issue: null }
+            : ok(code),
+        ),
+      ),
+    );
+    mocks.create.mockImplementation((body: { warranty_case_code?: string }) =>
+      body.warranty_case_code === "HSBH00008"
+        ? Promise.reject(
+            createMockAxiosError({
+              status: 422,
+              data: { error: { code: "ACTIVE_WARRANTY_EXISTS" }, message: "x" },
+            }),
+          )
+        : Promise.resolve({ case_code: body.warranty_case_code }),
+    );
+    await renderIntake();
+    await selectWarehouse();
+    fillCommonFields();
+    importExcel([
+      ["Mã máy", "Khách phản ánh"],
+      ["SER-1", "Không chạy"],
+      ["SAI-1", "Rò nước"],
+      ["SER-2", "Kêu to"],
+      ["SER-3", "Rung"],
+    ]);
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Tiếp nhận bảo hành HSBH00001 đến HSBH00003",
+      }),
+    ).toBeInTheDocument();
+    fireEvent.change(caseNo("Mã phiếu đầu tiên"), {
+      target: { value: "HSBH00008" },
+    });
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Tiếp nhận bảo hành HSBH00008 đến HSBH00011",
+      }),
+    ).toBeInTheDocument();
+    const cells = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[1].textContent);
+    expect(cells).toEqual(["–", "HSBH00008", "HSBH00010", "HSBH00011"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu 3 hồ sơ" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(3));
+    expect(
+      mocks.create.mock.calls.map(
+        ([body]) => (body as Record<string, unknown>).warranty_case_code,
+      ),
+    ).toEqual(["HSBH00008", "HSBH00010", "HSBH00011"]);
+    // Máy chưa lưu được giữ mã của nó cho lần lưu sau.
+    await screen.findByRole("button", { name: "Lưu 1 hồ sơ" });
+    expect(caseNo("Mã phiếu đầu tiên")).toHaveValue("HSBH00008");
   });
 });

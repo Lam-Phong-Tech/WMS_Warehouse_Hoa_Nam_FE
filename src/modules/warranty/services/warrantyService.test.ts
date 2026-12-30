@@ -104,6 +104,22 @@ describe("warrantyService", () => {
       ).rejects.toMatchObject({ code: "WMS_FE_INVALID_PAYLOAD" });
       expect(http.post).not.toHaveBeenCalled();
     });
+    it("gửi mã phiếu tự nhập, bỏ trống thì không gửi", async () => {
+      vi.mocked(http.post).mockResolvedValue(caseResponse());
+      const payload = {
+        warehouse_id: "11111111-1111-4111-8111-111111111111",
+        identification_type: "IDENTIFIED" as const,
+        item_code: "SER-001",
+        customer_name: "Trần B",
+        customer_phone: "0900000001",
+        defect_description: "Không lên nguồn",
+      };
+      await createWarrantyCase({ ...payload, warranty_case_code: "HSBH00020" });
+      await createWarrantyCase(payload);
+      const [first, second] = vi.mocked(http.post).mock.calls.map((call) => call[1]);
+      expect(first).toMatchObject({ warranty_case_code: "HSBH00020" });
+      expect(second).not.toHaveProperty("warranty_case_code");
+    });
     it("TEMP_ONLY gửi kho đã xác nhận và không gửi mã máy cũ", async () => {
       vi.mocked(http.post).mockResolvedValue(
         caseResponse({

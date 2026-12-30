@@ -110,6 +110,8 @@ export interface WarrantyCasePage {
 }
 export interface CreateWarrantyCaseRequest {
   warehouse_id: string;
+  /** Mã phiếu người dùng tự nhập; bỏ trống để máy chủ cấp mã kế tiếp. */
+  warranty_case_code?: string;
   identification_type: WarrantyIdentificationType;
   item_code?: string;
   sku?: string;

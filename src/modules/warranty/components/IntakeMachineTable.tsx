@@ -6,6 +6,7 @@ import type { MachineInfoTarget } from "./IntakeMachineInfo";
 /** Danh sách máy của một lần tiếp nhận nhiều máy; dòng lỗi đứng đầu. */
 export function IntakeMachineTable({
   rows,
+  codes,
   errors,
   showMissing,
   disabled,
@@ -14,6 +15,8 @@ export function IntakeMachineTable({
   onInfo,
 }: {
   rows: IntakeRow[];
+  /** Mã phiếu sẽ cấp cho từng dòng hợp lệ. */
+  codes: Map<string, string>;
   errors: Map<string, string>;
   /** Đã bấm lưu: tô đỏ ô "Khách phản ánh" còn trống. */
   showMissing: boolean;
@@ -36,6 +39,7 @@ export function IntakeMachineTable({
         <thead>
           <tr>
             <th>#</th>
+            <th>{copy("Mã phiếu", "Case number")}</th>
             <th>{copy("Mã máy", "Machine code")}</th>
             <th>{copy("Khách phản ánh", "Reported issue")}</th>
             <th>{copy("Kiểm tra", "Check")}</th>
@@ -50,6 +54,9 @@ export function IntakeMachineTable({
             return (
               <tr key={row.key} className={error ? "is-bad" : undefined}>
                 <td>{index + 1}</td>
+                <td>
+                  <b>{codes.get(row.key) || "–"}</b>
+                </td>
                 <td>
                   {check?.item ? (
                     <button
